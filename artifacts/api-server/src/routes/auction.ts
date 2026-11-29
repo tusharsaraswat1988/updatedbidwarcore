@@ -968,7 +968,16 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
     bidExtensionSeconds: tournamentRow.bidExtensionSeconds ?? 5,
     ownerBiddingEnabled: tournamentRow.ownerBiddingEnabled ?? true,
     mainRoundExhausted:
-      session.status === "active" && availableCount === 0 && unsoldCount > 0,
+      session.status === "active" &&
+      availableCount === 0 &&
+      !session.currentPlayerId &&
+      (soldCount > 0 || unsoldCount > 0),
+    allPlayersSold:
+      session.status === "active" &&
+      availableCount === 0 &&
+      unsoldCount === 0 &&
+      soldCount > 0 &&
+      !session.currentPlayerId,
     lastAction: session.lastAction,
     outcome,
     soldPlayersCount: soldCount,

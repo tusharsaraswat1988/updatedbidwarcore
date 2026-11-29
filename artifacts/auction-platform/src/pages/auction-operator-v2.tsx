@@ -1609,9 +1609,23 @@ export default function AuctionOperatorV2() {
             ) : (
               <div className="py-6 sm:py-7 flex flex-col items-center justify-center text-center space-y-2">
                 <Gavel className="w-10 h-10 text-white/15" />
-                <h3 className="text-base sm:text-lg font-bold text-white/80">No Player on Stage</h3>
+                <h3 className="text-base sm:text-lg font-bold text-white/80">
+                  {isCompleted
+                    ? "Auction Concluded"
+                    : mainRoundExhausted
+                    ? unsold.length === 0
+                      ? "All Players Sold!"
+                      : "Main Round Complete"
+                    : "No Player on Stage"}
+                </h3>
                 <p className="text-xs text-white/50 max-w-sm">
-                  Click <strong className="text-amber-400 font-bold">NEXT PLAYER</strong> or choose a player from the queue to start bidding.
+                  {isCompleted
+                    ? "All player assignments and squad rosters are finalized."
+                    : mainRoundExhausted
+                    ? unsold.length === 0
+                      ? "Every available player has been sold to teams. Conclude the auction to finalize squad rosters."
+                      : `${unsold.length} unsold player(s) remaining. Conclude auction or bring unsold back.`
+                    : <>Click <strong className="text-amber-400 font-bold">NEXT PLAYER</strong> or choose a player from the queue to start bidding.</>}
                 </p>
               </div>
             )}
@@ -1674,26 +1688,41 @@ export default function AuctionOperatorV2() {
 
           {/* Big CTA Row: Next Player & Start Bidding (Tactical Proportion: 44-46px / h-11 sm:h-11.5) */}
           <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
-            <button
-              disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
-              onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
-              title={
-                controlsLocked
-                  ? (operatorReadOnly ? "Locked by another session - click Take Over above" : "Auction controls locked")
-                  : isPreAuction
-                  ? "Click START LIVE AUCTION above to begin session"
-                  : undefined
-              }
-              className="sm:col-span-3 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.25)] transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-            >
-              {selectionMode === "random" ? <Shuffle className="w-4 h-4" /> : <SkipForward className="w-4 h-4" />}
-              NEXT PLAYER
-              <span className="text-[11px] font-semibold opacity-75">
-                {isPlayerRevealing
-                  ? "(LED reveal playing)"
-                  : `(${selectionMode === "random" ? "Random Pool" : selectionMode === "manual" ? "Manual Pick" : "In Order"})`}
-              </span>
-            </button>
+            {mainRoundExhausted && !hasPlayer ? (
+              <button
+                disabled={controlsLocked || concludeAuctionMut.isPending}
+                onClick={() => setConcludeDialogOpen(true)}
+                className={`sm:col-span-3 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 text-white transition-all cursor-pointer ${
+                  unsold.length === 0
+                    ? "bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+                    : "bg-orange-600 hover:bg-orange-500 shadow-[0_0_16px_rgba(234,88,12,0.35)]"
+                }`}
+              >
+                <CheckCircle className="w-4 h-4" />
+                {unsold.length === 0 ? "ALL PLAYERS SOLD · CONCLUDE AUCTION" : "ROUND COMPLETE · CONCLUDE AUCTION"}
+              </button>
+            ) : (
+              <button
+                disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
+                onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
+                title={
+                  controlsLocked
+                    ? (operatorReadOnly ? "Locked by another session - click Take Over above" : "Auction controls locked")
+                    : isPreAuction
+                    ? "Click START LIVE AUCTION above to begin session"
+                    : undefined
+                }
+                className="sm:col-span-3 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.25)] transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {selectionMode === "random" ? <Shuffle className="w-4 h-4" /> : <SkipForward className="w-4 h-4" />}
+                NEXT PLAYER
+                <span className="text-[11px] font-semibold opacity-75">
+                  {isPlayerRevealing
+                    ? "(LED reveal playing)"
+                    : `(${selectionMode === "random" ? "Random Pool" : selectionMode === "manual" ? "Manual Pick" : "In Order"})`}
+                </span>
+              </button>
+            )}
 
             {timerActive ? (
               <>
@@ -1713,6 +1742,14 @@ export default function AuctionOperatorV2() {
                   <Clock className="w-3.5 h-3.5 text-amber-400" /> +30s
                 </button>
               </>
+            ) : mainRoundExhausted && !hasPlayer && unsold.length > 0 ? (
+              <button
+                onClick={() => setShowBatchReAuctionConfirm(true)}
+                disabled={bringUnsoldDisabled}
+                className="sm:col-span-3 h-11 sm:h-11.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white shadow-xs transition-all cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" /> BRING UNSOLD ({unsold.length})
+              </button>
             ) : (
               <>
                 <button

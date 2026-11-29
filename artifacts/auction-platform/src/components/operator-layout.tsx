@@ -100,6 +100,7 @@ function AuctionStatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   const isActive = normalized === "active";
   const isPaused = normalized === "paused";
+  const isCompleted = normalized === "completed";
   return (
     <span
       className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
@@ -107,7 +108,9 @@ function AuctionStatusBadge({ status }: { status: string }) {
           ? "bg-green-500/15 border-green-500/40 text-green-400"
           : isPaused
             ? "bg-yellow-500/15 border-yellow-500/40 text-yellow-400"
-            : "bg-white/5 border-white/15 text-muted-foreground"
+            : isCompleted
+              ? "bg-blue-500/15 border-blue-500/40 text-blue-400"
+              : "bg-white/5 border-white/15 text-muted-foreground"
       }`}
     >
       <span

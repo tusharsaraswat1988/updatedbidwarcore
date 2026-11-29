@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, Link } from "wouter";
 
 const FortuneWheelModal = lazy(() =>
   import("@/components/fortune-wheel-modal").then((m) => ({ default: m.FortuneWheelModal }))
@@ -1307,10 +1307,13 @@ export default function AuctionOperator() {
   const soldPlayers   = allPlayers.filter(p => p.status === "sold");
   const unsoldPlayers = allPlayers.filter(p => p.status === "unsold");
   const retainedPlayers = allPlayers.filter(p => p.status === "retained");
+  const auctionLive = isActive || isPaused;
   const mainRoundExhausted =
     (state as { mainRoundExhausted?: boolean } | undefined)?.mainRoundExhausted
-    ?? (isActive && available.length === 0 && unsoldPlayers.length > 0 && !hasPlayer);
-  const auctionLive = isActive || isPaused;
+    ?? (auctionLive && available.length === 0 && !hasPlayer && (soldPlayers.length > 0 || unsoldPlayers.length > 0));
+  const allPlayersSold =
+    (state as { allPlayersSold?: boolean } | undefined)?.allPlayersSold
+    ?? (auctionLive && available.length === 0 && unsoldPlayers.length === 0 && soldPlayers.length > 0 && !hasPlayer);
   const bringUnsoldDisabled =
     controlsLocked ||
     reAuctionAllUnsoldMut.isPending ||
@@ -1694,9 +1697,17 @@ export default function AuctionOperator() {
           <motion.div
             key="no-player"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-xl border border-white/8 bg-card flex items-center justify-center min-h-[110px] lg:min-h-[135px] text-white/20 text-xs text-center px-2 lg:px-4"
+            className="rounded-xl border border-white/8 bg-card flex items-center justify-center min-h-[110px] lg:min-h-[135px] text-white/40 text-xs text-center px-2 lg:px-4"
           >
-            {isActive ? "Click Next Player to load a player" : "Start the auction to begin"}
+            {isCompleted
+              ? "Auction concluded — all squad assignments finalized."
+              : mainRoundExhausted
+                ? unsoldPlayers.length === 0
+                  ? "All players sold! Ready to conclude auction."
+                  : `${unsoldPlayers.length} unsold player(s) remaining. Conclude or bring unsold.`
+                : isActive
+                  ? "Click Next Player to load a player"
+                  : "Start the auction to begin"}
           </motion.div>
         )}
       </AnimatePresence>
@@ -1830,21 +1841,36 @@ export default function AuctionOperator() {
   /* Priority: Next Player (largest) → Start Bidding → compact Sold/Unsold row above */
   const nextPlayerAndStartRow = (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-1.5 lg:gap-2">
-      <button
-        disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
-        onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
-        title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Stop bidding first" : undefined}
-        className="lg:col-span-3 flex items-center justify-center gap-2 min-h-[48px] lg:min-h-0 py-2.5 lg:py-3 rounded-xl font-display font-black text-base lg:text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-yellow-400 text-black hover:bg-yellow-300 enabled:shadow-[0_0_16px_rgba(234,179,8,0.3)]"
-      >
-        {selectionMode === "random" ? <Shuffle className="w-4 h-4 lg:w-5 lg:h-5" /> : <SkipForward className="w-4 h-4 lg:w-5 lg:h-5" />}
-        NEXT PLAYER
-        {nextPlayer.isPending || isPlayerRevealing
-          ? <span className="text-xs font-normal opacity-60">{isPlayerRevealing ? "LED reveal…" : "Loading…"}</span>
-          : selectionMode === "random"
-          ? <span className="text-xs font-normal opacity-60">(Random)</span>
-          : <span className="hidden lg:inline text-xs font-normal opacity-60 font-mono">N</span>
-        }
-      </button>
+      {mainRoundExhausted && !hasPlayer ? (
+        <button
+          disabled={controlsLocked || concludeAuctionMut.isPending}
+          onClick={() => setConcludeDialogOpen(true)}
+          className={`lg:col-span-3 flex items-center justify-center gap-2 min-h-[48px] lg:min-h-0 py-2.5 lg:py-3 rounded-xl font-display font-black text-base lg:text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white cursor-pointer ${
+            unsoldPlayers.length === 0
+              ? "bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+              : "bg-orange-600 hover:bg-orange-500 shadow-[0_0_16px_rgba(234,88,12,0.35)]"
+          }`}
+        >
+          <CheckCircle className="w-5 h-5" />
+          {unsoldPlayers.length === 0 ? "ALL PLAYERS SOLD · CONCLUDE AUCTION" : "ROUND COMPLETE · CONCLUDE AUCTION"}
+        </button>
+      ) : (
+        <button
+          disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
+          onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
+          title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Stop bidding first" : undefined}
+          className="lg:col-span-3 flex items-center justify-center gap-2 min-h-[48px] lg:min-h-0 py-2.5 lg:py-3 rounded-xl font-display font-black text-base lg:text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-yellow-400 text-black hover:bg-yellow-300 enabled:shadow-[0_0_16px_rgba(234,179,8,0.3)]"
+        >
+          {selectionMode === "random" ? <Shuffle className="w-4 h-4 lg:w-5 lg:h-5" /> : <SkipForward className="w-4 h-4 lg:w-5 lg:h-5" />}
+          NEXT PLAYER
+          {nextPlayer.isPending || isPlayerRevealing
+            ? <span className="text-xs font-normal opacity-60">{isPlayerRevealing ? "LED reveal…" : "Loading…"}</span>
+            : selectionMode === "random"
+            ? <span className="text-xs font-normal opacity-60">(Random)</span>
+            : <span className="hidden lg:inline text-xs font-normal opacity-60 font-mono">N</span>
+          }
+        </button>
+      )}
 
       {timerActive ? (
         <button
@@ -1856,6 +1882,16 @@ export default function AuctionOperator() {
           <Pause className="w-4 h-4" />
           <span className="lg:hidden">PAUSE BID</span>
           <span className="hidden lg:inline">PAUSE CURRENT BID</span>
+        </button>
+      ) : mainRoundExhausted && !hasPlayer && unsoldPlayers.length > 0 ? (
+        <button
+          onClick={() => setShowBatchReAuctionConfirm(true)}
+          disabled={bringUnsoldDisabled}
+          title="Return unsold players to available pool for re-auction"
+          className="lg:col-span-2 flex items-center justify-center gap-2 min-h-[44px] lg:min-h-0 py-2 lg:py-2.5 rounded-xl font-display font-black text-xs lg:text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-orange-600/90 text-white hover:bg-orange-500 enabled:shadow-[0_0_14px_rgba(234,88,12,0.3)] cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" />
+          BRING UNSOLD ({unsoldPlayers.length})
         </button>
       ) : (
         <button
@@ -2181,7 +2217,11 @@ export default function AuctionOperator() {
   const headerSessionAction = mainRoundExhausted ? (
     <button
       type="button"
-      className="h-10 px-2.5 flex items-center gap-1 text-[11px] font-semibold rounded-md border border-white/20 text-white/80 active:bg-white/8 disabled:opacity-50"
+      className={`h-10 px-2.5 flex items-center gap-1 text-[11px] font-semibold rounded-md border text-white disabled:opacity-50 cursor-pointer ${
+        unsoldPlayers.length === 0
+          ? "border-emerald-500/50 bg-emerald-600 hover:bg-emerald-500 shadow-sm"
+          : "border-white/20 text-white/80 active:bg-white/8"
+      }`}
       onClick={() => setConcludeDialogOpen(true)}
       disabled={concludeAuctionMut.isPending}
     >
@@ -2303,13 +2343,50 @@ export default function AuctionOperator() {
         )}
 
         {mainRoundExhausted && !isPaused && (
-          <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-orange-500/30 bg-orange-500/10 z-20">
+          <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b z-20 ${
+            unsoldPlayers.length === 0
+              ? "border-emerald-500/30 bg-emerald-500/10"
+              : "border-orange-500/30 bg-orange-500/10"
+          }`}>
             <div>
-              <p className="text-sm font-bold text-orange-200">Main round complete</p>
-              <p className="text-xs text-orange-100/70">
-                {unsoldPlayers.length} unsold player{unsoldPlayers.length !== 1 ? "s" : ""} remaining — bring them back or conclude the auction.
+              <p className={`text-sm font-bold ${unsoldPlayers.length === 0 ? "text-emerald-300" : "text-orange-200"}`}>
+                {unsoldPlayers.length === 0 ? "All players sold" : "Main round complete"}
+              </p>
+              <p className={`text-xs ${unsoldPlayers.length === 0 ? "text-emerald-100/70" : "text-orange-100/70"}`}>
+                {unsoldPlayers.length === 0
+                  ? "Every available player has been sold to teams. Conclude the auction to finalize squad rosters."
+                  : `${unsoldPlayers.length} unsold player${unsoldPlayers.length !== 1 ? "s" : ""} remaining — bring them back or conclude the auction.`
+                }
               </p>
             </div>
+            <button
+              type="button"
+              className={`h-8 px-3.5 flex items-center gap-1.5 text-xs font-bold rounded-md text-white shadow-sm transition-all cursor-pointer ${
+                unsoldPlayers.length === 0 ? "bg-emerald-600 hover:bg-emerald-500" : "bg-orange-600 hover:bg-orange-500"
+              }`}
+              onClick={() => setConcludeDialogOpen(true)}
+              disabled={concludeAuctionMut.isPending}
+            >
+              <CheckCircle className="w-3.5 h-3.5" />
+              {concludeAuctionMut.isPending ? "Concluding…" : "Conclude Auction"}
+            </button>
+          </div>
+        )}
+
+        {isCompleted && (
+          <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-blue-500/30 bg-blue-500/10 z-20">
+            <div>
+              <p className="text-sm font-bold text-blue-200">Auction Concluded</p>
+              <p className="text-xs text-blue-100/70">
+                All player assignments and squad rosters are finalized. You can review team rosters and tournament debrief in Overview.
+              </p>
+            </div>
+            <Link
+              to={`/tournament/${tournamentId}`}
+              className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-bold rounded-md bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all"
+            >
+              View Overview →
+            </Link>
           </div>
         )}
 
@@ -2375,7 +2452,11 @@ export default function AuctionOperator() {
           {/* Start / Pause / Conclude (session-level) */}
           {mainRoundExhausted ? (
             <button
-              className="h-7 px-3 flex items-center gap-1.5 text-xs font-semibold rounded-md border border-white/20 text-white/80 hover:bg-white/8 transition-all flex-shrink-0 disabled:opacity-50"
+              className={`h-7 px-3 flex items-center gap-1.5 text-xs font-semibold rounded-md border transition-all flex-shrink-0 disabled:opacity-50 cursor-pointer ${
+                unsoldPlayers.length === 0
+                  ? "border-emerald-500/40 bg-emerald-600 hover:bg-emerald-500 text-white"
+                  : "border-white/20 text-white/80 hover:bg-white/8"
+              }`}
               onClick={() => setConcludeDialogOpen(true)}
               disabled={concludeAuctionMut.isPending}
             >
