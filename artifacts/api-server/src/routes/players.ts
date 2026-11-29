@@ -1871,6 +1871,24 @@ router.patch("/tournaments/:tournamentId/players/:playerId", async (req, res) =>
     updates.teamId = null;
     if (existing.status === "retained") updates.retainedPrice = null;
     if (existing.status === "sold") updates.soldPrice = null;
+
+    // FIX: When releasing a retained/sold player back to "available", also clear
+    // the playerTag and playerTagTeamId if they link this player to the same team
+    // they are being released from.  Without this, the manual-sell Conflict-of-Interest
+    // check fires even after the organizer explicitly removed the retention, because
+    // playerTag="owner" (or "co_owner") + playerTagTeamId still match the target team
+    // and the mobile-number fallback may also still match.
+    // Rule: only auto-clear when the tag's team exactly matches the team being vacated.
+    const releasedFromTeamId = existing.teamId;
+    if (
+      releasedFromTeamId !== null &&
+      releasedFromTeamId !== undefined &&
+      (existing.playerTag === "owner" || existing.playerTag === "co_owner") &&
+      existing.playerTagTeamId === releasedFromTeamId
+    ) {
+      updates.playerTag = null;
+      updates.playerTagTeamId = null;
+    }
   }
 
   if (d.registrationPaymentStatus !== undefined) {

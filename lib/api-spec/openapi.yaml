@@ -3312,6 +3312,13 @@ components:
         reason:
           type: string
           description: Optional audit reason for manual sell
+        confirmSelfDeal:
+          type: boolean
+          description: >
+            Explicit organizer confirmation required when the player or target team
+            is identified as a conflict-of-interest (owner tag, co_owner tag, or
+            matching mobile number). Must be true to proceed when the server responds
+            with CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED.
 
     UnsoldInput:
       type: object

@@ -63,6 +63,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   PrepareReAuctionDialog,
@@ -407,6 +417,9 @@ export default function AuctionOperator() {
   const [manualAmount, setManualAmount] = useState("");
   const [manualSellReason, setManualSellReason] = useState("");
   const [showAdvancedReason, setShowAdvancedReason] = useState(false);
+  // Self-deal conflict-of-interest confirmation state
+  const [selfDealConfirmOpen, setSelfDealConfirmOpen] = useState(false);
+  const [selfDealConflictType, setSelfDealConflictType] = useState<"organizer_team" | "self_purchase" | null>(null);
   const [showBatchReAuctionConfirm, setShowBatchReAuctionConfirm] = useState(false);
   const [reAuctionTargetPlayer, setReAuctionTargetPlayer] = useState<ReAuctionTargetPlayer | null>(null);
   const [concludeDialogOpen, setConcludeDialogOpen] = useState(false);
@@ -914,7 +927,7 @@ export default function AuctionOperator() {
       });
     }
   }
-  async function handleManualSell() {
+  async function handleManualSell(confirmSelfDeal = false) {
     if (!manualTeamId || !manualAmount || controlsLocked || isPaused) return;
     const teamId = parseInt(manualTeamId, 10);
     if (
@@ -937,14 +950,24 @@ export default function AuctionOperator() {
           teamId,
           amount: parseInt(manualAmount) || 0,
           ...(manualSellReason.trim() ? { reason: manualSellReason.trim() } : {}),
-        },
+          ...(confirmSelfDeal ? { confirmSelfDeal: true } : {}),
+        } as any,
       });
       setManualSellOpen(false);
+      setSelfDealConfirmOpen(false);
       setManualTeamId("");
       setManualAmount("");
       setManualSellReason("");
+      setSelfDealConflictType(null);
       applyMutationResult(result);
-    } catch (err) {
+    } catch (err: any) {
+      // ── Conflict-of-Interest: requires explicit organizer confirmation ──────
+      const errorCode = err?.data?.error ?? "";
+      if (errorCode === "CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED") {
+        setSelfDealConflictType(err?.data?.conflictType ?? "self_purchase");
+        setSelfDealConfirmOpen(true);
+        return;
+      }
       toast({
         title: "Manual sell failed",
         description: mutationErrorMessage(err, "Could not sell player to the selected team."),
@@ -3849,7 +3872,7 @@ export default function AuctionOperator() {
                             trialTeamIds,
                           })
                         }
-                        onClick={handleManualSell}
+                        onClick={() => handleManualSell()}
                       >
                         {manualSellMut.isPending ? "Selling…" : "Confirm Sell"}
                       </Button>
@@ -3860,6 +3883,44 @@ export default function AuctionOperator() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Self-Deal Conflict-of-Interest Confirmation Dialog */}
+        <AlertDialog open={selfDealConfirmOpen} onOpenChange={setSelfDealConfirmOpen}>
+          <AlertDialogContent className="sm:max-w-md">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-400" />
+                Conflict of Interest Warning
+              </AlertDialogTitle>
+              <AlertDialogDescription asChild>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p>
+                    {selfDealConflictType === "organizer_team"
+                      ? "This team is associated with the organizer's own account."
+                      : "This player is tagged as the team owner or shares the same mobile number as the team owner."}
+                  </p>
+                  <p>As the organizer, you can override this restriction. This action will be recorded in the audit log.</p>
+                </div>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                onClick={() => {
+                  setSelfDealConfirmOpen(false);
+                  setSelfDealConflictType(null);
+                }}
+              >
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => handleManualSell(true)}
+                className="bg-amber-600 hover:bg-amber-500 text-white"
+              >
+                Confirm Override &amp; Sell
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Category filter dialog */}
         <Dialog open={categoryFilterOpen} onOpenChange={setCategoryFilterOpen}>
