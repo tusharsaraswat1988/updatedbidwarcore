@@ -8,6 +8,7 @@ import {
 } from "../random-player-reveal";
 import {
   broadcastRandomReveal,
+  broadcastPlayerLoadReveal,
   listenToRandomReveal,
 } from "@/lib/auction-reveal-broadcast";
 import type { LedPlayer } from "@/lib/led-view/types";
@@ -254,6 +255,26 @@ describe("RandomPlayerReveal Animation & Synchronization Contract", () => {
   });
 
   describe("3. BroadcastChannel Multi-Tab Synchronization", () => {
+    it.each(["random", "sequential", "manual"] as const)(
+      "publishes the committed player reveal for %s selection",
+      (mode) => {
+        const reveal = broadcastPlayerLoadReveal(
+          25,
+          {
+            mode,
+            currentPlayer: { id: 42 },
+            randomPlayerReveal: { startedAt: 1234 },
+          },
+        );
+
+        expect(reveal).toEqual({ playerId: 42, startedAt: 1234 });
+      },
+    );
+
+    it("does not start a reveal when the server did not load a player", () => {
+      expect(broadcastPlayerLoadReveal(25, { currentPlayer: null })).toBeNull();
+    });
+
     it("subscribes and receives random reveal broadcast with matching tournament ID", () => {
       const tournamentId = 25;
       const callback = vi.fn();

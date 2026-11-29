@@ -86,7 +86,7 @@ import { isLiveAuctionHistoryEnabled } from "@workspace/platform-core";
 import { cldUrl } from "@/lib/cloudinary";
 import { useAuctionUnit } from "@/hooks/use-auction-unit";
 import { useBranding } from "@/hooks/use-branding";
-import { broadcastRandomReveal } from "@/lib/auction-reveal-broadcast";
+import { broadcastPlayerLoadReveal } from "@/lib/auction-reveal-broadcast";
 import { getRevealDurations } from "@/components/display/random-player-reveal";
 import { getBrandLogoSrc, getBrandWordmarkSrc } from "@/lib/brand-assets";
 import { IndianAmountHint } from "@/components/ui/indian-amount-hint";
@@ -441,7 +441,7 @@ export default function AuctionOperatorV2() {
   const updateTournamentMut = useUpdateTournament();
   const syncFortuneWheel = useSyncFortuneWheel();
 
-  const [isRandomRevealing, setIsRandomRevealing] = useState(false);
+  const [isPlayerRevealing, setIsPlayerRevealing] = useState(false);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -561,26 +561,34 @@ export default function AuctionOperatorV2() {
   }
 
   async function handleNextPlayer(mode: "sequential" | "random", playerId?: number) {
-    if (controlsLocked || state?.currentPlayer || nextPlayer.isPending || isRandomRevealing) return;
-    if (mode === "random" && !playerId) {
-      setIsRandomRevealing(true);
-      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-      const poolCount = state?.remainingPlayersCount ?? 1;
-      const revealDuration = getRevealDurations(poolCount).totalMs;
-      revealTimerRef.current = setTimeout(() => {
-        setIsRandomRevealing(false);
-      }, revealDuration);
-    }
+    if (controlsLocked || state?.currentPlayer || nextPlayer.isPending || isPlayerRevealing) return;
     try {
       const result = await nextPlayer.mutateAsync({ tournamentId, data: { mode, playerId } });
       setCurrentBidPaused(false);
       applyMutationResult(result);
-      if (mode === "random" && !playerId && result?.currentPlayer?.id) {
-        broadcastRandomReveal(tournamentId, result.currentPlayer.id, Date.now());
+      const reveal = broadcastPlayerLoadReveal(tournamentId, result as {
+        currentPlayer?: { id: number } | null;
+        randomPlayerReveal?: { startedAt?: number } | null;
+      });
+      if (reveal) {
+        const poolCount = state?.remainingPlayersCount ?? 1;
+        const remainingMs = Math.max(
+          0,
+          getRevealDurations(poolCount).totalMs - Math.max(0, Date.now() - reveal.startedAt),
+        );
+        if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+        setIsPlayerRevealing(remainingMs > 0);
+        if (remainingMs > 0) {
+          revealTimerRef.current = setTimeout(() => {
+            revealTimerRef.current = null;
+            setIsPlayerRevealing(false);
+          }, remainingMs);
+        }
       }
     } catch (err) {
-      setIsRandomRevealing(false);
+      setIsPlayerRevealing(false);
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
       toast({
         title: "Next player failed",
         description: mutationErrorMessage(err, "Could not draw player"),
@@ -730,7 +738,7 @@ export default function AuctionOperatorV2() {
       });
       return;
     }
-    if (startTimerMut.isPending || !hasPlayer) return;
+    if (startTimerMut.isPending || !hasPlayer || isPlayerRevealing) return;
     if (currentBidPaused && hasPlayer && hasBid) {
       setResumeBidDialogOpen(true);
       return;
@@ -759,7 +767,7 @@ export default function AuctionOperatorV2() {
       });
       return;
     }
-    if (!hasPlayer || startTimerMut.isPending) return;
+    if (!hasPlayer || startTimerMut.isPending || isPlayerRevealing) return;
     const inBidPhase = !!state?.currentBidTeamId || state?.timerType === "bid";
     const baseSecs = inBidPhase
       ? parseOperatorTimerSeconds(bidTimerSecs, state?.bidTimerSeconds ?? 15)
@@ -1363,10 +1371,12 @@ export default function AuctionOperatorV2() {
                       ) : isAvail ? (
                         <button
                           type="button"
-                          disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending}
+                          disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
                           onClick={() => handleNextPlayer("sequential", player.id)}
                           title={
-                            isPreAuction
+                            isPlayerRevealing
+                              ? "Wait for the player reveal to finish"
+                              : isPreAuction
                               ? "Start auction first to nominate player"
                               : hasPlayer
                               ? "Hammer or defer current player first"
@@ -1665,7 +1675,7 @@ export default function AuctionOperatorV2() {
           {/* Big CTA Row: Next Player & Start Bidding (Tactical Proportion: 44-46px / h-11 sm:h-11.5) */}
           <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
             <button
-              disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isRandomRevealing}
+              disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
               onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
               title={
                 controlsLocked
@@ -1679,7 +1689,9 @@ export default function AuctionOperatorV2() {
               {selectionMode === "random" ? <Shuffle className="w-4 h-4" /> : <SkipForward className="w-4 h-4" />}
               NEXT PLAYER
               <span className="text-[11px] font-semibold opacity-75">
-                ({selectionMode === "random" ? "Random Pool" : selectionMode === "manual" ? "Manual Pick" : "In Order"})
+                {isPlayerRevealing
+                  ? "(LED reveal playing)"
+                  : `(${selectionMode === "random" ? "Random Pool" : selectionMode === "manual" ? "Manual Pick" : "In Order"})`}
               </span>
             </button>
 
@@ -1694,7 +1706,7 @@ export default function AuctionOperatorV2() {
                 </button>
                 <button
                   onClick={handleExtendTimer}
-                  disabled={controlsLocked || startTimerMut.isPending}
+                  disabled={controlsLocked || startTimerMut.isPending || isPlayerRevealing}
                   title="Add 30 seconds to the timer"
                   className="sm:col-span-1 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 bg-white/10 hover:bg-white/15 border border-white/20 text-white transition-all cursor-pointer shadow-xs disabled:opacity-35 disabled:cursor-not-allowed"
                 >
@@ -1705,10 +1717,12 @@ export default function AuctionOperatorV2() {
               <>
                 <button
                   onClick={handleStartBiddingClick}
-                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending}
+                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending || isPlayerRevealing}
                   title={
                     controlsLocked
                       ? (operatorReadOnly ? "Locked by another session - click Take Over above" : "Auction controls locked")
+                      : isPlayerRevealing
+                      ? "Wait for the player reveal to finish"
                       : isPreAuction
                       ? "Start live auction first"
                       : !hasPlayer
@@ -1722,8 +1736,8 @@ export default function AuctionOperatorV2() {
                 </button>
                 <button
                   onClick={handleExtendTimer}
-                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending}
-                  title="Start timer with +30 extra seconds"
+                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending || isPlayerRevealing}
+                  title={isPlayerRevealing ? "Wait for the player reveal to finish" : "Start timer with +30 extra seconds"}
                   className="sm:col-span-1 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 bg-white/10 hover:bg-white/15 border border-white/20 text-white transition-all cursor-pointer shadow-xs disabled:opacity-35 disabled:cursor-not-allowed"
                 >
                   <Clock className="w-3.5 h-3.5 text-amber-400" /> +30s

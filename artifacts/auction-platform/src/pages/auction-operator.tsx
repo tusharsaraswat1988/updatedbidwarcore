@@ -85,7 +85,7 @@ import { isLiveAuctionHistoryEnabled } from "@workspace/platform-core";
 import { cldUrl } from "@/lib/cloudinary";
 import { useAuctionUnit } from "@/hooks/use-auction-unit";
 import { useBranding } from "@/hooks/use-branding";
-import { broadcastRandomReveal } from "@/lib/auction-reveal-broadcast";
+import { broadcastPlayerLoadReveal } from "@/lib/auction-reveal-broadcast";
 import { getRevealDurations } from "@/components/display/random-player-reveal";
 import { getBrandLogoSrc, getBrandWordmarkSrc } from "@/lib/brand-assets";
 import { IndianAmountHint } from "@/components/ui/indian-amount-hint";
@@ -547,7 +547,7 @@ export default function AuctionOperator() {
   const deferPlayerMut     = useDeferPlayer();
   const setBreakTimerMut   = useSetBreakTimer();
   const updateAuctionSettingsMut = useUpdateAuctionSettings();
-  const [isRandomRevealing, setIsRandomRevealing] = useState(false);
+  const [isPlayerRevealing, setIsPlayerRevealing] = useState(false);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     return () => {
@@ -759,27 +759,35 @@ export default function AuctionOperator() {
   }
 
   async function handleNextPlayer(mode: "sequential" | "random", playerId?: number) {
-    if (controlsLocked || state?.currentPlayer || nextPlayer.isPending || isRandomRevealing) return;
-    if (mode === "random") {
-      setIsRandomRevealing(true);
-      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-      const poolCount = state?.remainingPlayersCount ?? 1;
-      const revealDuration = getRevealDurations(poolCount).totalMs;
-      revealTimerRef.current = setTimeout(() => {
-        setIsRandomRevealing(false);
-      }, revealDuration);
-    }
+    if (controlsLocked || state?.currentPlayer || nextPlayer.isPending || isPlayerRevealing) return;
     try {
       const result = await nextPlayer.mutateAsync({ tournamentId, data: { mode, playerId } });
       setCurrentBidPaused(false);
       // The server returns LED and OBS to the live auction in this same snapshot.
       applyMutationResult(result);
-      if (mode === "random" && result?.currentPlayer?.id) {
-        broadcastRandomReveal(tournamentId, result.currentPlayer.id, Date.now());
+      const reveal = broadcastPlayerLoadReveal(tournamentId, result as {
+        currentPlayer?: { id: number } | null;
+        randomPlayerReveal?: { startedAt?: number } | null;
+      });
+      if (reveal) {
+        const poolCount = state?.remainingPlayersCount ?? 1;
+        const remainingMs = Math.max(
+          0,
+          getRevealDurations(poolCount).totalMs - Math.max(0, Date.now() - reveal.startedAt),
+        );
+        if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+        setIsPlayerRevealing(remainingMs > 0);
+        if (remainingMs > 0) {
+          revealTimerRef.current = setTimeout(() => {
+            revealTimerRef.current = null;
+            setIsPlayerRevealing(false);
+          }, remainingMs);
+        }
       }
     } catch (err) {
-      setIsRandomRevealing(false);
+      setIsPlayerRevealing(false);
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
       throw err;
     }
   }
@@ -1021,14 +1029,14 @@ export default function AuctionOperator() {
   }
 
   async function handleStartTimer() {
-    if (controlsLocked) return;
+    if (controlsLocked || isPlayerRevealing) return;
     const secs = resolveTimerSecondsForPhase();
     const result = await startTimerMut.mutateAsync({ tournamentId, data: { seconds: secs } });
     applyMutationResult(result);
   }
 
   async function handleExtendTimer() {
-    if (controlsLocked) return;
+    if (controlsLocked || isPlayerRevealing) return;
     const secs = resolveTimerSecondsForPhase() + 30;
     const result = await startTimerMut.mutateAsync({ tournamentId, data: { seconds: secs } });
     applyMutationResult(result);
@@ -1042,9 +1050,7 @@ export default function AuctionOperator() {
   }
 
   function handleStartBiddingClick() {
-    if (!isActive) return;
-    if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-    setIsRandomRevealing(false);
+    if (!isActive || isPlayerRevealing) return;
     if (currentBidPaused && hasPlayer) {
       setResumeBidDialogOpen(true);
       return;
@@ -1472,7 +1478,8 @@ export default function AuctionOperator() {
       {timerActive && (
         <button
           onClick={handleExtendTimer}
-          disabled={startTimerMut.isPending}
+          disabled={startTimerMut.isPending || isPlayerRevealing}
+          title={isPlayerRevealing ? "Wait for the player reveal to finish" : undefined}
           className="h-6 lg:h-7 px-1.5 lg:px-2.5 text-[10px] lg:text-xs font-semibold bg-white/5 border border-white/10 rounded text-white/40 hover:text-white/65 transition-all disabled:opacity-30 flex-shrink-0"
         >
           +30s
@@ -1607,12 +1614,12 @@ export default function AuctionOperator() {
             key={state?.currentPlayer?.id}
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
-            className={`relative rounded-xl border overflow-hidden min-h-[110px] lg:min-h-[135px] bg-card flex flex-row items-stretch transition-all ${isRandomRevealing ? "border-yellow-400 shadow-[0_0_24px_rgba(234,179,8,0.35)]" : "border-white/10"}`}
+            className={`relative rounded-xl border overflow-hidden min-h-[110px] lg:min-h-[135px] bg-card flex flex-row items-stretch transition-all ${isPlayerRevealing ? "border-yellow-400 shadow-[0_0_24px_rgba(234,179,8,0.35)]" : "border-white/10"}`}
           >
-            {isRandomRevealing && (
+            {isPlayerRevealing && (
               <div className="absolute top-1 right-2 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-400 text-black text-[9px] font-black uppercase tracking-wider animate-pulse">
                 <Shuffle className="w-2.5 h-2.5" />
-                <span>Random Reveal on LED</span>
+                <span>Player Reveal on LED</span>
               </div>
             )}
             {/* Dedicated player portrait frame — preserves exact 4:5 crop with centered alignment */}
@@ -1824,15 +1831,15 @@ export default function AuctionOperator() {
   const nextPlayerAndStartRow = (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-1.5 lg:gap-2">
       <button
-        disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isRandomRevealing}
+        disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
         onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
         title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Stop bidding first" : undefined}
         className="lg:col-span-3 flex items-center justify-center gap-2 min-h-[48px] lg:min-h-0 py-2.5 lg:py-3 rounded-xl font-display font-black text-base lg:text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-yellow-400 text-black hover:bg-yellow-300 enabled:shadow-[0_0_16px_rgba(234,179,8,0.3)]"
       >
         {selectionMode === "random" ? <Shuffle className="w-4 h-4 lg:w-5 lg:h-5" /> : <SkipForward className="w-4 h-4 lg:w-5 lg:h-5" />}
         NEXT PLAYER
-        {nextPlayer.isPending || isRandomRevealing
-          ? <span className="text-xs font-normal opacity-60">Drawing…</span>
+        {nextPlayer.isPending || isPlayerRevealing
+          ? <span className="text-xs font-normal opacity-60">{isPlayerRevealing ? "LED reveal…" : "Loading…"}</span>
           : selectionMode === "random"
           ? <span className="text-xs font-normal opacity-60">(Random)</span>
           : <span className="hidden lg:inline text-xs font-normal opacity-60 font-mono">N</span>
@@ -1853,8 +1860,8 @@ export default function AuctionOperator() {
       ) : (
         <button
           onClick={handleStartBiddingClick}
-          disabled={!hasPlayer || !isActive || startTimerMut.isPending}
-          title={isPaused ? "Resume auction before starting bidding" : undefined}
+          disabled={!hasPlayer || !isActive || startTimerMut.isPending || isPlayerRevealing}
+          title={isPlayerRevealing ? "Wait for the player reveal to finish" : isPaused ? "Resume auction before starting bidding" : undefined}
           className="lg:col-span-2 flex items-center justify-center gap-2 min-h-[44px] lg:min-h-0 py-2 lg:py-2.5 rounded-xl font-display font-black text-xs lg:text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-green-600 text-white hover:bg-green-500 enabled:shadow-[0_0_14px_rgba(16,185,129,0.3)]"
         >
           <Play className="w-4 h-4" />
@@ -2829,8 +2836,8 @@ export default function AuctionOperator() {
 
                             {isAvail && !isNowOn && (
                               <button
-                                disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || selectionMode !== "manual"}
-                                title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Pause current bid first" : selectionMode !== "manual" ? "Switch to Manual mode to pick from queue" : "Load this player"}
+                                disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing || selectionMode !== "manual"}
+                                title={isPlayerRevealing ? "Wait for the player reveal to finish" : hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Pause current bid first" : selectionMode !== "manual" ? "Switch to Manual mode to pick from queue" : "Load this player"}
                                 onClick={() => handleNextPlayer("sequential", player.id)}
                                 className="inline-flex items-center justify-center min-h-7 min-w-11 px-3 text-xs font-black tracking-wide rounded-md border border-yellow-400/55 bg-yellow-400/20 text-yellow-200 cursor-pointer shadow-sm transition-all duration-150 hover:bg-yellow-400 hover:text-black hover:border-yellow-200 hover:shadow-[0_0_14px_rgba(250,204,21,0.5)] hover:-translate-y-px active:translate-y-0 active:scale-[0.97] disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-yellow-400/20 disabled:hover:text-yellow-200 disabled:hover:border-yellow-400/55 disabled:hover:shadow-none disabled:hover:translate-y-0 leading-none"
                               >

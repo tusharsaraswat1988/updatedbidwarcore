@@ -1695,14 +1695,9 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
   // broadcast the current state — the operator sees whatever the winning call
   // selected, which is correct.
   if (nextPlayerCommitted.length > 0) {
-    const isRandomDraw =
-      mode === "random" ||
-      (!mode && normalizePlayerSelectionMode(tournament?.playerSelectionMode) === "random");
-    if (isRandomDraw) {
-      recordRandomPlayerReveal(tid, selectedPlayer.id);
-    } else {
-      clearRandomPlayerReveal(tid);
-    }
+    // Every committed player nomination gets the LED reveal, including manual
+    // pool picks and sequential draws. The reveal targets the committed player.
+    recordRandomPlayerReveal(tid, selectedPlayer.id);
     // A layout click remembers its overlay for a few seconds. Pin live auction
     // so the broadcast rebuild cannot put Team / Player / Top 5 back on screen.
     rememberLedOverlayPatch(tid, returnToLive);
