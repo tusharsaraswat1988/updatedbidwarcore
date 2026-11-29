@@ -75,7 +75,7 @@ export function savePersistedLedScreenConfig(config: PersistedLedScreenConfig): 
  * Parse canvas runtime mode from URL and localStorage fallback.
  * Supports:
  *   ?stretch=1 / ?stretch=fill / ?scale=stretch
- *   ?preset=6x3 / ?ratio=1:2
+ *   ?preset=6x3 or ?preset=8x4 / ?ratio=1:2
  *   ?preset=8x2 / ?ratio=2:8 / ?ratio=1:4
  *   ?stretchX=1.25
  */
@@ -107,13 +107,16 @@ export function parseBroadcastCanvasPreview(
   ) {
     scaleMode = "stretch";
   } else if (
-    presetRaw === "6x3" ||
     presetRaw === "8x4" ||
     presetRaw === "4x8" ||
+    scaleRaw === "8x4"
+  ) {
+    scaleMode = "8x4";
+  } else if (
+    presetRaw === "6x3" ||
     presetRaw === "1:2" ||
     presetRaw === "1/2" ||
-    scaleRaw === "6x3" ||
-    scaleRaw === "8x4"
+    scaleRaw === "6x3"
   ) {
     scaleMode = "6x3";
   } else if (
@@ -134,7 +137,7 @@ export function parseBroadcastCanvasPreview(
   ) {
     scaleMode = scaleRaw as CanvasScaleMode;
   } else if (persisted.scaleMode) {
-    scaleMode = persisted.scaleMode === "8x4" ? "6x3" : persisted.scaleMode;
+    scaleMode = persisted.scaleMode;
   }
 
   let stretchX = 1;
@@ -210,8 +213,8 @@ export function resolveCanvasScale2D(
       // Standard canvas is 1080/1920 = 0.5625 (9:16).
       // Converting the 9:16 design canvas to this 1:2 screen ratio uses 8/9 width scaling.
       const scaleY = safeViewportH / canvasHeight;
-      const natural6x3ScaleX = scaleY * (8 / 9);
-      const scaleX = (safeViewportW < canvasWidth * scaleY ? (safeViewportW / canvasWidth) : natural6x3ScaleX) * userStretchX;
+      const naturalScaleX = scaleY * (8 / 9);
+      const scaleX = (safeViewportW < canvasWidth * scaleY ? (safeViewportW / canvasWidth) : naturalScaleX) * userStretchX;
       return {
         scaleX: scaleX > 0 ? scaleX : 1,
         scaleY: scaleY > 0 ? scaleY : 1,

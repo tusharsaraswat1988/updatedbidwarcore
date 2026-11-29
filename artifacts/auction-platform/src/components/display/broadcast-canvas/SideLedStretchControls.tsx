@@ -17,6 +17,12 @@ const PRESET_OPTIONS: { id: CanvasScaleMode; label: string; desc: string; icon: 
     icon: "🏏",
   },
   {
+    id: "8x4",
+    label: "8ft × 4ft LED Preset (1:2)",
+    desc: "Optimized for 8ft tall × 4ft wide vertical LED screens",
+    icon: "🏏",
+  },
+  {
     id: "8x2",
     label: "8ft × 2ft LED Preset (1:4)",
     desc: "Optimized for 8ft tall × 2ft wide vertical LED totems",
@@ -96,7 +102,7 @@ export function SideLedStretchControls() {
           title="Adjust LED Screen Stretch & Aspect Ratio (Shortcut: Press S)"
         >
           <span>↔️</span>
-          <span>{currentMode === "stretch" ? "Screen: Stretched (Fill)" : currentMode === "6x3" || currentMode === "8x4" ? "Screen: 6ft×3ft (1:2)" : currentMode === "8x2" ? "Screen: 8ft×2ft" : "Screen Stretch"}</span>
+          <span>{currentMode === "stretch" ? "Screen: Stretched (Fill)" : currentMode === "6x3" ? "Screen: 6ft×3ft (1:2)" : currentMode === "8x4" ? "Screen: 8ft×4ft (1:2)" : currentMode === "8x2" ? "Screen: 8ft×2ft" : "Screen Stretch"}</span>
           <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-white/70">Press S</span>
         </button>
       </aside>
