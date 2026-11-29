@@ -38,7 +38,7 @@ function SportFallbackIcon({ sport }: { sport: string }) {
 export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
   const [logoFailed, setLogoFailed] = useState(false);
 
-  const isLive = t.status === 'LIVE' || Boolean(t.liveState?.isLive);
+  const isLive = t.status !== 'COMPLETED' && (t.status === 'LIVE' || Boolean(t.liveState?.isLive));
   const isFeatured = t.featured;
   const isStreaming = Boolean(t.streamInfo?.enabled && t.streamInfo?.streamUrl);
   const sport = (t.sport || 'cricket').toLowerCase();

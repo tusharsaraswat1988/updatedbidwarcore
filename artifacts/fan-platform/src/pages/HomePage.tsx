@@ -373,7 +373,7 @@ export const HomePage = ({
 
   // True state classifications
   const live = useMemo(
-    () => items.filter((t) => t.status === 'LIVE' || t.liveState?.isLive),
+    () => items.filter((t) => (t.status === 'LIVE' || t.liveState?.isLive) && t.status !== 'COMPLETED'),
     [items],
   );
   const upcoming = useMemo(

@@ -36,8 +36,8 @@ function resolveFanStatus(
   auctionDate: string | null,
   isLiveNow: boolean,
 ): "LIVE" | "UPCOMING" | "COMPLETED" | "TODAY" {
-  if (isLiveNow) return "LIVE";
   if (dbStatus === "completed") return "COMPLETED";
+  if (isLiveNow) return "LIVE";
 
   if (auctionDate) {
     const today = new Date();
@@ -103,18 +103,29 @@ router.get("/fan/tournaments", async (req, res) => {
         COALESCE(auction_date, created_at::text)
       `);
 
-    // 2. Fetch active live matches across tournaments
+    // 2. Fetch active live matches across tournaments (with freshness window of 4 hours)
     const liveMatches = await db
       .select()
       .from(scoringMatchesTable)
-      .where(inArray(scoringMatchesTable.status, ["live", "in_progress"]));
+      .where(
+        and(
+          inArray(scoringMatchesTable.status, ["live", "in_progress"]),
+          sql`${scoringMatchesTable.updatedAt} >= NOW() - INTERVAL '4 hours'`,
+          not(ilike(scoringMatchesTable.matchLabel, "%probe%")),
+          not(ilike(scoringMatchesTable.matchLabel, "%test%")),
+          not(ilike(scoringMatchesTable.matchLabel, "%latency%")),
+        ),
+      );
 
-    // 3. Fetch active auction sessions
+    // 3. Fetch active auction sessions (strictly in_progress/live with 45m freshness window)
     const liveAuctions = await db
       .select()
       .from(auctionSessionsTable)
       .where(
-        sql`${auctionSessionsTable.status} IN ('live', 'in_progress') OR (${auctionSessionsTable.currentPlayerId} IS NOT NULL AND ${auctionSessionsTable.status} != 'completed')`,
+        and(
+          inArray(auctionSessionsTable.status, ["live", "in_progress"]),
+          sql`${auctionSessionsTable.updatedAt} >= NOW() - INTERVAL '45 minutes'`,
+        ),
       );
 
     // 4. Collect referenced team and player IDs for live context previews
@@ -200,14 +211,33 @@ router.get("/fan/tournaments", async (req, res) => {
       const streamUrl = isTestMedia ? null : rawStreamUrl;
       const isStreaming = Boolean((fj?.liveStreamEnabled ?? fj?.streamingEnabled ?? Boolean(streamUrl)) && streamUrl);
 
-      const isMatchLive = matches.length > 0;
+      // Freshness check: an auction session must be in progress/live and updated recently (within 45 min)
+      const AUCTION_LIVE_WINDOW_MS = 45 * 60 * 1000;
+      const isAuctionRecent = Boolean(
+        auction?.updatedAt &&
+          Date.now() - new Date(auction.updatedAt).getTime() < AUCTION_LIVE_WINDOW_MS,
+      );
       const isAuctionLive = Boolean(
         auction &&
-          (auction.status === "in_progress" ||
-            auction.status === "live" ||
-            (auction.currentPlayerId !== null && auction.status !== "completed")),
+          (auction.status === "in_progress" || auction.status === "live") &&
+          isAuctionRecent,
       );
-      const isLive = isMatchLive || isAuctionLive;
+
+      // Freshness check: a match must be updated within 4 hours
+      const MATCH_LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
+      const recentMatches = matches.filter((m) => {
+        if (!m.updatedAt) return false;
+        return Date.now() - new Date(m.updatedAt).getTime() < MATCH_LIVE_WINDOW_MS;
+      });
+      const isMatchLive = recentMatches.length > 0;
+
+      // License & Official Live Activation Gate:
+      // A tournament can ONLY broadcast live matches or auctions to the public fan arena if:
+      // 1. It is actively licensed (t.licenseStatus === "active")
+      // 2. It has been officially activated for live production (t.officialActivatedAt != null)
+      // Practice and test operations prior to official live activation must NOT be broadcast as LIVE NOW.
+      const isOfficiallyActivated = Boolean(t.officialActivatedAt);
+      const isLive = isOfficiallyActivated && (isMatchLive || isAuctionLive);
 
       let primaryLiveType: "auction" | "match" | "stream" | "none" = "none";
       if (isMatchLive) primaryLiveType = "match";
@@ -215,8 +245,8 @@ router.get("/fan/tournaments", async (req, res) => {
       else if (isStreaming) primaryLiveType = "stream";
 
       let liveMatchSummary: any = null;
-      if (isMatchLive) {
-        const m = matches[0];
+      if (isMatchLive && isLive) {
+        const m = recentMatches[0] || matches[0];
         const home = teamsById.get(m.homeTeamId);
         const away = teamsById.get(m.awayTeamId);
         const sJson = m.summaryJson as any;
@@ -248,7 +278,7 @@ router.get("/fan/tournaments", async (req, res) => {
       }
 
       let liveAuctionSummary: any = null;
-      if (isAuctionLive && auction) {
+      if (isAuctionLive && isLive && auction) {
         const player = auction.currentPlayerId ? playersById.get(auction.currentPlayerId) : null;
         const bidTeam = auction.currentBidTeamId ? teamsById.get(auction.currentBidTeamId) : null;
 
@@ -269,12 +299,12 @@ router.get("/fan/tournaments", async (req, res) => {
 
       liveStateMap.set(t.id, {
         isLive,
-        primaryLiveType,
-        liveMatchCount: matches.length,
-        isAuctionLive,
+        primaryLiveType: isLive ? primaryLiveType : "none",
+        liveMatchCount: isLive ? recentMatches.length : 0,
+        isAuctionLive: isLive && isAuctionLive,
         isStreaming,
-        liveMatchSummary,
-        liveAuctionSummary,
+        liveMatchSummary: isLive ? liveMatchSummary : null,
+        liveAuctionSummary: isLive ? liveAuctionSummary : null,
       });
     }
 

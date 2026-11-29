@@ -47,7 +47,10 @@ function filterMockTournaments(cond: any, data: any[]): any[] {
 function filterMockAuctions(cond: any, data: any[]): any[] {
   if (!cond) return data;
   const str = JSON.stringify(cond);
-  return data.filter((a) => new RegExp(`\\b${a.tournamentId}\\b`).test(str));
+  if (str.includes("tournamentId") || str.includes("tournament_id")) {
+    return data.filter((a) => new RegExp(`\\b${a.tournamentId}\\b`).test(str));
+  }
+  return data;
 }
 
 function filterMockScoringMatches(cond: any, data: any[]): any[] {
@@ -756,6 +759,83 @@ describe("Phase 1 — Tournament Eligibility & Data Separation", () => {
         expect([101, 102, 103]).toContain(event.tournamentId);
         expect([201, 202, 203, 204, 205, 206]).not.toContain(event.tournamentId);
       }
+    });
+
+    it("requires officialActivatedAt for public live status: practice sessions before official activation do NOT show as LIVE", async () => {
+      // Tournament 101 has active license but officialActivatedAt is NOT set (practice/pre-activation)
+      mockAuctionSessions = [
+        {
+          id: 502,
+          tournamentId: 101,
+          status: "in_progress",
+          updatedAt: new Date(),
+          currentPlayerId: 10,
+          currentBid: 100000,
+        },
+      ];
+
+      const res = await request(app).get("/api/fan/tournaments");
+      expect(res.status).toBe(200);
+
+      const t101 = res.body.items.find((t: any) => t.id === 101);
+      expect(t101).toBeDefined();
+      // Must NOT be marked as live because official live activation is not on
+      expect(t101.liveState.isLive).toBe(false);
+      expect(t101.status).not.toBe("LIVE");
+      expect(t101.liveAuctionSummary).toBeNull();
+      expect(res.body.summary.live).toBe(0);
+    });
+
+    it("marks tournament as LIVE only when officially activated AND operating fresh session", async () => {
+      // Set officialActivatedAt on tournament 101
+      const tourney101 = mockTournaments.find((t) => t.id === 101);
+      tourney101.officialActivatedAt = new Date();
+
+      mockAuctionSessions = [
+        {
+          id: 503,
+          tournamentId: 101,
+          status: "in_progress",
+          updatedAt: new Date(),
+          currentPlayerId: 10,
+          currentBid: 150000,
+        },
+      ];
+
+      const res = await request(app).get("/api/fan/tournaments");
+      expect(res.status).toBe(200);
+
+      const t101 = res.body.items.find((t: any) => t.id === 101);
+      expect(t101).toBeDefined();
+      expect(t101.liveState.isLive).toBe(true);
+      expect(t101.status).toBe("LIVE");
+      expect(res.body.summary.live).toBe(1);
+    });
+
+    it("treats stale auction sessions older than 45 minutes as NOT live", async () => {
+      const tourney101 = mockTournaments.find((t) => t.id === 101);
+      tourney101.officialActivatedAt = new Date();
+
+      // Session updated 2 hours ago
+      mockAuctionSessions = [
+        {
+          id: 504,
+          tournamentId: 101,
+          status: "in_progress",
+          updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+          currentPlayerId: 10,
+          currentBid: 150000,
+        },
+      ];
+
+      const res = await request(app).get("/api/fan/tournaments");
+      expect(res.status).toBe(200);
+
+      const t101 = res.body.items.find((t: any) => t.id === 101);
+      expect(t101).toBeDefined();
+      expect(t101.liveState.isLive).toBe(false);
+      expect(t101.status).not.toBe("LIVE");
+      expect(res.body.summary.live).toBe(0);
     });
   });
 });
