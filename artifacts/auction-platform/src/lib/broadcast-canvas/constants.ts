@@ -1,9 +1,9 @@
-/** Fixed vertical LED broadcast canvas — 1080x1920 (9:16). */
+/** Fixed vertical design canvas — 1080x1920 (9:16), scaled for 1:2 side LED screens. */
 export const BROADCAST_CANVAS_WIDTH = 1080;
 export const BROADCAST_CANVAS_HEIGHT = 1920;
 export const BROADCAST_CANVAS_ASPECT = 9 / 16;
-/** Human-readable aspect for organiser Links UI */
-export const BROADCAST_CANVAS_ASPECT_LABEL = "9:16" as const;
+/** Human-readable production aspect for organiser Links UI */
+export const BROADCAST_CANVAS_ASPECT_LABEL = "1:2" as const;
 
 /** LED safe margins — important content must stay inside. */
 export const BROADCAST_SAFE_TOP = 80;

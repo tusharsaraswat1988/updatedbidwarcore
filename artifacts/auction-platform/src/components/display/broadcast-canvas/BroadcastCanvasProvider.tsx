@@ -53,8 +53,8 @@ export function BroadcastCanvasProvider({
 
   const resetScale = useCallback(() => {
     setPreview((p) => {
-      savePersistedLedScreenConfig({ scaleMode: "fit", stretchX: 1 });
-      return { ...p, scaleMode: "fit", stretchX: 1 };
+      savePersistedLedScreenConfig({ scaleMode: "6x3", stretchX: 1 });
+      return { ...p, scaleMode: "6x3", stretchX: 1 };
     });
   }, []);
 

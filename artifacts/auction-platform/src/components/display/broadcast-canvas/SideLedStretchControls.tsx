@@ -11,9 +11,9 @@ const PRESET_OPTIONS: { id: CanvasScaleMode; label: string; desc: string; icon: 
     icon: "⚡",
   },
   {
-    id: "8x4",
-    label: "8ft × 4ft LED Preset (1:2)",
-    desc: "Optimized for 8ft tall × 4ft wide vertical LED screens",
+    id: "6x3",
+    label: "6ft × 3ft LED Preset (1:2)",
+    desc: "Optimized for 6ft tall × 3ft wide vertical LED screens",
     icon: "🏏",
   },
   {
@@ -96,7 +96,7 @@ export function SideLedStretchControls() {
           title="Adjust LED Screen Stretch & Aspect Ratio (Shortcut: Press S)"
         >
           <span>↔️</span>
-          <span>{currentMode === "stretch" ? "Screen: Stretched (Fill)" : currentMode === "8x4" ? "Screen: 8ft×4ft" : currentMode === "8x2" ? "Screen: 8ft×2ft" : "Screen Stretch"}</span>
+          <span>{currentMode === "stretch" ? "Screen: Stretched (Fill)" : currentMode === "6x3" || currentMode === "8x4" ? "Screen: 6ft×3ft (1:2)" : currentMode === "8x2" ? "Screen: 8ft×2ft" : "Screen Stretch"}</span>
           <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-white/70">Press S</span>
         </button>
       </aside>
@@ -116,7 +116,7 @@ export function SideLedStretchControls() {
             <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
               LED Screen Stretch Controls
             </h3>
-            <p className="text-[10px] text-white/50">8ft × 2ft & Custom Video Wall Adjuster</p>
+            <p className="text-[10px] text-white/50">6ft × 3ft & Custom Video Wall Adjuster</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -251,7 +251,7 @@ export function SideLedStretchControls() {
 
           {/* Helper hint */}
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-2.5 py-2 text-[10px] text-amber-200/90 leading-tight">
-            💡 <strong>Tip for 8ft×2ft Screen:</strong> Select <strong>"Stretch to Fill"</strong> or <strong>"8ft × 2ft LED Preset"</strong>, then adjust the Width slider if needed until the picture fills the entire cabinet width. Settings save automatically.
+            💡 For a <strong>6ft × 3ft screen</strong>, select the <strong>1:2 LED preset</strong>. This keeps sponsor and player panels fitted to the same portrait screen ratio. Settings save automatically.
           </div>
         </div>
       )}

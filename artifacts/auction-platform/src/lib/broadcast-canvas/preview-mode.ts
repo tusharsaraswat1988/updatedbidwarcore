@@ -3,6 +3,7 @@ export type BroadcastCanvasMode = "production" | "developer";
 export type CanvasScaleMode =
   | "fit"
   | "stretch"
+  | "6x3"
   | "8x4"
   | "8x2"
   | "fill-height"
@@ -31,7 +32,7 @@ export type BroadcastCanvasPreviewState = {
 
 const DEFAULT_STATE: BroadcastCanvasPreviewState = {
   mode: "production",
-  scaleMode: "fit",
+  scaleMode: "6x3",
   stretchX: 1,
   displayMode: "led-vertical",
   guides: new Set(),
@@ -74,6 +75,7 @@ export function savePersistedLedScreenConfig(config: PersistedLedScreenConfig): 
  * Parse canvas runtime mode from URL and localStorage fallback.
  * Supports:
  *   ?stretch=1 / ?stretch=fill / ?scale=stretch
+ *   ?preset=6x3 / ?ratio=1:2
  *   ?preset=8x2 / ?ratio=2:8 / ?ratio=1:4
  *   ?stretchX=1.25
  */
@@ -94,7 +96,7 @@ export function parseBroadcastCanvasPreview(
 
   const persisted = readPersistedLedScreenConfig();
 
-  let scaleMode: CanvasScaleMode = "fit";
+  let scaleMode: CanvasScaleMode = "6x3";
   if (
     stretchRaw === "1" ||
     stretchRaw === "true" ||
@@ -105,13 +107,15 @@ export function parseBroadcastCanvasPreview(
   ) {
     scaleMode = "stretch";
   } else if (
+    presetRaw === "6x3" ||
     presetRaw === "8x4" ||
     presetRaw === "4x8" ||
     presetRaw === "1:2" ||
     presetRaw === "1/2" ||
+    scaleRaw === "6x3" ||
     scaleRaw === "8x4"
   ) {
-    scaleMode = "8x4";
+    scaleMode = "6x3";
   } else if (
     presetRaw === "8x2" ||
     presetRaw === "2x8" ||
@@ -130,7 +134,7 @@ export function parseBroadcastCanvasPreview(
   ) {
     scaleMode = scaleRaw as CanvasScaleMode;
   } else if (persisted.scaleMode) {
-    scaleMode = persisted.scaleMode;
+    scaleMode = persisted.scaleMode === "8x4" ? "6x3" : persisted.scaleMode;
   }
 
   let stretchX = 1;
@@ -200,13 +204,14 @@ export function resolveCanvasScale2D(
         scale: fitScale > 0 ? fitScale : 1,
       };
     }
+    case "6x3":
     case "8x4": {
-      // 8ft height x 4ft width portrait LED (aspect ratio 4/8 = 0.5 = 1:2).
+      // 6ft height x 3ft width portrait LED (aspect ratio 3/6 = 0.5 = 1:2).
       // Standard canvas is 1080/1920 = 0.5625 (9:16).
-      // Converting 9:16 canvas width to 4:8 (1:2) width is (4/8) / (9/16) = 0.5 / 0.5625 = 8/9 ≈ 0.8888.
+      // Converting the 9:16 design canvas to this 1:2 screen ratio uses 8/9 width scaling.
       const scaleY = safeViewportH / canvasHeight;
-      const natural8x4ScaleX = scaleY * (8 / 9);
-      const scaleX = (safeViewportW < canvasWidth * scaleY ? (safeViewportW / canvasWidth) : natural8x4ScaleX) * userStretchX;
+      const natural6x3ScaleX = scaleY * (8 / 9);
+      const scaleX = (safeViewportW < canvasWidth * scaleY ? (safeViewportW / canvasWidth) : natural6x3ScaleX) * userStretchX;
       return {
         scaleX: scaleX > 0 ? scaleX : 1,
         scaleY: scaleY > 0 ? scaleY : 1,
