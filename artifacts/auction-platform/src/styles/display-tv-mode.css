@@ -1045,6 +1045,19 @@
   100% { transform: translateX(320%); }
 }
 
+@keyframes auction-reveal-scanline {
+  0% { transform: translateY(-130px); opacity: 0.4; }
+  50% { opacity: 1; }
+  100% { transform: translateY(130px); opacity: 0.4; }
+}
+
+@keyframes auction-reveal-sheen {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  20% { opacity: 0.45; }
+  60% { opacity: 0.45; }
+  100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+}
+
 /* Badminton overlay — serving side highlight */
 @keyframes badmintonServeGlow {
   0%, 100% {

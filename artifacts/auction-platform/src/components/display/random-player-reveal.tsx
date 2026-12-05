@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Shuffle, Sparkles, User, Crosshair } from "lucide-react";
 import type { LedPlayer } from "@/lib/led-view/types";
 import { formatINR } from "@/lib/led-view/format-inr";
 import type { AuctionUnit } from "@workspace/api-base/auction-unit";
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
 import { cldUrl } from "@/lib/cloudinary";
+import { broadcastSpecLabel } from "@/lib/led-view/portrait-footer-stats";
 
 export type RevealDurations = {
   movementMs: number;
@@ -154,14 +155,34 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
   const durations = useMemo(() => getRevealDurations(totalEligibleCount), [totalEligibleCount]);
 
   // Derived phase state
+  const [initialElapsedMs] = useState(() =>
+    Math.max(0, Date.now() - baseTimeRef.current),
+  );
   const [phase, setPhase] = useState<"A" | "B" | "C">(() => {
-    const elapsed = Date.now() - baseTimeRef.current;
-    if (elapsed >= durations.movementMs + durations.focusLockMs) return "C";
-    if (elapsed >= durations.movementMs) return "B";
+    if (initialElapsedMs >= durations.movementMs + durations.focusLockMs) return "C";
+    if (initialElapsedMs >= durations.movementMs) return "B";
     return "A";
   });
 
   const [hasPhotoFailed, setHasPhotoFailed] = useState(false);
+
+  // Single continuous scroll timeline spanning Phase A + first 45% of Phase B so
+  // deceleration never snaps at the Phase A -> Phase B boundary.
+  const totalScrollMs = durations.movementMs + Math.round(durations.focusLockMs * 0.45);
+  const remainingScrollSec = Math.max(0.15, (totalScrollMs - initialElapsedMs) / 1000);
+  const scrollStartX = Math.round(
+    1760 * Math.max(0, 1 - Math.min(1, initialElapsedMs / Math.max(1, totalScrollMs))),
+  );
+  const heroSpecs = useMemo(() => {
+    const specs = selectedPlayer.specs ?? [];
+    return specs
+      .filter((s) => s.value && s.value.trim() && s.value.trim() !== "—")
+      .slice(0, 4)
+      .map((s) => ({
+        label: broadcastSpecLabel(s.label),
+        value: s.value.trim(),
+      }));
+  }, [selectedPlayer.specs]);
 
   // If already expired at mount time, complete immediately
   useEffect(() => {
@@ -240,57 +261,78 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.3, ease: "easeOut" } }}
-      className="absolute inset-0 z-50 overflow-hidden flex flex-col justify-between bg-[#06080D] text-white select-none pointer-events-none font-['Barlow_Condensed']"
+      exit={{ opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
+      className="absolute inset-0 z-50 overflow-hidden flex flex-col justify-between text-white select-none pointer-events-none font-['Barlow_Condensed']"
+      style={{ backgroundColor: "var(--stage-bg, #06080D)" }}
       data-testid="random-player-reveal"
       role="region"
       aria-label="Random Player Selection in Progress"
     >
-      {/* Stadium Ambient Lighting & Spotlight Cones */}
+      {/* Stadium Ambient Lighting & Spotlight Cones (GPU-friendly static radial layers) */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-40 mix-blend-screen"
+        className="absolute inset-0 pointer-events-none opacity-45"
         style={{
           background:
-            "radial-gradient(ellipse 80% 50% at 50% 20%, rgba(234, 179, 8, 0.25) 0%, transparent 70%), radial-gradient(circle at 50% 80%, rgba(234, 179, 8, 0.12) 0%, transparent 60%)",
+            "radial-gradient(ellipse 80% 50% at 50% 18%, var(--accent-glow, rgba(234, 179, 8, 0.28)) 0%, transparent 70%), radial-gradient(circle at 50% 82%, var(--accent-glow, rgba(234, 179, 8, 0.14)) 0%, transparent 60%)",
         }}
       />
 
       {/* Top Angled Stadium Floodlights */}
       <div
-        className="absolute -top-32 -left-20 w-96 h-96 pointer-events-none opacity-30 rotate-45"
+        className="absolute -top-32 -left-20 w-96 h-96 pointer-events-none opacity-25 rotate-45 blur-3xl"
         style={{
-          background: "linear-gradient(135deg, rgba(250, 204, 21, 0.4) 0%, transparent 70%)",
-          filter: "blur(40px)",
+          background: "linear-gradient(135deg, var(--accent-glow, rgba(250, 204, 21, 0.45)) 0%, transparent 70%)",
         }}
       />
       <div
-        className="absolute -top-32 -right-20 w-96 h-96 pointer-events-none opacity-30 -rotate-45"
+        className="absolute -top-32 -right-20 w-96 h-96 pointer-events-none opacity-25 -rotate-45 blur-3xl"
         style={{
-          background: "linear-gradient(225deg, rgba(250, 204, 21, 0.4) 0%, transparent 70%)",
-          filter: "blur(40px)",
+          background: "linear-gradient(225deg, var(--accent-glow, rgba(250, 204, 21, 0.45)) 0%, transparent 70%)",
         }}
       />
 
       {/* ── TOP BROADCAST BANNER ── */}
-      <header className="relative z-20 flex items-center justify-between px-8 py-4 border-b border-yellow-400/20 bg-black/60 backdrop-blur-md">
+      <header className="relative z-20 flex items-center justify-between px-8 py-4 border-b border-white/10 bg-black/75">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-yellow-400 text-black flex items-center justify-center font-black shadow-[0_0_15px_rgba(234,179,8,0.5)]">
-            <Shuffle className="w-5 h-5 animate-pulse" />
+          <div
+            className="w-9 h-9 rounded-lg flex items-center justify-center font-black shadow-lg"
+            style={{
+              backgroundColor: "var(--accent, #FACC15)",
+              color: "var(--accent-on, #0c0c10)",
+              boxShadow: "0 0 18px var(--accent-glow, rgba(234,179,8,0.45))",
+            }}
+          >
+            <Shuffle className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[10px] font-extrabold tracking-[0.25em] text-yellow-400 uppercase leading-none mb-1">
+            <div
+              className="text-[10px] font-extrabold tracking-[0.25em] uppercase leading-none mb-1 font-['Space_Grotesk']"
+              style={{ color: "var(--accent, #FACC15)" }}
+            >
               BIDWAR BROADCAST • LIVE DRAW
             </div>
-            <div className="text-xl sm:text-2xl font-black tracking-wider uppercase text-white leading-none">
+            <div className="font-['Bebas_Neue'] text-2xl sm:text-3xl tracking-wider uppercase text-white leading-none">
               {tournamentName}
             </div>
           </div>
         </div>
 
         {/* Phase Status Pill */}
-        <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10">
-          <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping" />
-          <span className="text-xs sm:text-sm font-black tracking-widest text-yellow-300 uppercase">
+        <div
+          className="flex items-center gap-2.5 px-4 py-1.5 rounded-full border bg-black/60"
+          style={{ borderColor: "var(--accent-glow, rgba(250,204,21,0.45))" }}
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full"
+            style={{
+              backgroundColor: "var(--accent, #FACC15)",
+              animation: "auction-pulse-dot 1.2s ease-in-out infinite",
+            }}
+          />
+          <span
+            className="text-xs sm:text-sm font-black tracking-widest uppercase font-['Space_Grotesk']"
+            style={{ color: "var(--accent, #FACC15)" }}
+          >
             {phase === "A" && "SAMPLING ELIGIBLE POOL"}
             {phase === "B" && "CONVERGING & FOCUS LOCK"}
             {phase === "C" && "OFFICIAL SELECTION LOCKED"}
@@ -300,203 +342,350 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
 
       {/* ── CENTER STAGE ── */}
       <main className="relative flex-1 flex items-center justify-center w-full px-4 overflow-hidden">
-        {/* Phase A & B: Horizontal Carousel Stream */}
-        {phase !== "C" ? (
-          <div className="relative w-full max-w-6xl flex items-center justify-center [perspective:1000px]">
-            {/* Center Focus Reticle & Gold Scanning Beam */}
-            <div className="absolute inset-y-0 w-64 border-x-2 border-yellow-400/60 bg-yellow-400/[0.04] pointer-events-none z-30 flex flex-col justify-between items-center py-2 shadow-[0_0_40px_rgba(234,179,8,0.25)]">
-              <div className="flex items-center gap-1.5 text-yellow-400 text-[10px] font-bold tracking-widest uppercase">
-                <Crosshair className="w-3.5 h-3.5 animate-spin" />
-                <span>SELECTION TARGET</span>
-              </div>
-              {/* Vertical laser focus sweep */}
-              <div
-                className="w-full h-0.5 bg-gradient-to-r from-transparent via-yellow-300 to-transparent shadow-[0_0_12px_#FACC15]"
-                style={{
-                  animation: "scanline 1.2s ease-in-out infinite alternate",
-                }}
-              />
-              <div className="text-yellow-400/80 text-[9px] font-mono tracking-wider">
-                {phase === "B" ? "TARGET LOCKED" : "LOCKING TARGET"}
-              </div>
-            </div>
-
-            {/* Horizontal Stream Cards */}
+        <AnimatePresence mode="wait">
+          {phase !== "C" ? (
+            /* Phase A & B: Single Continuous Decelerating Stream */
             <motion.div
-              className="flex items-center gap-5 z-10"
-              initial={{ x: 1600 }}
-              animate={
-                phase === "A"
-                  ? {
-                      x: [1600, 400],
-                      transition: {
-                        duration: durations.movementMs / 1000,
-                        ease: "linear",
-                      },
-                    }
-                  : {
-                      x: 0,
-                      transition: {
-                        duration: durations.focusLockMs / 1000,
-                        ease: [0.12, 0.8, 0.32, 1],
-                      },
-                    }
-              }
+              key="reveal-carousel"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.25 } }}
+              exit={{
+                opacity: 0,
+                scale: 1.04,
+                transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
+              }}
+              className="relative w-full max-w-6xl py-9 flex items-center justify-center overflow-hidden"
+              style={{
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
+              }}
             >
-              {displayStrip.cards.map((player, idx) => {
-                const isTarget = idx === displayStrip.targetIndex;
-                const hasPhoto = hasUsablePortrait(player.portrait);
-                // Subtle rotation variation across cards to prevent mechanical look
-                const subtleRotate = isTarget && phase === "B" ? 0 : ((idx % 3) - 1) * 0.7;
-
-                return (
-                  <div
-                    key={`${player.id}-${idx}`}
-                    style={{ transform: `rotate(${subtleRotate}deg)` }}
-                    className={`relative w-48 sm:w-56 h-72 sm:h-80 rounded-xl overflow-hidden border-2 transition-all flex flex-col justify-between p-3 shrink-0 ${
-                      isTarget && phase === "B"
-                        ? "border-yellow-400 bg-yellow-950/40 shadow-[0_0_35px_rgba(234,179,8,0.6)] scale-105 z-20"
-                        : "border-white/15 bg-black/70 opacity-65 scale-95"
-                    }`}
-                  >
-                    {/* Background photo / avatar */}
-                    {hasPhoto ? (
-                      <img
-                        src={cldUrl(player.portrait, "playerCard")}
-                        alt={player.name}
-                        className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
-                        loading="eager"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                        <User className="w-16 h-16 text-white/20" />
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/60" />
-
-                    {/* Top Serial Badge */}
-                    <div className="relative z-10 flex justify-between items-start">
-                      <span className="px-2 py-0.5 rounded bg-yellow-400 text-black font-['Bebas_Neue'] text-sm tracking-wider">
-                        #{player.serialNo}
-                      </span>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-white/60">
-                        {sport.toUpperCase()}
-                      </span>
-                    </div>
-
-                    {/* Bottom Identity */}
-                    <div className="relative z-10">
-                      <div className="text-[10px] font-bold text-yellow-400 uppercase tracking-wider truncate">
-                        {player.roleRaw || roleLabel}
-                      </div>
-                      <div className="text-lg font-black text-white uppercase tracking-tight line-clamp-1">
-                        {player.name}
-                      </div>
-                      {player.city ? (
-                        <div className="text-[10px] text-white/50 tracking-wider truncate">
-                          {player.city}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </motion.div>
-          </div>
-        ) : (
-          /* Phase C: Grand Golden Hero Reveal */
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="relative flex flex-col md:flex-row items-center gap-8 max-w-4xl w-full p-6 sm:p-8 rounded-2xl border-2 border-yellow-400 bg-gradient-to-br from-black via-yellow-950/40 to-black shadow-[0_0_80px_rgba(234,179,8,0.45)] backdrop-blur-xl z-30"
-          >
-            {/* Impact Flash Wave */}
-            <motion.div
-              initial={{ opacity: 0.8, scale: 0.8 }}
-              animate={{ opacity: 0, scale: 1.4 }}
-              transition={{ duration: 0.65, ease: "easeOut" }}
-              className="absolute inset-0 rounded-2xl border-4 border-yellow-300 pointer-events-none"
-            />
-
-            {/* Left Hero Portrait Frame */}
-            <div className="relative w-44 sm:w-56 md:w-64 h-60 sm:h-72 md:h-84 shrink-0 rounded-xl overflow-hidden border-2 border-yellow-400/80 bg-black shadow-[0_0_35px_rgba(234,179,8,0.35)] flex items-center justify-center">
-              {showHeroPhoto ? (
-                <img
-                  src={cldUrl(selectedPlayer.portrait, "playerCard")}
-                  alt={selectedPlayer.name}
-                  className="w-full h-full object-cover object-center"
-                  loading="eager"
-                  onError={() => setHasPhotoFailed(true)}
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-white/10 to-black/80">
-                  <User className="w-20 h-20 text-white/30 mb-2" />
-                  <span className="text-xs text-white/40 uppercase tracking-widest">No Photograph</span>
-                </div>
-              )}
-
-              {/* Gold Top Edge Glow */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-yellow-400 shadow-[0_0_15px_#FACC15]" />
-
-              {/* Big Serial Number Badge */}
-              <div className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded bg-yellow-400 text-black font-['Bebas_Neue'] text-xl tracking-wider shadow-lg">
-                #{selectedPlayer.serialNo}
-              </div>
-            </div>
-
-            {/* Right Hero Details */}
-            <div className="flex-1 flex flex-col justify-center min-w-0 text-center md:text-left">
-              {/* Category & Role Tag */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 text-xs font-black uppercase tracking-wider">
-                  {selectedPlayer.roleRaw || roleLabel}
-                </span>
-                {selectedPlayer.city ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-semibold tracking-wider uppercase font-mono">
-                    {selectedPlayer.city}
-                  </span>
-                ) : null}
-                {selectedPlayer.age ? (
-                  <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/60 text-xs font-mono">
-                    Age {selectedPlayer.age}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Player Name */}
-              <h1
-                className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none mb-3"
-                style={{ textShadow: "0 2px 20px rgba(0,0,0,0.9), 0 0 30px rgba(250,204,21,0.3)" }}
+              {/* Precision Card-Matched Target Reticle (labels sit outside card bounds to prevent collisions) */}
+              <div
+                className={`pointer-events-none absolute top-1 bottom-1 w-52 sm:w-60 z-30 flex flex-col justify-between items-center transition-transform duration-300 ${
+                  phase === "B" ? "scale-105" : "scale-100"
+                }`}
               >
-                {selectedPlayer.name}
-              </h1>
-
-              {/* Base Price & Auction Prompt */}
-              <div className="mt-2 pt-3 border-t border-yellow-400/25 flex flex-wrap items-center justify-center md:justify-start gap-4">
-                <div>
-                  <div className="text-[10px] font-extrabold uppercase tracking-widest text-white/45">
-                    STARTING BASE PRICE
-                  </div>
-                  <div className="text-2xl sm:text-3xl font-black text-emerald-400 tabular-nums leading-none">
-                    {formatINR(selectedPlayer.basePrice, auctionUnit)}
-                  </div>
+                {/* Top Label */}
+                <div
+                  className="flex items-center gap-1.5 text-[10px] font-black tracking-[0.2em] uppercase font-['Space_Grotesk']"
+                  style={{ color: "var(--accent, #FACC15)" }}
+                >
+                  <Crosshair className={`w-3.5 h-3.5 ${phase === "A" ? "animate-spin" : ""}`} />
+                  <span>{phase === "B" ? "TARGET LOCKED" : "SELECTION TARGET"}</span>
                 </div>
 
-                <div className="px-3.5 py-1.5 rounded-lg bg-yellow-400 text-black font-black text-xs uppercase tracking-widest shadow-[0_0_15px_rgba(234,179,8,0.4)] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>BIDDING READY</span>
+                {/* Corner Brackets + Vertical Laser Sweep */}
+                <div
+                  className="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border transition-colors duration-300"
+                  style={{
+                    borderColor:
+                      phase === "B"
+                        ? "var(--accent, #FACC15)"
+                        : "var(--accent-glow, rgba(250,204,21,0.55))",
+                    boxShadow:
+                      phase === "B"
+                        ? "0 0 42px var(--accent-glow, rgba(250,204,21,0.45)), inset 0 0 24px var(--accent-glow, rgba(250,204,21,0.18))"
+                        : "0 0 24px var(--accent-glow, rgba(250,204,21,0.2))",
+                  }}
+                >
+                  <div
+                    className="absolute inset-x-0 top-1/2 h-0.5 opacity-80"
+                    style={{
+                      background:
+                        "linear-gradient(to right, transparent, var(--accent, #FACC15), transparent)",
+                      boxShadow: "0 0 12px var(--accent, #FACC15)",
+                      animation: "auction-reveal-scanline 1.1s ease-in-out infinite alternate",
+                    }}
+                  />
+                </div>
+
+                {/* Bottom Status */}
+                <div
+                  className="text-[10px] font-mono font-bold tracking-[0.22em] uppercase opacity-80"
+                  style={{ color: "var(--accent, #FACC15)" }}
+                >
+                  {phase === "B" ? "LOCK CONFIRMED" : "SCANNING POOL"}
                 </div>
               </div>
-            </div>
-          </motion.div>
-        )}
+
+              {/* Horizontal Stream Cards — single continuous GPU deceleration curve */}
+              <motion.div
+                className="flex items-center gap-5 z-10 will-change-transform"
+                initial={{ x: scrollStartX }}
+                animate={{ x: 0 }}
+                transition={{
+                  duration: remainingScrollSec,
+                  ease: [0.06, 0.9, 0.18, 1],
+                }}
+              >
+                {displayStrip.cards.map((player, idx) => {
+                  const isTarget = idx === displayStrip.targetIndex;
+                  const hasPhoto = hasUsablePortrait(player.portrait);
+                  const isLockedTarget = isTarget && phase === "B";
+
+                  return (
+                    <div
+                      key={`${player.id}-${idx}`}
+                      className={`relative w-48 sm:w-56 h-72 sm:h-80 rounded-xl overflow-hidden border-2 flex flex-col justify-between p-3 shrink-0 transition-[transform,opacity,border-color] duration-300 ${
+                        isLockedTarget
+                          ? "scale-105 opacity-100 z-20"
+                          : phase === "B"
+                            ? "scale-95 opacity-35"
+                            : "scale-100 opacity-85"
+                      }`}
+                      style={{
+                        borderColor: isLockedTarget
+                          ? "var(--accent, #FACC15)"
+                          : "rgba(255,255,255,0.16)",
+                        backgroundColor: "rgba(10, 12, 18, 0.92)",
+                        boxShadow: isLockedTarget
+                          ? "0 0 36px var(--accent-glow, rgba(234,179,8,0.55))"
+                          : undefined,
+                      }}
+                    >
+                      {/* Portrait photo (lighter soldCard preset for 60fps strip decoding) */}
+                      {hasPhoto ? (
+                        <img
+                          src={cldUrl(player.portrait, "soldCard")}
+                          alt={player.name}
+                          className={`absolute inset-0 w-full h-full object-cover object-[center_15%] transition-opacity duration-300 ${
+                            isLockedTarget ? "opacity-95" : "opacity-80"
+                          }`}
+                          loading="eager"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center bg-white/[0.04]">
+                          <User className="w-16 h-16 text-white/20" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-black/45" />
+
+                      {/* Top Serial Badge */}
+                      <div className="relative z-10 flex justify-between items-start">
+                        <span
+                          className="px-2 py-0.5 rounded font-['Bebas_Neue'] text-sm tracking-wider shadow"
+                          style={{
+                            backgroundColor: "var(--accent, #FACC15)",
+                            color: "var(--accent-on, #0c0c10)",
+                          }}
+                        >
+                          #{player.serialNo}
+                        </span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-white/65 font-['Space_Grotesk']">
+                          {sport.toUpperCase()}
+                        </span>
+                      </div>
+
+                      {/* Bottom Identity */}
+                      <div className="relative z-10">
+                        <div
+                          className="text-[10px] font-bold uppercase tracking-wider truncate font-['Space_Grotesk']"
+                          style={{ color: "var(--accent, #FACC15)" }}
+                        >
+                          {player.roleRaw || roleLabel}
+                        </div>
+                        <div className="font-['Bebas_Neue'] text-2xl text-white uppercase tracking-wide leading-none line-clamp-1">
+                          {player.name}
+                        </div>
+                        {player.city ? (
+                          <div className="text-[10px] text-white/65 tracking-wider truncate uppercase font-mono mt-0.5">
+                            {player.city}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            </motion.div>
+          ) : (
+            /* Phase C: Grand Theme-Synced Hero Reveal */
+            <motion.div
+              key="reveal-hero"
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="relative flex flex-col md:flex-row items-center gap-7 sm:gap-9 max-w-4xl w-full p-6 sm:p-8 rounded-2xl border-2 bg-gradient-to-br from-black via-[#12100a] to-black z-30 overflow-hidden"
+              style={{
+                borderColor: "var(--accent, #FACC15)",
+                boxShadow: "0 0 75px var(--accent-glow, rgba(234,179,8,0.4))",
+              }}
+            >
+              {/* Impact Flash Wave */}
+              <motion.div
+                initial={{ opacity: 0.75, scale: 0.92 }}
+                animate={{ opacity: 0, scale: 1.18 }}
+                transition={{ duration: 0.55, ease: "easeOut" }}
+                className="absolute inset-0 rounded-2xl border-4 pointer-events-none"
+                style={{ borderColor: "var(--accent, #FACC15)" }}
+              />
+
+              {/* Left Hero 4:5 Portrait Frame with Ambient Fill & Metallic Sheen */}
+              <div
+                className="relative w-48 sm:w-56 md:w-64 aspect-[4/5] shrink-0 rounded-xl overflow-hidden border-2 bg-black flex items-center justify-center"
+                style={{
+                  borderColor: "var(--accent, #FACC15)",
+                  boxShadow: "0 0 32px var(--accent-glow, rgba(234,179,8,0.3))",
+                }}
+              >
+                {showHeroPhoto ? (
+                  <>
+                    <img
+                      src={cldUrl(selectedPlayer.portrait, "playerCard")}
+                      alt=""
+                      aria-hidden
+                      className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-30"
+                      loading="eager"
+                    />
+                    <motion.img
+                      initial={{ scale: 1.0 }}
+                      animate={{ scale: 1.04 }}
+                      transition={{ duration: 1.6, ease: "easeOut" }}
+                      src={cldUrl(selectedPlayer.portrait, "playerCard")}
+                      alt={selectedPlayer.name}
+                      className="relative z-10 w-full h-full object-cover object-[center_15%]"
+                      loading="eager"
+                      decoding="async"
+                      onError={() => setHasPhotoFailed(true)}
+                    />
+                    {/* Diagonal broadcast sheen */}
+                    <div
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                      style={{ animation: "auction-reveal-sheen 1.1s ease-out 0.15s both" }}
+                    />
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-white/10 to-black/80">
+                    <User className="w-20 h-20 text-white/30 mb-2" />
+                    <span className="text-xs text-white/40 uppercase tracking-widest">No Photograph</span>
+                  </div>
+                )}
+
+                {/* Accent Top Edge Glow */}
+                <div
+                  className="absolute top-0 inset-x-0 h-1 z-20"
+                  style={{
+                    backgroundColor: "var(--accent, #FACC15)",
+                    boxShadow: "0 0 15px var(--accent, #FACC15)",
+                  }}
+                />
+
+                {/* Big Serial Number Badge */}
+                <div
+                  className="absolute top-3 right-3 z-20 px-2.5 py-0.5 rounded font-['Bebas_Neue'] text-2xl tracking-wider shadow-lg"
+                  style={{
+                    backgroundColor: "var(--accent, #FACC15)",
+                    color: "var(--accent-on, #0c0c10)",
+                  }}
+                >
+                  #{selectedPlayer.serialNo}
+                </div>
+              </div>
+
+              {/* Right Hero Details — Stadium Typography + Specs Dossier */}
+              <div className="flex-1 flex flex-col justify-center min-w-0 text-center md:text-left">
+                {/* Category, Role, City & Age Tags */}
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2.5">
+                  <span
+                    className="px-3 py-0.5 rounded-full border text-xs font-black uppercase tracking-wider font-['Space_Grotesk']"
+                    style={{
+                      backgroundColor: "var(--accent-glow, rgba(250,204,21,0.18))",
+                      borderColor: "var(--accent, #FACC15)",
+                      color: "var(--accent, #FACC15)",
+                    }}
+                  >
+                    {selectedPlayer.roleRaw || roleLabel}
+                  </span>
+                  {selectedPlayer.city ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-white/85 text-xs font-semibold tracking-wider uppercase font-mono">
+                      {selectedPlayer.city}
+                    </span>
+                  ) : null}
+                  {selectedPlayer.age > 0 ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/70 text-xs font-mono uppercase">
+                      Age {selectedPlayer.age}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Stadium Display Player Name */}
+                <h1
+                  className="font-['Bebas_Neue'] text-5xl sm:text-6xl md:text-7xl uppercase tracking-tight text-white leading-[0.88] mb-3 break-words"
+                  style={{
+                    textShadow: "0 4px 24px rgba(0,0,0,0.9), 0 0 28px var(--accent-glow, rgba(250,204,21,0.3))",
+                  }}
+                >
+                  {selectedPlayer.name}
+                </h1>
+
+                {/* Player Specs Grid (fills dossier naturally when available) */}
+                {heroSpecs.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mb-4 py-2.5 border-y border-white/10 text-left">
+                    {heroSpecs.map((spec) => (
+                      <div key={spec.label} className="min-w-0 truncate">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-white/55 font-['Space_Grotesk']">
+                          {spec.label}:{" "}
+                        </span>
+                        <span
+                          className="text-sm font-mono font-bold uppercase"
+                          style={{ color: "var(--accent, #FACC15)" }}
+                        >
+                          {spec.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* Base Price & Non-Button Auction Handoff Bar */}
+                <div className="pt-2 border-t border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/50 font-['Space_Grotesk']">
+                      STARTING BASE PRICE
+                    </div>
+                    <div className="font-['Bebas_Neue'] text-4xl sm:text-5xl text-emerald-400 tabular-nums leading-none tracking-wide">
+                      {formatINR(selectedPlayer.basePrice, auctionUnit)}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center sm:items-end gap-1.5 min-w-[190px]">
+                    <div
+                      className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] font-['Space_Grotesk']"
+                      style={{ color: "var(--accent, #FACC15)" }}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>ENTERING AUCTION BLOCK</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                      <motion.div
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: durations.finalRevealMs / 1000,
+                          ease: "linear",
+                        }}
+                        className="h-full origin-left rounded-full"
+                        style={{ backgroundColor: "var(--accent, #FACC15)" }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       {/* ── BOTTOM TICKER ── */}
-      <footer className="relative z-20 px-8 py-2.5 border-t border-white/10 bg-black/60 backdrop-blur-md flex items-center justify-between text-xs text-white/60">
+      <footer className="relative z-20 px-8 py-2.5 border-t border-white/10 bg-black/75 flex items-center justify-between text-xs text-white/60">
         <div className="flex items-center gap-2 font-mono">
-          <span className="text-yellow-400 font-bold">ELIGIBLE POOL:</span>
+          <span className="font-bold" style={{ color: "var(--accent, #FACC15)" }}>
+            ELIGIBLE POOL:
+          </span>
           <span>{totalEligibleCount} PLAYERS</span>
           <span className="text-white/20">•</span>
           <span className="text-emerald-400 font-bold">MODE:</span>
