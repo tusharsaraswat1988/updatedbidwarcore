@@ -53,7 +53,7 @@ describe("Random Player Reveal Lifecycle & Safety Integration", () => {
     it("locks the operator button for the pool-calculated duration", () => {
       const remainingCount = 4; // small pool
       const durations = getRevealDurations(remainingCount);
-      expect(durations.totalMs).toBe(6000);
+      expect(durations.totalMs).toBe(9000);
       expect(durations.movementMs).toBe(4000);
     });
   });
@@ -68,8 +68,8 @@ describe("Random Player Reveal Lifecycle & Safety Integration", () => {
       expect(ledDisplayState.currentPlayerId).toBe(777);
     });
 
-    it("expired reveal (> 7.5s) recovers directly to stable display without replaying animation", () => {
-      const startedAt = Date.now() - 8000; // 8 seconds ago
+    it("expired reveal (> 10.5s) recovers directly to stable display without replaying animation", () => {
+      const startedAt = Date.now() - 11000; // 11 seconds ago
       const elapsed = Date.now() - startedAt;
 
       // Should be expired past MAX_REVEAL_WINDOW_MS
@@ -82,7 +82,7 @@ describe("Random Player Reveal Lifecycle & Safety Integration", () => {
     });
 
     it("active reveal within duration window computes correct elapsed time on mid-stream connect", () => {
-      // For a pool of 10 players: movement 3500ms, lock 1000ms, reveal 1000ms
+      // For a pool of 10 players: movement 3500ms, lock 1000ms, reveal 4000ms
       const durations = getRevealDurations(10);
       const startedAt = Date.now() - 3800; // 3.8s ago -> in Phase B (focus lock)
       const elapsed = Date.now() - startedAt;

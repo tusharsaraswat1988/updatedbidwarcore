@@ -19,12 +19,12 @@ export type RevealDurations = {
  * Returns dynamic reveal phase durations based on eligible player pool size.
  *
  * Suggested timing policy:
- * - 1–5 players:   Movement 4.0s, Focus 1.0s, Reveal 1.0s (Total: 6.0s)
- * - 6–15 players:  Movement 3.5s, Focus 1.0s, Reveal 1.0s (Total: 5.5s)
- * - 16–40 players: Movement 3.0s, Focus 1.0s, Reveal 1.0s (Total: 5.0s)
- * - 41–100 players: Movement 3.5s, Focus 1.0s, Reveal 1.0s (Total: 5.5s)
- * - 101–250 players: Movement 4.0s, Focus 1.0s, Reveal 1.0s (Total: 6.0s)
- * - 251+ players:  Movement 4.5s, Focus 1.0s, Reveal 1.0s (Total: 6.5s)
+ * - 1–5 players:   Movement 4.0s, Focus 1.0s, Reveal 4.0s (Total: 9.0s)
+ * - 6–15 players:  Movement 3.5s, Focus 1.0s, Reveal 4.0s (Total: 8.5s)
+ * - 16–40 players: Movement 3.0s, Focus 1.0s, Reveal 4.0s (Total: 8.0s)
+ * - 41–100 players: Movement 3.5s, Focus 1.0s, Reveal 4.0s (Total: 8.5s)
+ * - 101–250 players: Movement 4.0s, Focus 1.0s, Reveal 4.0s (Total: 9.0s)
+ * - 251+ players:  Movement 4.5s, Focus 1.0s, Reveal 4.0s (Total: 9.5s)
  */
 export function getRevealDurations(eligibleCount: number): RevealDurations {
   let movementMs = 3500;
@@ -43,7 +43,7 @@ export function getRevealDurations(eligibleCount: number): RevealDurations {
   }
 
   const focusLockMs = 1000;
-  const finalRevealMs = 1000;
+  const finalRevealMs = 4000;
 
   return {
     movementMs,
@@ -53,15 +53,15 @@ export function getRevealDurations(eligibleCount: number): RevealDurations {
   };
 }
 
-export const MAX_REVEAL_DURATION_MS = 6500;
-export const MAX_REVEAL_WINDOW_MS = 7500;
+export const MAX_REVEAL_DURATION_MS = 9500;
+export const MAX_REVEAL_WINDOW_MS = 10500;
 
 // Default constants for backward compatibility (based on default ~20 candidates)
 const defaultDurations = getRevealDurations(20);
 export const REVEAL_PHASE_A_MS = defaultDurations.movementMs; // 3000
 export const REVEAL_PHASE_B_MS = defaultDurations.focusLockMs; // 1000
-export const REVEAL_PHASE_C_MS = defaultDurations.finalRevealMs; // 1000
-export const REVEAL_TOTAL_DURATION_MS = defaultDurations.totalMs; // 5000
+export const REVEAL_PHASE_C_MS = defaultDurations.finalRevealMs; // 4000
+export const REVEAL_TOTAL_DURATION_MS = defaultDurations.totalMs; // 8000
 
 export type RevealDisplayStrip = {
   cards: LedPlayer[];
@@ -106,7 +106,7 @@ export function buildRevealDisplayStrip(
 
   const rightCards: LedPlayer[] = [];
   for (let i = 0; i < trackHalfWidth; i++) {
-    const idx = i % eligibleOnly.length;
+    const idx = (trackHalfWidth + i) % eligibleOnly.length;
     rightCards.push(eligibleOnly[idx]);
   }
 
@@ -168,10 +168,14 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
 
   // Single continuous scroll timeline spanning Phase A + first 45% of Phase B so
   // deceleration never snaps at the Phase A -> Phase B boundary.
+  // 20 full card steps (244px/card on sm+, 212px/card on <640px) across a 51-card track
+  // gives a rich 20-card sweep before settling dead-center on targetIndex = 25.
   const totalScrollMs = durations.movementMs + Math.round(durations.focusLockMs * 0.45);
   const remainingScrollSec = Math.max(0.15, (totalScrollMs - initialElapsedMs) / 1000);
+  const baseTravelPx =
+    typeof window !== "undefined" && window.innerWidth < 640 ? 4240 : 4880;
   const scrollStartX = Math.round(
-    1760 * Math.max(0, 1 - Math.min(1, initialElapsedMs / Math.max(1, totalScrollMs))),
+    baseTravelPx * Math.max(0, 1 - Math.min(1, initialElapsedMs / Math.max(1, totalScrollMs))),
   );
   const heroSpecs = useMemo(() => {
     const specs = selectedPlayer.specs ?? [];
@@ -216,9 +220,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
     };
   }, [shouldReduceMotion, durations]);
 
-  // Build the candidate stream strip: real eligible tournament players only
+  // Build a 51-card candidate stream (25 before target, target at center, 25 after)
+  // so 20 distinct players sweep smoothly past the target frame.
   const displayStrip = useMemo(() => {
-    return buildRevealDisplayStrip(selectedPlayer, candidatePool, 10);
+    return buildRevealDisplayStrip(selectedPlayer, candidatePool, 25);
   }, [candidatePool, selectedPlayer]);
 
   const showHeroPhoto =
@@ -354,7 +359,7 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                 scale: 1.03,
                 transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
               }}
-              className="relative w-full max-w-6xl py-10 flex items-center justify-center overflow-hidden"
+              className="relative w-full max-w-[1680px] py-10 flex items-center justify-center overflow-hidden"
               style={{
                 maskImage:
                   "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
@@ -410,7 +415,7 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                 animate={{ x: 0 }}
                 transition={{
                   duration: remainingScrollSec,
-                  ease: [0.06, 0.9, 0.18, 1],
+                  ease: [0.05, 0.9, 0.16, 1],
                 }}
               >
                 {displayStrip.cards.map((player, idx) => {

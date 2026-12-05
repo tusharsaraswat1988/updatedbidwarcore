@@ -10,8 +10,8 @@ export type RandomPlayerRevealEntry = {
 
 const activeReveals = new Map<number, RandomPlayerRevealEntry>();
 
-/** Reveal animation duration window in milliseconds (7.5 seconds = 6.5s max animation + 1.0s safety margin). */
-export const REVEAL_WINDOW_MS = 7500;
+/** Reveal animation duration window in milliseconds (10.5 seconds = 9.5s max animation + 1.0s safety margin). */
+export const REVEAL_WINDOW_MS = 10500;
 
 /**
  * Record that a random player selection has just been committed by the backend.

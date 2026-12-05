@@ -113,71 +113,71 @@ describe("RandomPlayerReveal Animation & Synchronization Contract", () => {
   ];
 
   describe("1. Pool Size Dependent Duration Policy", () => {
-    it("returns 6.0s (4.0s movement + 1.0s lock + 1.0s reveal) for pool size 1–5", () => {
+    it("returns 9.0s (4.0s movement + 1.0s lock + 4.0s reveal) for pool size 1–5", () => {
       const d1 = getRevealDurations(1);
       expect(d1.movementMs).toBe(4000);
       expect(d1.focusLockMs).toBe(1000);
-      expect(d1.finalRevealMs).toBe(1000);
-      expect(d1.totalMs).toBe(6000);
+      expect(d1.finalRevealMs).toBe(4000);
+      expect(d1.totalMs).toBe(9000);
 
       const d5 = getRevealDurations(5);
       expect(d5.movementMs).toBe(4000);
-      expect(d5.totalMs).toBe(6000);
+      expect(d5.totalMs).toBe(9000);
     });
 
-    it("returns 5.5s (3.5s movement + 1.0s lock + 1.0s reveal) for pool size 6–15", () => {
+    it("returns 8.5s (3.5s movement + 1.0s lock + 4.0s reveal) for pool size 6–15", () => {
       const d6 = getRevealDurations(6);
       expect(d6.movementMs).toBe(3500);
-      expect(d6.totalMs).toBe(5500);
+      expect(d6.totalMs).toBe(8500);
 
       const d15 = getRevealDurations(15);
       expect(d15.movementMs).toBe(3500);
-      expect(d15.totalMs).toBe(5500);
+      expect(d15.totalMs).toBe(8500);
     });
 
-    it("returns 5.0s (3.0s movement + 1.0s lock + 1.0s reveal) for pool size 16–40", () => {
+    it("returns 8.0s (3.0s movement + 1.0s lock + 4.0s reveal) for pool size 16–40", () => {
       const d16 = getRevealDurations(16);
       expect(d16.movementMs).toBe(3000);
-      expect(d16.totalMs).toBe(5000);
+      expect(d16.totalMs).toBe(8000);
 
       const d40 = getRevealDurations(40);
       expect(d40.movementMs).toBe(3000);
-      expect(d40.totalMs).toBe(5000);
+      expect(d40.totalMs).toBe(8000);
     });
 
-    it("returns 5.5s (3.5s movement + 1.0s lock + 1.0s reveal) for pool size 41–100", () => {
+    it("returns 8.5s (3.5s movement + 1.0s lock + 4.0s reveal) for pool size 41–100", () => {
       const d41 = getRevealDurations(41);
       expect(d41.movementMs).toBe(3500);
-      expect(d41.totalMs).toBe(5500);
+      expect(d41.totalMs).toBe(8500);
 
       const d100 = getRevealDurations(100);
       expect(d100.movementMs).toBe(3500);
-      expect(d100.totalMs).toBe(5500);
+      expect(d100.totalMs).toBe(8500);
     });
 
-    it("returns 6.0s (4.0s movement + 1.0s lock + 1.0s reveal) for pool size 101–250", () => {
+    it("returns 9.0s (4.0s movement + 1.0s lock + 4.0s reveal) for pool size 101–250", () => {
       const d101 = getRevealDurations(101);
       expect(d101.movementMs).toBe(4000);
-      expect(d101.totalMs).toBe(6000);
+      expect(d101.totalMs).toBe(9000);
 
       const d250 = getRevealDurations(250);
       expect(d250.movementMs).toBe(4000);
-      expect(d250.totalMs).toBe(6000);
+      expect(d250.totalMs).toBe(9000);
     });
 
-    it("returns 6.5s (4.5s movement + 1.0s lock + 1.0s reveal) for pool size 251+", () => {
+    it("returns 9.5s (4.5s movement + 1.0s lock + 4.0s reveal) for pool size 251+", () => {
       const d251 = getRevealDurations(251);
       expect(d251.movementMs).toBe(4500);
-      expect(d251.totalMs).toBe(6500);
+      expect(d251.totalMs).toBe(9500);
 
       const d500 = getRevealDurations(500);
       expect(d500.movementMs).toBe(4500);
-      expect(d500.totalMs).toBe(6500);
+      expect(d500.totalMs).toBe(9500);
     });
 
-    it("maintains MAX_REVEAL_DURATION_MS = 6500 and MAX_REVEAL_WINDOW_MS = 7500", () => {
-      expect(MAX_REVEAL_DURATION_MS).toBe(6500);
-      expect(MAX_REVEAL_WINDOW_MS).toBe(7500);
+    it("maintains MAX_REVEAL_DURATION_MS = 9500 and MAX_REVEAL_WINDOW_MS = 10500", () => {
+      expect(MAX_REVEAL_DURATION_MS).toBe(9500);
+      expect(MAX_REVEAL_WINDOW_MS).toBe(10500);
       expect(MAX_REVEAL_WINDOW_MS).toBeGreaterThan(MAX_REVEAL_DURATION_MS);
     });
 
