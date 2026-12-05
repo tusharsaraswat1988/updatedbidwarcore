@@ -197,6 +197,14 @@ export default function PlayerRegister() {
   const [lookupLoading, setLookupLoading] = useState(false);
   const [foundProfile, setFoundProfile] = useState<GlobalPlayerLookup | null>(null);
   const [existingRegistration, setExistingRegistration] = useState<GlobalPlayerLookup | null>(null);
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [playerUpdateToken, setPlayerUpdateToken] = useState<string | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpInfo, setOtpInfo] = useState<string | null>(null);
   const [registrationUpdated, setRegistrationUpdated] = useState(false);
   const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -554,6 +562,12 @@ export default function PlayerRegister() {
     setMobileLookedUp(false);
     setFoundProfile(null);
     setExistingRegistration(null);
+    setVerificationRequired(false);
+    setPlayerUpdateToken(null);
+    setOtpSent(false);
+    setOtpCode("");
+    setOtpError(null);
+    setOtpInfo(null);
     if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current);
     if (sanitized.length >= 10) {
       mobileDebounceRef.current = setTimeout(async () => {
@@ -575,42 +589,36 @@ export default function PlayerRegister() {
             tournamentLookupPromise,
           ]);
 
-          if (globalRes) {
+          const tournamentLookup = await tournamentRes.json() as {
+            registered?: boolean;
+            verificationRequired?: boolean;
+            player?: GlobalPlayerLookup;
+          };
+
+          if (tournamentLookup.registered) {
+            if (tournamentLookup.verificationRequired && !tournamentLookup.player) {
+              setVerificationRequired(true);
+              setExistingRegistration(null);
+            } else if (tournamentLookup.player) {
+              setVerificationRequired(false);
+              setExistingRegistration(tournamentLookup.player);
+              const tp = tournamentLookup.player;
+              const before = formRef.current;
+              const after = mergeTournamentProfile(before, tp);
+              setForm(prev => mergeTournamentProfile(prev, tp));
+              armAutofill(gen, tp.id, before, after);
+            }
+          } else if (globalRes) {
             const data: GlobalPlayerLookup[] = await globalRes.json();
             const match = Array.isArray(data) && data.length > 0
               ? (sanitized.length >= 10 ? data[0] : data.find(p => p.name && sanitized.length >= 2))
               : undefined;
-            if (match) setFoundProfile(match);
-
-            const tournamentLookup = await tournamentRes.json() as {
-              registered?: boolean;
-              player?: GlobalPlayerLookup;
-            };
-            if (tournamentLookup.registered && tournamentLookup.player) {
-              setExistingRegistration(tournamentLookup.player);
-              const tp = tournamentLookup.player;
-              const before = formRef.current;
-              const after = mergeTournamentProfile(before, tp);
-              setForm(prev => mergeTournamentProfile(prev, tp));
-              armAutofill(gen, tp.id, before, after);
-            } else if (match) {
+            if (match) {
+              setFoundProfile(match);
               const before = formRef.current;
               const after = mergeGlobalProfile(before, match);
               setForm(prev => mergeGlobalProfile(prev, match));
               armAutofill(gen, match.id, before, after);
-            }
-          } else {
-            const tournamentLookup = await tournamentRes.json() as {
-              registered?: boolean;
-              player?: GlobalPlayerLookup;
-            };
-            if (tournamentLookup.registered && tournamentLookup.player) {
-              setExistingRegistration(tournamentLookup.player);
-              const tp = tournamentLookup.player;
-              const before = formRef.current;
-              const after = mergeTournamentProfile(before, tp);
-              setForm(prev => mergeTournamentProfile(prev, tp));
-              armAutofill(gen, tp.id, before, after);
             }
           }
         } catch { /* ignore */ } finally {
@@ -621,12 +629,90 @@ export default function PlayerRegister() {
     }
   }
 
+  async function handleSendOtp(isResend = false) {
+    const mobileResult = parseIndianMobile(form.mobileNumber);
+    if (!mobileResult.ok) {
+      setOtpError(mobileResult.error);
+      return;
+    }
+    setOtpError(null);
+    setOtpInfo(null);
+    setOtpSending(true);
+    try {
+      const endpoint = isResend ? "resend" : "send";
+      const res = await fetch(`/api/register/${encodeURIComponent(registrationCode)}/otp/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobileNumber: mobileResult.normalized }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOtpError(data?.error || "Unable to send OTP. Please try again.");
+        return;
+      }
+      setOtpSent(true);
+      setOtpInfo(isResend ? "A new OTP has been sent to your mobile number." : "OTP sent to your mobile number.");
+    } catch {
+      setOtpError("Unable to send OTP right now. Please try again.");
+    } finally {
+      setOtpSending(false);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    const mobileResult = parseIndianMobile(form.mobileNumber);
+    if (!mobileResult.ok) {
+      setOtpError(mobileResult.error);
+      return;
+    }
+    const cleanOtp = otpCode.replace(/\D/g, "").slice(0, 6);
+    if (cleanOtp.length !== 6) {
+      setOtpError("Please enter the 6-digit OTP.");
+      return;
+    }
+    setOtpError(null);
+    setOtpInfo(null);
+    setOtpVerifying(true);
+    try {
+      const gen = lookupGenRef.current;
+      const res = await fetch(`/api/register/${encodeURIComponent(registrationCode)}/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobileNumber: mobileResult.normalized, otp: cleanOtp }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.playerUpdateToken || !data?.player) {
+        setOtpError(data?.error || "Invalid or expired OTP.");
+        return;
+      }
+      setPlayerUpdateToken(data.playerUpdateToken);
+      setVerificationRequired(false);
+      setOtpSent(false);
+      setOtpCode("");
+      setErrorMsg(null);
+      setExistingRegistration(data.player);
+      const tp = data.player as GlobalPlayerLookup;
+      const before = formRef.current;
+      const after = mergeTournamentProfile(before, tp);
+      setForm(prev => mergeTournamentProfile(prev, tp));
+      armAutofill(gen, tp.id, before, after);
+    } catch {
+      setOtpError("Verification failed. Please try again.");
+    } finally {
+      setOtpVerifying(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (closedUpdateReadOnly) {
       setErrorMsg(scoringMode
         ? "Profile updates are locked. Contact your organiser."
         : "Profile updates are locked because the auction has started. Contact your organiser.");
+      return;
+    }
+    if (verificationRequired && !playerUpdateToken) {
+      setErrorMsg("This mobile number is already registered. Please verify via OTP below the mobile number field to update your registration.");
       return;
     }
     const mobileResult = parseIndianMobile(form.mobileNumber);
@@ -833,10 +919,21 @@ export default function PlayerRegister() {
       const res = await fetch(`/api/register/${encodeURIComponent(registrationCode)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(closedPayload),
+        body: JSON.stringify({
+          ...closedPayload,
+          ...(playerUpdateToken ? { playerUpdateToken } : {}),
+        }),
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (result?.code === "PLAYER_ALREADY_REGISTERED") {
+          setPlayerUpdateToken(null);
+          setVerificationRequired(true);
+          setOtpSent(false);
+          setOtpCode("");
+          setErrorMsg(result.error || "Please verify your mobile number via OTP to update your details.");
+          return;
+        }
         if (result?.code === "PROFILE_UPDATES_LOCKED") {
           setErrorMsg(result.error || "Profile updates are locked. Contact your organiser.");
           void refetchStatus();
@@ -1059,7 +1156,58 @@ export default function PlayerRegister() {
                     </div>
                     <div id="register-mobile-closed-status" aria-live="polite">
                       {lookupLoading ? <p className="reg-hint">Looking up your registration…</p> : null}
-                      {!lookupLoading && mobileLookedUp && !existingRegistration && form.mobileNumber.length >= 10 ? (
+                      {!lookupLoading && verificationRequired ? (
+                        <div className="mt-2 space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                          <RegNotice tone="pending">
+                            This mobile number is already registered. Verify via OTP to view or update your details.
+                          </RegNotice>
+                          {otpInfo ? <p className="text-xs text-emerald-700">{otpInfo}</p> : null}
+                          {otpError ? <p className="text-xs text-destructive">{otpError}</p> : null}
+                          {!otpSent ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={otpSending}
+                              onClick={() => void handleSendOtp(false)}
+                            >
+                              {otpSending ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                              Send OTP to verify
+                            </Button>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                placeholder="Enter 6-digit OTP"
+                                value={otpCode}
+                                onChange={e => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                className="w-40"
+                                aria-label="6-digit OTP"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={otpVerifying}
+                                onClick={() => void handleVerifyOtp()}
+                              >
+                                {otpVerifying ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                                Verify OTP
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={otpSending}
+                                onClick={() => void handleSendOtp(true)}
+                              >
+                                Resend OTP
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ) : null}
+                      {!lookupLoading && mobileLookedUp && !existingRegistration && !verificationRequired && form.mobileNumber.length >= 10 ? (
                         <RegNotice tone="pending">No registration found for this mobile. Contact your organiser if you need help.</RegNotice>
                       ) : null}
                     </div>
@@ -1196,6 +1344,57 @@ export default function PlayerRegister() {
                   </div>
                   <div id="register-mobile-status" aria-live="polite">
                     {lookupLoading ? <p className="reg-hint">Checking your mobile number in our player database…</p> : null}
+                    {!lookupLoading && verificationRequired ? (
+                      <div className="mt-2 space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                        <RegNotice tone="pending">
+                          This mobile number is already registered in this tournament. Verify via OTP to load and update your details.
+                        </RegNotice>
+                        {otpInfo ? <p className="text-xs text-emerald-700">{otpInfo}</p> : null}
+                        {otpError ? <p className="text-xs text-destructive">{otpError}</p> : null}
+                        {!otpSent ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={otpSending}
+                            onClick={() => void handleSendOtp(false)}
+                          >
+                            {otpSending ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                            Send OTP to verify
+                          </Button>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              placeholder="Enter 6-digit OTP"
+                              value={otpCode}
+                              onChange={e => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                              className="w-40"
+                              aria-label="6-digit OTP"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={otpVerifying}
+                              onClick={() => void handleVerifyOtp()}
+                            >
+                              {otpVerifying ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+                              Verify OTP
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={otpSending}
+                              onClick={() => void handleSendOtp(true)}
+                            >
+                              Resend OTP
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
                     {!lookupLoading && existingRegistration ? (
                       <RegNotice tone="pending">
                         {closedSelfUpdateMode
@@ -1227,6 +1426,12 @@ export default function PlayerRegister() {
                         setExistingRegistration(null);
                         setFoundProfile(null);
                         setMobileLookedUp(false);
+                        setVerificationRequired(false);
+                        setPlayerUpdateToken(null);
+                        setOtpSent(false);
+                        setOtpCode("");
+                        setOtpError(null);
+                        setOtpInfo(null);
                         resetAutofillReveal();
                         setErrorMsg(null);
                         setForm(prev => ({

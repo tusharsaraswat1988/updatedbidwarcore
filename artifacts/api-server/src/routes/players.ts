@@ -96,6 +96,13 @@ import {
   profileUpdatesAllowedForTournamentStatus,
 } from "../lib/public-registration-closed-update";
 import type { Request, Response } from "express";
+import { otpSendLimiter, otpVerifyLimiter } from "../lib/rate-limiters";
+import {
+  sendOtp as bulkSmsOtpSend,
+  verifyOtp as bulkSmsOtpVerify,
+  resendOtp as bulkSmsOtpResend,
+} from "../lib/bulksms-otp";
+import { signPlayerSelfUpdateJwt, verifyPlayerSelfUpdateJwt } from "../lib/jwt";
 import { googleSheetsOwnerKey } from "../lib/google-sheets-oauth.js";
 import {
   GoogleSheetsNotConnectedError,
@@ -739,7 +746,30 @@ router.get("/tournaments/:tournamentId/registration-status", async (req, res) =>
   res.json(status);
 });
 
-async function handleRegisterLookup(tid: number, mobileRaw: string, res: Response) {
+function extractVerifiedPlayerUpdateClaims(
+  req: Request,
+  tid: number,
+  playerId: number,
+  mobileNumber: string,
+): boolean {
+  const rawToken =
+    typeof req.body?.playerUpdateToken === "string"
+      ? req.body.playerUpdateToken
+      : typeof req.headers["x-player-update-token"] === "string"
+        ? req.headers["x-player-update-token"]
+        : null;
+  if (!rawToken) return false;
+  const claims = verifyPlayerSelfUpdateJwt(rawToken);
+  if (!claims) return false;
+  return (
+    claims.purpose === "player_self_update" &&
+    claims.tournamentId === tid &&
+    claims.playerId === playerId &&
+    claims.mobileNumber === mobileNumber
+  );
+}
+
+async function handleRegisterLookup(tid: number, mobileRaw: string, req: Request, res: Response) {
   const mobileParsed = parseIndianMobile(mobileRaw);
   if (!mobileParsed.ok) {
     res.status(400).json({ error: mobileParsed.error, field: "mobileNumber" });
@@ -749,6 +779,16 @@ async function handleRegisterLookup(tid: number, mobileRaw: string, res: Respons
   const dup = await findDuplicatePlayerMobile(tid, mobileParsed.normalized);
   if (!dup) {
     res.json({ registered: false });
+    return;
+  }
+
+  const isOrganizer = await canAccessPrivateTournamentData(req, tid);
+  const isVerifiedOwner = extractVerifiedPlayerUpdateClaims(req, tid, dup.id, mobileParsed.normalized);
+  if (!isOrganizer && !isVerifiedOwner) {
+    res.json({
+      registered: true,
+      verificationRequired: true,
+    });
     return;
   }
 
@@ -764,6 +804,7 @@ async function handleRegisterLookup(tid: number, mobileRaw: string, res: Respons
   const serialized = await serializePlayerWithSpecifications(player, "public");
   res.json({
     registered: true,
+    verificationRequired: false,
     player: {
       ...serialized,
       mobileNumber: player.mobileNumber,
@@ -800,7 +841,129 @@ router.get("/register/:code/lookup", async (req, res) => {
   }
 
   const mobileRaw = String(req.query.mobile || "").trim();
-  await handleRegisterLookup(tid, mobileRaw, res);
+  await handleRegisterLookup(tid, mobileRaw, req, res);
+});
+
+router.post("/register/:code/otp/send", otpSendLimiter, async (req, res) => {
+  const tid = await findTournamentIdByRegistrationCode(String(req.params.code));
+  if (!tid) {
+    res.status(404).json({ error: "Registration link not found" });
+    return;
+  }
+
+  const mobileParsed = parseIndianMobile(String(req.body?.mobileNumber || ""));
+  if (!mobileParsed.ok) {
+    res.status(400).json({ error: mobileParsed.error, field: "mobileNumber" });
+    return;
+  }
+
+  const dup = await findDuplicatePlayerMobile(tid, mobileParsed.normalized);
+  if (!dup) {
+    res.status(404).json({ error: "No registration found for this mobile number in this tournament." });
+    return;
+  }
+
+  const result = await bulkSmsOtpSend(mobileParsed.normalized, `player_self_update:${tid}`);
+  if (!result.success) {
+    res.status(503).json({ error: result.error ?? "Unable to send OTP right now. Please try again in a moment." });
+    return;
+  }
+
+  res.json({ ok: true });
+});
+
+router.post("/register/:code/otp/resend", otpSendLimiter, async (req, res) => {
+  const tid = await findTournamentIdByRegistrationCode(String(req.params.code));
+  if (!tid) {
+    res.status(404).json({ error: "Registration link not found" });
+    return;
+  }
+
+  const mobileParsed = parseIndianMobile(String(req.body?.mobileNumber || ""));
+  if (!mobileParsed.ok) {
+    res.status(400).json({ error: mobileParsed.error, field: "mobileNumber" });
+    return;
+  }
+
+  const dup = await findDuplicatePlayerMobile(tid, mobileParsed.normalized);
+  if (!dup) {
+    res.status(404).json({ error: "No registration found for this mobile number in this tournament." });
+    return;
+  }
+
+  const result = await bulkSmsOtpResend(mobileParsed.normalized, `player_self_update:${tid}`);
+  if (!result.success) {
+    res.status(503).json({ error: result.error ?? "Unable to resend OTP right now. Please try again in a moment." });
+    return;
+  }
+
+  res.json({ ok: true });
+});
+
+router.post("/register/:code/otp/verify", otpVerifyLimiter, async (req, res) => {
+  const tid = await findTournamentIdByRegistrationCode(String(req.params.code));
+  if (!tid) {
+    res.status(404).json({ error: "Registration link not found" });
+    return;
+  }
+
+  const schema = z.object({
+    mobileNumber: z.string().min(1),
+    otp: z.string().length(6).regex(/^\d{6}$/, "OTP must be 6 digits"),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "OTP must be 6 digits" });
+    return;
+  }
+
+  const mobileParsed = parseIndianMobile(parsed.data.mobileNumber);
+  if (!mobileParsed.ok) {
+    res.status(400).json({ error: mobileParsed.error, field: "mobileNumber" });
+    return;
+  }
+
+  const dup = await findDuplicatePlayerMobile(tid, mobileParsed.normalized);
+  if (!dup) {
+    res.status(404).json({ error: "No registration found for this mobile number in this tournament." });
+    return;
+  }
+
+  const otpResult = await bulkSmsOtpVerify(
+    mobileParsed.normalized,
+    parsed.data.otp,
+    `player_self_update:${tid}`,
+  );
+  if (!otpResult.success) {
+    res.status(400).json({ error: otpResult.error ?? "Invalid or expired OTP" });
+    return;
+  }
+
+  const [player] = await db
+    .select()
+    .from(playersTable)
+    .where(and(eq(playersTable.id, dup.id), eq(playersTable.tournamentId, tid)));
+  if (!player) {
+    res.status(404).json({ error: "Player registration not found." });
+    return;
+  }
+
+  const playerUpdateToken = signPlayerSelfUpdateJwt({
+    tournamentId: tid,
+    playerId: player.id,
+    mobileNumber: mobileParsed.normalized,
+  });
+
+  const serialized = await serializePlayerWithSpecifications(player, "public");
+  res.json({
+    ok: true,
+    playerUpdateToken,
+    player: {
+      ...serialized,
+      mobileNumber: player.mobileNumber,
+      email: player.email ?? null,
+    },
+  });
 });
 
 router.get("/tournaments/:tournamentId/register/lookup", async (_req, res) => {
@@ -918,11 +1081,12 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
   if (existingDup) {
     // SEC-2026-04: Existing player profiles must not be overwritten by unauthenticated
     // public callers based solely on a matching mobile number.
-    // If not authenticated as the tournament organizer, fail closed with 409 without leaking player identity.
+    // Allow either an authenticated tournament organizer or a player who verified mobile ownership via OTP.
     const isOrganizer = await canAccessPrivateTournamentData(req, tid);
-    if (!isOrganizer) {
+    const isVerifiedPlayerOwner = extractVerifiedPlayerUpdateClaims(req, tid, existingDup.id, mobileNumber);
+    if (!isOrganizer && !isVerifiedPlayerOwner) {
       res.status(409).json({
-        error: "This mobile number is already registered in this tournament. If you need to update your details or believe this is an error, please contact your tournament organizer.",
+        error: "This mobile number is already registered in this tournament. Please verify via OTP to update your details, or contact your tournament organizer.",
         code: "PLAYER_ALREADY_REGISTERED",
         field: "mobileNumber",
       });

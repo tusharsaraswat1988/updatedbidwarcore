@@ -112,7 +112,8 @@ describe("SEC-2026-04: Existing Player Profile Takeover Protection", () => {
 
     expect(handleRegCode).toContain("const existingDup = await findDuplicatePlayerMobile(tid, mobileNumber);");
     expect(handleRegCode).toContain("const isOrganizer = await canAccessPrivateTournamentData(req, tid);");
-    expect(handleRegCode).toContain("if (!isOrganizer)");
+    expect(handleRegCode).toContain("const isVerifiedPlayerOwner = extractVerifiedPlayerUpdateClaims(req, tid, existingDup.id, mobileNumber);");
+    expect(handleRegCode).toContain("if (!isOrganizer && !isVerifiedPlayerOwner)");
     expect(handleRegCode).toContain('code: "PLAYER_ALREADY_REGISTERED"');
     expect(handleRegCode).toContain("This mobile number is already registered in this tournament");
     

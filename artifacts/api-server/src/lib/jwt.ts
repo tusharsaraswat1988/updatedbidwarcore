@@ -54,6 +54,16 @@ export interface NativeGoogleHandoffClaims {
 
 const NATIVE_HANDOFF_EXPIRY = 2 * 60; // 2 minutes
 
+/** Short-lived token proving mobile ownership for public player self-updates. */
+export interface PlayerSelfUpdateClaims {
+  purpose: "player_self_update";
+  tournamentId: number;
+  playerId: number;
+  mobileNumber: string;
+}
+
+const PLAYER_SELF_UPDATE_EXPIRY = 30 * 60; // 30 minutes
+
 export interface OwnerSessionClaims {
   sessionId: string;
   tournamentId: number;
@@ -187,6 +197,41 @@ export function verifyNativeGoogleHandoffJwt(token: string): NativeGoogleHandoff
       clean.purpose !== "google_native_handoff" ||
       typeof clean.organizerAccountId !== "number" ||
       !Number.isFinite(clean.organizerAccountId)
+    ) {
+      return null;
+    }
+    return clean;
+  } catch {
+    return null;
+  }
+}
+
+export function signPlayerSelfUpdateJwt(claims: Omit<PlayerSelfUpdateClaims, "purpose">): string {
+  const payload: PlayerSelfUpdateClaims = {
+    purpose: "player_self_update",
+    tournamentId: claims.tournamentId,
+    playerId: claims.playerId,
+    mobileNumber: claims.mobileNumber,
+  };
+  return jwt.sign(payload, getSecret(), { expiresIn: PLAYER_SELF_UPDATE_EXPIRY });
+}
+
+export function verifyPlayerSelfUpdateJwt(token: string): PlayerSelfUpdateClaims | null {
+  try {
+    const payload = jwt.verify(token, getSecret()) as PlayerSelfUpdateClaims & {
+      exp?: unknown;
+      iat?: unknown;
+      nbf?: unknown;
+    };
+    const clean = stripJwtReservedFields(payload) as PlayerSelfUpdateClaims;
+    if (
+      clean.purpose !== "player_self_update" ||
+      typeof clean.tournamentId !== "number" ||
+      !Number.isFinite(clean.tournamentId) ||
+      typeof clean.playerId !== "number" ||
+      !Number.isFinite(clean.playerId) ||
+      typeof clean.mobileNumber !== "string" ||
+      !clean.mobileNumber
     ) {
       return null;
     }
