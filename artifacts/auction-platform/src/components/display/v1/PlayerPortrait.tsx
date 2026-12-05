@@ -82,7 +82,7 @@ export function LedPlayerHistoryBanner({
   return (
     <div
       data-led-player-history-banner
-      className="mt-1.5 pt-1.5 border-t-2 border-[#d4af37]/40 flex flex-col gap-1 transition-opacity duration-300"
+      className="mt-1 pt-1 border-t-2 border-[#d4af37]/40 flex flex-col gap-0.5 transition-opacity duration-300"
     >
       <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.14em] text-amber-400 font-['Space_Grotesk'] leading-none">
         HISTORICAL AUCTION PERFORMANCE
@@ -180,7 +180,7 @@ export const PlayerPortrait = memo(function PlayerPortrait({
       style={frameStyle}
     >
       {/* 1. Unobstructed photo section with Dual-Layer Broadcast Framing */}
-      <div className="relative h-[52%] shrink-0 min-h-0 w-full overflow-hidden bg-black/60">
+      <div className="relative h-[62%] shrink-0 min-h-0 w-full overflow-hidden bg-black/60">
         {showPhoto ? (
           <>
             {/* Ambient Blurred Background (fills frame smoothly without edge cuts or distortion) */}
@@ -195,7 +195,7 @@ export const PlayerPortrait = memo(function PlayerPortrait({
             <img
               src={cldUrl(currentPlayer.portrait, "playerCard")}
               alt={currentPlayer.name}
-              className="relative z-10 w-full h-full object-cover object-[center_top]"
+              className="relative z-10 w-full h-full object-cover object-[center_15%]"
               loading="eager"
               decoding="async"
               fetchPriority="high"
@@ -235,8 +235,8 @@ export const PlayerPortrait = memo(function PlayerPortrait({
       </div>
 
       {/* 2. Structured stadium-readable information area below photograph */}
-      <div className="flex-1 min-h-0 flex flex-col justify-between p-2 sm:p-2.5 bg-gradient-to-b from-black/95 via-black/90 to-black/85 border-t-2 border-white/10 overflow-hidden">
-        <div className="mb-1">
+      <div className="flex-1 min-h-0 flex flex-col justify-between p-1.5 sm:p-2 bg-gradient-to-b from-black/95 via-black/90 to-black/85 border-t-2 border-white/10 overflow-hidden">
+        <div className="mb-0.5">
           <PortraitPlayerName name={currentPlayer.name} />
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-['Space_Grotesk'] text-sm sm:text-base font-extrabold uppercase tracking-[0.06em]">
             <span style={{ color: "var(--accent)" }}>{roleLabel}</span>
@@ -252,8 +252,8 @@ export const PlayerPortrait = memo(function PlayerPortrait({
         </div>
 
         {infoRows.length > 0 ? (
-          <div className="mb-1 pt-1.5 border-t border-white/15">
-            <p className="text-[10px] sm:text-xs font-black uppercase tracking-[0.14em] text-white/45 mb-1 font-['Space_Grotesk']">
+          <div className="mb-0.5 pt-1 border-t border-white/15">
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-[0.14em] text-white/45 mb-0.5 font-['Space_Grotesk']">
               PLAYER SPECIFICATIONS
             </p>
             <div className={`grid ${specGridClass} gap-x-3 gap-y-0.5`}>
