@@ -1,6 +1,14 @@
 import React, { createContext, useContext } from "react";
 import type { FanNavSection } from "./unified-module-nav";
 
+export type AuctionViewTab = "floor" | "purses" | "squads" | "lots";
+
+export interface AuctionNavCounts {
+  teamsCount: number;
+  completedLotsCount: number;
+  isLive: boolean;
+}
+
 export interface FanNavigationContextType {
   activeSection: FanNavSection;
   onNavigateSection: (section: FanNavSection) => void;
@@ -8,6 +16,11 @@ export interface FanNavigationContextType {
   showLeadersTab: boolean;
   showMatchesTab: boolean;
   showAuctionTab: boolean;
+  isAuctionOnly: boolean;
+  activeAuctionView: AuctionViewTab;
+  onAuctionViewChange: (view: AuctionViewTab) => void;
+  auctionCounts?: AuctionNavCounts;
+  setAuctionCounts?: (counts: AuctionNavCounts) => void;
   tournamentStatus?: string;
   isCompleted?: boolean;
 }
@@ -19,6 +32,9 @@ export const FanNavigationContext = createContext<FanNavigationContextType>({
   showLeadersTab: false,
   showMatchesTab: true,
   showAuctionTab: false,
+  isAuctionOnly: false,
+  activeAuctionView: "floor",
+  onAuctionViewChange: () => {},
   tournamentStatus: undefined,
   isCompleted: false,
 });

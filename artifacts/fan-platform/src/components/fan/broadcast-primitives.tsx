@@ -93,8 +93,8 @@ export function PlayerAvatar({
         onError={() => setFailed(true)}
         className={cn(
           sizeClass,
-          "object-cover shrink-0 border border-slate-200/80 dark:border-white/15 bg-slate-900",
-          grayscale && "grayscale",
+          "object-cover object-top shrink-0 border border-slate-200/80 dark:border-white/15 bg-slate-900",
+          grayscale && "grayscale-[45%] saturate-75 brightness-95",
           className
         )}
       />

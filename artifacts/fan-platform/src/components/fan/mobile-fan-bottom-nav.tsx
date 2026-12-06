@@ -1,21 +1,26 @@
 import React from "react";
-import { Link } from "wouter";
 import {
   LayoutDashboard,
   Calendar,
   Trophy,
   Award,
   Gavel,
+  Users,
+  Shield,
+  History,
   Tv,
-  Share2,
   Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FanNavSection } from "./unified-module-nav";
+import type { AuctionViewTab, AuctionNavCounts } from "./fan-navigation-context";
 
 export interface MobileFanBottomNavProps {
   activeTab: FanNavSection | string;
   onTabChange: (tab: FanNavSection) => void;
+  activeAuctionView?: AuctionViewTab;
+  onAuctionViewChange?: (view: AuctionViewTab) => void;
+  auctionCounts?: AuctionNavCounts;
   showAuctionTab: boolean;
   showScoringTab?: boolean;
   showMatchesTab?: boolean;
@@ -35,6 +40,9 @@ export interface MobileFanBottomNavProps {
 export function MobileFanBottomNav({
   activeTab,
   onTabChange,
+  activeAuctionView = "floor",
+  onAuctionViewChange,
+  auctionCounts,
   showAuctionTab,
   showScoringTab = true,
   showMatchesTab = true,
@@ -44,12 +52,97 @@ export function MobileFanBottomNav({
   isScoringLive = false,
   isCompleted = false,
   hasUnreadCheer = false,
-  sport = "cricket",
   streamEnabled = false,
   onOpenStream,
-  onOpenShare,
   onOpenCheer,
 }: MobileFanBottomNavProps) {
+  const isAuctionOnly = showAuctionTab && !showScoringTab;
+
+  // ── AUCTION-ONLY MOBILE THUMB BAR: Floor / Purses / Squads / Lots / Cheer ──
+  if (isAuctionOnly) {
+    const auctionItems: Array<{
+      id: AuctionViewTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      isLive?: boolean;
+    }> = [
+      {
+        id: "floor",
+        label: isCompleted ? "Summary" : "Floor",
+        icon: Gavel,
+        isLive: !isCompleted && (isAuctionLive || Boolean(auctionCounts?.isLive)),
+      },
+      { id: "purses", label: "Purses", icon: Users },
+      { id: "squads", label: "Squads", icon: Shield },
+      { id: "lots", label: "Lots", icon: History },
+    ];
+
+    return (
+      <nav
+        aria-label="Mobile Auction Navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 sm:hidden border-t border-slate-200 bg-white/95 dark:border-white/10 dark:bg-[#070B14]/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl"
+      >
+        <div className="flex items-center justify-around gap-0.5">
+          {auctionItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeAuctionView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onAuctionViewChange?.(item.id)}
+                className={cn(
+                  "relative flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition cursor-pointer min-h-[48px] min-w-[52px] whitespace-nowrap",
+                  isActive
+                    ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                )}
+              >
+                <div className="relative">
+                  <Icon className="h-4 w-4" />
+                  {item.isLive && (
+                    <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+                  )}
+                </div>
+                <span className="text-[10px] font-bold">{item.label}</span>
+              </button>
+            );
+          })}
+
+          {onOpenCheer && (
+            <button
+              type="button"
+              onClick={onOpenCheer}
+              className="relative flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl text-orange-500 hover:text-orange-400 transition cursor-pointer min-h-[48px] min-w-[52px] whitespace-nowrap"
+              title="Open Fan Cheer Arena"
+            >
+              <div className="relative">
+                <Flame className="h-4 w-4 fill-orange-500 text-orange-500" />
+                {hasUnreadCheer && (
+                  <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-amber-400 animate-ping" />
+                )}
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-wider">Cheer</span>
+            </button>
+          )}
+
+          {!isCompleted && streamEnabled && onOpenStream && (
+            <button
+              type="button"
+              onClick={onOpenStream}
+              className="flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl text-emerald-500 hover:text-emerald-400 transition cursor-pointer min-h-[48px] min-w-[52px] whitespace-nowrap"
+              title="Watch Live Broadcast"
+            >
+              <Tv className="h-4 w-4 animate-pulse" />
+              <span className="text-[10px] font-black uppercase tracking-wider">Stream</span>
+            </button>
+          )}
+        </div>
+      </nav>
+    );
+  }
+
+  // ── SCORING-ONLY OR HYBRID MOBILE NAVIGATION ───────────────────────────────
   const currentActive = activeTab === "scoring" ? "overview" : activeTab;
 
   return (
@@ -58,22 +151,22 @@ export function MobileFanBottomNav({
       className="fixed bottom-0 left-0 right-0 z-40 sm:hidden border-t border-slate-200 bg-white/95 dark:border-white/10 dark:bg-[#070B14]/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl"
     >
       <div className="flex items-center justify-around gap-0.5">
-        {/* 1. Overview */}
-        <button
-          type="button"
-          onClick={() => onTabChange("overview")}
-          className={cn(
-            "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
-            currentActive === "overview"
-              ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
-              : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-          )}
-        >
-          <LayoutDashboard className="h-4 w-4" />
-          <span className="text-[10px] font-bold">Overview</span>
-        </button>
+        {showScoringTab && (
+          <button
+            type="button"
+            onClick={() => onTabChange("overview")}
+            className={cn(
+              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
+              currentActive === "overview"
+                ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
+                : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            )}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            <span className="text-[10px] font-bold">Overview</span>
+          </button>
+        )}
 
-        {/* 2. Matches (if scoring enabled) */}
         {showScoringTab && showMatchesTab && (
           <button
             type="button"
@@ -95,7 +188,6 @@ export function MobileFanBottomNav({
           </button>
         )}
 
-        {/* 3. Standings (if available for sport) */}
         {showScoringTab && showStandingsTab && (
           <button
             type="button"
@@ -112,7 +204,6 @@ export function MobileFanBottomNav({
           </button>
         )}
 
-        {/* 4. Leaders (if available for sport) */}
         {showScoringTab && showLeadersTab && (
           <button
             type="button"
@@ -129,7 +220,6 @@ export function MobileFanBottomNav({
           </button>
         )}
 
-        {/* 5. Auction (if enabled) */}
         {showAuctionTab && (
           <button
             type="button"
@@ -151,7 +241,6 @@ export function MobileFanBottomNav({
           </button>
         )}
 
-        {/* 6. Cheer Arena */}
         {onOpenCheer && (
           <button
             type="button"
@@ -169,7 +258,6 @@ export function MobileFanBottomNav({
           </button>
         )}
 
-        {/* 7. Watch Stream (if active & live) */}
         {!isCompleted && streamEnabled && onOpenStream && (
           <button
             type="button"

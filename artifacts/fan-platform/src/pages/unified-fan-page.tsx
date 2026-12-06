@@ -10,7 +10,7 @@ import {
   UnifiedFanPageErrorState,
 } from "@/components/fan/unified-fan-page-shell";
 import type { FanNavSection, FanModuleTab } from "@/components/fan/unified-module-nav";
-import { FanNavigationContext } from "@/components/fan/fan-navigation-context";
+import { FanNavigationContext, type AuctionViewTab, type AuctionNavCounts } from "@/components/fan/fan-navigation-context";
 import { AuctionFanRenderer } from "@/components/fan/auction-fan-renderer";
 import { CricketFanRenderer } from "@/components/fan/cricket-fan-renderer";
 import { BadmintonFanRenderer } from "@/components/fan/badminton-fan-renderer";
@@ -139,29 +139,65 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
   }, []);
 
   // Module enablement and sport capability derivation
+  // Respect explicit scoringPhase="disabled" or competitionTypeId="auction" so auction-only tournaments never leak empty scoring tabs
   const auctionEnabled = isAuctionEnabled(tournament);
-  const scoringEnabled = isScoringEnabled(tournament);
+  const rawScoringEnabled = isScoringEnabled(tournament);
+  const scoringPhase = ((tournament as any)?.scoringPhase || "").trim().toLowerCase();
+  const competitionTypeId = ((tournament as any)?.competitionTypeId || "").trim().toLowerCase();
+  const scoringEnabled =
+    rawScoringEnabled &&
+    scoringPhase !== "disabled" &&
+    competitionTypeId !== "auction";
   const sport = (tournament?.sport || "").trim().toLowerCase();
   const isScoringSupported = isScoringSupportedSport(sport);
 
   const productMode = useMemo(() => {
     if (!tournament) return "auction_only";
     try {
-      return resolveTournamentProductMode(tournament);
+      return resolveTournamentProductMode({
+        auctionEnabled,
+        scoringEnabled,
+      });
     } catch {
       return "auction_only";
     }
-  }, [tournament]);
+  }, [tournament, auctionEnabled, scoringEnabled]);
 
   const showAuctionTab = auctionEnabled;
   const showScoringTab = scoringEnabled && isScoringSupported;
+  const isAuctionOnly = showAuctionTab && !showScoringTab;
   const showMatchesTab = showScoringTab;
   const showStandingsTab = showScoringTab && sport === "cricket";
   const showLeadersTab = showScoringTab && sport === "cricket";
 
+  // Auction sub-view state (?view=floor|purses|squads|lots) for unified single-bar navigation
+  const [activeAuctionView, setActiveAuctionView] = useState<AuctionViewTab>(() => {
+    if (typeof window === "undefined") return "floor";
+    try {
+      const v = (new URLSearchParams(window.location.search).get("view") || "").toLowerCase();
+      if (v === "purses" || v === "squads" || v === "lots" || v === "floor") return v;
+    } catch {}
+    return "floor";
+  });
+  const [auctionCounts, setAuctionCounts] = useState<AuctionNavCounts | undefined>(undefined);
+
+  const handleAuctionViewChange = useCallback((nextView: AuctionViewTab) => {
+    setActiveAuctionView(nextView);
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("view", nextView);
+        window.history.replaceState({ ...(window.history.state || {}), view: nextView }, "", url.toString());
+      } catch {}
+    }
+  }, []);
+
   // URL-Synchronized Tab State Management
   const getInitialTab = useCallback((): FanModuleTab => {
-    if (typeof window === "undefined") return "overview";
+    if (typeof window === "undefined") return isAuctionOnly ? "auction" : "overview";
+
+    // Strictly lock auction-only tournaments to the auction tab regardless of legacy URL/localStorage
+    if (isAuctionOnly) return "auction";
 
     // 1. Check URL query parameters (?tab=overview|matches|standings|leaders|auction|scoring)
     try {
@@ -171,7 +207,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
       if (urlTab === "matches" && showMatchesTab) return "matches";
       if (urlTab === "standings" && showStandingsTab) return "standings";
       if (urlTab === "leaders" && showLeadersTab) return "leaders";
-      if (urlTab === "overview" || urlTab === "scoring") return "overview";
+      if ((urlTab === "overview" || urlTab === "scoring") && showScoringTab) return "overview";
     } catch {}
 
     // 2. Check local device preference
@@ -182,21 +218,26 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         if (stored === "matches" && showMatchesTab) return "matches";
         if (stored === "standings" && showStandingsTab) return "standings";
         if (stored === "leaders" && showLeadersTab) return "leaders";
-        if (stored === "overview" || stored === "scoring") return "overview";
+        if ((stored === "overview" || stored === "scoring") && showScoringTab) return "overview";
       } catch {}
     }
 
-    // 3. Deterministic fallback: if scoring is enabled, default to "overview"; if auction-only, "auction"
+    // 3. Deterministic fallback: if auction is actively live, land directly on auction; else overview/auction
     if (showScoringTab) return "overview";
     if (showAuctionTab) return "auction";
     return "overview";
-  }, [showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab, tournamentId]);
+  }, [isAuctionOnly, showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab, tournamentId]);
 
   const [activeTab, setActiveTab] = useState<FanModuleTab>(getInitialTab);
 
   // Sync state when tournament capabilities finish loading asynchronously
   useEffect(() => {
     if (!tournament) return;
+
+    if (isAuctionOnly) {
+      if (activeTab !== "auction") setActiveTab("auction");
+      return;
+    }
 
     try {
       const urlParams = new URLSearchParams(window.location.search);
@@ -217,7 +258,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         setActiveTab("leaders");
         return;
       }
-      if (urlTab === "overview" || urlTab === "scoring") {
+      if ((urlTab === "overview" || urlTab === "scoring") && showScoringTab) {
         setActiveTab("overview");
         return;
       }
@@ -228,35 +269,46 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
     } else if (showAuctionTab && !showScoringTab && activeTab !== "auction") {
       setActiveTab("auction");
     }
-  }, [tournament, showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab]);
+  }, [tournament, isAuctionOnly, showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab, activeTab]);
 
   // Handle user manual tab change with URL query sync and history preservation
   const handleTabChange = useCallback(
     (nextTab: FanModuleTab) => {
-      setActiveTab(nextTab);
+      const safeTab = isAuctionOnly ? "auction" : nextTab;
+      setActiveTab(safeTab);
 
       if (typeof window !== "undefined") {
         try {
           const url = new URL(window.location.href);
-          if (url.searchParams.get("tab") !== nextTab) {
-            url.searchParams.set("tab", nextTab);
-            window.history.pushState({ tab: nextTab }, "", url.toString());
+          if (url.searchParams.get("tab") !== safeTab) {
+            url.searchParams.set("tab", safeTab);
+            window.history.pushState({ tab: safeTab }, "", url.toString());
           }
 
           if (tournamentId > 0) {
-            localStorage.setItem(`bidwar_fan_pref_${tournamentId}`, nextTab);
+            localStorage.setItem(`bidwar_fan_pref_${tournamentId}`, safeTab);
           }
         } catch {}
       }
     },
-    [tournamentId]
+    [tournamentId, isAuctionOnly]
   );
 
-  // Listen to browser Back/Forward (popstate) to synchronize activeTab
+  // Listen to browser Back/Forward (popstate) to synchronize activeTab & activeAuctionView
   useEffect(() => {
     function handlePopState(event: PopStateEvent) {
       try {
         const urlParams = new URLSearchParams(window.location.search);
+        const urlView = (urlParams.get("view") || "").toLowerCase();
+        if (urlView === "purses" || urlView === "squads" || urlView === "lots" || urlView === "floor") {
+          setActiveAuctionView(urlView);
+        }
+
+        if (isAuctionOnly) {
+          setActiveTab("auction");
+          return;
+        }
+
         const urlTab = (urlParams.get("tab") || (event.state && event.state.tab) || "").toLowerCase();
         if (urlTab === "auction" && showAuctionTab) {
           setActiveTab("auction");
@@ -266,7 +318,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
           setActiveTab("standings");
         } else if (urlTab === "leaders" && showLeadersTab) {
           setActiveTab("leaders");
-        } else if (urlTab === "overview" || urlTab === "scoring") {
+        } else if ((urlTab === "overview" || urlTab === "scoring") && showScoringTab) {
           setActiveTab("overview");
         } else if (!urlTab) {
           setActiveTab(showAuctionTab && !showScoringTab ? "auction" : "overview");
@@ -276,7 +328,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab]);
+  }, [isAuctionOnly, showAuctionTab, showScoringTab, showMatchesTab, showStandingsTab, showLeadersTab]);
 
   // Fetch tournament teams for the Fan Cheer system
   const [teams, setTeams] = useState<CheerTeam[]>([]);
@@ -361,6 +413,11 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         showLeadersTab,
         showMatchesTab,
         showAuctionTab,
+        isAuctionOnly,
+        activeAuctionView,
+        onAuctionViewChange: handleAuctionViewChange,
+        auctionCounts,
+        setAuctionCounts,
         tournamentStatus: tournament.status,
         isCompleted: isTournamentCompleted,
       }}
@@ -375,6 +432,9 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         showLeadersTab={showLeadersTab}
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        activeAuctionView={activeAuctionView}
+        onAuctionViewChange={handleAuctionViewChange}
+        auctionCounts={auctionCounts}
         isAuctionLive={isAuctionLive}
         isScoringLive={isScoringLive}
         soundEnabled={soundEnabled}

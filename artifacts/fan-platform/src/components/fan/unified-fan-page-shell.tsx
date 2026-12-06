@@ -31,6 +31,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnifiedModuleNav, type FanModuleTab } from "./unified-module-nav";
+import type { AuctionViewTab, AuctionNavCounts } from "./fan-navigation-context";
 import { NetworkStatusBanner } from "@/components/ui/network-status-banner";
 import { MobileFanBottomNav } from "./mobile-fan-bottom-nav";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,9 @@ export interface UnifiedFanPageShellProps {
   showLeadersTab?: boolean;
   activeTab: FanModuleTab;
   onTabChange: (tab: any) => void;
+  activeAuctionView?: AuctionViewTab;
+  onAuctionViewChange?: (view: AuctionViewTab) => void;
+  auctionCounts?: AuctionNavCounts;
   isAuctionLive?: boolean;
   isScoringLive?: boolean;
   soundEnabled: boolean;
@@ -86,6 +90,9 @@ export function UnifiedFanPageShell({
   showLeadersTab = false,
   activeTab,
   onTabChange,
+  activeAuctionView = "floor",
+  onAuctionViewChange,
+  auctionCounts,
   isAuctionLive = false,
   isScoringLive = false,
   soundEnabled,
@@ -295,6 +302,10 @@ export function UnifiedFanPageShell({
           showLeadersTab={showLeadersTab}
           activeTab={activeTab}
           onTabChange={onTabChange}
+          activeAuctionView={activeAuctionView}
+          onAuctionViewChange={onAuctionViewChange}
+          auctionCounts={auctionCounts}
+          onOpenCheer={() => window.dispatchEvent(new CustomEvent("bidwar_open_cheer"))}
           isAuctionLive={isAuctionLive}
           isScoringLive={isScoringLive}
           isCompleted={isCompleted}
@@ -369,6 +380,9 @@ export function UnifiedFanPageShell({
       <MobileFanBottomNav
         activeTab={activeTab}
         onTabChange={onTabChange}
+        activeAuctionView={activeAuctionView}
+        onAuctionViewChange={onAuctionViewChange}
+        auctionCounts={auctionCounts}
         showAuctionTab={showAuctionTab}
         showScoringTab={showScoringTab}
         showMatchesTab={showMatchesTab}
