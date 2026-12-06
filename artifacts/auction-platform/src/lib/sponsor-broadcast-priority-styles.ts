@@ -313,155 +313,165 @@ export function getSideLedKickerText(tier: SponsorBroadcastTier): string {
     case "co_sponsor":
       return "Co-Presented By";
     default:
-      return "Proudly Supported By";
+      return "Official Partner";
+  }
+}
+
+/** Avoids duplicating "Title Sponsor" in both the eyebrow and nameplate. */
+export function getSideLedBadgeLabel(rawType: string, tier: SponsorBroadcastTier): string {
+  const cleaned = rawType.trim();
+  if (!cleaned) {
+    if (tier === "title") return "Official Title Partner";
+    if (tier === "co_sponsor") return "Co-Sponsor";
+    return "Tournament Partner";
+  }
+  if (tier === "title" && /^title\s*sponsor$/i.test(cleaned)) {
+    return "Official Title Partner";
+  }
+  if (tier === "co_sponsor" && /^co[\s-]*presented\s*by$/i.test(cleaned)) {
+    return "Co-Sponsor";
+  }
+  return cleaned;
+}
+
+export type SideLedTierPalette = {
+  accentHex: string;
+  accentMuted: string;
+  bevelGradient: string;
+  innerStageBg: string;
+  nameGradient: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  dotColor: string;
+};
+
+export function getSideLedTierPalette(tier: SponsorBroadcastTier): SideLedTierPalette {
+  switch (tier) {
+    case "title":
+      return {
+        accentHex: "#F5D77F",
+        accentMuted: "rgba(245, 215, 127, 0.78)",
+        bevelGradient:
+          "linear-gradient(135deg, #FFF5CF 0%, #E5B94B 32%, #8F6815 55%, #F6DC8D 82%, #B88B28 100%)",
+        innerStageBg:
+          "radial-gradient(ellipse 85% 75% at 50% 44%, rgba(28, 36, 58, 0.96) 0%, rgba(10, 14, 26, 0.98) 70%, #070A14 100%)",
+        nameGradient:
+          "linear-gradient(180deg, #FFFFFF 0%, #FFF3C4 52%, #DFB54B 100%)",
+        badgeBg:
+          "linear-gradient(135deg, rgba(229, 185, 75, 0.24) 0%, rgba(20, 26, 44, 0.92) 100%)",
+        badgeBorder: "rgba(245, 215, 127, 0.75)",
+        badgeText: "#FFF3C4",
+        dotColor: "#F5D77F",
+      };
+    case "co_sponsor":
+      return {
+        accentHex: "#E2E8F0",
+        accentMuted: "rgba(203, 213, 225, 0.78)",
+        bevelGradient:
+          "linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 34%, #64748B 58%, #F1F5F9 84%, #94A3B8 100%)",
+        innerStageBg:
+          "radial-gradient(ellipse 85% 75% at 50% 44%, rgba(24, 34, 54, 0.96) 0%, rgba(10, 14, 26, 0.98) 70%, #070A14 100%)",
+        nameGradient:
+          "linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 65%, #94A3B8 100%)",
+        badgeBg:
+          "linear-gradient(135deg, rgba(148, 163, 184, 0.22) 0%, rgba(17, 24, 39, 0.92) 100%)",
+        badgeBorder: "rgba(203, 213, 225, 0.65)",
+        badgeText: "#F1F5F9",
+        dotColor: "#CBD5E1",
+      };
+    default:
+      return {
+        accentHex: "var(--accent, #F5D77F)",
+        accentMuted: "color-mix(in srgb, var(--accent, #F5D77F) 72%, white)",
+        bevelGradient:
+          "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 85%, white) 0%, var(--accent, #D4AF37) 42%, rgba(255,255,255,0.35) 68%, var(--accent, #D4AF37) 100%)",
+        innerStageBg:
+          "radial-gradient(ellipse 85% 75% at 50% 44%, rgba(22, 30, 50, 0.96) 0%, rgba(9, 13, 24, 0.98) 70%, #060912 100%)",
+        nameGradient:
+          "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 72%, #CBD5E1 100%)",
+        badgeBg:
+          "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 20%, transparent) 0%, rgba(15, 22, 38, 0.94) 100%)",
+        badgeBorder: "color-mix(in srgb, var(--accent, #F5D77F) 65%, transparent)",
+        badgeText: "#FFFFFF",
+        dotColor: "var(--accent, #F5D77F)",
+      };
   }
 }
 
 export function getSideLedKickerStyle(tier: SponsorBroadcastTier): CSSProperties {
-  switch (tier) {
-    case "title":
-      return {
-        color: TITLE_GOLD,
-        letterSpacing: "0.22em",
-        fontWeight: 800,
-        textTransform: "uppercase",
-        textShadow: "0 0 28px rgba(247, 223, 138, 0.6), 0 2px 8px rgba(0,0,0,0.85)",
-      };
-    case "co_sponsor":
-      return {
-        color: CO_SILVER,
-        letterSpacing: "0.2em",
-        fontWeight: 800,
-        textTransform: "uppercase",
-        textShadow: "0 0 24px rgba(180, 200, 220, 0.5), 0 2px 8px rgba(0,0,0,0.85)",
-      };
-    default:
-      return {
-        color: "#FBBF24",
-        letterSpacing: "0.2em",
-        fontWeight: 800,
-        textTransform: "uppercase",
-        textShadow: "0 0 24px rgba(251, 191, 36, 0.5), 0 2px 8px rgba(0,0,0,0.85)",
-      };
-  }
+  const palette = getSideLedTierPalette(tier);
+  return {
+    color: palette.accentHex,
+    letterSpacing: tier === "title" ? "0.24em" : "0.2em",
+    fontWeight: 800,
+    textTransform: "uppercase",
+    textShadow: "0 2px 10px rgba(0,0,0,0.85)",
+  };
 }
 
 export function getSideLedLogoFrameStyle(tier: SponsorBroadcastTier): CSSProperties {
   switch (tier) {
     case "title":
       return {
-        border: "3.5px solid rgba(247, 223, 138, 0.95)",
-        background:
-          "linear-gradient(145deg, rgba(255,255,255,0.99) 0%, rgba(255, 248, 230, 0.98) 100%)",
-        boxShadow:
-          "0 0 65px rgba(247, 223, 138, 0.55), 0 0 110px rgba(201, 162, 39, 0.3), 0 24px 60px rgba(0, 0, 0, 0.65)",
+        border: "1px solid rgba(245, 215, 127, 0.55)",
+        background: "#FFFFFF",
+        boxShadow: "0 18px 44px rgba(0, 0, 0, 0.55)",
       };
     case "co_sponsor":
       return {
-        border: "3px solid rgba(180, 200, 220, 0.85)",
-        background:
-          "linear-gradient(145deg, rgba(255,255,255,0.99) 0%, rgba(240, 246, 255, 0.98) 100%)",
-        boxShadow:
-          "0 0 55px rgba(180, 200, 220, 0.45), 0 0 95px rgba(140, 165, 200, 0.25), 0 24px 60px rgba(0, 0, 0, 0.65)",
+        border: "1px solid rgba(203, 213, 225, 0.5)",
+        background: "#FFFFFF",
+        boxShadow: "0 18px 44px rgba(0, 0, 0, 0.55)",
       };
     default:
       return {
-        border: "2.5px solid rgba(245, 158, 11, 0.75)",
-        background:
-          "linear-gradient(145deg, rgba(255,255,255,0.99) 0%, rgba(255, 252, 240, 0.98) 100%)",
-        boxShadow:
-          "0 0 50px rgba(245, 158, 11, 0.45), 0 0 90px rgba(212, 175, 55, 0.22), 0 24px 60px rgba(0, 0, 0, 0.65)",
+        border: "1px solid rgba(255, 255, 255, 0.25)",
+        background: "#FFFFFF",
+        boxShadow: "0 16px 40px rgba(0, 0, 0, 0.5)",
       };
   }
 }
 
 export function getSideLedNameStyle(tier: SponsorBroadcastTier): CSSProperties {
-  switch (tier) {
-    case "title":
-      return {
-        color: TITLE_GOLD,
-        fontWeight: 900,
-        textShadow:
-          "0 0 32px rgba(247, 223, 138, 0.65), 0 0 64px rgba(201, 162, 39, 0.35), 0 4px 16px rgba(0,0,0,0.95)",
-      };
-    case "co_sponsor":
-      return {
-        color: CO_SILVER,
-        fontWeight: 900,
-        textShadow:
-          "0 0 28px rgba(180, 200, 220, 0.55), 0 0 54px rgba(140, 165, 200, 0.25), 0 4px 16px rgba(0,0,0,0.95)",
-      };
-    default:
-      return {
-        color: "#FFFFFF",
-        fontWeight: 900,
-        textShadow:
-          "0 0 28px rgba(255, 255, 255, 0.35), 0 4px 16px rgba(0,0,0,0.95)",
-      };
-  }
+  const palette = getSideLedTierPalette(tier);
+  return {
+    color: tier === "title" ? "#FFF3C4" : "#FFFFFF",
+    backgroundImage: palette.nameGradient,
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+    fontWeight: 800,
+    filter: "drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85))",
+  };
 }
 
 export function getSideLedNameSize(baseSize: number, tier: SponsorBroadcastTier): number {
   switch (tier) {
     case "title":
-      return Math.round(baseSize * 1.08);
+      return Math.round(baseSize * 1.06);
     case "co_sponsor":
-      return Math.round(baseSize * 1.04);
+      return Math.round(baseSize * 1.02);
     default:
       return baseSize;
   }
 }
 
 export function getSideLedCategoryStyle(tier: SponsorBroadcastTier): CSSProperties {
-  switch (tier) {
-    case "title":
-      return {
-        color: TITLE_GOLD_MUTED,
-        textShadow: "0 0 16px rgba(247, 223, 138, 0.35)",
-      };
-    case "co_sponsor":
-      return {
-        color: CO_SILVER_MUTED,
-        textShadow: "0 0 12px rgba(180, 200, 220, 0.28)",
-      };
-    default:
-      return { color: "rgba(212, 175, 55, 0.92)" };
-  }
+  const palette = getSideLedTierPalette(tier);
+  return {
+    color: palette.accentMuted,
+  };
 }
 
 export function getSideLedCategoryBadgeStyle(tier: SponsorBroadcastTier): CSSProperties {
-  switch (tier) {
-    case "title":
-      return {
-        color: TITLE_GOLD,
-        background:
-          "linear-gradient(135deg, rgba(201, 162, 39, 0.28) 0%, rgba(247, 223, 138, 0.1) 100%)",
-        border: "2px solid rgba(247, 223, 138, 0.75)",
-        boxShadow:
-          "0 0 32px rgba(247, 223, 138, 0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
-        textShadow: "0 0 16px rgba(247, 223, 138, 0.55), 0 2px 6px rgba(0,0,0,0.85)",
-      };
-    case "co_sponsor":
-      return {
-        color: CO_SILVER,
-        background:
-          "linear-gradient(135deg, rgba(160, 180, 210, 0.25) 0%, rgba(232, 238, 248, 0.08) 100%)",
-        border: "2px solid rgba(180, 200, 220, 0.65)",
-        boxShadow:
-          "0 0 28px rgba(180, 200, 220, 0.35), inset 0 1px 0 rgba(255,255,255,0.2)",
-        textShadow: "0 0 14px rgba(180, 200, 220, 0.45), 0 2px 6px rgba(0,0,0,0.85)",
-      };
-    default:
-      return {
-        color: "#FCD34D",
-        background:
-          "linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(255, 255, 255, 0.05) 100%)",
-        border: "2px solid rgba(245, 158, 11, 0.65)",
-        boxShadow:
-          "0 0 28px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255,255,255,0.15)",
-        textShadow: "0 0 16px rgba(245, 158, 11, 0.5), 0 2px 6px rgba(0,0,0,0.85)",
-      };
-  }
+  const palette = getSideLedTierPalette(tier);
+  return {
+    color: palette.badgeText,
+    background: palette.badgeBg,
+    border: `1.5px solid ${palette.badgeBorder}`,
+    boxShadow: "0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+    textShadow: "0 2px 6px rgba(0, 0, 0, 0.8)",
+  };
 }
 
 export function getSideLedGlowClass(tier: SponsorBroadcastTier): string {

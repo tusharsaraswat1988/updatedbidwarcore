@@ -26,6 +26,9 @@ const PRESETS = {
   /** 1200×1500 px — large player portrait on LED / 4K venue displays (c_fill + g_face guarantees head/face protection) */
   playerCard: "w_1200,h_1500,c_fill,g_face,f_auto,q_auto:good",
 
+  /** Full-height portrait source for side LED framing — preserves action pose headroom without double-cropping */
+  sidePortrait: "w_1200,c_limit,f_auto,q_auto:best",
+
   /** 640×768 px — sold / outcome player photo (c_fill + g_face guarantees head/face protection) */
   soldCard: "w_640,h_768,c_fill,g_face,f_auto,q_auto:good",
 

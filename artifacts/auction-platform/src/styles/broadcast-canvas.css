@@ -50,22 +50,53 @@
 @keyframes broadcast-slate-enter {
   0% {
     opacity: 0;
-    transform: scale(0.98);
+    transform: translate3d(0, 20px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes broadcast-slate-exit {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: scale(0.98);
+    transform: translate3d(0, -18px, 0) scale(0.985);
+  }
+}
+
+@keyframes broadcast-stagger-wipe {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes broadcast-rule-expand {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes broadcast-dock-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
   }
 }
 
@@ -79,13 +110,37 @@
 }
 
 .broadcast-slate-enter {
-  animation: broadcast-slate-enter 850ms ease-out both;
+  animation: broadcast-slate-enter 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform;
 }
 
 .broadcast-slate-exit {
-  animation: broadcast-slate-exit 850ms ease-in both;
+  animation: broadcast-slate-exit 480ms cubic-bezier(0.4, 0, 1, 1) both;
   will-change: opacity, transform;
+}
+
+.broadcast-stagger-kicker {
+  animation: broadcast-stagger-wipe 460ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+
+.broadcast-stagger-stage {
+  animation: broadcast-stagger-wipe 560ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+}
+
+.broadcast-stagger-identity {
+  animation: broadcast-stagger-wipe 560ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+.broadcast-rule-expand {
+  transform-origin: center center;
+  animation: broadcast-rule-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+
+.broadcast-dock-progress-fill {
+  animation-name: broadcast-dock-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
 }
 
 .broadcast-logo-breath {
@@ -131,63 +186,146 @@
   will-change: opacity, transform;
 }
 
-/* Side LED background depth */
+/* Side LED background depth — stadium obsidian + volumetric key-beams */
 .side-broadcast-bg {
-  background: #030303;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--stage-bg, #050812) 72%, #060b18) 0%,
+    #0a1226 44%,
+    #050812 100%
+  );
 }
 
 .side-broadcast-bg-golden {
   background: linear-gradient(
     180deg,
-    rgba(212, 175, 55, 0.06) 0%,
-    transparent 28%,
-    transparent 72%,
-    rgba(212, 175, 55, 0.04) 100%
+    color-mix(in srgb, var(--accent, #f5d77f) 10%, transparent) 0%,
+    transparent 26%,
+    transparent 74%,
+    color-mix(in srgb, var(--accent, #f5d77f) 7%, transparent) 100%
   );
+}
+
+@keyframes side-broadcast-beam-sweep {
+  0% {
+    transform: translate3d(-8%, -4%, 0) rotate(-18deg);
+    opacity: 0.48;
+  }
+  50% {
+    transform: translate3d(6%, 2%, 0) rotate(-14deg);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-17deg);
+    opacity: 0.52;
+  }
+}
+
+.side-broadcast-bg-beams {
+  inset: -25%;
+  background:
+    linear-gradient(
+      105deg,
+      transparent 28%,
+      color-mix(in srgb, var(--accent, #f5d77f) 7%, rgba(255, 255, 255, 0.04)) 42%,
+      transparent 56%
+    ),
+    linear-gradient(
+      75deg,
+      transparent 48%,
+      rgba(148, 184, 255, 0.045) 60%,
+      transparent 74%
+    );
+  animation: side-broadcast-beam-sweep 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 
 .side-broadcast-bg-spotlight {
   background: radial-gradient(
-    ellipse 72% 48% at 50% 42%,
-    rgba(255, 248, 220, 0.09) 0%,
-    rgba(212, 175, 55, 0.05) 32%,
-    transparent 68%
+    ellipse 78% 44% at 50% 41%,
+    color-mix(in srgb, var(--accent, #f5d77f) 11%, rgba(255, 255, 255, 0.06)) 0%,
+    rgba(28, 44, 82, 0.14) 40%,
+    transparent 72%
+  );
+}
+
+.side-broadcast-bg-rails {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 44px,
+      rgba(255, 255, 255, 0.06) 44px,
+      rgba(255, 255, 255, 0.06) 45.5px,
+      transparent 45.5px,
+      transparent calc(100% - 45.5px),
+      rgba(255, 255, 255, 0.06) calc(100% - 45.5px),
+      rgba(255, 255, 255, 0.06) calc(100% - 44px),
+      transparent calc(100% - 44px)
+    );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 6%,
+    black 16%,
+    black 84%,
+    transparent 94%
   );
 }
 
 .side-broadcast-bg-vignette {
   background: radial-gradient(
     ellipse 98% 94% at 50% 50%,
-    transparent 32%,
-    rgba(0, 0, 0, 0.42) 72%,
-    rgba(0, 0, 0, 0.72) 100%
+    transparent 36%,
+    rgba(2, 4, 10, 0.44) 74%,
+    rgba(2, 4, 10, 0.78) 100%
   );
 }
 
-.side-broadcast-bg-texture {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  opacity: 0.022;
-  mix-blend-mode: overlay;
+.broadcast-stage-gridlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: repeating-linear-gradient(
+    -35deg,
+    rgba(255, 255, 255, 0.7) 0,
+    rgba(255, 255, 255, 0.7) 1px,
+    transparent 1px,
+    transparent 36px
+  );
 }
 
-@keyframes side-broadcast-particles-drift {
+@keyframes broadcast-bevel-sweep {
   0% {
-    transform: translateY(0);
+    transform: translate3d(-140%, 0, 0) rotate(28deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  48% {
+    transform: translate3d(240%, 0, 0) rotate(28deg);
+    opacity: 0;
   }
   100% {
-    transform: translateY(-72px);
+    transform: translate3d(240%, 0, 0) rotate(28deg);
+    opacity: 0;
   }
 }
 
-.side-broadcast-bg-particles {
-  background-image:
-    radial-gradient(circle, rgba(212, 175, 55, 0.2) 0.45px, transparent 0.45px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.08) 0.45px, transparent 0.45px);
-  background-size: 160px 160px, 220px 220px;
-  background-position: 0 0, 80px 60px;
-  opacity: 0.14;
-  animation: side-broadcast-particles-drift 48s linear infinite;
+.broadcast-bevel-glint {
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 38%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.22) 62%,
+    transparent 100%
+  );
+  animation: broadcast-bevel-sweep 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 /* Sponsor logo halo — tier variants, fades to transparent */
@@ -318,6 +456,19 @@
   animation: broadcast-sheen-glide 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+.broadcast-sheen-effect--subtle {
+  opacity: 0.45;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(226, 232, 240, 0.08) 34%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(226, 232, 240, 0.08) 66%,
+    transparent 100%
+  );
+  animation-duration: 5.2s;
+}
+
 /* Inner subtle ambient shadow to soften solid white panels against dark background */
 .broadcast-plinth-inner-vignette {
   position: absolute;
@@ -403,15 +554,12 @@
 }
 
 .broadcast-sponsor-name {
-  font-family: var(--broadcast-font-display, "Bebas Neue", sans-serif);
-  font-size: 115px;
-  font-weight: 900;
+  font-family: "Barlow Condensed", var(--broadcast-font-display, "Bebas Neue"), sans-serif;
+  font-size: 96px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.10em;
-  line-height: 1.05;
-  text-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.9),
-    0 0 40px rgba(255, 255, 255, 0.2);
+  letter-spacing: 0.04em;
+  line-height: 1.02;
 }
 
 .broadcast-sponsor-category {
@@ -509,31 +657,34 @@
     drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55));
 }
 
-/* ── Player LED — portrait-dominant stadium gold ───────────────── */
+/* ── Player LED — broadcast monolith stage ──────────────────────── */
 
 .side-player-stack {
-  animation: side-player-enter 700ms ease-out both;
+  animation: side-player-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes side-player-enter {
   0% {
     opacity: 0;
-    transform: scale(0.985);
+    transform: translate3d(0, 14px, 0) scale(0.99);
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-/* Portrait owns the vertical stack */
-.side-player-portrait {
-  flex: 1 1 58%;
-  min-height: 0;
-  box-shadow:
-    0 0 0 1px rgba(212, 175, 55, 0.28),
-    0 0 36px rgba(212, 175, 55, 0.12),
-    inset 0 0 80px rgba(0, 0, 0, 0.35);
+@keyframes side-player-photo-settle {
+  0% {
+    filter: brightness(1.08);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.side-player-photo-reveal {
+  animation: side-player-photo-settle 650ms ease-out both;
 }
 
 .side-player-portrait-spotlight {
@@ -541,7 +692,7 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 70% 55% at 50% 28%,
+    ellipse 70% 55% at 50% 24%,
     rgba(255, 248, 220, 0.1) 0%,
     rgba(212, 175, 55, 0.04) 36%,
     transparent 68%
@@ -549,69 +700,27 @@
   mix-blend-mode: screen;
 }
 
-/* Face sits in upper third of portrait frame */
-.side-player-photo {
-  object-position: center 22%;
-}
-
 /* Extended bottom gradient — name lives inside the photo composition */
 .side-player-photo-gradient {
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.98) 0%,
-    rgba(0, 0, 0, 0.9) 12%,
-    rgba(0, 0, 0, 0.68) 28%,
-    rgba(0, 0, 0, 0.32) 48%,
-    rgba(0, 0, 0, 0.1) 64%,
-    transparent 80%
+    rgba(4, 7, 16, 0.98) 0%,
+    rgba(4, 7, 16, 0.9) 14%,
+    rgba(4, 7, 16, 0.62) 30%,
+    rgba(4, 7, 16, 0.24) 48%,
+    transparent 68%
   );
-}
-
-.side-player-name-zone {
-  padding: 0 5% 6%;
-}
-
-.side-player-name {
-  text-shadow:
-    0 2px 16px rgba(0, 0, 0, 0.8),
-    0 4px 36px rgba(0, 0, 0, 0.6),
-    0 0 56px rgba(0, 0, 0, 0.4);
-}
-
-/* Serial badge — flush with safe-area right edge, aligned to photo top */
-.side-player-serial-badge {
-  top: 14px;
-  right: 48px;
-  width: 56px;
-  height: 56px;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-/* Stats band — compact secondary strip */
-.side-player-stats {
-  background: rgba(0, 0, 0, 0.65);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 20px 5% 22px;
-}
-
-.side-player-stats-grid {
-  gap: 16px 44px;
 }
 
 /* Smart Broadcast Stadium Tiles */
 .side-player-stat-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(16, 24, 44, 0.88) 0%, rgba(9, 14, 28, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px);
+    0 6px 20px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .side-player-stat-card::before {
@@ -621,28 +730,23 @@
   left: 0;
   width: 4px;
   height: 100%;
-  background: var(--accent, #d4af37);
-  opacity: 0.65;
+  background: var(--accent, #f5d77f);
+  opacity: 0.78;
 }
 
 .side-player-stat-card--hero {
-  padding: 18px 24px 16px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
-  border-color: rgba(212, 175, 55, 0.25);
-  box-shadow:
-    0 6px 24px rgba(0, 0, 0, 0.5),
-    0 0 28px rgba(212, 175, 55, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  padding: 16px 22px 14px;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--accent, #f5d77f) 28%, rgba(255, 255, 255, 0.12));
 }
 
 .side-player-stat-card--quad {
-  padding: 12px 20px;
+  padding: 11px 18px;
   border-radius: 12px;
 }
 
 .side-player-stat-card--dense {
-  padding: 10px 18px;
+  padding: 9px 16px;
   border-radius: 10px;
 }
 
@@ -652,156 +756,48 @@
 }
 
 .side-player-stat-card-value {
-  font-family: var(--broadcast-font-label, "Space Grotesk", sans-serif);
+  font-family: "Barlow Condensed", var(--broadcast-font-display, "Bebas Neue"), sans-serif;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
 }
 
-.side-player-stat-card-value--hero {
-  font-family: var(--broadcast-font-display, "Bebas Neue", sans-serif);
-  text-shadow:
-    0 3px 12px rgba(0, 0, 0, 0.85),
-    0 0 24px rgba(255, 255, 255, 0.12);
-}
-
 .side-player-stat-plate {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12) 0%, rgba(0, 0, 0, 0.45) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.32);
-  border-radius: 14px;
-  padding: 16px 24px;
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.side-player-spec-label {
-  font-family: var(--broadcast-font-label, "Space Grotesk", sans-serif);
-  color: rgba(255, 255, 255, 0.82);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.side-player-spec-value {
-  font-family: var(--broadcast-font-label, "Space Grotesk", sans-serif);
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-.side-player-highlights {
-  padding-top: 2px;
-}
-
-/* Bid footer — hero amount with premium underline glow */
-.side-player-bid-footer {
-  background: rgba(0, 0, 0, 0.88);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 28px 5% 36px;
-}
-
-.side-player-bid-kicker {
-  font-family: var(--broadcast-font-label, "Space Grotesk", sans-serif);
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: var(--accent);
-  text-shadow: 0 0 20px var(--accent-glow);
+  background: linear-gradient(135deg, rgba(20, 28, 50, 0.9) 0%, rgba(8, 12, 24, 0.94) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent, #f5d77f) 32%, transparent);
+  border-radius: 12px;
+  padding: 14px 22px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .side-player-bid-amount {
   position: relative;
   font-family: var(--broadcast-font-display, "Bebas Neue", sans-serif);
-  font-size: 156px;
   font-weight: 800;
-  line-height: 0.86;
+  line-height: 0.88;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  text-shadow:
-    0 4px 28px rgba(0, 0, 0, 0.75),
-    0 0 56px rgba(212, 175, 55, 0.25),
-    0 0 96px rgba(255, 255, 255, 0.1);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
 }
 
-.side-player-bid-amount::after {
-  content: "";
-  display: block;
-  width: min(72%, 420px);
-  height: 2px;
-  margin: 14px auto 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(212, 175, 55, 0.15) 15%,
-    rgba(212, 175, 55, 0.72) 50%,
-    rgba(212, 175, 55, 0.15) 85%,
-    transparent 100%
-  );
-  box-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
-}
-
-/* Strong bid pop — scale + gold flash on amount change */
+/* Crisp tabular bid pop without muddy box overlay */
 @keyframes side-player-bid-pop {
   0% {
-    transform: scale(0.72);
-    opacity: 0.55;
-    filter: brightness(1.8);
-    text-shadow:
-      0 0 0 transparent,
-      0 0 48px rgba(212, 175, 55, 0.9),
-      0 0 96px rgba(255, 248, 220, 0.55);
+    transform: scale(0.84);
+    opacity: 0.65;
   }
-  35% {
-    transform: scale(1.14);
+  45% {
+    transform: scale(1.07);
     opacity: 1;
-    filter: brightness(1.35);
-    text-shadow:
-      0 4px 24px rgba(0, 0, 0, 0.55),
-      0 0 64px rgba(212, 175, 55, 0.85),
-      0 0 120px rgba(255, 248, 220, 0.4);
-  }
-  70% {
-    transform: scale(0.98);
-    filter: brightness(1.08);
   }
   100% {
     transform: scale(1);
     opacity: 1;
-    filter: brightness(1);
-    text-shadow:
-      0 4px 28px rgba(0, 0, 0, 0.65),
-      0 0 56px rgba(212, 175, 55, 0.18),
-      0 0 96px rgba(255, 255, 255, 0.06);
   }
-}
-
-@keyframes side-player-bid-flash-plate {
-  0% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-  25% {
-    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
-    box-shadow: 0 0 72px 12px color-mix(in srgb, var(--accent) 35%, transparent);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-.side-player-bid-hero--pop {
-  animation: side-player-bid-flash-plate 1.05s ease-out;
 }
 
 .side-player-bid-amount--pop {
-  animation: side-player-bid-pop 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) both;
-  will-change: transform, filter, text-shadow;
+  animation: side-player-bid-pop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .side-player-bid-team {

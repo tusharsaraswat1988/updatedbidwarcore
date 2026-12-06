@@ -26,18 +26,19 @@ function DeveloperCanvasTools() {
   );
 }
 
-/** Player profile — existing flex layout mounted on 1080×1920 broadcast canvas. */
+/** Player profile — broadcast stage mounted on 1080×1920 canvas. */
 function SidePlayerLedStage({ view }: { view: LedView }) {
   return (
     <DisplayCanvas>
       <SideStageFrame variant="viewport">
-        <div className="flex h-full w-full flex-col">
+        <SideBroadcastBackground />
+        <div className="relative z-10 flex h-full w-full flex-col">
           <div className="relative min-h-0 flex-1">
             <SidePlayerProfilePanel view={view} />
             <SideEffectsLayer view={view} panel="player" />
           </div>
           {sidePanelShowsStatusBadge(view) ? (
-            <div className="shrink-0 border-t border-white/10 px-[5%] py-[3%]">
+            <div className="shrink-0 border-t border-white/10 px-[60px] py-4">
               <SideBreakBadge view={view} layout="flex" />
             </div>
           ) : null}

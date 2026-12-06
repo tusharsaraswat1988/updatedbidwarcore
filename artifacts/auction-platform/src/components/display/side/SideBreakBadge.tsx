@@ -11,14 +11,15 @@ const canvasBadgeStyle = {
   right: 60,
   top: SIDE_LED_LAYOUT.statusBadgeTop,
   margin: "0 auto",
-  maxWidth: 480,
-  border: "1px solid rgba(251, 191, 36, 0.6)",
-  background: "rgba(0,0,0,0.85)",
-  padding: "16px 24px",
+  maxWidth: 680,
+  border: "1.5px solid color-mix(in srgb, var(--accent, #F5D77F) 65%, transparent)",
+  background: "linear-gradient(180deg, rgba(14, 21, 38, 0.94) 0%, rgba(7, 11, 22, 0.96) 100%)",
+  padding: "20px 32px",
   textAlign: "center" as const,
-  backdropFilter: "blur(4px)",
-  borderRadius: 8,
-  boxShadow: "0 0 30px rgba(245, 158, 11, 0.25)",
+  backdropFilter: "blur(8px)",
+  clipPath:
+    "polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px)",
+  boxShadow: "0 18px 42px rgba(0, 0, 0, 0.65)",
 };
 
 /** Compact break / pause / pre-auction status. */

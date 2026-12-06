@@ -1,24 +1,33 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { User, UserRound } from "lucide-react";
+import { Flame, Trophy, User, UserRound } from "lucide-react";
+import { formatAuctionAmount, normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
 import type { LedView } from "@/lib/led-view/types";
 import type { PlayerGender } from "@/lib/led-view/player-gender";
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
 import { SIDE_LED_LAYOUT } from "@/lib/broadcast-canvas/constants";
 import {
-  broadcastSpecLabel,
-  portraitSpecGridClass,
   resolveSmartPlayerStats,
   type SmartProfileStat,
 } from "@/lib/led-view/portrait-footer-stats";
 import { cldUrl } from "@/lib/cloudinary";
 import { SideBroadcastHeader } from "../broadcast-canvas/SideBroadcastHeader";
 import { SideDivider } from "../broadcast-canvas/SideDivider";
+import { useAspectCompensation } from "../broadcast-canvas/use-aspect-compensation";
+import { resolvePortraitPlayerTag } from "../v1/portrait-player-tag";
 import {
-  PortraitPlayerTagBadge,
-  PortraitPlayerTagGlow,
-  portraitTagFrameStyle,
-  resolvePortraitPlayerTag,
-} from "../v1/portrait-player-tag";
+  PortraitStageCornerBrackets,
+  SidePlayerTagRibbon,
+  resolveSideTagGlamour,
+} from "./SidePlayerTagGlamour";
+
+const CHAMFER_PORTRAIT_CLIP =
+  "polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px), 0 28px)";
+const CHAMFER_PORTRAIT_INNER_CLIP =
+  "polygon(25px 0, calc(100% - 25px) 0, 100% 25px, 100% calc(100% - 25px), calc(100% - 25px) 100%, 25px 100%, 0 calc(100% - 25px), 0 25px)";
+const CHAMFER_CONSOLE_CLIP =
+  "polygon(20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px), 0 20px)";
+const CHAMFER_SERIAL_CLIP =
+  "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)";
 
 function fmtTimer(secs: number): string {
   const m = Math.floor(secs / 60).toString().padStart(2, "0");
@@ -26,8 +35,15 @@ function fmtTimer(secs: number): string {
   return `${m}:${s}`;
 }
 
+function formatBidMultiplier(currentBid: number, basePrice: number): string | null {
+  if (currentBid <= 0 || basePrice <= 0 || currentBid <= basePrice) return null;
+  const ratio = currentBid / basePrice;
+  if (ratio < 1.15) return null;
+  return `${ratio >= 10 ? ratio.toFixed(0) : ratio.toFixed(1)}× BASE`;
+}
+
 /**
- * Full player profile for side LED — broadcast canvas typography (matches sponsor screen).
+ * Broadcast-grade player profile for side LED (1080×1920 portrait canvas).
  */
 export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
   view,
@@ -39,15 +55,22 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
     roleLabel,
     basePriceLabel,
     currentBidLabel,
+    nextMinLabel,
+    uniqueBidders,
+    remaining,
+    totalPlayers,
     leadingTeam,
     lastOutcome,
     state,
     tournament,
+    branding,
     derivedState,
     timerCeiling,
   } = view;
 
+  const compensateX = useAspectCompensation();
   const [photoFailed, setPhotoFailed] = useState(false);
+
   useEffect(() => {
     setPhotoFailed(false);
   }, [currentPlayer?.id, currentPlayer?.portrait]);
@@ -55,9 +78,9 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
   const sold = derivedState === "sold";
   const soldTeamColor = lastOutcome?.teamColor ?? leadingTeam?.color ?? "#22C55E";
   const soldTeamName = lastOutcome?.teamName ?? leadingTeam?.name ?? null;
+  const soldTeamLogo = lastOutcome?.teamLogoUrl ?? leadingTeam?.logoUrl ?? null;
   const live = state.isBidding && derivedState === "bidding";
-  const teamBidGlow =
-    leadingTeam && state.currentBid > 0 ? leadingTeam.color : null;
+  const teamBidGlow = leadingTeam && state.currentBid > 0 ? leadingTeam.color : null;
   const countdown = state.countdown;
   const urgent = live && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
@@ -65,44 +88,110 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
 
   const smartStats = useMemo(() => {
     if (!currentPlayer) return [];
-    return resolveSmartPlayerStats(currentPlayer, {
-      basePriceLabel,
-    });
+    return resolveSmartPlayerStats(currentPlayer, { basePriceLabel });
   }, [currentPlayer, basePriceLabel]);
+
+  const footerWatermark = branding?.poweredByText ?? "Powered by BidWar";
 
   if (!currentPlayer) {
     const isAuctionLive = view.auctionStatus === "active";
     return (
-      <div className="flex h-full flex-col items-center justify-center px-[8%] text-center">
-        {isAuctionLive ? (
+      <div className="flex h-full w-full flex-col">
+        <header
+          className="relative shrink-0"
+          style={{ height: SIDE_LED_LAYOUT.profileHeaderHeight + 4 }}
+        >
+          <SideBroadcastHeader
+            tournamentName={tournament.name}
+            variant="profile"
+            isTrial={tournament.isTrial}
+          />
+          <SideDivider top={SIDE_LED_LAYOUT.profileHeaderHeight} ornament />
+        </header>
+
+        <div className="flex flex-1 flex-col items-center justify-center px-[60px] text-center">
+          {isAuctionLive ? (
+            <div
+              className="mb-8 inline-flex items-center gap-3.5 px-7 py-2.5"
+              style={{
+                clipPath: CHAMFER_SERIAL_CLIP,
+                background:
+                  "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 86%, #ffffff) 0%, var(--accent, #F5D77F) 100%)",
+                color: "var(--accent-on, #060B18)",
+                boxShadow: "0 12px 32px rgba(0, 0, 0, 0.55)",
+              }}
+            >
+              <span className="relative flex h-3.5 w-3.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-600 opacity-80" />
+                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-red-600" />
+              </span>
+              <span
+                className="led-status uppercase tracking-[0.16em]"
+                style={{ fontSize: 26, fontWeight: 900 }}
+              >
+                Auction Is Live
+              </span>
+            </div>
+          ) : null}
+
           <div
-            className="mb-6 inline-flex items-center gap-3 rounded-full px-6 py-2 shadow-[0_0_28px_var(--accent-glow)]"
+            className="w-full max-w-[780px] p-[2.5px]"
             style={{
+              clipPath: CHAMFER_CONSOLE_CLIP,
               background:
-                "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F7DF8A) 86%, #ffffff) 0%, var(--accent, #F7DF8A) 100%)",
-              color: "var(--accent-on, #060B18)",
+                "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 65%, white) 0%, rgba(255,255,255,0.18) 100%)",
             }}
           >
-            <span className="relative flex h-3.5 w-3.5 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-600 opacity-80" />
-              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-red-600" />
-            </span>
-            <span
-              className="led-status uppercase tracking-[0.14em]"
-              style={{ fontSize: 26, fontWeight: 900 }}
+            <div
+              className="px-10 py-14"
+              style={{
+                clipPath: CHAMFER_CONSOLE_CLIP,
+                background:
+                  "radial-gradient(ellipse 85% 75% at 50% 40%, rgba(22, 32, 56, 0.96) 0%, rgba(8, 12, 24, 0.98) 100%)",
+              }}
             >
-              Auction is Live
-            </span>
+              <p
+                className="broadcast-tournament-name"
+                style={{
+                  fontSize: 74,
+                  color: isAuctionLive ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.5)",
+                }}
+              >
+                {isAuctionLive ? "ON DECK" : "PLAYER STAGE"}
+              </p>
+              <p
+                className="broadcast-kicker"
+                style={{
+                  marginTop: 14,
+                  fontSize: 30,
+                  color: "var(--accent, #F5D77F)",
+                }}
+              >
+                {isAuctionLive ? "Next athlete stepping up shortly" : "Awaiting auction start"}
+              </p>
+              {totalPlayers > 0 ? (
+                <p
+                  className="mt-5 font-['Space_Grotesk'] text-[30px] font-bold uppercase tracking-[0.14em] text-white/70"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {remaining} of {totalPlayers} lots remaining
+                </p>
+              ) : null}
+            </div>
           </div>
-        ) : null}
-        <p className="broadcast-tournament-name" style={{ fontSize: 72, color: isAuctionLive ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.25)" }}>
-          PLAYER
-        </p>
-        <p className="broadcast-kicker" style={{ marginTop: 16, fontSize: 28, color: isAuctionLive ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.45)" }}>
-          {isAuctionLive ? "First player coming up" : "Awaiting next player"}
-        </p>
-        <p className="broadcast-tournament-name" style={{ marginTop: 12, fontSize: 40, color: "rgba(255,255,255,0.7)" }}>
-          {tournament.name}
+        </div>
+
+        <p
+          className="led-label shrink-0 pb-[82px] text-center"
+          style={{
+            margin: 0,
+            fontSize: 30,
+            fontWeight: 700,
+            letterSpacing: "0.16em",
+            color: "rgba(255,255,255,0.68)",
+          }}
+        >
+          {footerWatermark}
         </p>
       </div>
     );
@@ -111,287 +200,503 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
   const showPhoto = hasUsablePortrait(currentPlayer.portrait) && !photoFailed;
   const player = currentPlayer;
   const tag = resolvePortraitPlayerTag(player.playerTag);
-  const frameStyle = portraitTagFrameStyle(tag);
+  const glamour = resolveSideTagGlamour(player.playerTag, tag);
+
+  const multiplierLabel = formatBidMultiplier(state.currentBid, player.basePrice);
+  const auctionUnit = normalizeAuctionUnit(tournament.auctionUnit);
+  const leadingMaxBidLabel =
+    leadingTeam && leadingTeam.maxBidAllowed > 0
+      ? formatAuctionAmount(leadingTeam.maxBidAllowed, auctionUnit)
+      : null;
 
   const bidPopKey = `${state.currentBid}-${leadingTeam?.id ?? "none"}`;
   const bidRestGlow =
     live && teamBidGlow
       ? "broadcast-team-bid-glow 2.5s ease-in-out 0.85s infinite"
-      : live
-        ? "auction-mega-glow 3s ease-in-out 0.85s infinite"
-        : undefined;
+      : undefined;
+
+  const frameBevel = glamour
+    ? glamour.bevelGradient
+    : "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 78%, white) 0%, rgba(255,255,255,0.22) 50%, color-mix(in srgb, var(--accent, #F5D77F) 65%, transparent) 100%)";
+
+  const accentColor = glamour?.accentHex ?? "var(--accent, #F5D77F)";
+  const photoInnerWidth = compensateX > 1 ? `${(100 / compensateX).toFixed(2)}%` : "100%";
 
   return (
     <div key={player.id} className="side-player-stack flex h-full w-full flex-col">
+      {/* Top Broadcast Masthead */}
       <header
-        className="relative shrink-0 bg-black/50"
-        style={{ height: SIDE_LED_LAYOUT.profileHeaderHeight + SIDE_LED_LAYOUT.dividerHeight }}
+        className="relative shrink-0"
+        style={{ height: SIDE_LED_LAYOUT.profileHeaderHeight + 4 }}
       >
-        <SideBroadcastHeader tournamentName={tournament.name} variant="profile" isTrial={tournament.isTrial} />
-        <SideDivider top={SIDE_LED_LAYOUT.profileHeaderHeight} />
+        <SideBroadcastHeader
+          tournamentName={tournament.name}
+          variant="profile"
+          isTrial={tournament.isTrial}
+        />
+        <SideDivider top={SIDE_LED_LAYOUT.profileHeaderHeight} ornament />
       </header>
 
-      <div className="side-player-portrait relative border-2" style={frameStyle}>
-        {showPhoto ? (
-          <img
-            src={cldUrl(player.portrait, "playerCard")}
-            alt={player.name}
-            className="side-player-photo absolute inset-0 h-full w-full object-cover"
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            onError={() => setPhotoFailed(true)}
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-white/[0.06] to-black/80">
-            <GenderPortraitIcon gender={player.gender} />
-          </div>
-        )}
-        {tag ? <PortraitPlayerTagGlow tag={tag} /> : null}
-        <div className="side-player-portrait-spotlight" aria-hidden />
-        <div className="side-player-photo-gradient absolute inset-0" aria-hidden />
-        {tag ? (
-          <div className="absolute left-[4%] top-[4%] z-10 max-w-[55%]">
-            <PortraitPlayerTagBadge tag={tag} fontSize="clamp(18px, 2.2vw, 28px)" />
-          </div>
-        ) : null}
+      {/* Main Broadcast Content Inside 60px Left/Right Safe Zone */}
+      <div className="flex min-h-0 flex-1 flex-col px-[60px] pt-[16px]">
+        {/* Chamfered Two-Layer Portrait Stage */}
         <div
-          className="side-player-serial-badge led-label absolute z-10 grid place-items-center"
+          className="relative min-h-0 flex-1"
           style={{
-            fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-            fontSize: 28,
-            fontWeight: 800,
-            backgroundColor: "var(--accent)",
-            color: "var(--accent-on)",
+            filter: glamour
+              ? `drop-shadow(0 24px 48px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 28px ${glamour.glowSoft})`
+              : "drop-shadow(0 22px 44px rgba(0, 0, 0, 0.7))",
           }}
         >
-          #{player.serialNo}
-        </div>
-        <div className="side-player-name-zone absolute bottom-0 left-0 right-0 z-10">
-          <p
-            className="led-label flex flex-wrap items-center gap-x-3 gap-y-1"
+          {/* Outer Metallic Bevel Frame */}
+          <div
+            className="absolute inset-0 overflow-hidden"
             style={{
-              margin: 0,
-              fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-              fontSize: 32,
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              lineHeight: 1.2,
+              clipPath: CHAMFER_PORTRAIT_CLIP,
+              background: frameBevel,
             }}
           >
-            <span style={{ color: "var(--accent)" }}>{roleLabel || player.roleRaw}</span>
-            {player.categoryName ? (
-              <>
-                <span style={{ color: "rgba(255,255,255,0.4)" }}>•</span>
-                <span style={{ color: "rgba(255,255,255,0.92)" }}>{player.categoryName}</span>
-              </>
-            ) : null}
-            {tag ? (
-              <>
-                <span style={{ color: "rgba(255,255,255,0.4)" }}>•</span>
-                <span style={{ color: tag.color }}>{tag.label}</span>
-              </>
-            ) : null}
-          </p>
-          <h2
-            className="led-player side-player-name"
-            style={{
-              margin: "12px 0 0",
-              fontFamily: 'var(--led-font-display, "Bebas Neue", sans-serif)',
-              fontSize: player.name.length > 20 ? 92 : player.name.length > 14 ? 108 : 126,
-              fontWeight: 800,
-              letterSpacing: "0.04em",
-              lineHeight: 0.88,
-              color: "#fff",
-              textShadow: "0 4px 24px rgba(0, 0, 0, 0.95), 0 0 40px rgba(0, 0, 0, 0.75)",
-            }}
-          >
-            {player.name}
-          </h2>
-        </div>
-      </div>
-
-      <div className="side-player-stats shrink-0 overflow-hidden px-[5%]">
-        <SidePlayerStatsGrid
-          stats={smartStats}
-          serialNo={player.serialNo}
-          categoryName={player.categoryName}
-        />
-
-        {player.achievements ? (
-          <p
-            className="broadcast-kicker side-player-highlights"
-            style={{
-              marginTop: 12,
-              fontSize: 28,
-              lineHeight: 1.3,
-              fontWeight: 500,
-              color: "rgba(255,255,255,0.6)",
-              overflow: "hidden",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-            }}
-            title={player.achievements}
-          >
-            <span style={{ fontSize: 26, color: "rgba(255,255,255,0.45)" }}>Highlights: </span>
-            {player.achievements}
-          </p>
-        ) : null}
-      </div>
-
-      <footer className="side-player-bid-footer relative shrink-0 px-[5%] min-h-[20%]">
-        {sold ? (
-          <div className="side-player-sold-hero flex h-full min-h-[160px] flex-col items-center justify-center text-center">
-            <p
-              className="broadcast-bid-amount"
-              style={{
-                margin: 0,
-                fontSize: 160,
-                lineHeight: 0.9,
-                color: soldTeamColor,
-                ["--bid-team-glow" as string]: soldTeamColor,
-                animation:
-                  "auction-sold-slam 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both, broadcast-team-bid-glow 2.5s ease-in-out 0.7s infinite",
-              }}
-            >
-              SOLD
-            </p>
-            {soldTeamName ? (
-              <span
-                className="broadcast-tournament-name side-player-sold-team-name mt-8"
-                style={{ color: soldTeamColor }}
-              >
-                {soldTeamName}
-              </span>
-            ) : null}
+            {glamour ? <div className="broadcast-bevel-glint" aria-hidden /> : null}
           </div>
-        ) : (
-          <>
-            {live ? (
-              <div className="absolute right-[5%] top-1/2 z-10 flex -translate-y-1/2 flex-col items-end">
-                <span
-                  className="led-label"
+
+          {/* Inner Portrait Canvas */}
+          <div
+            className="absolute inset-[3px] overflow-hidden bg-[#060B18]"
+            style={{ clipPath: CHAMFER_PORTRAIT_INNER_CLIP }}
+          >
+            {showPhoto ? (
+              <img
+                src={cldUrl(player.portrait, "sidePortrait")}
+                alt={player.name}
+                className="side-player-photo-reveal absolute top-0 h-full object-cover"
+                style={{
+                  left: "50%",
+                  width: photoInnerWidth,
+                  objectPosition: "center 18%",
+                  transform:
+                    compensateX !== 1
+                      ? `translateX(-50%) scaleX(${compensateX})`
+                      : "translateX(-50%)",
+                }}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                onError={() => setPhotoFailed(true)}
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#111933] to-[#050812]">
+                <div
                   style={{
-                    marginBottom: 6,
-                    fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-                    fontSize: 26,
-                    fontWeight: 800,
-                    letterSpacing: "0.10em",
-                    color: "rgba(255,255,255,0.7)",
+                    transform: compensateX !== 1 ? `scaleX(${compensateX})` : undefined,
                   }}
                 >
-                  Hammer Time
-                </span>
-                <span
-                  className="led-timer broadcast-bid-amount"
-                  style={{
-                    fontFamily: 'var(--led-font-mono, "JetBrains Mono", monospace)',
-                    fontSize: 76,
-                    fontWeight: 800,
-                    lineHeight: 1,
-                    letterSpacing: "-0.01em",
-                    color: urgent ? "#ef4444" : "var(--accent)",
-                    textShadow: urgent ? "0 0 28px rgba(239, 68, 68, 0.75)" : "0 0 24px var(--accent-glow)",
-                    animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
-                  }}
-                >
-                  {fmtTimer(countdown)}
-                </span>
-                <div className="mt-2.5 h-2 w-32 overflow-hidden rounded-full bg-white/15">
-                  <div
-                    className="h-full transition-all duration-1000 ease-linear rounded-full"
-                    style={{
-                      width: `${pct}%`,
-                      backgroundColor: urgent ? "#ef4444" : "var(--accent)",
-                      boxShadow: urgent ? "0 0 10px #ef4444" : "0 0 10px var(--accent)",
-                    }}
-                  />
+                  <GenderPortraitIcon gender={player.gender} />
                 </div>
+              </div>
+            )}
+
+            {/* Studio Spotlight + Edge Vignettes (tames busy background banners behind athlete) */}
+            {glamour ? (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: glamour.spotlightBg }}
+                aria-hidden
+              />
+            ) : (
+              <div className="side-player-portrait-spotlight" aria-hidden />
+            )}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[28%]"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(4, 7, 16, 0.72) 0%, rgba(4, 7, 16, 0.25) 55%, transparent 100%)",
+              }}
+              aria-hidden
+            />
+            <div className="side-player-photo-gradient pointer-events-none absolute inset-0" aria-hidden />
+
+            {glamour ? <PortraitStageCornerBrackets color={glamour.accentHex} /> : null}
+
+            {/* Top-Left VIP Tag Marquee Ribbon */}
+            {tag && glamour ? (
+              <div className="absolute left-0 top-[24px] z-10 max-w-[72%]">
+                <SidePlayerTagRibbon
+                  tag={tag}
+                  glamour={glamour}
+                  compensateX={compensateX}
+                />
               </div>
             ) : null}
 
+            {/* Top-Right Lot Serial Crest */}
             <div
-              key={bidPopKey}
-              className={`side-player-bid-hero side-player-bid-hero--pop mx-auto flex w-full max-w-3xl flex-col items-center text-center`}
+              className="led-label absolute right-[24px] top-[24px] z-10 flex items-center justify-center px-5 py-2.5"
+              style={{
+                clipPath: CHAMFER_SERIAL_CLIP,
+                background: glamour
+                  ? glamour.ribbonBg
+                  : "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F5D77F) 90%, white) 0%, var(--accent, #D4AF37) 100%)",
+                color: glamour ? glamour.ribbonText : "var(--accent-on, #060B18)",
+                fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
+                fontSize: 34,
+                fontWeight: 900,
+                letterSpacing: "0.06em",
+                boxShadow: "0 10px 26px rgba(0,0,0,0.6)",
+                transform: compensateX !== 1 ? `scaleX(${compensateX})` : undefined,
+                transformOrigin: "right top",
+              }}
             >
+              LOT #{player.serialNo}
+            </div>
+
+            {/* Bottom Name & Division Lockup */}
+            <div className="absolute bottom-0 left-0 right-0 z-10 px-7 pb-6">
               <p
-                className="led-label side-player-bid-kicker"
-                style={{
-                  margin: "0 0 10px",
-                  fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-                  fontSize: 36,
-                  fontWeight: 800,
-                  letterSpacing: "0.16em",
-                  color: "var(--accent)",
-                  textShadow: "0 0 20px var(--accent-glow)",
-                }}
-              >
-                {state.currentBid > 0 ? "Current Bid" : "Bid Starts At"}
-              </p>
-              <p
-                className="led-hero broadcast-bid-amount side-player-bid-amount"
+                className="led-label flex flex-wrap items-center gap-x-3 gap-y-1"
                 style={{
                   margin: 0,
-                  fontFamily: 'var(--led-font-display, "Bebas Neue", sans-serif)',
-                  fontSize: 164,
+                  fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
+                  fontSize: 34,
                   fontWeight: 800,
-                  letterSpacing: "-0.01em",
-                  color: "#fff",
-                  ...(teamBidGlow ? { "--bid-team-glow": teamBidGlow } : {}),
-                  animation: [
-                    "side-player-bid-pop 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) both",
-                    bidRestGlow,
-                  ]
-                    .filter(Boolean)
-                    .join(", "),
+                  letterSpacing: "0.09em",
+                  textTransform: "uppercase",
+                  lineHeight: 1.2,
                 }}
               >
-                {currentBidLabel}
+                <span style={{ color: accentColor }}>{roleLabel || player.roleRaw}</span>
+                {player.categoryName ? (
+                  <>
+                    <span style={{ color: "rgba(255,255,255,0.4)" }}>•</span>
+                    <span style={{ color: "rgba(255,255,255,0.92)" }}>{player.categoryName}</span>
+                  </>
+                ) : null}
+                {tag ? (
+                  <>
+                    <span style={{ color: "rgba(255,255,255,0.4)" }}>•</span>
+                    <span style={{ color: accentColor }}>{tag.label}</span>
+                  </>
+                ) : null}
               </p>
-              {leadingTeam && state.currentBid > 0 ? (
-                <div className="side-player-bid-team mt-5 flex max-w-full items-center justify-center gap-4">
-                  {leadingTeam.logoUrl ? (
-                    <img src={leadingTeam.logoUrl} alt="" className="h-14 w-14 shrink-0 object-contain drop-shadow" />
-                  ) : null}
-                  <span
-                    className="led-team broadcast-tournament-name"
-                    style={{
-                      fontFamily: 'var(--led-font-primary, "Barlow Condensed", sans-serif)',
-                      fontSize: 48,
-                      fontWeight: 800,
-                      letterSpacing: "0.04em",
-                      lineHeight: 1,
-                      color: leadingTeam.color,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textShadow: `0 0 24px ${leadingTeam.color}66`,
-                    }}
-                  >
-                    {leadingTeam.name}
-                  </span>
-                </div>
-              ) : live ? (
-                <p
-                  className="led-status"
-                  style={{
-                    marginTop: 16,
-                    fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-                    fontSize: 30,
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    color: "rgba(255,255,255,0.55)",
-                  }}
+
+              <h2
+                className="led-player side-player-name"
+                style={{
+                  margin: "10px 0 0",
+                  fontFamily: '"Barlow Condensed", var(--led-font-display, "Bebas Neue"), sans-serif',
+                  fontSize: player.name.length > 22 ? 78 : player.name.length > 15 ? 92 : 106,
+                  fontWeight: 800,
+                  letterSpacing: "0.03em",
+                  lineHeight: 0.94,
+                  ...(glamour
+                    ? {
+                        color: "#FFFFFF",
+                        backgroundImage: glamour.nameGradient,
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        filter: "drop-shadow(0 4px 18px rgba(0, 0, 0, 0.95))",
+                      }
+                    : {
+                        color: "#FFFFFF",
+                        textShadow: "0 4px 24px rgba(0, 0, 0, 0.95)",
+                      }),
+                }}
+              >
+                {player.name}
+              </h2>
+            </div>
+          </div>
+        </div>
+
+        {/* Data Intelligence & Profile Specs Band */}
+        <div className="mt-[16px] shrink-0 space-y-2.5">
+          <SidePlayerStatsGrid
+            stats={smartStats}
+            serialNo={player.serialNo}
+            categoryName={player.categoryName}
+            accentColor={accentColor}
+          />
+
+          {player.achievements ? (
+            <div
+              className="flex items-center gap-4 px-5 py-3"
+              style={{
+                clipPath: CHAMFER_SERIAL_CLIP,
+                background:
+                  "linear-gradient(90deg, rgba(245, 215, 127, 0.16) 0%, rgba(12, 18, 34, 0.92) 100%)",
+                borderLeft: `5px solid ${accentColor}`,
+              }}
+              title={player.achievements}
+            >
+              <Trophy
+                className="h-7 w-7 shrink-0"
+                style={{ color: accentColor }}
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1 leading-snug">
+                <span
+                  className="mr-3 font-['Space_Grotesk'] text-[24px] font-extrabold uppercase tracking-[0.12em]"
+                  style={{ color: accentColor }}
                 >
-                  Waiting for first bid
-                </p>
+                  Highlights
+                </span>
+                <span className="font-['Space_Grotesk'] text-[29px] font-bold uppercase tracking-[0.03em] text-white/95">
+                  {player.achievements}
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Broadcast Bid Intelligence Console */}
+        <footer
+          className="mt-[14px] shrink-0 overflow-hidden"
+          style={{
+            clipPath: CHAMFER_CONSOLE_CLIP,
+            background:
+              "linear-gradient(180deg, rgba(14, 21, 38, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%)",
+            borderTop: `3px solid ${sold ? soldTeamColor : accentColor}`,
+            boxShadow: "0 20px 44px rgba(0, 0, 0, 0.65)",
+          }}
+        >
+          {/* Telemetry Bar: Base Price, Next Bid, Multiplier, Bidding War, Lot Pacing */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/30 px-6 py-3">
+            <div
+              className="flex flex-wrap items-center gap-x-6 gap-y-1 font-['Space_Grotesk'] text-[28px] font-bold uppercase tracking-[0.06em]"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              <span className="text-white/75">
+                Base <strong className="text-white">{basePriceLabel}</strong>
+              </span>
+              {live && nextMinLabel && nextMinLabel !== "—" ? (
+                <span className="text-white/75">
+                  Next <strong style={{ color: accentColor }}>{nextMinLabel}</strong>
+                </span>
               ) : null}
             </div>
-          </>
-        )}
-      </footer>
+
+            <div className="flex items-center gap-3">
+              {multiplierLabel ? (
+                <span
+                  className="px-3 py-0.5 font-['Space_Grotesk'] text-[24px] font-extrabold uppercase tracking-[0.08em]"
+                  style={{
+                    background: "rgba(245, 215, 127, 0.16)",
+                    color: "#F5D77F",
+                    border: "1px solid rgba(245, 215, 127, 0.45)",
+                    borderRadius: 6,
+                  }}
+                >
+                  {multiplierLabel}
+                </span>
+              ) : null}
+              {uniqueBidders >= 2 && !sold ? (
+                <span
+                  className="inline-flex items-center gap-2 px-3 py-0.5 font-['Space_Grotesk'] text-[24px] font-extrabold uppercase tracking-[0.06em]"
+                  style={{
+                    background: "rgba(239, 68, 68, 0.18)",
+                    color: "#FCA5A5",
+                    border: "1px solid rgba(239, 68, 68, 0.45)",
+                    borderRadius: 6,
+                  }}
+                >
+                  <Flame className="h-5 w-5 text-red-400" aria-hidden />
+                  {uniqueBidders} Teams Bidding
+                </span>
+              ) : totalPlayers > 0 ? (
+                <span
+                  className="font-['Space_Grotesk'] text-[26px] font-bold uppercase tracking-[0.1em] text-white/70"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {remaining}/{totalPlayers} Left
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Main Bid Stage / Sold Stamp */}
+          {sold ? (
+            <div className="flex items-center justify-between gap-6 px-7 py-5">
+              <div className="min-w-0 flex-1">
+                <span
+                  className="led-label block text-[30px] uppercase tracking-[0.14em]"
+                  style={{ color: soldTeamColor }}
+                >
+                  Hammer Down · Sold
+                </span>
+                <p
+                  className="broadcast-bid-amount mt-1"
+                  style={{
+                    margin: 0,
+                    fontSize: 112,
+                    lineHeight: 0.9,
+                    color: "#FFFFFF",
+                    ["--bid-team-glow" as string]: soldTeamColor,
+                    animation:
+                      "auction-sold-slam 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both",
+                  }}
+                >
+                  {currentBidLabel}
+                </p>
+              </div>
+              {soldTeamName ? (
+                <div className="flex max-w-[46%] flex-col items-end text-right">
+                  {soldTeamLogo ? (
+                    <img
+                      src={soldTeamLogo}
+                      alt=""
+                      className="mb-1.5 h-16 w-16 object-contain"
+                      style={{
+                        transform: compensateX !== 1 ? `scaleX(${compensateX})` : undefined,
+                      }}
+                    />
+                  ) : null}
+                  <span
+                    className="font-['Barlow_Condensed'] text-[44px] font-extrabold uppercase leading-none tracking-[0.04em]"
+                    style={{ color: soldTeamColor }}
+                  >
+                    {soldTeamName}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-6 px-7 py-4">
+              {/* Bid Hero Column (dedicated flex space — never collides with timer) */}
+              <div
+                key={bidPopKey}
+                className={`min-w-0 flex-1 ${live ? "text-left" : "flex flex-col items-center text-center"}`}
+              >
+                <p
+                  className="led-label"
+                  style={{
+                    margin: "0 0 4px",
+                    fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
+                    fontSize: 34,
+                    fontWeight: 800,
+                    letterSpacing: "0.14em",
+                    color: accentColor,
+                  }}
+                >
+                  {state.currentBid > 0 ? "Current Bid" : "Bid Starts At"}
+                </p>
+                <p
+                  className="led-hero broadcast-bid-amount side-player-bid-amount"
+                  style={{
+                    margin: 0,
+                    fontFamily: 'var(--led-font-display, "Bebas Neue", sans-serif)',
+                    fontSize: live ? 128 : 140,
+                    fontWeight: 800,
+                    letterSpacing: "-0.01em",
+                    color: "#FFFFFF",
+                    ...(teamBidGlow ? { "--bid-team-glow": teamBidGlow } : {}),
+                    animation: [
+                      "side-player-bid-pop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) both",
+                      bidRestGlow,
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
+                  }}
+                >
+                  {currentBidLabel}
+                </p>
+
+                {leadingTeam && state.currentBid > 0 ? (
+                  <div
+                    className={`mt-2.5 flex items-center gap-3.5 ${
+                      live ? "justify-start" : "justify-center"
+                    }`}
+                  >
+                    {leadingTeam.logoUrl ? (
+                      <img
+                        src={leadingTeam.logoUrl}
+                        alt=""
+                        className="h-14 w-14 shrink-0 object-contain"
+                        style={{
+                          transform: compensateX !== 1 ? `scaleX(${compensateX})` : undefined,
+                        }}
+                      />
+                    ) : null}
+                    <span
+                      className="led-team truncate font-['Barlow_Condensed'] text-[44px] font-extrabold uppercase leading-none tracking-[0.04em]"
+                      style={{ color: leadingTeam.color }}
+                    >
+                      {leadingTeam.name}
+                    </span>
+                    {leadingMaxBidLabel ? (
+                      <span className="shrink-0 rounded bg-white/10 px-3 py-1 font-['Space_Grotesk'] text-[24px] font-bold uppercase tracking-[0.06em] text-white/85">
+                        Max {leadingMaxBidLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : live ? (
+                  <p
+                    className="led-status mt-2 font-['Space_Grotesk'] text-[30px] font-bold uppercase tracking-[0.08em] text-white/70"
+                    style={{ margin: "8px 0 0" }}
+                  >
+                    Waiting for opening bid
+                  </p>
+                ) : null}
+              </div>
+
+              {/* Dedicated Hammer Time Column */}
+              {live ? (
+                <div className="flex w-[224px] shrink-0 flex-col items-end border-l border-white/10 pl-6">
+                  <span
+                    className="led-label"
+                    style={{
+                      marginBottom: 4,
+                      fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
+                      fontSize: 28,
+                      fontWeight: 800,
+                      letterSpacing: "0.1em",
+                      color: "rgba(255,255,255,0.78)",
+                    }}
+                  >
+                    Hammer Time
+                  </span>
+                  <span
+                    className="led-timer"
+                    style={{
+                      fontFamily: 'var(--led-font-mono, "JetBrains Mono", monospace)',
+                      fontSize: 70,
+                      fontWeight: 800,
+                      lineHeight: 1,
+                      letterSpacing: "-0.02em",
+                      color: urgent ? "#ef4444" : accentColor,
+                      animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
+                    }}
+                  >
+                    {fmtTimer(countdown)}
+                  </span>
+                  <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className="h-full rounded-full transition-all duration-1000 ease-linear"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: urgent ? "#ef4444" : accentColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </footer>
+      </div>
+
+      {/* Bottom Safe-Area Watermark (Matches Sponsor Screen) */}
+      <p
+        className="led-label shrink-0 pt-[12px] pb-[78px] text-center"
+        style={{
+          margin: 0,
+          fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
+          fontSize: 30,
+          fontWeight: 700,
+          letterSpacing: "0.16em",
+          color: "rgba(255, 255, 255, 0.68)",
+        }}
+      >
+        {footerWatermark}
+      </p>
     </div>
   );
 });
@@ -400,37 +705,42 @@ function SidePlayerStatsGrid({
   stats,
   serialNo,
   categoryName,
+  accentColor,
 }: {
   stats: SmartProfileStat[];
   serialNo: number;
   categoryName: string | null;
+  accentColor: string;
 }) {
-  // Mode D: Minimal (0 items)
   if (stats.length === 0) {
     return (
-      <div className="side-player-stat-plate flex items-center justify-between gap-4 w-full">
-        <div className="flex items-center gap-3.5">
+      <div className="side-player-stat-plate flex w-full items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
           <span
-            className="text-[26px] font-black px-4 py-1.5 rounded-xl font-['Space_Grotesk'] shadow"
-            style={{ backgroundColor: "var(--accent)", color: "var(--accent-on)" }}
+            className="px-4 py-1.5 font-['Space_Grotesk'] text-[30px] font-black shadow"
+            style={{
+              clipPath: CHAMFER_SERIAL_CLIP,
+              backgroundColor: accentColor,
+              color: "var(--accent-on, #060B18)",
+            }}
           >
             #{serialNo}
           </span>
           <div className="flex flex-col">
-            <span className="text-white/60 text-[18px] font-bold uppercase tracking-wider font-['Space_Grotesk']">
+            <span className="font-['Space_Grotesk'] text-[24px] font-bold uppercase tracking-wider text-white/70">
               ATHLETE DIVISION
             </span>
-            <span className="text-white text-[28px] sm:text-[32px] font-black uppercase tracking-wide leading-tight font-['Space_Grotesk']">
+            <span className="font-['Barlow_Condensed'] text-[38px] font-extrabold uppercase leading-tight tracking-wide text-white">
               {categoryName ? `${categoryName} GRADE` : "OFFICIAL DRAFT ENTRY"}
             </span>
           </div>
         </div>
         <span
-          className="text-[18px] font-extrabold uppercase tracking-widest px-4 py-2 rounded-full font-['Space_Grotesk'] shrink-0 border"
+          className="shrink-0 rounded-md border px-4 py-2 font-['Space_Grotesk'] text-[24px] font-extrabold uppercase tracking-widest"
           style={{
-            backgroundColor: "rgba(212, 175, 55, 0.12)",
-            color: "var(--accent)",
-            borderColor: "rgba(212, 175, 55, 0.3)",
+            backgroundColor: "rgba(245, 215, 127, 0.14)",
+            color: accentColor,
+            borderColor: "rgba(245, 215, 127, 0.4)",
           }}
         >
           DRAFT READY
@@ -439,69 +749,39 @@ function SidePlayerStatsGrid({
     );
   }
 
-  // Mode A: Dual Hero Pods (Exactly 2 items)
-  if (stats.length === 2) {
-    return (
-      <div className="grid grid-cols-2 gap-5 w-full">
-        {stats.map((stat) => (
-          <div
-            key={stat.id}
-            className="side-player-stat-card side-player-stat-card--hero flex flex-col justify-center min-w-0"
-          >
-            <span
-              className="side-player-stat-card-label font-extrabold uppercase tracking-widest text-[20px] sm:text-[22px] leading-tight"
-              style={{ color: stat.accent ? "var(--accent)" : "rgba(255, 255, 255, 0.72)" }}
-            >
-              {stat.shortLabel}
-            </span>
-            <span className="side-player-stat-card-value side-player-stat-card-value--hero font-black uppercase text-white truncate text-[48px] sm:text-[54px] leading-none mt-1">
-              {stat.value}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  const isDense = stats.length > 4;
+  const isHero = stats.length <= 2;
 
-  // Mode B: Quad Balanced Matrix (3 or 4 items)
-  if (stats.length <= 4) {
-    return (
-      <div className="grid grid-cols-2 gap-3.5 w-full">
-        {stats.map((stat) => (
-          <div
-            key={stat.id}
-            className="side-player-stat-card side-player-stat-card--quad flex flex-col justify-center min-w-0"
-          >
-            <span
-              className="side-player-stat-card-label font-bold uppercase tracking-wider text-[18px] leading-tight"
-              style={{ color: stat.accent ? "var(--accent)" : "rgba(255, 255, 255, 0.68)" }}
-            >
-              {stat.shortLabel}
-            </span>
-            <span className="side-player-stat-card-value side-player-stat-card-value--quad font-extrabold uppercase text-white truncate text-[32px] sm:text-[36px] leading-tight mt-0.5">
-              {stat.value}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  // Mode C: Dense Multi-Tile Grid (5+ items)
   return (
-    <div className="grid grid-cols-2 gap-2.5 w-full">
+    <div className={`grid w-full grid-cols-2 ${isHero ? "gap-4" : isDense ? "gap-2.5" : "gap-3"}`}>
       {stats.map((stat) => (
         <div
           key={stat.id}
-          className="side-player-stat-card side-player-stat-card--dense flex items-baseline justify-between gap-2 min-w-0"
+          className={`side-player-stat-card flex min-w-0 flex-col justify-center ${
+            isHero
+              ? "side-player-stat-card--hero"
+              : isDense
+                ? "side-player-stat-card--dense"
+                : "side-player-stat-card--quad"
+          }`}
         >
           <span
-            className="side-player-stat-card-label font-bold uppercase tracking-wider text-[17px] shrink-0"
-            style={{ color: stat.accent ? "var(--accent)" : "rgba(255, 255, 255, 0.65)" }}
+            className="side-player-stat-card-label font-['Space_Grotesk'] font-bold uppercase leading-tight tracking-[0.1em]"
+            style={{
+              fontSize: isHero ? 28 : isDense ? 24 : 26,
+              color: stat.accent ? accentColor : "rgba(255, 255, 255, 0.72)",
+            }}
           >
-            {stat.shortLabel}:
+            {stat.shortLabel}
           </span>
-          <span className="side-player-stat-card-value side-player-stat-card-value--dense font-extrabold uppercase text-white truncate text-[26px]">
+          <span
+            className="side-player-stat-card-value mt-0.5 truncate font-['Barlow_Condensed'] font-extrabold uppercase leading-none text-white"
+            style={{
+              fontSize: isHero ? 56 : isDense ? 38 : 44,
+              letterSpacing: "0.02em",
+            }}
+            title={stat.value}
+          >
             {stat.value}
           </span>
         </div>
@@ -510,57 +790,8 @@ function SidePlayerStatsGrid({
   );
 }
 
-function SideSpecRow({
-  shortLabel,
-  fullLabel,
-  value,
-  accent,
-  className,
-}: {
-  shortLabel: string;
-  fullLabel: string;
-  value: string;
-  accent?: boolean;
-  className?: string;
-}) {
-  return (
-    <p className={`side-player-spec-row min-w-0 leading-snug flex items-baseline gap-2.5 ${className ?? ""}`}>
-      <span
-        className="led-label side-player-spec-label"
-        style={{
-          fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-          fontSize: 30,
-          fontWeight: 700,
-          letterSpacing: "0.08em",
-          color: "rgba(255, 255, 255, 0.82)",
-          textTransform: "uppercase",
-        }}
-        title={fullLabel}
-      >
-        {shortLabel}:
-      </span>
-      <span
-        className="led-value side-player-spec-value"
-        style={{
-          fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-          fontSize: 42,
-          fontWeight: 800,
-          letterSpacing: "0.02em",
-          fontVariantNumeric: "tabular-nums",
-          textTransform: "uppercase",
-          color: accent ? "var(--accent)" : "#ffffff",
-          textShadow: accent ? "0 0 16px var(--accent-glow)" : "0 2px 8px rgba(0,0,0,0.6)",
-        }}
-        title={value}
-      >
-        {value}
-      </span>
-    </p>
-  );
-}
-
 function GenderPortraitIcon({ gender }: { gender: PlayerGender }) {
-  const size = 96;
+  const size = 120;
   const className = "text-white/20";
   if (gender === "female") {
     return <UserRound width={size} height={size} className={className} strokeWidth={1.15} aria-hidden />;
