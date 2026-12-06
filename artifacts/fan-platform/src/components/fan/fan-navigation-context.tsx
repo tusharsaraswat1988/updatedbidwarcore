@@ -8,6 +8,8 @@ export interface FanNavigationContextType {
   showLeadersTab: boolean;
   showMatchesTab: boolean;
   showAuctionTab: boolean;
+  tournamentStatus?: string;
+  isCompleted?: boolean;
 }
 
 export const FanNavigationContext = createContext<FanNavigationContextType>({
@@ -17,6 +19,8 @@ export const FanNavigationContext = createContext<FanNavigationContextType>({
   showLeadersTab: false,
   showMatchesTab: true,
   showAuctionTab: false,
+  tournamentStatus: undefined,
+  isCompleted: false,
 });
 
 export function useFanNavigation() {

@@ -344,8 +344,13 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
     );
   }
 
-  const isAuctionLive = (tournament.status as string) === "live" || (tournament.status as string) === "LIVE" || Boolean((tournament as any)?.isAuctionLive);
-  const isScoringLive = Boolean((tournament as any)?.isScoringLive);
+  const isTournamentCompleted = (tournament.status || "").trim().toLowerCase() === "completed";
+  const isAuctionLive =
+    !isTournamentCompleted &&
+    ((tournament.status as string) === "live" ||
+      (tournament.status as string) === "LIVE" ||
+      Boolean((tournament as any)?.isAuctionLive));
+  const isScoringLive = !isTournamentCompleted && Boolean((tournament as any)?.isScoringLive);
 
   return (
     <FanNavigationContext.Provider
@@ -356,6 +361,8 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         showLeadersTab,
         showMatchesTab,
         showAuctionTab,
+        tournamentStatus: tournament.status,
+        isCompleted: isTournamentCompleted,
       }}
     >
       <UnifiedFanPageShell

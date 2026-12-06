@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'wouter';
-import { MapPin, Calendar, ArrowRight, Trophy, Tv, Radio, Gavel, Activity } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { MapPin, Calendar, ArrowRight, Trophy, Tv, Activity } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { TournamentSummary } from '../../../lib/api/types';
 
 interface TournamentCardProps {
   t: TournamentSummary;
+  index?: number;
 }
 
 /**
@@ -35,12 +37,14 @@ function SportFallbackIcon({ sport }: { sport: string }) {
   );
 }
 
-export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
+export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) => {
   const [logoFailed, setLogoFailed] = useState(false);
+  const prefersReduced = useReducedMotion();
 
   const isLive = t.status !== 'COMPLETED' && (t.status === 'LIVE' || Boolean(t.liveState?.isLive));
+  const isCompleted = t.status === 'COMPLETED';
   const isFeatured = t.featured;
-  const isStreaming = Boolean(t.streamInfo?.enabled && t.streamInfo?.streamUrl);
+  const isStreaming = Boolean(t.streamInfo?.enabled && t.streamInfo?.streamUrl) && !isCompleted;
   const sport = (t.sport || 'cricket').toLowerCase();
 
   const locationDisplay = t.city
@@ -54,18 +58,21 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
 
   return (
     <Link href={`/${t.slug}`}>
-      <div
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, delay: Math.min(index * 0.04, 0.24), ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-amber-500/50 hover:shadow-xl dark:border-white/[0.08] dark:bg-[#131B2E]",
+          "group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-amber-500/50 hover:shadow-xl dark:border-white/[0.08] dark:bg-[#11192B]",
           isFeatured && "border-amber-500/40 ring-1 ring-amber-500/20 shadow-amber-500/5",
           isLive && "border-emerald-500/40"
         )}
       >
-        {/* ── Top Identity Section: Focused Square Logo Presentation ── */}
+        {/* ── Top Identity Section: Stadium Crest Presentation ── */}
         <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-[#0D1524] to-slate-950 p-4 border-b border-slate-100 dark:border-white/5">
           {/* Subtle Ambient Stadium Texture */}
-          <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-500/10 blur-xl" />
-          <div className="pointer-events-none absolute -left-8 -bottom-8 h-28 w-28 rounded-full bg-sky-500/10 blur-xl" />
+          <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-500/15 blur-xl transition-opacity duration-300 group-hover:opacity-90" />
+          <div className="pointer-events-none absolute -left-8 -bottom-8 h-28 w-28 rounded-full bg-sky-500/15 blur-xl transition-opacity duration-300 group-hover:opacity-90" />
 
           {/* Top-Left Status Badge */}
           <div className="absolute top-2.5 left-3 z-10 flex items-center gap-1.5">
@@ -78,7 +85,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
                 Live Now
               </span>
             ) : (
-              <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md border border-white/10">
+              <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 backdrop-blur-md border border-white/10">
                 {t.status}
               </span>
             )}
@@ -99,8 +106,8 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
             )}
           </div>
 
-          {/* ── Centered Square Tournament Logo ── */}
-          <div className="relative z-10 flex h-20 w-20 sm:h-22 sm:w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2 shadow-lg transition-transform duration-300 group-hover:scale-105 dark:border-amber-400/25 dark:bg-slate-900/95 ring-2 ring-black/5 dark:ring-amber-400/10">
+          {/* ── Centered Broadcast Crest Shield (Integrated Frosted Frame) ── */}
+          <div className="relative z-10 flex h-20 w-20 sm:h-22 sm:w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 p-2 shadow-lg transition-transform duration-300 group-hover:scale-105 dark:border-amber-400/25 dark:bg-white/[0.08] dark:backdrop-blur-md ring-2 ring-black/5 dark:ring-amber-400/10">
             {t.logoUrl && !logoFailed ? (
               <img
                 src={t.logoUrl}
@@ -117,9 +124,9 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
 
         {/* ── Card Body ── */}
         <div className="flex flex-1 flex-col p-4 sm:p-5">
-          {/* Category & Enabled Modules */}
+          {/* Category & Enabled Modules (Single deduplicated sport badge) */}
           <div className="mb-2 flex items-center justify-between gap-1.5">
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:bg-white/[0.08] dark:text-slate-300">
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:bg-white/[0.08] dark:text-slate-200">
               {t.sport || 'Sports'}
             </span>
             <div className="flex flex-wrap items-center gap-1">
@@ -163,7 +170,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
                       <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                       <span className="truncate">{t.liveAuctionSummary.currentPlayerName ? `Bidding: ${t.liveAuctionSummary.currentPlayerName}` : 'Auction in progress'}</span>
                     </span>
-                    <span className="text-[10px] font-mono uppercase shrink-0 text-amber-600 dark:text-amber-400 ml-1">
+                    <span className="text-[10px] font-mono tabular-nums uppercase shrink-0 text-amber-600 dark:text-amber-400 ml-1">
                       {t.liveAuctionSummary.currentBid ? `₹${(t.liveAuctionSummary.currentBid / 100000).toFixed(2)}L` : 'Live'}
                     </span>
                   </div>
@@ -203,11 +210,11 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t }) => {
 
           {/* Action Footer */}
           <div className="mt-3 flex items-center justify-between pt-2 text-xs font-bold text-amber-600 group-hover:text-amber-500 dark:text-amber-400">
-            <span>{isLive ? 'Follow Live' : 'View Tournament'}</span>
+            <span>{isLive ? 'Follow Live' : isCompleted ? 'View Archive' : 'Enter Arena'}</span>
             <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
           </div>
         </div>
-      </div>
+      </motion.div>
     </Link>
   );
 };

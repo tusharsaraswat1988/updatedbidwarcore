@@ -12,8 +12,19 @@
     @apply font-sans;
   }
   body {
-    @apply bg-[#f4f6fb] text-slate-900 dark:bg-[#0B101B] dark:text-slate-100;
+    @apply bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100;
   }
+}
+
+/* Hide native scrollbars on horizontal pill rails & bottom nav */
+.scrollbar-none,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes marquee {
@@ -48,4 +59,33 @@
   pointer-events: none;
   animation: border-sparkle-orbit 8s linear infinite;
   z-index: 30;
+}
+
+/* Broadcast CTA floodlight diagonal sheen */
+@keyframes broadcast-sheen {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  35%, 100% { transform: translateX(240%) skewX(-20deg); }
+}
+
+.broadcast-cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  animation: broadcast-sheen 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-border-sparkle,
+  .broadcast-cta-sheen::after {
+    animation: none !important;
+  }
 }

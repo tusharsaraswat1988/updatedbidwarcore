@@ -30,7 +30,8 @@ export function TournamentHeaderBanner({
   className,
 }: TournamentHeaderBannerProps) {
   const sport = (tournament.sport || "cricket").toLowerCase();
-  const isLive = isAuctionLive || isScoringLive;
+  const isCompleted = (tournament.status || "").trim().toLowerCase() === "completed";
+  const isLive = !isCompleted && (isAuctionLive || isScoringLive);
 
   // Sport-specific fallback gradients when mainBannerUrl is missing
   const sportFallbackGradient =

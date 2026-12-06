@@ -42,9 +42,17 @@ export const TournamentSection = ({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {tournaments.map((t) => (
-          <TournamentCard key={t.id} t={t} />
+      <div
+        className={
+          tournaments.length <= 2
+            ? 'grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6'
+            : tournaments.length <= 6
+            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6'
+            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6'
+        }
+      >
+        {tournaments.map((t, idx) => (
+          <TournamentCard key={t.id} t={t} index={idx} />
         ))}
       </div>
     </section>

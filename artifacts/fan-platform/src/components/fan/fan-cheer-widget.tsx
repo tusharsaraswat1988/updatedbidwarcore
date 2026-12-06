@@ -104,6 +104,7 @@ export function FanCheerWidget({
   const [isOpen, setIsOpen] = useState(false);
   const [customText, setCustomText] = useState("");
   const [cooldown, setCooldown] = useState(false);
+  const [toastDismissed, setToastDismissed] = useState(false);
   const [floatingReactions, setFloatingReactions] = useState<
     Array<{ id: string; emoji: string; left: number }>
   >([]);
@@ -286,41 +287,73 @@ export function FanCheerWidget({
     [cooldown, selectedTeam, tournamentId, soundEnabled, messagesStorageKey]
   );
 
-  if (!cheerEnabled) return null;
-
   const recentMessage = messages[messages.length - 1];
+
+  // Auto-hide desktop cheer toast preview 6s after new message arrives so it doesn't cover cards
+  useEffect(() => {
+    if (!recentMessage) return;
+    setToastDismissed(false);
+    const t = window.setTimeout(() => setToastDismissed(true), 6000);
+    return () => window.clearTimeout(t);
+  }, [recentMessage?.id]);
+
+  // Compute live supporter momentum split across top 4 teams
+  const momentumStats = useMemo(() => {
+    if (teams.length < 2 || messages.length === 0) return [];
+    const counts = new Map<number, number>();
+    for (const m of messages) {
+      counts.set(m.teamId, (counts.get(m.teamId) || 0) + 1);
+    }
+    const total = messages.length || 1;
+    return teams.slice(0, 4).map((t) => ({
+      team: t,
+      count: counts.get(t.id) || 0,
+      pct: Math.round(((counts.get(t.id) || 0) / total) * 100),
+    }));
+  }, [teams, messages]);
+
+  if (!cheerEnabled) return null;
 
   return (
     <>
-      {/* Floating Reaction Emojis Rising on Screen */}
-      <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-        {floatingReactions.map((r) => (
-          <span
-            key={r.id}
-            className="absolute bottom-20 text-3xl sm:text-4xl animate-bounce opacity-90 transition-all drop-shadow-lg"
-            style={{ left: `${r.left}%` }}
-          >
-            {r.emoji}
-          </span>
-        ))}
-      </div>
+      {/* Subtle Non-Blocking Floating Reactions (only when drawer is open) */}
+      {isOpen && (
+        <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+          {floatingReactions.map((r) => (
+            <span
+              key={r.id}
+              className="absolute bottom-24 text-2xl sm:text-3xl animate-bounce opacity-90 transition-all drop-shadow-lg"
+              style={{ left: `${r.left}%` }}
+            >
+              {r.emoji}
+            </span>
+          ))}
+        </div>
+      )}
 
-      {/* Floating Action Button (FAB) Dock */}
-      <aside aria-label="Live Cheer Arena" className="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-30 flex flex-col items-end gap-2">
-        {/* Recent cheer snippet preview when closed */}
-        {!isOpen && recentMessage && (
-          <div
-            onClick={() => setIsOpen(true)}
-            className="mb-1 max-w-[280px] cursor-pointer rounded-2xl border border-white/20 bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-md text-[11px] text-white transition hover:scale-102"
-          >
-            <div className="flex items-center gap-1.5 font-bold mb-0.5">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: recentMessage.teamColor || "#f59e0b" }}
-              />
-              <span className="truncate text-white/90">{recentMessage.supporterLabel}</span>
+      {/* Desktop-Only Floating Action Button Dock (Mobile uses MobileFanBottomNav Cheer tab) */}
+      <aside aria-label="Live Cheer Arena" className="hidden sm:flex fixed bottom-5 right-5 z-30 flex-col items-end gap-2">
+        {/* Recent cheer snippet preview when closed (auto-fades after 6s + dismissible) */}
+        {!isOpen && recentMessage && !toastDismissed && (
+          <div className="relative mb-1 max-w-[260px] rounded-2xl border border-white/20 bg-slate-950/92 p-2.5 pr-7 shadow-2xl backdrop-blur-md text-[11px] text-white transition hover:scale-[1.01]">
+            <button
+              type="button"
+              onClick={() => setToastDismissed(true)}
+              aria-label="Dismiss cheer preview"
+              className="absolute top-1.5 right-1.5 rounded-full p-0.5 text-slate-400 hover:text-white cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+            <div onClick={() => setIsOpen(true)} className="cursor-pointer">
+              <div className="flex items-center gap-1.5 font-bold mb-0.5">
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: recentMessage.teamColor || "#f59e0b" }}
+                />
+                <span className="truncate text-white/90">{recentMessage.supporterLabel}</span>
+              </div>
+              <p className="truncate text-amber-300 font-medium">{recentMessage.message}</p>
             </div>
-            <p className="truncate text-amber-300 font-medium">{recentMessage.message}</p>
           </div>
         )}
 
@@ -328,11 +361,11 @@ export function FanCheerWidget({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 p-3 sm:px-5 sm:py-3 text-xs font-black text-slate-950 shadow-2xl shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
+          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 px-5 py-3 text-xs font-black text-slate-950 shadow-2xl shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
           aria-label="Open Live Cheer Arena"
         >
           <Flame className="h-5 w-5 fill-slate-950 text-slate-950 animate-pulse" />
-          <span className="hidden sm:inline tracking-wider uppercase font-black">Cheer Arena</span>
+          <span className="tracking-wider uppercase font-black">Cheer Arena</span>
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-950 text-[10px] font-bold text-white">
             💬
           </span>
@@ -382,30 +415,49 @@ export function FanCheerWidget({
               </div>
             </div>
 
-            {/* Team Picker Selector */}
+            {/* Team Picker Selector + Momentum Bar */}
             {teams.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02] text-xs">
-                <span className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider shrink-0 mr-2">
-                  My Team:
-                </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-                  {teams.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => handleSelectTeam(t.id)}
-                      className={cn(
-                        "shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold uppercase transition-all border flex items-center gap-1.5 cursor-pointer",
-                        t.id === selectedTeamId
-                          ? "bg-amber-500 text-slate-950 border-amber-400 font-black shadow-xs"
-                          : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10"
-                      )}
-                    >
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: t.color || "#f59e0b" }} />
-                      <span>{t.shortCode || t.name.slice(0, 4)}</span>
-                    </button>
-                  ))}
+              <div className="border-b border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02]">
+                <div className="flex items-center justify-between px-4 py-2 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider shrink-0 mr-2">
+                    My Team:
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+                    {teams.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => handleSelectTeam(t.id)}
+                        className={cn(
+                          "shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold uppercase transition-all border flex items-center gap-1.5 cursor-pointer",
+                          t.id === selectedTeamId
+                            ? "bg-amber-500 text-slate-950 border-amber-400 font-black shadow-xs"
+                            : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10"
+                        )}
+                      >
+                        <span className="h-2 w-2 rounded-full shrink-0" style={{ background: t.color || "#f59e0b" }} />
+                        <span>{t.shortCode || t.name.slice(0, 4)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                {momentumStats.length >= 2 && (
+                  <div className="px-4 pb-2">
+                    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                      {momentumStats.map((item) => (
+                        <div
+                          key={item.team.id}
+                          style={{
+                            width: `${Math.max(item.pct, 4)}%`,
+                            backgroundColor: item.team.color || "#f59e0b",
+                          }}
+                          className="h-full transition-all duration-500"
+                          title={`${item.team.name}: ${item.pct}% cheers`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

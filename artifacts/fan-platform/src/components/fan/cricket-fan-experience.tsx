@@ -14,6 +14,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useFanScoringEvents, type FanScoringConnection } from "@/lib/api/use-fan-scoring-events";
+import { useFanNavigation } from "./fan-navigation-context";
+import { AnimatedNumberDisplay } from "./broadcast-primitives";
 
 type Team = { id: number; name: string; shortCode?: string; color?: string; logoUrl?: string };
 type PublicMatch = {
@@ -181,6 +183,7 @@ export function CricketFanExperience({
   activeSection = "overview",
   onNavigateSection,
 }: CricketFanExperienceProps) {
+  const nav = useFanNavigation();
   const { display, connection } = useFanScoringEvents(tournamentId, tournamentId > 0);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [scheduleReady, setScheduleReady] = useState(false);
@@ -436,20 +439,27 @@ export function CricketFanExperience({
       data-connection={connection}
       data-sequence={sequence ?? ""}
     >
-      {/* ── Top Live Status Pulse Strip ─────────────────────────────────── */}
+      {/* ── Top Live Status Pulse Strip (Truthful for Archived Tournaments) ── */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              connection === "connected"
-                ? "bg-emerald-500"
-                : connection === "reconnecting"
-                ? "bg-amber-500 animate-ping"
-                : "bg-slate-400"
-            }`}
-          />
-          {connectionCopy(connection)}
-        </span>
+        {nav.isCompleted && !live ? (
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+            Tournament Archive · Official Statistics
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                connection === "connected"
+                  ? "bg-emerald-500"
+                  : connection === "reconnecting"
+                  ? "bg-amber-500 animate-ping"
+                  : "bg-slate-400"
+              }`}
+            />
+            {connectionCopy(connection)}
+          </span>
+        )}
         {live && (
           <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-500" />
@@ -506,9 +516,9 @@ export function CricketFanExperience({
                 <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   {battingName || "Live innings"}
                 </h2>
-                <p className="font-display text-3xl sm:text-4xl font-black text-amber-500 dark:text-amber-400">
-                  {scoreText || "—"}
-                </p>
+                <div className="font-display text-3xl sm:text-4xl font-black text-amber-500 dark:text-amber-400 tabular-nums">
+                  <AnimatedNumberDisplay value={scoreText || "—"} />
+                </div>
               </div>
 
               {/* Batting & Bowling status */}
@@ -732,15 +742,32 @@ export function CricketFanExperience({
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                     {standings.slice(0, 5).map((row, idx) => (
-                      <tr key={row.teamId ?? idx} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
-                        <td className="px-4 py-2 font-bold text-slate-400">{idx + 1}</td>
+                      <tr
+                        key={row.teamId ?? idx}
+                        className={`hover:bg-slate-50/50 dark:hover:bg-white/[0.02] ${
+                          idx < 4 ? "border-l-2 border-l-emerald-500/70" : ""
+                        }`}
+                      >
+                        <td className="px-4 py-2 font-bold text-slate-400 tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            {idx + 1}
+                            {idx < 4 && (
+                              <span
+                                className="rounded bg-emerald-500/15 px-1 text-[9px] font-black text-emerald-600 dark:text-emerald-400"
+                                title="Top 4 Qualification Zone"
+                              >
+                                Q
+                              </span>
+                            )}
+                          </span>
+                        </td>
                         <td className="px-3 py-2 font-bold text-slate-900 dark:text-white truncate max-w-[140px]">
                           {row.teamName || "—"}
                         </td>
-                        <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300">{row.played ?? 0}</td>
-                        <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300">{row.won ?? 0}</td>
-                        <td className="px-3 py-2 text-center font-bold text-amber-600 dark:text-amber-400">{row.points ?? 0}</td>
-                        <td className="px-3 py-2 text-right pr-4 font-mono text-[11px] text-slate-500">
+                        <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300 tabular-nums">{row.played ?? 0}</td>
+                        <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300 tabular-nums">{row.won ?? 0}</td>
+                        <td className="px-3 py-2 text-center font-bold text-amber-600 dark:text-amber-400 tabular-nums">{row.points ?? 0}</td>
+                        <td className="px-3 py-2 text-right pr-4 font-mono text-[11px] text-slate-500 tabular-nums">
                           {formatRate(row.netRunRate)}
                         </td>
                       </tr>
@@ -769,11 +796,11 @@ export function CricketFanExperience({
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                {/* Most Runs Top 3 */}
-                <div className="rounded-2xl bg-amber-500/[0.05] border border-amber-500/20 p-3.5">
+                {/* Orange Cap / Most Runs Top 3 */}
+                <div className="rounded-2xl bg-gradient-to-br from-orange-500/[0.08] via-amber-500/[0.04] to-transparent border border-orange-500/25 p-3.5">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      🏏 Most Runs
+                    <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                      🧢 Orange Cap · Most Runs
                     </span>
                   </div>
                   {overviewRunsLeaders.length === 0 ? (
@@ -799,11 +826,11 @@ export function CricketFanExperience({
                   )}
                 </div>
 
-                {/* Most Wickets Top 3 */}
-                <div className="rounded-2xl bg-purple-500/[0.05] border border-purple-500/20 p-3.5">
+                {/* Purple Cap / Most Wickets Top 3 */}
+                <div className="rounded-2xl bg-gradient-to-br from-purple-500/[0.08] via-fuchsia-500/[0.04] to-transparent border border-purple-500/25 p-3.5">
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                      🎯 Most Wickets
+                      🎯 Purple Cap · Most Wickets
                     </span>
                   </div>
                   {overviewWicketsLeaders.length === 0 ? (
@@ -839,15 +866,15 @@ export function CricketFanExperience({
       ═══════════════════════════════════════════════════════════════════ */}
       {activeSectionNorm === "matches" && (
         <div className="flex flex-col gap-4">
-          {/* Sub Filter Bar */}
+          {/* Sub Filter Bar (Single-line rail on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
-            <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-semibold max-w-full">
               <button
                 type="button"
                 onClick={() => setMatchCategoryFilter("all")}
-                className={`px-3 py-1.5 rounded-xl cursor-pointer transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3.5 min-h-[40px] rounded-xl cursor-pointer transition-colors ${
                   matchCategoryFilter === "all"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 }`}
               >
@@ -857,7 +884,7 @@ export function CricketFanExperience({
                 <button
                   type="button"
                   onClick={() => setMatchCategoryFilter("live")}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-colors flex items-center gap-1.5 ${
+                  className={`shrink-0 whitespace-nowrap px-3.5 min-h-[40px] rounded-xl cursor-pointer transition-colors flex items-center gap-1.5 ${
                     matchCategoryFilter === "live"
                       ? "bg-emerald-600 text-white font-bold"
                       : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
@@ -870,9 +897,9 @@ export function CricketFanExperience({
               <button
                 type="button"
                 onClick={() => setMatchCategoryFilter("upcoming")}
-                className={`px-3 py-1.5 rounded-xl cursor-pointer transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3.5 min-h-[40px] rounded-xl cursor-pointer transition-colors ${
                   matchCategoryFilter === "upcoming"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 }`}
               >
@@ -881,9 +908,9 @@ export function CricketFanExperience({
               <button
                 type="button"
                 onClick={() => setMatchCategoryFilter("completed")}
-                className={`px-3 py-1.5 rounded-xl cursor-pointer transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3.5 min-h-[40px] rounded-xl cursor-pointer transition-colors ${
                   matchCategoryFilter === "completed"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 }`}
               >

@@ -103,6 +103,20 @@ export function UnifiedFanPageShell({
   // Share Dialog state
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [hasUnreadCheer, setHasUnreadCheer] = useState(false);
+
+  const isCompleted = (tournament.status || "").trim().toLowerCase() === "completed";
+
+  useEffect(() => {
+    const onUnread = () => setHasUnreadCheer(true);
+    const onOpened = () => setHasUnreadCheer(false);
+    window.addEventListener("bidwar_fan_cheer", onUnread);
+    window.addEventListener("bidwar_open_cheer", onOpened);
+    return () => {
+      window.removeEventListener("bidwar_fan_cheer", onUnread);
+      window.removeEventListener("bidwar_open_cheer", onOpened);
+    };
+  }, []);
 
   // Live Streaming state
   const [watchLiveOpen, setWatchLiveOpen] = useState(false);
@@ -173,22 +187,22 @@ export function UnifiedFanPageShell({
               />
             </Link>
 
-            <div className="hidden sm:block h-5 w-px bg-white/10" aria-hidden="true" />
+            <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-white/10" aria-hidden="true" />
 
-            {/* Tournament Meta Heading */}
-            <div className="min-w-0">
-              <h1 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-md lg:max-w-lg">
+            {/* Tournament Meta Heading (Desktop/Tablet; mobile shows full banner right below) */}
+            <div className="hidden sm:block min-w-0">
+              <h1 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate max-w-md lg:max-w-lg">
                 {tournament.name}
               </h1>
-              <div className="flex items-center gap-2 text-[11px] text-slate-400 truncate mt-0.5">
+              <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {tournament.city && (
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                    <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                     <span>{tournament.city}</span>
                   </span>
                 )}
                 {tournament.sport && (
-                  <span className="capitalize px-1.5 py-0.2 rounded bg-white/[0.04] text-slate-300">
+                  <span className="capitalize px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
                     {tournament.sport}
                   </span>
                 )}
@@ -196,18 +210,23 @@ export function UnifiedFanPageShell({
             </div>
           </div>
 
-          {/* Action Toolbar: Share + Audio Controls */}
+          {/* Action Toolbar: Watch Stream + Audio + Theme + Share */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Watch Live Video Stream Button */}
+            {/* Watch Live / Replay Video Stream Button */}
             {streamEnabled && streamUrl && (
               <button
                 type="button"
                 onClick={() => setWatchLiveOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/30 transition-all cursor-pointer min-h-[44px]"
-                aria-label="Watch live broadcast stream"
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[44px]",
+                  isCompleted
+                    ? "bg-slate-900 hover:bg-slate-800 text-white dark:bg-white/10 dark:hover:bg-white/20 border border-slate-200 dark:border-white/15"
+                    : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/30"
+                )}
+                aria-label={isCompleted ? "Watch tournament replay stream" : "Watch live broadcast stream"}
               >
-                <Tv className="w-3.5 h-3.5 animate-pulse" />
-                <span className="hidden sm:inline">Watch Live</span>
+                <Tv className={cn("w-3.5 h-3.5", !isCompleted && "animate-pulse")} />
+                <span className="hidden sm:inline">{isCompleted ? "Watch Replay" : "Watch Live"}</span>
               </button>
             )}
 
@@ -218,8 +237,8 @@ export function UnifiedFanPageShell({
               className={cn(
                 "p-2.5 rounded-xl border transition-all duration-200 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center",
                 soundEnabled
-                  ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20"
-                  : "bg-white/[0.04] border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.08]"
+                  ? "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+                  : "bg-slate-100 border-slate-200 text-slate-500 hover:text-slate-900 dark:bg-white/[0.04] dark:border-white/10 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/[0.08]"
               )}
               title={soundEnabled ? "Mute spectator audio" : "Enable live sound effects"}
               aria-label={soundEnabled ? "Mute spectator audio" : "Enable live sound effects"}
@@ -227,12 +246,12 @@ export function UnifiedFanPageShell({
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
 
-            {/* Share Button */}
+            {/* Theme Toggle */}
             {onToggleTheme && (
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white"
                 aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -241,10 +260,10 @@ export function UnifiedFanPageShell({
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white transition-all cursor-pointer min-h-[44px] min-w-[44px]"
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:border-white/10 dark:text-white transition-all cursor-pointer min-h-[44px] min-w-[44px]"
               aria-label="Share tournament fan page"
             >
-              <Share2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Share2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
               <span className="hidden sm:inline">Share</span>
             </button>
           </div>
@@ -266,7 +285,7 @@ export function UnifiedFanPageShell({
           tournamentName={tournament.name}
         />
 
-        {/* Adaptive Segmented Module Navigation (rendered only when multi-module) */}
+        {/* Adaptive Segmented Module Navigation (Desktop/Tablet; mobile uses MobileFanBottomNav) */}
         <UnifiedModuleNav
           productMode={productMode}
           showAuctionTab={showAuctionTab}
@@ -278,6 +297,7 @@ export function UnifiedFanPageShell({
           onTabChange={onTabChange}
           isAuctionLive={isAuctionLive}
           isScoringLive={isScoringLive}
+          isCompleted={isCompleted}
           sport={tournament.sport}
         />
 
@@ -356,6 +376,8 @@ export function UnifiedFanPageShell({
         showLeadersTab={showLeadersTab}
         isAuctionLive={isAuctionLive}
         isScoringLive={isScoringLive}
+        isCompleted={isCompleted}
+        hasUnreadCheer={hasUnreadCheer}
         sport={tournament.sport}
         streamEnabled={streamEnabled}
         onOpenStream={() => setWatchLiveOpen(true)}

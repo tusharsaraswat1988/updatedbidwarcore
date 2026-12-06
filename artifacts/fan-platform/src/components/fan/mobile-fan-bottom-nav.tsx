@@ -23,6 +23,8 @@ export interface MobileFanBottomNavProps {
   showLeadersTab?: boolean;
   isAuctionLive?: boolean;
   isScoringLive?: boolean;
+  isCompleted?: boolean;
+  hasUnreadCheer?: boolean;
   sport?: string | null;
   streamEnabled?: boolean;
   onOpenStream?: () => void;
@@ -40,6 +42,8 @@ export function MobileFanBottomNav({
   showLeadersTab = false,
   isAuctionLive = false,
   isScoringLive = false,
+  isCompleted = false,
+  hasUnreadCheer = false,
   sport = "cricket",
   streamEnabled = false,
   onOpenStream,
@@ -51,7 +55,7 @@ export function MobileFanBottomNav({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 sm:hidden border-t border-slate-200 bg-white/95 dark:border-white/10 dark:bg-[#0B101B]/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl"
+      className="fixed bottom-0 left-0 right-0 z-40 sm:hidden border-t border-slate-200 bg-white/95 dark:border-white/10 dark:bg-[#070B14]/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl"
     >
       <div className="flex items-center justify-around gap-0.5">
         {/* 1. Overview */}
@@ -59,9 +63,9 @@ export function MobileFanBottomNav({
           type="button"
           onClick={() => onTabChange("overview")}
           className={cn(
-            "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[44px] min-w-[48px]",
+            "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
             currentActive === "overview"
-              ? "text-amber-500 font-bold bg-amber-500/10 dark:text-amber-400"
+              ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           )}
         >
@@ -75,15 +79,15 @@ export function MobileFanBottomNav({
             type="button"
             onClick={() => onTabChange("matches")}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[44px] min-w-[48px]",
+              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
               currentActive === "matches"
-                ? "text-amber-500 font-bold bg-amber-500/10 dark:text-amber-400"
+                ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
                 : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
             <div className="relative">
               <Calendar className="h-4 w-4" />
-              {isScoringLive && (
+              {!isCompleted && isScoringLive && (
                 <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
               )}
             </div>
@@ -97,9 +101,9 @@ export function MobileFanBottomNav({
             type="button"
             onClick={() => onTabChange("standings")}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[44px] min-w-[48px]",
+              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
               currentActive === "standings"
-                ? "text-amber-500 font-bold bg-amber-500/10 dark:text-amber-400"
+                ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
                 : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -114,9 +118,9 @@ export function MobileFanBottomNav({
             type="button"
             onClick={() => onTabChange("leaders")}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[44px] min-w-[48px]",
+              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
               currentActive === "leaders"
-                ? "text-amber-500 font-bold bg-amber-500/10 dark:text-amber-400"
+                ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
                 : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -131,19 +135,19 @@ export function MobileFanBottomNav({
             type="button"
             onClick={() => onTabChange("auction")}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[44px] min-w-[48px]",
+              "relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap",
               currentActive === "auction"
-                ? "text-amber-500 font-bold bg-amber-500/10 dark:text-amber-400"
+                ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
                 : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
             <div className="relative">
               <Gavel className="h-4 w-4" />
-              {isAuctionLive && (
+              {!isCompleted && isAuctionLive && (
                 <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
               )}
             </div>
-            <span className="text-[10px] font-bold">Auction</span>
+            <span className="text-[10px] font-bold">{isCompleted ? "Recap" : "Auction"}</span>
           </button>
         )}
 
@@ -152,20 +156,25 @@ export function MobileFanBottomNav({
           <button
             type="button"
             onClick={onOpenCheer}
-            className="flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl text-orange-500 hover:text-orange-400 transition cursor-pointer min-h-[44px] min-w-[48px]"
+            className="relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl text-orange-500 hover:text-orange-400 transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap"
             title="Open Fan Cheer Arena"
           >
-            <Flame className="h-4 w-4 fill-orange-500 text-orange-500 animate-pulse" />
+            <div className="relative">
+              <Flame className="h-4 w-4 fill-orange-500 text-orange-500" />
+              {hasUnreadCheer && (
+                <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-amber-400 animate-ping" />
+              )}
+            </div>
             <span className="text-[10px] font-black uppercase tracking-wider">Cheer</span>
           </button>
         )}
 
-        {/* 7. Watch Stream (if active) */}
-        {streamEnabled && onOpenStream && (
+        {/* 7. Watch Stream (if active & live) */}
+        {!isCompleted && streamEnabled && onOpenStream && (
           <button
             type="button"
             onClick={onOpenStream}
-            className="flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl text-emerald-500 hover:text-emerald-400 transition cursor-pointer min-h-[44px] min-w-[48px]"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl text-emerald-500 hover:text-emerald-400 transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap"
             title="Watch Live Broadcast"
           >
             <Tv className="h-4 w-4 animate-pulse" />

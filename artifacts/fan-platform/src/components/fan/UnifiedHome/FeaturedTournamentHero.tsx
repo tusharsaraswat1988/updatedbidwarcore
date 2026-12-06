@@ -28,12 +28,14 @@ import {
 } from '@workspace/api-base/sponsor-priority';
 import { cldUrl } from '../../../lib/cloudinary';
 import { cn } from '../../../lib/utils';
+import { AnimatedNumberDisplay, BroadcastCountdown } from '../broadcast-primitives';
 
 interface SingleFeaturedSlideProps {
   t: TournamentSummary;
   slideIndex?: number;
   totalSlides?: number;
   hasMultipleSlides?: boolean;
+  theme?: 'dark' | 'light';
 }
 
 /**
@@ -45,7 +47,9 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
   slideIndex = 0,
   totalSlides = 1,
   hasMultipleSlides = false,
+  theme = 'dark',
 }) => {
+  const isLight = theme === 'light';
   // Local live score state updated via SSE when a live match is active
   const [liveScore, setLiveScore] = useState<string | null>(
     t.liveMatchSummary?.scoreSummary ?? null,
@@ -166,19 +170,29 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
   return (
     <div className="relative w-full overflow-hidden">
-      {/* ── Background Layer: Clean Dark Stadium Backdrop with subtle tournament banner ── */}
+      {/* ── Background Layer: Adaptive Broadcast Stadium Backdrop ── */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         {t.mainBannerUrl ? (
           <img
             src={t.mainBannerUrl}
             alt=""
             aria-hidden="true"
-            className="h-full w-full object-cover opacity-25"
+            className={cn(
+              'h-full w-full object-cover',
+              isLight ? 'opacity-15' : 'opacity-25',
+            )}
           />
         ) : (
-          <div className="h-full w-full bg-[#080E1C]" />
+          <div className={cn('h-full w-full', isLight ? 'bg-slate-50' : 'bg-[#080E1C]')} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080E1C] via-[#080E1C]/85 to-[#080E1C]/90" />
+        <div
+          className={cn(
+            'absolute inset-0 bg-gradient-to-t',
+            isLight
+              ? 'from-white via-white/92 to-amber-50/80'
+              : 'from-[#080E1C] via-[#080E1C]/85 to-[#080E1C]/90',
+          )}
+        />
       </div>
 
       <div
@@ -193,8 +207,15 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
         <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
           {/* Header pill / badge */}
           <div className="mb-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 px-3 py-0.5 text-[11px] font-black uppercase tracking-widest text-amber-300 shadow-sm">
-              <Sparkles size={12} className="text-amber-300 animate-pulse" />
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-black uppercase tracking-widest shadow-sm',
+                isLight
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-800'
+                  : 'border-amber-400/60 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 text-amber-300',
+              )}
+            >
+              <Sparkles size={12} className={cn('animate-pulse', isLight ? 'text-amber-600' : 'text-amber-300')} />
               <span>
                 {hasMultipleSlides
                   ? `Featured Spotlight (${slideIndex + 1} of ${totalSlides})`
@@ -203,42 +224,63 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
             </span>
 
             {isMatchLive ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-300 shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 shadow-sm">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                 </span>
-                ● Live Match
+                Live Match
               </span>
             ) : isAuctionLive ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-amber-300 shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 shadow-sm">
                 <Gavel size={13} className="animate-bounce" />
-                ● Live Auction
+                Live Auction
               </span>
             ) : hasValidStream ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
                 <Tv size={13} />
-                Featured · Broadcast Stream
+                Broadcast Stream
               </span>
             ) : isCompleted ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
                 <Trophy size={13} />
-                Featured · Tournament Results
+                Tournament Results
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider',
+                  isLight
+                    ? 'border-slate-200 bg-slate-100 text-slate-700'
+                    : 'border-white/10 bg-white/10 text-slate-300',
+                )}
+              >
                 {t.status || 'Active'}
               </span>
             )}
 
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white border border-white/20">
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest border',
+                isLight
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white/15 text-white border-white/20',
+              )}
+            >
               {t.sport || 'Sports'}
             </span>
           </div>
 
           {/* Foreground Tournament Logo & Name */}
           <div className="mb-3.5 flex items-center gap-3.5 sm:gap-4">
-            <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-400/70 bg-slate-900/90 p-1.5 sm:p-2 shadow-xl backdrop-blur-xl ring-2 ring-amber-400/15 transition-transform hover:scale-105 duration-200">
+            <div
+              className={cn(
+                'relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 p-1.5 sm:p-2 shadow-xl backdrop-blur-xl transition-transform hover:scale-105 duration-200',
+                isLight
+                  ? 'border-amber-500/60 bg-white ring-2 ring-amber-500/10'
+                  : 'border-amber-400/70 bg-slate-900/90 ring-2 ring-amber-400/15',
+              )}
+            >
               {t.logoUrl ? (
                 <img
                   src={t.logoUrl}
@@ -246,20 +288,32 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                   className="h-full w-full object-contain filter drop-shadow-md"
                 />
               ) : (
-                <Trophy size={32} className="text-amber-400" />
+                <Trophy size={32} className="text-amber-500 dark:text-amber-400" />
               )}
             </div>
 
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black leading-tight tracking-tight text-white uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] line-clamp-2">
+              <h2
+                className={cn(
+                  'font-display text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black leading-tight tracking-tight uppercase line-clamp-2',
+                  isLight
+                    ? 'text-slate-900'
+                    : 'text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]',
+                )}
+              >
                 {t.name}
-              </h1>
+              </h2>
 
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-300">
+              <div
+                className={cn(
+                  'mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs',
+                  isLight ? 'text-slate-600' : 'text-slate-300',
+                )}
+              >
                 {t.venue && (
                   <div className="flex items-center gap-1">
-                    <MapPin size={13} className="text-amber-400 shrink-0" />
-                    <span className="font-medium text-slate-200">
+                    <MapPin size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                    <span className={cn('font-medium', isLight ? 'text-slate-700' : 'text-slate-200')}>
                       {t.venue}
                       {t.city ? `, ${t.city}` : ''}
                     </span>
@@ -267,13 +321,14 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                 )}
                 {t.auctionDate && (
                   <div className="flex items-center gap-1">
-                    <Calendar size={13} className="text-amber-400 shrink-0" />
-                    <span className="text-slate-300 font-medium">
+                    <Calendar size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                    <span className="font-medium">
                       {new Date(t.auctionDate).toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
                       })}
+                      {t.auctionTime ? ` · ${t.auctionTime} hrs` : ''}
                     </span>
                   </div>
                 )}
@@ -284,82 +339,125 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
           {/* Modules enabled */}
           <div className="mb-3.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
             {t.auctionEnabled && (
-              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-500/30">
-                Auction
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 border',
+                  isLight
+                    ? 'bg-amber-500/15 text-amber-800 border-amber-500/30'
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                )}
+              >
+                Player Auction
               </span>
             )}
             {t.scoringEnabled && (
-              <span className="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-sky-300 border border-sky-500/30">
-                Sports Scoring
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 border',
+                  isLight
+                    ? 'bg-sky-500/15 text-sky-800 border-sky-500/30'
+                    : 'bg-sky-500/20 text-sky-300 border-sky-500/30',
+                )}
+              >
+                Live Scoring
               </span>
             )}
-            {hasValidStream && (
-              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+            {hasValidStream && !isCompleted && (
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 border flex items-center gap-1',
+                  isLight
+                    ? 'bg-emerald-500/15 text-emerald-800 border-emerald-500/30'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                )}
+              >
                 <Radio size={11} className="animate-pulse" /> Live Stream
               </span>
             )}
           </div>
 
-          {/* ── Dynamic 3-Second Rotating Featured Sponsor Bar (No Mobile Overflow) ── */}
+          {/* ── Dynamic 3-Second Rotating Featured Sponsor Bar (Zero Mobile Clipping) ── */}
           {allSponsors.length > 0 && (
-            <div className="mb-4 flex items-center gap-2 sm:gap-3 py-1.5 px-3 rounded-xl bg-slate-900/80 border border-white/10 max-w-full overflow-hidden backdrop-blur-xl shadow-md">
-              <div className="flex items-center gap-1 text-slate-400 shrink-0">
-                <Shield size={12} className="text-amber-400 shrink-0" />
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-300">
-                  Partners:
-                </span>
-              </div>
+            <div
+              className={cn(
+                'mb-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-2 px-3 rounded-xl border max-w-full backdrop-blur-xl shadow-sm',
+                isLight
+                  ? 'bg-white/90 border-slate-200/90'
+                  : 'bg-slate-900/80 border-white/10',
+              )}
+            >
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="flex items-center gap-1 shrink-0">
+                  <Shield size={12} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                  <span
+                    className={cn(
+                      'text-[10px] font-black uppercase tracking-wider',
+                      isLight ? 'text-slate-600' : 'text-slate-300',
+                    )}
+                  >
+                    Partners:
+                  </span>
+                </div>
 
-              {/* Rotating Logo Carousel (Fades every 3s if > 4 logos) */}
-              <div
-                className={cn(
-                  'flex items-center gap-1.5 sm:gap-2 transition-all duration-300 min-w-0 overflow-hidden',
-                  isFading ? 'opacity-0 scale-95' : 'opacity-100 scale-100',
-                )}
-              >
-                {currentBatchSponsors.map((sp, idx) => {
-                  const isTitle =
-                    sp.priorityType === SponsorPriorityType.TITLE ||
-                    (sp.type || '').toLowerCase().includes('title');
-                  const isCo =
-                    sp.priorityType === SponsorPriorityType.CO_SPONSOR ||
-                    (sp.type || '').toLowerCase().includes('co');
-                  return (
-                    <div
-                      key={`${sp.url}-${idx}`}
-                      className="flex items-center group/sp cursor-pointer shrink-0"
-                      title={`${sp.name || 'Sponsor'} (${sp.type || 'Partner'})`}
-                    >
+                <div
+                  className={cn(
+                    'flex items-center gap-1.5 sm:gap-2 transition-all duration-300 min-w-0 overflow-hidden',
+                    isFading ? 'opacity-0 scale-95' : 'opacity-100 scale-100',
+                  )}
+                >
+                  {currentBatchSponsors.map((sp, idx) => {
+                    const isTitle =
+                      sp.priorityType === SponsorPriorityType.TITLE ||
+                      (sp.type || '').toLowerCase().includes('title');
+                    const isCo =
+                      sp.priorityType === SponsorPriorityType.CO_SPONSOR ||
+                      (sp.type || '').toLowerCase().includes('co');
+                    return (
                       <div
-                        className={cn(
-                          'h-6 w-10 sm:h-7 sm:w-11 rounded-lg bg-white p-0.5 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105',
-                          isTitle
-                            ? 'ring-2 ring-amber-400 shadow-amber-500/20'
-                            : isCo
-                            ? 'ring-1.5 ring-sky-400 shadow-sky-500/20'
-                            : 'border border-slate-200',
-                        )}
+                        key={`${sp.url}-${idx}`}
+                        className="flex items-center group/sp cursor-pointer shrink-0"
+                        title={`${sp.name || 'Sponsor'} (${sp.type || 'Partner'})`}
                       >
-                        <img
-                          src={cldUrl(sp.url, 'headerLogo') || sp.url}
-                          alt={sp.name || 'Sponsor'}
-                          className="max-h-full max-w-full object-contain filter drop-shadow-xs"
-                        />
+                        <div
+                          className={cn(
+                            'h-6 w-9 sm:h-7 sm:w-11 rounded-lg bg-white p-0.5 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105',
+                            isTitle
+                              ? 'ring-2 ring-amber-400 shadow-amber-500/20'
+                              : isCo
+                              ? 'ring-1.5 ring-sky-400 shadow-sky-500/20'
+                              : 'border border-slate-200',
+                          )}
+                        >
+                          <img
+                            src={cldUrl(sp.url, 'headerLogo') || sp.url}
+                            alt={sp.name || 'Sponsor'}
+                            className="max-h-full max-w-full object-contain filter drop-shadow-xs"
+                          />
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Pagination Dots if > 1 batch */}
+              {/* Pagination Dots cleanly anchored outside logo track */}
               {sponsorBatches.length > 1 && (
-                <div className="flex items-center gap-1 pl-1.5 border-l border-white/15 shrink-0">
+                <div
+                  className={cn(
+                    'flex items-center gap-1 pl-2 border-l shrink-0',
+                    isLight ? 'border-slate-200' : 'border-white/15',
+                  )}
+                >
                   {sponsorBatches.map((_, bIdx) => (
                     <span
                       key={bIdx}
                       className={cn(
                         'h-1.5 rounded-full transition-all duration-300',
-                        bIdx === activeBatchIndex ? 'w-3 bg-amber-400' : 'w-1.5 bg-white/20',
+                        bIdx === activeBatchIndex
+                          ? 'w-3 bg-amber-500 dark:bg-amber-400'
+                          : isLight
+                          ? 'w-1.5 bg-slate-300'
+                          : 'w-1.5 bg-white/20',
                       )}
                     />
                   ))}
@@ -372,7 +470,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href={`/${t.slug}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-5 sm:px-6 py-2.5 sm:py-3 font-black text-slate-950 uppercase tracking-wider text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition-all hover:shadow-amber-500/40 hover:scale-[1.02] cursor-pointer duration-200"
+              className="relative overflow-hidden broadcast-cta-sheen inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-5 sm:px-6 min-h-[44px] font-black text-slate-950 uppercase tracking-wider text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition-all hover:shadow-amber-500/40 hover:scale-[1.02] cursor-pointer duration-200"
             >
               <span>
                 {isMatchLive
@@ -381,17 +479,24 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                     : 'Open Live Scorecard'
                   : isAuctionLive
                   ? 'Open Live Auction'
+                  : isCompleted
+                  ? 'Explore Season Archive'
                   : 'Enter Fan Arena'}
               </span>
               <ArrowRight size={16} />
             </Link>
 
-            {hasValidStream && t.streamInfo?.streamUrl && (
+            {hasValidStream && t.streamInfo?.streamUrl && !isCompleted && (
               <>
                 <button
                   type="button"
                   onClick={() => setWatchLiveOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/50 bg-emerald-600/20 px-4 py-2.5 font-semibold text-xs sm:text-sm text-emerald-300 backdrop-blur-sm transition-all hover:bg-emerald-600/30 hover:text-white cursor-pointer shadow-md shadow-emerald-500/10"
+                  className={cn(
+                    'inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 min-h-[44px] font-semibold text-xs sm:text-sm backdrop-blur-sm transition-all cursor-pointer shadow-md',
+                    isLight
+                      ? 'border-emerald-600/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      : 'border-emerald-500/50 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 hover:text-white shadow-emerald-500/10',
+                  )}
                   aria-label="Watch live stream broadcast"
                 >
                   <Tv size={15} />
@@ -414,7 +519,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
         <div className="lg:col-span-5 min-w-0">
           {/* 1. Live Match Head-to-Head Arena Card (Cricket / Badminton) */}
           {isMatchLive && t.liveMatchSummary && (
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 p-3.5 sm:p-4.5 md:p-5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 p-3.5 sm:p-4.5 md:p-5 text-white shadow-2xl shadow-black/60 backdrop-blur-xl">
               {/* Top ambient highlight line */}
               <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500/60 via-yellow-400/80 to-amber-500/60" />
 
@@ -457,18 +562,19 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                   </span>
                 </div>
 
-                {/* Scoreboard Centerpiece (Flexible width, single row, ample space) */}
+                {/* Scoreboard Centerpiece */}
                 <div className="flex-1 min-w-0 flex flex-col items-center text-center px-1">
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">
                     LIVE SCORE
                   </span>
                   <div className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-400/50 shadow-inner shadow-black/80 w-full flex flex-col items-center justify-center">
                     <div className="flex items-baseline justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
-                      <span className="font-display text-xl sm:text-2xl font-black text-amber-400 tracking-tight drop-shadow-[0_0_10px_rgba(245,158,11,0.5)] leading-none">
-                        {parsedScore.main}
-                      </span>
+                      <AnimatedNumberDisplay
+                        value={parsedScore.main}
+                        className="font-display text-xl sm:text-2xl font-black text-amber-400 tracking-tight drop-shadow-[0_0_10px_rgba(245,158,11,0.5)] leading-none"
+                      />
                       {parsedScore.overs && (
-                        <span className="font-display font-bold text-xs sm:text-sm text-amber-300/85 leading-none">
+                        <span className="font-display font-bold text-xs sm:text-sm text-amber-300/85 leading-none tabular-nums">
                           {parsedScore.overs}
                         </span>
                       )}
@@ -507,7 +613,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
               {/* Action Link */}
               <Link
                 href={`/${t.slug}`}
-                className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
+                className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors min-h-[40px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
               >
                 <span>
                   {isBadminton
@@ -521,14 +627,14 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
           {/* 2. Live Auction Hammer Card */}
           {isAuctionLive && t.liveAuctionSummary && !isMatchLive && (
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 p-3.5 sm:p-4.5 md:p-5 shadow-[0_0_35px_rgba(245,158,11,0.18)] backdrop-blur-xl">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 p-3.5 sm:p-4.5 md:p-5 text-white shadow-[0_0_35px_rgba(245,158,11,0.18)] backdrop-blur-xl">
               <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
 
               <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <Gavel size={14} /> On The Hammer
                 </span>
-                <span className="text-[10px] font-bold uppercase text-slate-400">
+                <span className="text-[10px] font-bold uppercase text-slate-400 tabular-nums">
                   {t.liveAuctionSummary.soldCount} Sold · {t.liveAuctionSummary.unsoldCount} Unsold
                 </span>
               </div>
@@ -542,7 +648,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                   />
                 ) : (
                   <div className="h-16 w-16 sm:h-18 sm:w-18 rounded-xl bg-amber-500/10 border-2 border-amber-400/50 flex items-center justify-center text-amber-400 font-display font-black text-xl shrink-0">
-                    {t.liveAuctionSummary.currentPlayerName?.slice(0, 1) || 'P'}
+                    {t.liveAuctionSummary.currentPlayerName?.slice(0, 2).toUpperCase() || 'PL'}
                   </div>
                 )}
 
@@ -560,11 +666,15 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                     <span className="text-[9px] uppercase font-bold text-slate-400">
                       Current Hammer Bid
                     </span>
-                    <p className="font-display text-xl sm:text-2xl font-black text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.5)] leading-tight">
-                      {t.liveAuctionSummary.currentBid
-                        ? `₹${(t.liveAuctionSummary.currentBid / 100000).toFixed(2)} Lakhs`
-                        : 'Awaiting opening bid'}
-                    </p>
+                    <div className="font-display text-xl sm:text-2xl font-black text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.5)] leading-tight">
+                      <AnimatedNumberDisplay
+                        value={
+                          t.liveAuctionSummary.currentBid
+                            ? `₹${(t.liveAuctionSummary.currentBid / 100000).toFixed(2)} Lakhs`
+                            : 'Awaiting opening bid'
+                        }
+                      />
+                    </div>
                     {t.liveAuctionSummary.currentBidTeamName && (
                       <p className="text-xs text-slate-300 font-semibold truncate">
                         by {t.liveAuctionSummary.currentBidTeamName}
@@ -576,109 +686,172 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
               <Link
                 href={`/${t.slug}`}
-                className="mt-3 block text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
+                className="mt-3 flex items-center justify-center min-h-[40px] text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
               >
                 Open Live Auction Room →
               </Link>
             </div>
           )}
 
-          {/* 3. Upcoming Tournament Schedule Card */}
+          {/* 3. Upcoming Tournament Countdown & Broadcast Hype Card */}
           {!isMatchLive && !isAuctionLive && isUpcoming && (
-            <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/70 p-4 sm:p-5 shadow-xl backdrop-blur-md">
-              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-400">
-                <Calendar size={15} />
-                <span>Upcoming Tournament Schedule</span>
+            <div
+              className={cn(
+                'rounded-2xl sm:rounded-3xl border p-4 sm:p-5 shadow-xl backdrop-blur-md',
+                isLight
+                  ? 'border-amber-500/25 bg-white/85 text-slate-900'
+                  : 'border-white/10 bg-slate-900/75 text-white',
+              )}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span
+                  className={cn(
+                    'flex items-center gap-2 text-xs font-black uppercase tracking-wider',
+                    isLight ? 'text-amber-700' : 'text-amber-400',
+                  )}
+                >
+                  <Clock size={15} className="animate-pulse" />
+                  <span>Countdown to Arena</span>
+                </span>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                    isLight ? 'bg-amber-500/15 text-amber-800' : 'bg-white/10 text-slate-300',
+                  )}
+                >
+                  {t.auctionEnabled && t.scoringEnabled
+                    ? 'Auction + Matchday'
+                    : t.auctionEnabled
+                    ? 'Auction Night'
+                    : 'Matchday'}
+                </span>
               </div>
 
-              <div className="space-y-3">
-                <div className="rounded-xl bg-white/[0.03] p-3 border border-white/[0.06]">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                    Location &amp; Ground
+              {t.auctionDate ? (
+                <BroadcastCountdown
+                  targetDate={t.auctionDate}
+                  targetTime={t.auctionTime}
+                  variant={theme}
+                />
+              ) : (
+                <div
+                  className={cn(
+                    'rounded-xl p-3 border',
+                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.04] border-white/[0.06]',
+                  )}
+                >
+                  <p className="text-xs font-bold">Schedule Opening Soon</p>
+                  <p className={cn('text-[11px] mt-0.5', isLight ? 'text-slate-500' : 'text-slate-400')}>
+                    Teams & player rosters are open to preview inside the arena.
                   </p>
-                  <p className="font-bold text-slate-100 text-xs sm:text-sm mt-0.5">
-                    {t.venue || 'Venue confirmed soon'}
-                  </p>
-                  {t.city && <p className="text-xs text-slate-400">{t.city}</p>}
                 </div>
+              )}
 
-                {t.auctionDate && (
-                  <div className="rounded-xl bg-white/[0.03] p-3 border border-white/[0.06]">
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                      Scheduled Date
-                    </p>
-                    <p className="font-bold text-slate-100 text-xs sm:text-sm mt-0.5">
-                      {new Date(t.auctionDate).toLocaleDateString(undefined, {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </p>
-                    {t.auctionTime && <p className="text-xs text-slate-400">{t.auctionTime} hrs</p>}
-                  </div>
+              <div
+                className={cn(
+                  'mt-3 flex items-center justify-between rounded-xl px-3 py-2 text-xs border',
+                  isLight ? 'bg-slate-50/90 border-slate-200/80' : 'bg-white/[0.03] border-white/[0.06]',
                 )}
+              >
+                <span className={isLight ? 'text-slate-500' : 'text-slate-400'}>Arena Preview</span>
+                <span className="font-bold">Teams · Purses · Schedule</span>
               </div>
 
               <Link
                 href={`/${t.slug}`}
-                className="mt-4 block text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
+                className={cn(
+                  'mt-3 flex items-center justify-center min-h-[40px] text-center text-xs font-black uppercase tracking-wider transition-colors rounded-xl border',
+                  isLight
+                    ? 'text-amber-700 hover:text-amber-800 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/25'
+                    : 'text-amber-400 hover:text-amber-300 bg-white/[0.04] hover:bg-white/[0.08] border-white/10',
+                )}
               >
-                View Tournament Info &amp; Teams →
+                Preview Teams &amp; Rosters →
               </Link>
             </div>
           )}
 
           {/* 4. Concluded Tournament Card */}
           {!isMatchLive && !isAuctionLive && isCompleted && (
-            <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/70 p-4 sm:p-5 shadow-xl backdrop-blur-md">
-              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-400">
+            <div
+              className={cn(
+                'rounded-2xl sm:rounded-3xl border p-4 sm:p-5 shadow-xl backdrop-blur-md',
+                isLight
+                  ? 'border-emerald-500/25 bg-white/85 text-slate-900'
+                  : 'border-white/10 bg-slate-900/75 text-white',
+              )}
+            >
+              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 <Trophy size={15} />
-                <span>Tournament Concluded</span>
+                <span>Season Wrap &amp; Champions Archive</span>
               </div>
 
-              <div className="rounded-xl bg-white/[0.03] p-3.5 border border-white/[0.06]">
+              <div
+                className={cn(
+                  'rounded-xl p-3.5 border',
+                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.03] border-white/[0.06]',
+                )}
+              >
                 <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                  Status
+                  Archive Ready
                 </p>
-                <p className="font-bold text-slate-100 text-xs sm:text-sm mt-0.5">Tournament Completed</p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Full auction lots and match scorecards archived.
+                <p className="font-bold text-xs sm:text-sm mt-0.5">
+                  Top Buys, Squads &amp; Final Scorecards
+                </p>
+                <p className={cn('text-xs mt-0.5', isLight ? 'text-slate-500' : 'text-slate-400')}>
+                  Explore every hammer result and match summary from this season.
                 </p>
               </div>
 
               <Link
                 href={`/${t.slug}`}
-                className="mt-4 block text-center text-xs font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10"
+                className={cn(
+                  'mt-4 flex items-center justify-center min-h-[40px] text-center text-xs font-black uppercase tracking-wider transition-colors rounded-xl border',
+                  isLight
+                    ? 'text-amber-700 hover:text-amber-800 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/25'
+                    : 'text-amber-400 hover:text-amber-300 bg-white/[0.04] hover:bg-white/[0.08] border-white/10',
+                )}
               >
-                View Concluded Results &amp; Archive →
+                View Season Recap &amp; Squads →
               </Link>
             </div>
           )}
 
           {/* 5. Fallback Showcase Card */}
           {!isMatchLive && !isAuctionLive && !isUpcoming && !isCompleted && (
-            <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/70 p-4 sm:p-5 shadow-xl backdrop-blur-md">
-              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-400">
+            <div
+              className={cn(
+                'rounded-2xl sm:rounded-3xl border p-4 sm:p-5 shadow-xl backdrop-blur-md',
+                isLight
+                  ? 'border-slate-200 bg-white/85 text-slate-900'
+                  : 'border-white/10 bg-slate-900/75 text-white',
+              )}
+            >
+              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <Shield size={15} className="text-amber-500" />
                 <span>Tournament Showcase</span>
               </div>
 
               <div className="space-y-3">
-                <div className="rounded-xl bg-white/[0.03] p-3 border border-white/[0.06]">
+                <div
+                  className={cn(
+                    'rounded-xl p-3 border',
+                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.03] border-white/[0.06]',
+                  )}
+                >
                   <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
                     Location &amp; Ground
                   </p>
-                  <p className="font-bold text-slate-100 text-xs sm:text-sm mt-0.5">
+                  <p className="font-bold text-xs sm:text-sm mt-0.5">
                     {t.venue || 'Venue confirmed soon'}
                   </p>
                   {t.city && <p className="text-xs text-slate-400">{t.city}</p>}
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-white/10 pt-3 flex items-center justify-between text-xs text-slate-400">
+              <div className="mt-4 border-t border-slate-200 dark:border-white/10 pt-3 flex items-center justify-between text-xs text-slate-400">
                 <span>Verified Public Tournament</span>
-                <span className="font-bold text-amber-400">BidWar Arena</span>
+                <span className="font-bold text-amber-500 dark:text-amber-400">BidWar Arena</span>
               </div>
             </div>
           )}
@@ -691,6 +864,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 export interface FeaturedHeroProps {
   tournaments?: TournamentSummary[];
   t?: TournamentSummary;
+  theme?: 'dark' | 'light';
 }
 
 /**
@@ -700,7 +874,9 @@ export interface FeaturedHeroProps {
 export const FeaturedTournamentHero: React.FC<FeaturedHeroProps> = ({
   tournaments,
   t,
+  theme = 'dark',
 }) => {
+  const isLight = theme === 'light';
   // Cap at maximum 3 featured tournaments
   const items = useMemo(() => {
     if (tournaments && tournaments.length > 0) {
@@ -787,7 +963,12 @@ export const FeaturedTournamentHero: React.FC<FeaturedHeroProps> = ({
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      className="group/carousel relative mb-6 sm:mb-8 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/35 bg-gradient-to-br from-[#080E1C] via-[#0E172E] to-[#0A1224] text-white shadow-2xl transition-all dark:border-amber-400/30"
+      className={cn(
+        'group/carousel relative mb-6 sm:mb-8 overflow-hidden rounded-2xl sm:rounded-3xl border shadow-2xl transition-all',
+        isLight
+          ? 'border-amber-500/35 bg-gradient-to-br from-white via-slate-50 to-amber-50/70 text-slate-900 shadow-slate-200/70'
+          : 'border-amber-500/35 bg-gradient-to-br from-[#080E1C] via-[#0E172E] to-[#0A1224] text-white dark:border-amber-400/30',
+      )}
     >
       {/* ── Top subtle gold highlight ── */}
       <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent z-20 pointer-events-none" />
@@ -837,6 +1018,7 @@ export const FeaturedTournamentHero: React.FC<FeaturedHeroProps> = ({
                 slideIndex={idx}
                 totalSlides={items.length}
                 hasMultipleSlides={hasMultiple}
+                theme={theme}
               />
             </div>
           );

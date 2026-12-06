@@ -397,23 +397,35 @@ export const HomePage = ({
         </div>
 
         <main className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
-          {/* 3. Compact Fan Arena Hero & Integrated Search */}
-          <section className="relative mb-4 sm:mb-5 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/30 bg-gradient-to-r from-[#070D1A] via-[#0E172E] to-[#0A1224] p-3.5 sm:p-4.5 md:p-5 text-white shadow-xl shadow-black/25">
+          {/* 3. Broadcast Fan Arena Hero & Integrated Search (Light & Dark Parity) */}
+          <section
+            className={`relative mb-4 sm:mb-5 overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-5 shadow-xl transition-colors ${
+              theme === 'light'
+                ? 'border-amber-500/30 bg-gradient-to-br from-white via-slate-50 to-amber-50/70 text-slate-900 shadow-slate-200/70'
+                : 'border-amber-500/30 bg-gradient-to-r from-[#070D1A] via-[#0E172E] to-[#0A1224] text-white shadow-black/25'
+            }`}
+          >
             {/* Ambient Background Accents */}
             <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-amber-500/10 blur-2xl" />
             <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-sky-500/10 blur-2xl" />
 
-            <div className="relative z-10 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               {/* Headline & Identity */}
               <div className="max-w-2xl min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.15em] text-amber-400 shadow-xs">
-                    <Sparkles size={11} className="text-amber-400" />
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.15em] shadow-xs ${
+                      theme === 'light'
+                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-800'
+                        : 'border-amber-400/40 bg-amber-400/10 text-amber-400'
+                    }`}
+                  >
+                    <Sparkles size={11} className="text-amber-500 dark:text-amber-400" />
                     Fan Arena
                   </span>
 
                   {summary.live > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-400 shadow-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 shadow-xs">
                       <span className="relative flex h-1.5 w-1.5">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -421,47 +433,92 @@ export const HomePage = ({
                       {summary.live} Live Now
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
-                      Live Sports &amp; Auctions
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                        theme === 'light'
+                          ? 'border-slate-200 bg-white/80 text-slate-700'
+                          : 'border-white/10 bg-white/5 text-slate-300'
+                      }`}
+                    >
+                      Matchday &amp; Auction Hub
                     </span>
                   )}
                 </div>
 
-                <h1 className="mt-1 font-display text-xl sm:text-2xl lg:text-[26px] font-black uppercase tracking-tight text-white leading-tight">
+                <h1
+                  className={`mt-1.5 font-display text-xl sm:text-2xl lg:text-[28px] font-black uppercase tracking-tight leading-tight ${
+                    theme === 'light' ? 'text-slate-900' : 'text-white'
+                  }`}
+                >
                   Live Auctions &amp;{' '}
-                  <span className="bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 bg-clip-text text-transparent">
                     Match Center
                   </span>
                 </h1>
-                <p className="mt-0.5 text-[11px] sm:text-xs text-slate-300/85 font-normal max-w-xl line-clamp-1 sm:line-clamp-none">
-                  Real-time bidding wars, ball-by-ball cricket scoring, and court-side badminton action across India.
+                <p
+                  className={`mt-0.5 text-xs font-normal max-w-xl ${
+                    theme === 'light' ? 'text-slate-600' : 'text-slate-300/85'
+                  }`}
+                >
+                  Follow real-time player bidding wars, ball-by-ball cricket scorecards, and live badminton courts across India.
                 </p>
               </div>
 
-              {/* Compact Metrics Strip (Desktop / Tablet) */}
-              <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-300 shrink-0">
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px]">
-                  <Radio size={12} className={summary.live > 0 ? 'text-emerald-400 animate-pulse' : 'text-slate-400'} />
-                  <span className="text-white font-black">{summary.live}</span> Live
+              {/* Compact Metrics Strip (Visible on Mobile & Desktop) */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
+                    theme === 'light'
+                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300'
+                  }`}
+                >
+                  <Radio size={12} className={summary.live > 0 ? 'text-emerald-500 animate-pulse' : 'text-slate-400'} />
+                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.live}</span> Live
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px]">
-                  <Calendar size={12} className="text-amber-400" />
-                  <span className="text-white font-black">{summary.upcoming + summary.today}</span> Soon
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
+                    theme === 'light'
+                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300'
+                  }`}
+                >
+                  <Calendar size={12} className="text-amber-500 dark:text-amber-400" />
+                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.upcoming + summary.today}</span> Soon
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px]">
-                  <Trophy size={12} className="text-sky-400" />
-                  <span className="text-white font-black">{summary.total}</span> Total
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
+                    theme === 'light'
+                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300'
+                  }`}
+                >
+                  <Trophy size={12} className="text-sky-500 dark:text-sky-400" />
+                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.total}</span> Arenas
                 </span>
               </div>
             </div>
 
-            {/* Integrated Streamlined Search Bar */}
-            <div className="relative z-10 mt-2.5 pt-2 sm:pt-2.5 border-t border-white/10 grid gap-2 sm:grid-cols-[1fr_200px]">
+            {/* Integrated Streamlined Search Bar (z-10 icons above input) */}
+            <div
+              className={`relative z-10 mt-3 pt-2.5 border-t grid gap-2 sm:grid-cols-[1fr_200px] ${
+                theme === 'light' ? 'border-slate-200/80' : 'border-white/10'
+              }`}
+            >
               <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={15}
+                  className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${
+                    theme === 'light' ? 'text-slate-500' : 'text-slate-300'
+                  }`}
+                />
                 <input
                   id="hero-search-input"
-                  className="w-full rounded-xl border border-white/15 bg-white/10 py-2 pl-9 pr-8 text-xs sm:text-sm text-white placeholder:text-slate-400 shadow-inner backdrop-blur-sm transition focus:border-amber-400 focus:bg-white/15 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  className={`w-full min-h-[44px] rounded-xl border py-2 pl-9 pr-9 text-xs sm:text-sm shadow-inner transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                    theme === 'light'
+                      ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
+                      : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
+                  }`}
                   placeholder="Search tournament name, venue, or team..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -469,19 +526,28 @@ export const HomePage = ({
                 {search && (
                   <button
                     type="button"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 rounded-full p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
                     onClick={() => setSearch('')}
                     aria-label="Clear search"
                   >
-                    <X size={13} />
+                    <X size={14} />
                   </button>
                 )}
               </div>
 
               <div className="relative">
-                <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <MapPin
+                  size={14}
+                  className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${
+                    theme === 'light' ? 'text-slate-500' : 'text-slate-300'
+                  }`}
+                />
                 <input
-                  className="w-full rounded-xl border border-white/15 bg-white/10 py-2 pl-8 pr-7 text-xs sm:text-sm text-white placeholder:text-slate-400 shadow-inner backdrop-blur-sm transition focus:border-amber-400 focus:bg-white/15 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  className={`w-full min-h-[44px] rounded-xl border py-2 pl-8 pr-8 text-xs sm:text-sm shadow-inner transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                    theme === 'light'
+                      ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
+                      : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
+                  }`}
                   placeholder="Filter by city..."
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -489,11 +555,11 @@ export const HomePage = ({
                 {city && (
                   <button
                     type="button"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 rounded-full p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
                     onClick={() => setCity('')}
                     aria-label="Clear city"
                   >
-                    <X size={13} />
+                    <X size={14} />
                   </button>
                 )}
               </div>
@@ -525,7 +591,7 @@ export const HomePage = ({
             <>
               {/* 4. Featured Tournament Spotlight Carousel (up to 3 tournaments) */}
               {!isFiltered && featuredTournaments.length > 0 && (
-                <FeaturedTournamentHero tournaments={featuredTournaments} />
+                <FeaturedTournamentHero tournaments={featuredTournaments} theme={theme} />
               )}
 
               {/* 5. Live Now (High priority live tournament action) */}
@@ -555,10 +621,10 @@ export const HomePage = ({
                     <button
                       type="button"
                       onClick={() => setMobileFilterOpen(true)}
-                      className="md:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 shadow-xs hover:border-amber-500 dark:border-white/10 dark:bg-[#131B2E] dark:text-slate-200 cursor-pointer"
+                      className="md:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 min-h-[44px] text-xs font-bold text-slate-800 shadow-xs hover:border-amber-500 dark:border-white/10 dark:bg-[#131B2E] dark:text-slate-200 cursor-pointer"
                     >
                       <SlidersHorizontal size={14} className="text-amber-500" />
-                      <span>Filters</span>
+                      <span>More Filters</span>
                       {activeFilterCount > 0 && (
                         <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-black text-slate-950">
                           {activeFilterCount}
@@ -570,7 +636,7 @@ export const HomePage = ({
                       <button
                         type="button"
                         onClick={clearFilters}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-500 dark:text-amber-400 cursor-pointer"
+                        className="inline-flex items-center gap-1 min-h-[40px] px-2 text-xs font-bold text-amber-600 hover:text-amber-500 dark:text-amber-400 cursor-pointer"
                       >
                         <RotateCcw size={13} />
                         <span>Reset filters</span>
@@ -579,63 +645,58 @@ export const HomePage = ({
                   </div>
                 </div>
 
-                {/* Desktop Unified Discovery Filter Toolbar */}
-                <div className="hidden md:flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-xs dark:border-white/[0.07] dark:bg-[#131B2E]/80 backdrop-blur-md">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    {/* Status Filter Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">
-                        Status:
-                      </span>
-                      {STATUS_TABS.map((tab) => {
-                        const count =
-                          tab === 'Live'
-                            ? summary.live
-                            : tab === 'Upcoming'
-                            ? summary.upcoming + summary.today
-                            : tab === 'Completed'
-                            ? summary.completed
-                            : summary.total;
+                {/* Desktop Fan-Intent Filter Toolbar (Single clean row: Status + Sport + Optional Format) */}
+                <div className="hidden md:flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-xs dark:border-white/[0.07] dark:bg-[#11192B]/85 backdrop-blur-md">
+                  {/* Status Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {STATUS_TABS.map((tab) => {
+                      const count =
+                        tab === 'Live'
+                          ? summary.live
+                          : tab === 'Upcoming'
+                          ? summary.upcoming + summary.today
+                          : tab === 'Completed'
+                          ? summary.completed
+                          : summary.total;
+                      const label = tab === 'Completed' ? 'Results' : tab;
 
-                        return (
-                          <button
-                            key={tab}
-                            type="button"
-                            onClick={() => handleStatusChange(tab)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
+                      return (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => handleStatusChange(tab)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs font-bold transition-all cursor-pointer ${
+                            statusTab === tab
+                              ? 'bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950 dark:font-black'
+                              : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          <span>{label}</span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
                               statusTab === tab
-                                ? 'bg-slate-900 text-white shadow-xs dark:bg-white dark:text-slate-900'
-                                : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'
+                                ? 'bg-amber-400 text-slate-950 dark:bg-slate-950 dark:text-amber-400'
+                                : 'bg-white text-slate-600 dark:bg-white/10 dark:text-slate-400'
                             }`}
                           >
-                            <span>{tab}</span>
-                            <span
-                              className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                                statusTab === tab
-                                  ? 'bg-amber-500 text-slate-950'
-                                  : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400'
-                              }`}
-                            >
-                              {count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                    {/* Sport Discovery Pills */}
+                  {/* Sport Discovery Pills + Compact Format Selector */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">
-                        Sport:
-                      </span>
                       {SPORTS.map((sport) => (
                         <button
                           key={sport.value}
                           type="button"
                           onClick={() => handleSportChange(sport.value)}
-                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                          className={`rounded-full border px-3.5 min-h-[38px] text-xs font-semibold transition-all cursor-pointer ${
                             sportFilter === sport.value
-                              ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
+                              ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold'
                               : 'border-slate-200 bg-white/60 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10'
                           }`}
                         >
@@ -643,59 +704,16 @@ export const HomePage = ({
                         </button>
                       ))}
                     </div>
-                  </div>
-
-                  {/* Module Entitlement Filter Row */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/5">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">
-                      Module:
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {MODULE_OPTIONS.map((mod) => {
-                        const count =
-                          mod.value === 'Auction'
-                            ? summary.modules?.auction ?? 0
-                            : mod.value === 'Scoring'
-                            ? summary.modules?.scoring ?? 0
-                            : mod.value === 'Both'
-                            ? summary.modules?.both ?? 0
-                            : summary.modules?.all ?? summary.total;
-
-                        return (
-                          <button
-                            key={mod.value}
-                            type="button"
-                            onClick={() => handleModuleChange(mod.value)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
-                              moduleFilter === mod.value
-                                ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                                : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'
-                            }`}
-                          >
-                            <span>{mod.label}</span>
-                            <span
-                              className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                                moduleFilter === mod.value
-                                  ? 'bg-slate-950 text-amber-400'
-                                  : 'bg-white text-slate-600 dark:bg-white/10 dark:text-slate-400'
-                              }`}
-                            >
-                              {count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
 
                     {isFiltered && (
-                      <span className="ml-auto text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {items.length} {items.length === 1 ? 'tournament' : 'tournaments'} found
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-white/10">
+                        {items.length} found
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Mobile Quick Status Scroller */}
+                {/* Mobile Quick Status & Sport Scroller (44px touch targets, hidden native scrollbar) */}
                 <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none">
                   {STATUS_TABS.map((tab) => {
                     const count =
@@ -706,23 +724,39 @@ export const HomePage = ({
                         : tab === 'Completed'
                         ? summary.completed
                         : summary.total;
+                    const label = tab === 'Completed' ? 'Results' : tab;
 
                     return (
                       <button
                         key={tab}
                         type="button"
                         onClick={() => handleStatusChange(tab)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
+                        className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[44px] text-xs font-bold transition-all cursor-pointer ${
                           statusTab === tab
-                            ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                            ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 dark:font-black'
                             : 'bg-white text-slate-600 border border-slate-200/80 dark:bg-white/5 dark:text-slate-300 dark:border-white/10'
                         }`}
                       >
-                        <span>{tab}</span>
-                        <span className="text-[10px] font-black opacity-80">({count})</span>
+                        <span>{label}</span>
+                        <span className="text-[10px] font-black opacity-80 tabular-nums">({count})</span>
                       </button>
                     );
                   })}
+                  <span className="h-5 w-px bg-slate-200 dark:bg-white/10 shrink-0 mx-0.5" aria-hidden="true" />
+                  {SPORTS.filter((s) => s.value !== 'All').map((sport) => (
+                    <button
+                      key={sport.value}
+                      type="button"
+                      onClick={() => handleSportChange(sportFilter === sport.value ? 'All' : sport.value)}
+                      className={`shrink-0 whitespace-nowrap inline-flex items-center rounded-full px-3.5 min-h-[44px] text-xs font-bold border transition-all cursor-pointer ${
+                        sportFilter === sport.value
+                          ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                          : 'border-slate-200/80 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                      }`}
+                    >
+                      {sport.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 

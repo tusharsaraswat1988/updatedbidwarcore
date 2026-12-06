@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Radio, Trophy, Activity, Calendar, CheckCircle2, Clock, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFanNavigation } from "./fan-navigation-context";
+import { AnimatedNumberDisplay } from "./broadcast-primitives";
 
 export interface BadmintonGameScore {
   gameNumber?: number;
@@ -84,6 +86,7 @@ export function LiveScoringBoard({
   onNavigateSection?: (section: any) => void;
   sportLabel?: string;
 }) {
+  const nav = useFanNavigation();
   const [matches, setMatches] = useState<BadmintonMatchItem[]>([]);
   const [dashboard, setDashboard] = useState<BadmintonDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -137,10 +140,13 @@ export function LiveScoringBoard({
   );
 
   const activeSectionNorm = (activeSection === "scoring" ? "overview" : activeSection).toLowerCase();
+  const isTournamentArchived =
+    Boolean(nav.isCompleted) ||
+    (liveMatches.length === 0 && upcomingMatches.length === 0 && completedMatches.length > 0);
 
   if (loading && matches.length === 0) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
+      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:bg-[#11192B]">
         Loading {sportLabel}…
       </div>
     );
@@ -148,12 +154,19 @@ export function LiveScoringBoard({
 
   return (
     <div className="flex flex-col gap-4 w-full" data-testid="live-scoring-board">
-      {/* ── Status Header ─────────────────────────────────────────────── */}
+      {/* ── Status Header (Truthful Live vs Archived indicator) ───────── */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          Badminton Scoring Active
-        </span>
+        {isTournamentArchived && liveMatches.length === 0 ? (
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+            Tournament Results Archived
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            Badminton Scoring Active
+          </span>
+        )}
         {liveMatches.length > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
@@ -209,12 +222,13 @@ export function LiveScoringBoard({
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono text-xs font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
                           {state?.gamesLeft ?? 0}
                         </span>
-                        <span className="font-display text-3xl font-black text-amber-500">
-                          {state?.leftScore ?? 0}
-                        </span>
+                        <AnimatedNumberDisplay
+                          value={state?.leftScore ?? 0}
+                          className="font-display text-3xl font-black text-amber-500"
+                        />
                       </div>
                     </div>
 
@@ -228,12 +242,13 @@ export function LiveScoringBoard({
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono text-xs font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
                           {state?.gamesRight ?? 0}
                         </span>
-                        <span className="font-display text-3xl font-black text-amber-500">
-                          {state?.rightScore ?? 0}
-                        </span>
+                        <AnimatedNumberDisplay
+                          value={state?.rightScore ?? 0}
+                          className="font-display text-3xl font-black text-amber-500"
+                        />
                       </div>
                     </div>
                   </div>
@@ -434,16 +449,16 @@ export function LiveScoringBoard({
       ═══════════════════════════════════════════════════════════════════ */}
       {activeSectionNorm === "matches" && (
         <div className="flex flex-col gap-4">
-          {/* Sub Navigation Pills */}
+          {/* Sub Navigation Pills (Single-line rail on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
-            <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-semibold max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
                 className={cn(
-                  "rounded-xl px-3 py-1.5 transition-colors cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-xl px-3.5 min-h-[40px] transition-colors cursor-pointer",
                   activeTab === "all"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 )}
               >
@@ -454,7 +469,7 @@ export function LiveScoringBoard({
                   type="button"
                   onClick={() => setActiveTab("live_courts")}
                   className={cn(
-                    "rounded-xl px-3 py-1.5 transition-colors cursor-pointer flex items-center gap-1.5",
+                    "shrink-0 whitespace-nowrap rounded-xl px-3.5 min-h-[40px] transition-colors cursor-pointer flex items-center gap-1.5",
                     activeTab === "live_courts"
                       ? "bg-emerald-600 text-white font-bold"
                       : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
@@ -468,9 +483,9 @@ export function LiveScoringBoard({
                 type="button"
                 onClick={() => setActiveTab("results")}
                 className={cn(
-                  "rounded-xl px-3 py-1.5 transition-colors cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-xl px-3.5 min-h-[40px] transition-colors cursor-pointer",
                   activeTab === "results"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 )}
               >
@@ -480,9 +495,9 @@ export function LiveScoringBoard({
                 type="button"
                 onClick={() => setActiveTab("schedule")}
                 className={cn(
-                  "rounded-xl px-3 py-1.5 transition-colors cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-xl px-3.5 min-h-[40px] transition-colors cursor-pointer",
                   activeTab === "schedule"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold"
+                    ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
                 )}
               >

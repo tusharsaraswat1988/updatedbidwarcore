@@ -29,6 +29,7 @@ export interface UnifiedModuleNavProps {
   onTabChange: (tab: FanNavSection) => void;
   isAuctionLive?: boolean;
   isScoringLive?: boolean;
+  isCompleted?: boolean;
   sport?: string | null;
   className?: string;
 }
@@ -44,6 +45,7 @@ export function UnifiedModuleNav({
   onTabChange,
   isAuctionLive = false,
   isScoringLive = false,
+  isCompleted = false,
   sport,
   className,
 }: UnifiedModuleNavProps) {
@@ -77,7 +79,7 @@ export function UnifiedModuleNav({
       id: "matches",
       label: matchesLabel,
       icon: Calendar,
-      isLive: isScoringLive,
+      isLive: !isCompleted && isScoringLive,
       badgeText: "LIVE",
     });
   }
@@ -104,9 +106,9 @@ export function UnifiedModuleNav({
   if (showAuctionTab) {
     sections.push({
       id: "auction",
-      label: "Live Auction",
+      label: isCompleted ? "Auction Recap" : "Live Auction",
       icon: Gavel,
-      isLive: isAuctionLive,
+      isLive: !isCompleted && isAuctionLive,
       badgeText: "LIVE",
     });
   }
@@ -121,7 +123,7 @@ export function UnifiedModuleNav({
   return (
     <nav
       className={cn(
-        "sticky top-[52px] z-30 w-full flex items-center justify-center my-2 sm:my-3 py-1 bg-[#f4f6fb]/80 dark:bg-[#0B101B]/80 backdrop-blur-md",
+        "hidden sm:flex sticky top-[57px] z-30 w-full items-center justify-center my-2 sm:my-3 py-1 bg-[#f4f6fb]/85 dark:bg-[#070B14]/85 backdrop-blur-md",
         className
       )}
       aria-label="Tournament section navigation"
@@ -129,12 +131,11 @@ export function UnifiedModuleNav({
       <div
         role="tablist"
         aria-label="Tournament navigation tabs"
-        className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-slate-200/70 border border-slate-300/70 dark:bg-white/[0.05] dark:border-white/[0.08] backdrop-blur-md shadow-lg gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
+        className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-slate-200/75 border border-slate-300/70 dark:bg-white/[0.05] dark:border-white/[0.08] backdrop-blur-md shadow-lg gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
       >
         {sections.map((section) => {
           const Icon = section.icon;
           const isActive = currentActive === section.id;
-          const isAuction = section.id === "auction";
 
           return (
             <button
@@ -147,11 +148,9 @@ export function UnifiedModuleNav({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onTabChange(section.id)}
               className={cn(
-                "relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 select-none min-h-[40px] cursor-pointer whitespace-nowrap shrink-0",
+                "relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl font-display text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 select-none min-h-[40px] cursor-pointer whitespace-nowrap shrink-0",
                 isActive
-                  ? isAuction
-                    ? "bg-gradient-to-r from-amber-500 via-amber-600 to-amber-500 text-white shadow-md shadow-amber-500/30 border border-amber-400/40"
-                    : "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md font-bold"
+                  ? "bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 shadow-md shadow-amber-500/25 font-black"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-300/50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.06] border border-transparent"
               )}
             >
@@ -159,9 +158,7 @@ export function UnifiedModuleNav({
                 className={cn(
                   "w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0",
                   isActive
-                    ? isAuction
-                      ? "text-white"
-                      : "text-amber-500 dark:text-amber-600"
+                    ? "text-slate-950"
                     : "text-slate-400 dark:text-slate-400"
                 )}
               />
