@@ -544,6 +544,7 @@ export default function AuctionOperatorV2() {
     unsold: unsold.length,
     retained: retained.length,
   };
+  const deferredCount = available.filter((p) => deferredPlayerIds.includes(p.id)).length;
 
   const leftPanelList = useMemo(() => {
     let list = allPlayers;
@@ -1464,6 +1465,18 @@ export default function AuctionOperatorV2() {
                 </button>
               ))}
             </div>
+
+            {deferredCount > 0 && (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-amber-400/10 border border-amber-400/20 text-[11px] text-amber-200">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Hourglass className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>{deferredCount} deferred {deferredCount === 1 ? "player" : "players"}</span>
+                </span>
+                <span className="text-[10px] text-amber-300/75 font-medium">
+                  {deferredCount >= available.length ? "All remaining queued" : "Drawn after pool"}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Section C: Player Scroll List */}
@@ -1493,7 +1506,7 @@ export default function AuctionOperatorV2() {
                             #{player.serialNo ?? player.id}
                           </span>
                           <span className="text-xs sm:text-sm font-bold text-white truncate">{player.name}</span>
-                          {isDeferred && (
+                          {isDeferred && selectionMode === "manual" && (
                             <span title="Deferred — returns after remaining available players" className="shrink-0">
                               <Hourglass className="w-3 h-3 text-amber-400 opacity-80" />
                             </span>
@@ -1946,29 +1959,32 @@ export default function AuctionOperatorV2() {
           {/* Quick Bid Team Pad (2-Row Layout: 100% Team Name Width, Zero Truncation) */}
           <div className="space-y-1.5 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-white/70">
-                Quick Bid Pad · Next: {formatShort(nextBidAmount)}
+              <span className={`text-[11px] font-bold uppercase tracking-wider ${hasPlayer ? "text-white/70" : "text-white/40"}`}>
+                {hasPlayer ? `Quick Bid Pad · Next: ${formatShort(nextBidAmount)}` : "Quick Bid Pad · Waiting for player"}
               </span>
-              <span className="text-[11px] text-white/50">
-                Click team to bid (+{formatShort(state?.bidIncrement ?? 50000)})
+              <span className="text-[11px] text-white/45">
+                {hasPlayer
+                  ? `Click team to bid (+${formatShort(state?.bidIncrement ?? 50000)})`
+                  : "Load a player onto stage to bid"}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${(teams?.length ?? 0) <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
               {(teams || []).map((team) => {
                 const pData = teamPurses?.find((p) => p.teamId === team.id);
                 const cap = pData?.effectiveCapacity ?? team.purse ?? 0;
                 const pUsed = team.purseUsed ?? 0;
                 const rem = Math.max(0, cap - pUsed);
                 const maxB = pData?.maxAllowedBid ?? rem;
+                const playersBought = pData?.playersBought ?? 0;
                 const squad = resolveSquadMetrics(
-                  pData?.playersBought ?? 0,
+                  playersBought,
                   pData?.minimumSquadSize || tournament?.minimumSquadSize || 0,
                   pData?.maximumSquadSize || tournament?.maximumSquadSize || 0,
                 );
                 const canAfford = maxB >= nextBidAmount;
                 const isCurrentBidder = state?.currentBidTeamId === team.id;
-                const isTrialRestricted = isTrialMode && trialTeamIds != null && !isTeamEligibleForTrialAuction(team.id, trialTeamIds);
+                const isTrialRestricted = isTrialMode && trialTeamIds != null && !isTeamEligibleForTrialAuction(team.id, { licenseStatus, trialTeamIds });
                 const canBid = !controlsLocked && hasPlayer && canAfford && !isCurrentBidder && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false && !bidGateLocked;
 
                 return (
@@ -1978,9 +1994,11 @@ export default function AuctionOperatorV2() {
                     disabled={!canBid}
                     onClick={() => handleBid(team.id)}
                     className={`flex flex-col justify-between gap-1.5 p-2 sm:p-2.5 min-h-[54px] min-w-0 overflow-hidden rounded-xl border text-left transition-all relative ${
-                      isCurrentBidder
+                      !hasPlayer
+                        ? "bg-white/[0.015] border-white/6 opacity-45 cursor-not-allowed"
+                        : isCurrentBidder
                         ? "bg-amber-400/20 border-amber-400/60 shadow-[0_0_12px_rgba(251,191,36,0.25)] ring-1 ring-amber-400/40"
-                        : canAfford && !squad.isSquadFull
+                        : canAfford && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false
                         ? "bg-white/[0.03] border-white/8 hover:bg-white/8 hover:border-white/20 active:scale-[0.98]"
                         : "bg-white/[0.01] border-white/5 opacity-30 cursor-not-allowed"
                     }`}
@@ -1988,12 +2006,18 @@ export default function AuctionOperatorV2() {
                     title={
                       controlsLocked
                         ? (operatorReadOnly ? "Locked by another session - click Take Over above" : "Auction controls locked")
+                        : !hasPlayer
+                        ? "Load a player onto stage first"
                         : !timerActive
                         ? "Click START BIDDING first to open bidding"
                         : isCurrentBidder
                         ? "Holding highest bid"
                         : squad.isSquadFull
-                        ? `Squad is full (${squad.playersBought}/${squad.squadCap})`
+                        ? `Squad is full (${playersBought}/${squad.squadCap})`
+                        : isTrialRestricted
+                        ? "Team ineligible during trial mode"
+                        : team.isBiddingEnabled === false
+                        ? "Bidding disabled for this team"
                         : !canAfford
                         ? `Cannot afford next bid (${formatShort(nextBidAmount)} > max allowable ${formatShort(maxB)})`
                         : `Bid ${formatShort(nextBidAmount)} for ${team.name}`
@@ -2016,17 +2040,22 @@ export default function AuctionOperatorV2() {
                       <span className="text-white/55 text-[9.5px] sm:text-[10px] truncate max-w-full">
                         Max <strong className="text-white/85">{formatShort(maxB)}</strong>
                       </span>
-                      {!isCurrentBidder && canAfford && !squad.isSquadFull && (
+                      {hasPlayer && !isCurrentBidder && canAfford && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false && (
                         <span className="font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-1 py-0.5 rounded text-[9.5px] sm:text-[11px] whitespace-nowrap shrink-0">
                           +{formatShort(state?.bidIncrement ?? 50000)}
                         </span>
                       )}
-                      {!isCurrentBidder && squad.isSquadFull && (
+                      {!hasPlayer && (
+                        <span className="text-[10px] text-white/35 font-semibold">
+                          IDLE
+                        </span>
+                      )}
+                      {hasPlayer && !isCurrentBidder && squad.isSquadFull && (
                         <span className="text-[10px] text-amber-400 font-bold bg-amber-400/10 px-1.5 py-0.2 rounded">
                           FULL
                         </span>
                       )}
-                      {!isCurrentBidder && !canAfford && !squad.isSquadFull && (
+                      {hasPlayer && !isCurrentBidder && !canAfford && !squad.isSquadFull && (
                         <span className="text-[10px] text-rose-400/80 font-bold">
                           OUT
                         </span>
@@ -2064,8 +2093,9 @@ export default function AuctionOperatorV2() {
                 const pUsed = team.purseUsed ?? 0;
                 const rem = Math.max(0, cap - pUsed);
                 const maxB = pData?.maxAllowedBid ?? rem;
+                const playersBought = pData?.playersBought ?? 0;
                 const squad = resolveSquadMetrics(
-                  pData?.playersBought ?? 0,
+                  playersBought,
                   pData?.minimumSquadSize || tournament?.minimumSquadSize || 0,
                   pData?.maximumSquadSize || tournament?.maximumSquadSize || 0,
                 );
@@ -2084,7 +2114,7 @@ export default function AuctionOperatorV2() {
                     <div className="flex items-center justify-between gap-1 mb-1">
                       <span className="text-xs font-bold text-white truncate max-w-[170px]">{team.name}</span>
                       <span className="text-[10px] font-mono font-semibold bg-white/10 px-1.5 py-0.2 rounded text-white/80 shrink-0">
-                        Squad {squad.playersBought}/{squad.squadCap}
+                        Squad {playersBought}/{squad.squadCap}
                       </span>
                     </div>
 

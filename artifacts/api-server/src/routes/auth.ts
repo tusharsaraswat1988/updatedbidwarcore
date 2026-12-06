@@ -1212,6 +1212,15 @@ router.patch("/auth/admin/tournaments/:tournamentId", async (req, res) => {
       .update(auctionSessionsTable)
       .set({
         status: "idle",
+        currentPlayerId: null,
+        currentPlayerStartedAt: null,
+        currentBid: null,
+        currentBidTeamId: null,
+        timerEndsAt: null,
+        timerType: null,
+        pausedTimeRemaining: null,
+        deferredPlayerIds: null,
+        randomDrawQueue: null,
         lastAction: `Status changed to "${d.status}" by admin — auction session reopened`,
       })
       .where(eq(auctionSessionsTable.tournamentId, tid));

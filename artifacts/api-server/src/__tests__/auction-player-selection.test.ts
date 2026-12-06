@@ -188,4 +188,23 @@ describe("auction player selection mode and fair-queue integrity", () => {
     expect(handler).toContain("removePlayerFromFairQueue(session.randomDrawQueue, playerId)");
     expect(handler).toContain('if (effectiveMode === "manual")');
   });
+
+  it("clears deferredPlayerIds and randomDrawQueue during operational reset/activate-live and single re-auction", () => {
+    const lifecycleSrc = readFileSync(
+      path.resolve(__dirname, "../lib/tournament-lifecycle-service.ts"),
+      "utf8",
+    );
+    expect(lifecycleSrc).toContain("deferredPlayerIds: null");
+    expect(lifecycleSrc).toContain("randomDrawQueue: null");
+
+    const auctionSrc = readFileSync(
+      path.resolve(__dirname, "../routes/auction.ts"),
+      "utf8",
+    );
+    const reauctionStart = auctionSrc.indexOf('router.post("/tournaments/:tournamentId/auction/re-auction"');
+    const reauctionEnd = auctionSrc.indexOf('router.post("/tournaments/:tournamentId/auction/re-auction-unsold"');
+    const reauctionHandler = auctionSrc.slice(reauctionStart, reauctionEnd);
+    expect(reauctionHandler).toContain("nextDeferredIds");
+    expect(reauctionHandler).toContain("deferredPlayerIds:");
+  });
 });

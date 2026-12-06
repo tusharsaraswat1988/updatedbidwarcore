@@ -2968,6 +2968,10 @@ router.post("/tournaments/:tournamentId/auction/re-auction", async (req, res) =>
   const timerSecs = reTournament?.timerSeconds ?? 30;
   const returnToLive = liveAuctionSessionWrite(session.obsContextJson);
 
+  let deferredIds: number[] = [];
+  try { if (session.deferredPlayerIds) deferredIds = JSON.parse(session.deferredPlayerIds); } catch { /* ignore */ }
+  const nextDeferredIds = deferredIds.filter((id) => id !== playerId);
+
   // Atomic: purse reversal + bid deletion + player reset + session update + mark superseded.
   await db.transaction(async (tx) => {
     await lockAuctionMutation(tx, tid);
@@ -3010,6 +3014,7 @@ router.post("/tournaments/:tournamentId/auction/re-auction", async (req, res) =>
         timerSeconds: timerSecs,
         timerEndsAt: null,
         timerType: null,
+        deferredPlayerIds: nextDeferredIds.length > 0 ? JSON.stringify(nextDeferredIds) : null,
         randomDrawQueue: null,
         revision: sql`COALESCE(revision, 0) + 1`,
         lastAction: `RE-AUCTION: ${player.name}`,

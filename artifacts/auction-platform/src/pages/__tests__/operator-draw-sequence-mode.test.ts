@@ -33,4 +33,14 @@ describe("Operator V1 & V2 Draw Sequence parity", () => {
       'disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing || selectionMode === "manual"}',
     );
   });
+
+  it("fixes V2 Squad count, trial eligibility args, single deferred badge, and idle Quick Bid Pad", () => {
+    expect(operatorV2Src).not.toContain("squad.playersBought");
+    expect(operatorV2Src).toContain("Squad {playersBought}/{squad.squadCap}");
+    expect(operatorV2Src).toContain(
+      "isTeamEligibleForTrialAuction(team.id, { licenseStatus, trialTeamIds })",
+    );
+    expect(operatorV2Src).toContain('isDeferred && selectionMode === "manual"');
+    expect(operatorV2Src).toContain("Quick Bid Pad · Waiting for player");
+  });
 });

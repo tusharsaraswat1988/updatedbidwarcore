@@ -960,10 +960,14 @@ export function createAuctionRouter(db: LocalDb) {
       await db.delete(bidsTable).where(and(eq(bidsTable.playerId, playerId), eq(bidsTable.tournamentId, tid)));
     }
     await db.update(playersTable).set({ status: "available", teamId: null, soldPrice: null }).where(eq(playersTable.id, playerId));
+    let deferredIds: number[] = [];
+    try { if (session.deferredPlayerIds) deferredIds = JSON.parse(session.deferredPlayerIds); } catch { /* ignore */ }
+    const nextDeferredIds = deferredIds.filter((id) => id !== playerId);
     const timerSecs = reTournament?.timerSeconds ?? 30;
     await db.update(auctionSessionsTable).set({
       status: "active", currentPlayerId: playerId, currentBid: startingBid,
       currentBidTeamId: null, timerSeconds: timerSecs, timerEndsAt: null,
+      deferredPlayerIds: nextDeferredIds.length > 0 ? JSON.stringify(nextDeferredIds) : null,
       randomDrawQueue: null,
       lastAction: `RE-AUCTION: ${player.name}`,
       ...liveAuctionColumns(session.obsContextJson),
