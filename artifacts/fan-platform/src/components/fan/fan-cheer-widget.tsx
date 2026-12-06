@@ -357,17 +357,17 @@ export function FanCheerWidget({
           </div>
         )}
 
-        {/* Cheer FAB button */}
+        {/* Cheer FAB button (Compact pill so it clears Standings & Purse cards cleanly) */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 px-5 py-3 text-xs font-black text-slate-950 shadow-2xl shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
+          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 px-4 py-2.5 text-[11px] font-black text-slate-950 shadow-xl shadow-orange-500/30 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/25"
           aria-label="Open Live Cheer Arena"
         >
-          <Flame className="h-5 w-5 fill-slate-950 text-slate-950 animate-pulse" />
-          <span className="tracking-wider uppercase font-black">Cheer Arena</span>
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-950 text-[10px] font-bold text-white">
-            💬
+          <Flame className="h-4 w-4 fill-slate-950 text-slate-950 animate-pulse" />
+          <span className="tracking-wider uppercase font-black">Cheer</span>
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-950 text-white">
+            <MessageCircle className="h-3 w-3" />
           </span>
         </button>
       </aside>
@@ -422,7 +422,15 @@ export function FanCheerWidget({
                   <span className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider shrink-0 mr-2">
                     My Team:
                   </span>
-                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+                  <div
+                    className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 pr-4"
+                    style={{
+                      WebkitMaskImage:
+                        "linear-gradient(to right, black calc(100% - 20px), transparent 100%)",
+                      maskImage:
+                        "linear-gradient(to right, black calc(100% - 20px), transparent 100%)",
+                    }}
+                  >
                     {teams.map((t) => (
                       <button
                         key={t.id}

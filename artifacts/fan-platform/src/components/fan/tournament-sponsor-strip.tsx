@@ -225,13 +225,13 @@ export function TournamentSponsorStrip({
         className="relative z-10 flex-1 min-w-0 h-full overflow-hidden flex items-center focus:outline-none focus:ring-1 focus:ring-amber-500/40"
         style={{
           WebkitMaskImage:
-            "linear-gradient(to right, transparent 0%, black 44px, black calc(100% - 44px), transparent 100%)",
+            "linear-gradient(to right, transparent 0%, black 38px, black calc(100% - 38px), transparent 100%)",
           maskImage:
-            "linear-gradient(to right, transparent 0%, black 44px, black calc(100% - 44px), transparent 100%)",
+            "linear-gradient(to right, transparent 0%, black 38px, black calc(100% - 38px), transparent 100%)",
         }}
       >
         <div
-          className="flex animate-marquee group-hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:animate-none gap-4 sm:gap-6 items-center will-change-transform pl-4"
+          className="flex animate-marquee group-hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:animate-none gap-5 sm:gap-7 items-center will-change-transform pl-8"
           style={{ animationDuration: `${marqueeDurationSec}s` }}
         >
           {marqueeTrack.map((sponsor, idx) => {
@@ -252,14 +252,10 @@ export function TournamentSponsorStrip({
             let contentNode: React.ReactNode;
 
             if (meta.isTitle) {
-              // ── 1. TITLE SPONSOR: Radiant Gold Showstopper (Glamourous VIP) ──
+              // ── 1. TITLE SPONSOR: Refined Gold VIP Card ──
               contentNode = (
-                <div className="relative flex items-center gap-3 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-amber-500/20 dark:from-amber-950/60 dark:via-yellow-950/40 dark:to-amber-950/60 border border-amber-400/80 shadow-[0_0_24px_rgba(245,158,11,0.32)] shrink-0 group/item transition-all duration-300 hover:shadow-[0_0_32px_rgba(245,158,11,0.5)] hover:border-amber-300 select-none">
-                  {/* Subtle ambient light aura */}
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-400 to-yellow-500 rounded-2xl blur-xs opacity-25 group-hover/item:opacity-40 transition-opacity pointer-events-none" />
-
-                  {/* Gold-Ringed Logo Tile */}
-                  <div className="relative z-10 flex items-center justify-center h-9 w-13 sm:h-10 sm:w-15 rounded-xl bg-white p-1 shadow-md ring-2 ring-amber-400 ring-offset-1 ring-offset-slate-900/40 overflow-hidden shrink-0 transition-transform duration-200 group-hover/item:scale-105">
+                <div className="relative flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-amber-500/12 via-yellow-500/10 to-amber-500/12 dark:from-amber-950/60 dark:via-yellow-950/35 dark:to-amber-950/60 border border-amber-400/70 shadow-sm shrink-0 group/item transition-all duration-300 hover:border-amber-300 select-none">
+                  <div className="relative z-10 flex items-center justify-center h-9 w-13 sm:h-10 sm:w-14 rounded-xl bg-white p-1 shadow-xs border border-amber-400/80 overflow-hidden shrink-0 transition-transform duration-200 group-hover/item:scale-105">
                     <img
                       src={logoSrc}
                       alt={sponsor.name ? `${sponsor.name} logo` : "Title Sponsor logo"}
@@ -268,32 +264,28 @@ export function TournamentSponsorStrip({
                     />
                   </div>
 
-                  {/* Typography & Golden VIP Badge */}
                   <div className="relative z-10 flex flex-col justify-center min-w-0 pr-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 shadow-md shadow-amber-500/30">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-black uppercase tracking-widest bg-amber-400 text-slate-950 shadow-2xs">
                         <Crown className="w-2.5 h-2.5 text-slate-950 fill-slate-950" />
                         <span>TITLE SPONSOR</span>
                       </span>
                       {hasWebsite && (
-                        <ExternalLink className="w-2.5 h-2.5 text-amber-300 opacity-70 group-hover/item:opacity-100" />
+                        <ExternalLink className="w-2.5 h-2.5 text-amber-500 opacity-70 group-hover/item:opacity-100" />
                       )}
                     </div>
 
-                    <span className="font-display font-black text-xs sm:text-[14px] text-amber-950 dark:text-amber-100 tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] mt-0.5 truncate max-w-[140px] sm:max-w-[190px]">
+                    <span className="font-display font-black text-xs sm:text-[13px] text-amber-950 dark:text-amber-100 tracking-wide uppercase mt-0.5 truncate max-w-[140px] sm:max-w-[180px]">
                       {sponsor.name || "Title Partner"}
                     </span>
                   </div>
-
-                  <Sparkles className="relative z-10 w-3.5 h-3.5 text-amber-300 animate-pulse ml-0.5 shrink-0 hidden sm:block" />
                 </div>
               );
             } else if (meta.isCo) {
-              // ── 2. CO-SPONSOR: Sapphire / Cyan High Glamour ──
+              // ── 2. CO-SPONSOR: Sapphire / Cyan Broadcast Tier ──
               contentNode = (
-                <div className="relative flex items-center gap-2.5 px-3 sm:px-3.5 py-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-sky-500/15 via-blue-900/30 to-sky-500/15 dark:from-sky-950/50 dark:via-slate-900/80 dark:to-sky-950/40 border border-sky-400/60 shadow-[0_0_18px_rgba(14,165,233,0.2)] shrink-0 group/item transition-all duration-300 hover:shadow-[0_0_24px_rgba(14,165,233,0.32)] hover:border-sky-300 select-none">
-                  {/* Cyan-Ringed Logo Tile */}
-                  <div className="relative z-10 flex items-center justify-center h-8.5 w-12 sm:h-9 sm:w-13 rounded-lg sm:rounded-xl bg-white p-1 shadow-sm ring-1.5 ring-sky-400 overflow-hidden shrink-0 transition-transform duration-200 group-hover/item:scale-105">
+                <div className="relative flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-sky-500/8 dark:bg-sky-950/45 border border-sky-400/50 shadow-xs shrink-0 group/item transition-all duration-300 hover:border-sky-300 select-none">
+                  <div className="relative z-10 flex items-center justify-center h-8.5 w-12 sm:h-9 sm:w-13 rounded-lg bg-white p-1 shadow-xs border border-sky-400/70 overflow-hidden shrink-0 transition-transform duration-200 group-hover/item:scale-105">
                     <img
                       src={logoSrc}
                       alt={sponsor.name ? `${sponsor.name} logo` : "Co-Sponsor logo"}

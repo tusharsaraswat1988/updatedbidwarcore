@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { MapPin, Calendar, ArrowRight, Trophy, Tv, Activity } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { TournamentSummary } from '../../../lib/api/types';
+import { fanPublicAsset } from '../broadcast-primitives';
 
 interface TournamentCardProps {
   t: TournamentSummary;
@@ -19,20 +20,14 @@ function SportFallbackIcon({ sport }: { sport: string }) {
   if (s === 'badminton') {
     return (
       <div className="flex flex-col items-center justify-center text-sky-500 dark:text-sky-400">
-        <Activity size={32} className="stroke-[2.2]" />
-        <span className="mt-1 text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
-          Badminton
-        </span>
+        <Activity size={30} className="stroke-[2.2]" />
       </div>
     );
   }
 
   return (
     <div className="flex flex-col items-center justify-center text-amber-500 dark:text-amber-400">
-      <Trophy size={32} className="stroke-[2.2]" />
-      <span className="mt-1 text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
-        Cricket
-      </span>
+      <Trophy size={30} className="stroke-[2.2]" />
     </div>
   );
 }
@@ -69,10 +64,20 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
         )}
       >
         {/* ── Top Identity Section: Stadium Crest Presentation ── */}
-        <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-[#0D1524] to-slate-950 p-4 border-b border-slate-100 dark:border-white/5">
-          {/* Subtle Ambient Stadium Texture */}
-          <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-500/15 blur-xl transition-opacity duration-300 group-hover:opacity-90" />
-          <div className="pointer-events-none absolute -left-8 -bottom-8 h-28 w-28 rounded-full bg-sky-500/15 blur-xl transition-opacity duration-300 group-hover:opacity-90" />
+        <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-[#0A1120] p-4 border-b border-slate-200/80 dark:border-white/5">
+          {/* Sport-Specific Stadium Floodlight Backdrop */}
+          <img
+            src={
+              sport === 'badminton'
+                ? fanPublicAsset('assets/branding/arena-badminton-spotlight.jpg')
+                : fanPublicAsset('assets/branding/stadium-cricket-floodlights.jpg')
+            }
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-70"
+            loading="lazy"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080E1C]/95 via-[#080E1C]/45 to-[#080E1C]/65" />
 
           {/* Top-Left Status Badge */}
           <div className="absolute top-2.5 left-3 z-10 flex items-center gap-1.5">
@@ -107,7 +112,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
           </div>
 
           {/* ── Centered Broadcast Crest Shield (Integrated Frosted Frame) ── */}
-          <div className="relative z-10 flex h-20 w-20 sm:h-22 sm:w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 p-2 shadow-lg transition-transform duration-300 group-hover:scale-105 dark:border-amber-400/25 dark:bg-white/[0.08] dark:backdrop-blur-md ring-2 ring-black/5 dark:ring-amber-400/10">
+          <div className="relative z-10 flex h-20 w-20 sm:h-22 sm:w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-white p-2 shadow-xl transition-transform duration-300 group-hover:scale-105 dark:border-white/20 dark:bg-slate-900/90 dark:backdrop-blur-md">
             {t.logoUrl && !logoFailed ? (
               <img
                 src={t.logoUrl}

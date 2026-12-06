@@ -28,7 +28,7 @@ import {
 } from '@workspace/api-base/sponsor-priority';
 import { cldUrl } from '../../../lib/cloudinary';
 import { cn } from '../../../lib/utils';
-import { AnimatedNumberDisplay, BroadcastCountdown } from '../broadcast-primitives';
+import { AnimatedNumberDisplay, BroadcastCountdown, fanPublicAsset } from '../broadcast-primitives';
 
 interface SingleFeaturedSlideProps {
   t: TournamentSummary;
@@ -172,25 +172,41 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
     <div className="relative w-full overflow-hidden">
       {/* ── Background Layer: Adaptive Broadcast Stadium Backdrop ── */}
       <div className="absolute inset-0 z-0 overflow-hidden">
-        {t.mainBannerUrl ? (
-          <img
-            src={t.mainBannerUrl}
-            alt=""
-            aria-hidden="true"
-            className={cn(
-              'h-full w-full object-cover',
-              isLight ? 'opacity-15' : 'opacity-25',
-            )}
-          />
-        ) : (
-          <div className={cn('h-full w-full', isLight ? 'bg-slate-50' : 'bg-[#080E1C]')} />
-        )}
+        <img
+          src={
+            t.mainBannerUrl
+              ? t.mainBannerUrl
+              : isBadminton
+              ? fanPublicAsset('assets/branding/arena-badminton-spotlight.jpg')
+              : fanPublicAsset('assets/branding/stadium-cricket-floodlights.jpg')
+          }
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            'h-full w-full object-cover object-center transition-transform duration-700',
+            t.mainBannerUrl
+              ? isLight
+                ? 'opacity-15'
+                : 'opacity-28'
+              : isLight
+              ? 'opacity-[0.12]'
+              : 'opacity-[0.32]',
+          )}
+        />
+        <div
+          className={cn(
+            'absolute inset-0 bg-gradient-to-r',
+            isLight
+              ? 'from-white/96 via-white/90 to-amber-50/75'
+              : 'from-[#080E1C]/96 via-[#080E1C]/86 to-[#080E1C]/72',
+          )}
+        />
         <div
           className={cn(
             'absolute inset-0 bg-gradient-to-t',
             isLight
-              ? 'from-white via-white/92 to-amber-50/80'
-              : 'from-[#080E1C] via-[#080E1C]/85 to-[#080E1C]/90',
+              ? 'from-white/90 via-transparent to-white/40'
+              : 'from-[#080E1C] via-transparent to-[#080E1C]/50',
           )}
         />
       </div>
@@ -215,12 +231,8 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                   : 'border-amber-400/60 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 text-amber-300',
               )}
             >
-              <Sparkles size={12} className={cn('animate-pulse', isLight ? 'text-amber-600' : 'text-amber-300')} />
-              <span>
-                {hasMultipleSlides
-                  ? `Featured Spotlight (${slideIndex + 1} of ${totalSlides})`
-                  : 'Featured Spotlight'}
-              </span>
+              <Sparkles size={12} className={cn(isLight ? 'text-amber-600' : 'text-amber-300')} />
+              <span>Featured Spotlight</span>
             </span>
 
             {isMatchLive ? (
@@ -420,12 +432,12 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       >
                         <div
                           className={cn(
-                            'h-6 w-9 sm:h-7 sm:w-11 rounded-lg bg-white p-0.5 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105',
+                            'h-7 w-10 sm:h-7.5 sm:w-11 rounded-lg bg-white p-1 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105 border',
                             isTitle
-                              ? 'ring-2 ring-amber-400 shadow-amber-500/20'
+                              ? 'border-amber-400 border-b-2 shadow-amber-500/20'
                               : isCo
-                              ? 'ring-1.5 ring-sky-400 shadow-sky-500/20'
-                              : 'border border-slate-200',
+                              ? 'border-sky-400 border-b-2 shadow-sky-500/15'
+                              : 'border-slate-200/90',
                           )}
                         >
                           <img

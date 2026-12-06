@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MapPin, Calendar, Trophy, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fanPublicAsset } from "./broadcast-primitives";
 
 export interface TournamentHeaderBannerProps {
   tournament: {
@@ -90,7 +91,7 @@ export function TournamentHeaderBanner({
             className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:text-white cursor-pointer"
             aria-label="Show tournament details"
           >
-            <span>Info</span>
+            <span>Details</span>
             <ChevronDown className="h-3 w-3" />
           </button>
         </div>
@@ -106,21 +107,35 @@ export function TournamentHeaderBanner({
       )}
       data-testid="tournament-header-banner"
     >
-      {/* ── Background Layer: Banner Image or Sport Gradient ── */}
-      {tournament.mainBannerUrl ? (
-        <div className="absolute inset-0 z-0">
-          <img
-            src={tournament.mainBannerUrl}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover opacity-15 dark:opacity-40 filter saturate-110"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/60 dark:from-slate-950 dark:via-slate-950/85 dark:to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-white/40 dark:from-slate-950 dark:via-transparent dark:to-black/30" />
-        </div>
-      ) : (
-        <div className={cn("absolute inset-0 z-0 bg-gradient-to-r opacity-95", sportFallbackGradient)} />
-      )}
+      {/* ── Background Layer: Custom Banner or Atmospheric Stadium Floodlights ── */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src={
+            tournament.mainBannerUrl
+              ? tournament.mainBannerUrl
+              : sport === "badminton"
+              ? fanPublicAsset("assets/branding/arena-badminton-spotlight.jpg")
+              : fanPublicAsset("assets/branding/stadium-cricket-floodlights.jpg")
+          }
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "h-full w-full object-cover object-center filter saturate-110",
+            tournament.mainBannerUrl
+              ? "opacity-15 dark:opacity-40"
+              : "opacity-[0.09] dark:opacity-[0.34]"
+          )}
+        />
+        <div
+          className={cn(
+            "absolute inset-0 bg-gradient-to-r",
+            tournament.mainBannerUrl
+              ? "from-white via-white/90 to-white/60 dark:from-slate-950 dark:via-slate-950/85 dark:to-transparent"
+              : cn("opacity-90", sportFallbackGradient, "from-white/95 via-white/90 to-white/75 dark:from-[#070B14]/95 dark:via-[#0B1222]/85 dark:to-[#070B14]/65")
+          )}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-transparent to-white/30 dark:from-[#070B14] dark:via-transparent dark:to-black/25" />
+      </div>
 
       {/* ── Foreground Content ── */}
       <div className="relative z-10 flex items-start sm:items-center justify-between gap-3 p-3.5 sm:p-5">
@@ -148,12 +163,12 @@ export function TournamentHeaderBanner({
               </span>
 
               {isLive ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-sm shadow-emerald-500/40">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white shadow-sm shadow-emerald-500/30">
                   <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
                   LIVE NOW
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300/80 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30">
                   {tournament.status || "Active"}
                 </span>
               )}

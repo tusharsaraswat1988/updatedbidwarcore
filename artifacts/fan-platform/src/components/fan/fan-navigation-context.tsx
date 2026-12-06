@@ -23,6 +23,7 @@ export interface FanNavigationContextType {
   setAuctionCounts?: (counts: AuctionNavCounts) => void;
   tournamentStatus?: string;
   isCompleted?: boolean;
+  sport?: string | null;
 }
 
 export const FanNavigationContext = createContext<FanNavigationContextType>({
@@ -37,6 +38,7 @@ export const FanNavigationContext = createContext<FanNavigationContextType>({
   onAuctionViewChange: () => {},
   tournamentStatus: undefined,
   isCompleted: false,
+  sport: "cricket",
 });
 
 export function useFanNavigation() {

@@ -3,6 +3,15 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Clock, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const NORMALIZED_BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+
+/**
+ * Resolves static files in `public/` cleanly regardless of whether Vite base is `/` or `/fan/`.
+ */
+export function fanPublicAsset(relativePath: string): string {
+  return `${NORMALIZED_BASE}${relativePath.replace(/^\/+/, "")}`;
+}
+
 /**
  * Animated 3-bar live broadcast equalizer indicator.
  */

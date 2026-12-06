@@ -12,6 +12,8 @@ import {
   ListOrdered,
   X,
   ExternalLink,
+  Target,
+  Swords,
 } from "lucide-react";
 import { useFanScoringEvents, type FanScoringConnection } from "@/lib/api/use-fan-scoring-events";
 import { useFanNavigation } from "./fan-navigation-context";
@@ -741,19 +743,22 @@ export function CricketFanExperience({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    {standings.slice(0, 5).map((row, idx) => (
+                    {standings.slice(0, 5).map((row, idx) => {
+                      const hasStarted = (row.played ?? 0) > 0 || (row.points ?? 0) > 0;
+                      const showQualify = idx < 4 && hasStarted;
+                      return (
                       <tr
                         key={row.teamId ?? idx}
                         className={`hover:bg-slate-50/50 dark:hover:bg-white/[0.02] ${
-                          idx < 4 ? "border-l-2 border-l-emerald-500/70" : ""
+                          showQualify ? "border-l-2 border-l-emerald-500/70" : ""
                         }`}
                       >
                         <td className="px-4 py-2 font-bold text-slate-400 tabular-nums">
                           <span className="inline-flex items-center gap-1">
                             {idx + 1}
-                            {idx < 4 && (
+                            {showQualify && (
                               <span
-                                className="rounded bg-emerald-500/15 px-1 text-[9px] font-black text-emerald-600 dark:text-emerald-400"
+                                className="rounded bg-emerald-100 px-1 text-[9px] font-black text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-400"
                                 title="Top 4 Qualification Zone"
                               >
                                 Q
@@ -771,7 +776,8 @@ export function CricketFanExperience({
                           {formatRate(row.netRunRate)}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -799,8 +805,9 @@ export function CricketFanExperience({
                 {/* Orange Cap / Most Runs Top 3 */}
                 <div className="rounded-2xl bg-gradient-to-br from-orange-500/[0.08] via-amber-500/[0.04] to-transparent border border-orange-500/25 p-3.5">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                      🧢 Orange Cap · Most Runs
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-orange-700 dark:text-orange-400">
+                      <Swords className="w-3.5 h-3.5" />
+                      <span>Orange Cap · Most Runs</span>
                     </span>
                   </div>
                   {overviewRunsLeaders.length === 0 ? (
@@ -829,8 +836,9 @@ export function CricketFanExperience({
                 {/* Purple Cap / Most Wickets Top 3 */}
                 <div className="rounded-2xl bg-gradient-to-br from-purple-500/[0.08] via-fuchsia-500/[0.04] to-transparent border border-purple-500/25 p-3.5">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                      🎯 Purple Cap · Most Wickets
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-400">
+                      <Target className="w-3.5 h-3.5" />
+                      <span>Purple Cap · Most Wickets</span>
                     </span>
                   </div>
                   {overviewWicketsLeaders.length === 0 ? (
@@ -1179,7 +1187,7 @@ export function CricketFanExperience({
                     "border-slate-300/60 bg-slate-100/60 text-slate-700 dark:border-slate-500/40 dark:bg-slate-800/60 dark:text-slate-200",
                     "border-amber-700/40 bg-amber-700/10 text-amber-700 dark:text-amber-500",
                   ];
-                  const badges = ["🥇 1st", "🥈 2nd", "🥉 3rd"];
+                  const badges = ["Rank #1", "Rank #2", "Rank #3"];
 
                   return (
                     <div

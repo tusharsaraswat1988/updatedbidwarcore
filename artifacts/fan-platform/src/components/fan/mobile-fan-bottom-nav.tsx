@@ -219,7 +219,7 @@ export function MobileFanBottomNav({
             )}
           >
             <Trophy className="h-4 w-4" />
-            <span className="text-[10px] font-bold">Table</span>
+            <span className="text-[10px] font-bold">Standings</span>
           </button>
         )}
 

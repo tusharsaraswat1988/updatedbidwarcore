@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Radio, Trophy, Activity, Calendar, CheckCircle2, Clock, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFanNavigation } from "./fan-navigation-context";
-import { AnimatedNumberDisplay } from "./broadcast-primitives";
+import { AnimatedNumberDisplay, fanPublicAsset } from "./broadcast-primitives";
 
 export interface BadmintonGameScore {
   gameNumber?: number;
@@ -168,7 +168,7 @@ export function LiveScoringBoard({
           </span>
         )}
         {liveMatches.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
             {liveMatches.length} ON COURT
           </span>
@@ -188,11 +188,20 @@ export function LiveScoringBoard({
               const sideA = formatSideName(m.homeSideJson, "Side A");
               const sideB = formatSideName(m.awaySideJson, "Side B");
               const state = m.state;
-              const setScores = state?.games ?? [];
+              const setScores = (state?.games ?? []).filter(
+                (g) => Boolean(g.winner) || (state?.currentGame != null && (g.gameNumber ?? 0) < state.currentGame)
+              );
 
               return (
-                <section className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-white p-5 shadow-lg dark:border-emerald-500/20 dark:bg-[#131B2E] sm:p-6">
-                  <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/[0.06]">
+                <section className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-white p-5 shadow-lg dark:border-emerald-500/20 dark:bg-[#0D1526] sm:p-6">
+                  <img
+                    src={fanPublicAsset("assets/branding/arena-badminton-spotlight.jpg")}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.04] dark:opacity-[0.22]"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white/80 dark:to-[#0D1526]/90" />
+                  <div className="relative z-10 mb-3 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/[0.06]">
                     <div className="flex items-center gap-2">
                       <span className="rounded-lg bg-emerald-500 px-2 py-0.5 text-xs font-black text-black">
                         {court}
@@ -211,7 +220,7 @@ export function LiveScoringBoard({
                   </div>
 
                   {/* Scores Deck */}
-                  <div className="space-y-3">
+                  <div className="relative z-10 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
                         {state?.servingSide === "left" && (
@@ -254,7 +263,7 @@ export function LiveScoringBoard({
                   </div>
 
                   {setScores.length > 0 && (
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
+                    <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
                       <span className="uppercase tracking-wider">Previous Games:</span>
                       {setScores.map((g, idx) => (
                         <span
@@ -513,13 +522,24 @@ export function LiveScoringBoard({
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                 Live on Court ({liveMatches.length})
               </h3>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div
+                className={cn(
+                  "grid gap-4",
+                  liveMatches.length === 1
+                    ? "grid-cols-1"
+                    : liveMatches.length >= 3
+                    ? "md:grid-cols-2 lg:grid-cols-3"
+                    : "md:grid-cols-2"
+                )}
+              >
                 {liveMatches.map((m) => {
                   const court = m.detail?.courtNumber || `Court ${m.detail?.courtId || 1}`;
                   const sideA = formatSideName(m.homeSideJson, "Side A");
                   const sideB = formatSideName(m.awaySideJson, "Side B");
                   const state = m.state;
-                  const setScores = state?.games ?? [];
+                  const setScores = (state?.games ?? []).filter(
+                    (g) => Boolean(g.winner) || (state?.currentGame != null && (g.gameNumber ?? 0) < state.currentGame)
+                  );
 
                   return (
                     <article

@@ -19,6 +19,11 @@ import {
   Sparkles,
   User,
   X,
+  Award,
+  Feather,
+  Swords,
+  Target,
+  Flame,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePolledJson } from "@/lib/api/use-polled-json";
@@ -30,6 +35,7 @@ import {
   BroadcastSignalBars,
   HammerTimerRing,
   PlayerAvatar,
+  fanPublicAsset,
 } from "./broadcast-primitives";
 import { useFanNavigation } from "./fan-navigation-context";
 import {
@@ -88,6 +94,7 @@ export interface AuctionOutcome {
   photoUrl?: string | null;
   teamId?: number | null;
   teamName?: string | null;
+  teamShortCode?: string | null;
   teamColor?: string | null;
   teamLogoUrl?: string | null;
   amount?: number | null;
@@ -205,10 +212,12 @@ function useSecondsLeft(endsAt: string | null | undefined) {
  */
 export function OutcomeResultCard({
   outcome,
+  teamShortCode,
   onDismiss,
   autoCloseMs,
 }: {
   outcome: AuctionOutcome;
+  teamShortCode?: string | null;
   onDismiss?: () => void;
   autoCloseMs?: number;
 }) {
@@ -240,6 +249,12 @@ export function OutcomeResultCard({
       }}
       data-testid="auction-outcome-card"
     >
+      <img
+        src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none hidden dark:block absolute inset-0 h-full w-full object-cover opacity-20"
+      />
       {/* Background glow watermark */}
       <div
         className="pointer-events-none absolute -top-12 -right-12 h-64 w-64 rounded-full blur-3xl opacity-15"
@@ -340,10 +355,10 @@ export function OutcomeResultCard({
                     />
                   ) : (
                     <span
-                      className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-black text-white shrink-0"
+                      className="h-7 px-1.5 min-w-[28px] rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0"
                       style={{ background: accent }}
                     >
-                      {outcome.teamName.slice(0, 2).toUpperCase()}
+                      {teamShortCode || outcome.teamShortCode || outcome.teamName.slice(0, 3).toUpperCase()}
                     </span>
                   )}
                   <div className="text-left">
@@ -752,9 +767,10 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   const remainingCount = players.length > 0
     ? players.filter((p) => p.status === "available").length
     : (data?.remainingPlayersCount ?? 0);
-  const totalLots = soldCount + unsoldCount + remainingCount || players.length || 1;
+  const totalLots = soldCount + unsoldCount + remainingCount || players.length;
   const completedLots = soldCount + unsoldCount;
-  const progressPercent = Math.min(100, Math.round((completedLots / totalLots) * 100));
+  const progressPercent =
+    totalLots > 0 ? Math.min(100, Math.round((completedLots / totalLots) * 100)) : 0;
 
   // Team lookup map
   const teamPurses = data?.teamPurses || [];
@@ -938,7 +954,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
               activeView === "floor"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -953,7 +969,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
               activeView === "purses"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -972,7 +988,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
               activeView === "squads"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -986,7 +1002,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
               activeView === "lots"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
@@ -1003,8 +1019,8 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase",
                 isSseConnected
-                  ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 dark:text-emerald-400"
-                  : "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-400"
+                  ? "bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25"
+                  : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-400"
               )}
             >
               <Radio className={cn("h-3 w-3", isSseConnected && "text-emerald-500 animate-pulse")} />
@@ -1044,6 +1060,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               <OutcomeResultCard
                 key={outcomeKey || "outcome"}
                 outcome={activeOutcome}
+                teamShortCode={activeOutcome.teamId ? teamMap.get(activeOutcome.teamId)?.shortCode : undefined}
                 autoCloseMs={5200}
                 onDismiss={() => {
                   if (outcomeKey) {
@@ -1124,7 +1141,15 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
 
           {/* COMPLETED DASHBOARD */}
           {isCompleted && (
-            <section className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-slate-950 p-6 text-white shadow-xl sm:p-8">
+            <section className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-[#0A111F] p-6 text-white shadow-xl sm:p-8">
+              <img
+                src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-28"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-950/50 via-[#0A111F]/85 to-[#070B14]/95" />
+              <div className="relative z-10">
               <div className="flex items-center gap-3 mb-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   <Trophy className="h-6 w-6" />
@@ -1191,6 +1216,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                   </div>
                 </div>
               )}
+              </div>
             </section>
           )}
 
@@ -1203,16 +1229,25 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 animate={{ opacity: 1, x: 0 }}
                 exit={prefersReduced ? undefined : { opacity: 0, x: -18 }}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-6 shadow-xl transition-all dark:border-white/10 dark:bg-[#0D1526]"
+                className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-6 shadow-xl transition-all dark:border-white/10 dark:bg-[#0B1222]"
                 style={
                   data?.currentBidTeamColor
                     ? { boxShadow: `0 8px 40px ${data.currentBidTeamColor}20` }
                     : undefined
                 }
               >
+                {/* Atmospheric Gala Auction Stage Backdrop */}
+                <img
+                  src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.04] dark:opacity-[0.22]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/75 via-white/85 to-white/95 dark:from-[#0B1222]/75 dark:via-[#0B1222]/85 dark:to-[#0B1222]/96" />
+
                 {/* Dynamic Team-Color Floodlight Top Beam */}
                 <div
-                  className="absolute top-0 inset-x-0 h-1 transition-colors duration-300"
+                  className="relative z-10 -mx-3.5 sm:-mx-6 -mt-3.5 sm:-mt-6 mb-3 h-1 transition-colors duration-300"
                   style={{
                     background: data?.currentBidTeamColor
                       ? `linear-gradient(90deg, transparent, ${data.currentBidTeamColor}, transparent)`
@@ -1221,14 +1256,14 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 />
 
                 {/* Merged Compact Broadcast Stage Header (Zero wasted pills above card) */}
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-white/[0.07]">
+                <div className="relative z-10 mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-white/[0.07]">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] sm:text-xs font-black uppercase tracking-wider",
                         live
-                          ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 dark:text-emerald-300"
-                          : "bg-amber-500/15 text-amber-700 border border-amber-500/30 dark:text-amber-300"
+                          ? "bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                          : "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
                       )}
                     >
                       {live && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />}
@@ -1255,7 +1290,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                   )}
                 </div>
 
-                <div className="grid gap-3.5 sm:gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-stretch">
+                <div className="relative z-10 grid gap-3.5 sm:gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-stretch">
                   {/* Left: Compact Horizontal Player Broadcast Card (fits cleanly on 390px mobile) */}
                   <div className="flex items-center sm:items-start gap-3.5 sm:gap-5">
                     {/* Spotlight Player Portrait */}
@@ -1305,29 +1340,36 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                         </p>
                       )}
 
-                      {/* Compact Specs Strip */}
+                      {/* Compact Sport-Aware Specs Strip (Vector Icons, Zero Emojis) */}
                       <div className="mt-1.5 sm:mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
                         {currentPlayer.battingStyle && (
-                          <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
-                            🏏 {currentPlayer.battingStyle}
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
+                            {(nav.sport || "").toLowerCase() === "badminton" ? (
+                              <Feather className="h-3 w-3 text-sky-500 shrink-0" />
+                            ) : (
+                              <Swords className="h-3 w-3 text-amber-500 shrink-0" />
+                            )}
+                            <span>{currentPlayer.battingStyle}</span>
                           </span>
                         )}
                         {currentPlayer.bowlingStyle && (
-                          <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
-                            🎯 {currentPlayer.bowlingStyle}
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
+                            <Target className="h-3 w-3 text-emerald-500 shrink-0" />
+                            <span>{currentPlayer.bowlingStyle}</span>
                           </span>
                         )}
                         {currentPlayer.specialization && (
-                          <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
-                            ⭐ {currentPlayer.specialization}
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
+                            <Award className="h-3 w-3 text-amber-500 shrink-0" />
+                            <span>{currentPlayer.specialization}</span>
                           </span>
                         )}
                       </div>
 
                       <div className="mt-2 sm:mt-3.5 border-t border-slate-100 pt-2 dark:border-white/5 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         <span>Base: <strong className="text-slate-900 dark:text-white font-bold">{inr(currentPlayer.basePrice)}</strong></span>
-                        {data?.bidIncrement && (
-                          <span>Step: <strong className="text-amber-600 dark:text-amber-400 font-bold">+{inr(data.bidIncrement)}</strong></span>
+                        {(data?.bidIncrement ?? 0) > 0 && (
+                          <span>Step: <strong className="text-amber-600 dark:text-amber-400 font-bold">+{inr(data?.bidIncrement)}</strong></span>
                         )}
                       </div>
                     </div>
@@ -1421,10 +1463,26 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                       )}
                     </div>
 
-                    {/* Compact Live Progress Strip inside Console */}
+                    {/* Live Multiplier Telemetry inside Console (No duplicate counts!) */}
                     <div className="mt-3 border-t border-slate-200/80 dark:border-white/10 pt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      <span>{soldCount} Sold · {unsoldCount} Unsold · {remainingCount} Left</span>
-                      <span className="font-bold text-slate-700 dark:text-slate-300">{progressPercent}% Done</span>
+                      {currentPlayer.basePrice &&
+                      (data?.currentBid ?? 0) > currentPlayer.basePrice ? (
+                        <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
+                          <Flame className="h-3 w-3 text-amber-500" />
+                          {(
+                            (data?.currentBid ?? currentPlayer.basePrice) /
+                            currentPlayer.basePrice
+                          ).toFixed(1)}
+                          × Base Price
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-slate-600 dark:text-slate-400">
+                          Opening Base Value
+                        </span>
+                      )}
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
+                        Base {inr(currentPlayer.basePrice)}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1436,11 +1494,17 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               initial={prefersReduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
-              className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-b from-white via-slate-50/90 to-amber-50/40 p-5 sm:p-7 text-center shadow-xl dark:border-white/10 dark:from-[#0E172B] dark:via-[#0B1222] dark:to-[#070B14]"
+              className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-b from-white via-slate-50/90 to-amber-50/40 p-5 sm:p-7 text-center shadow-xl dark:border-white/10 dark:from-[#0B1222] dark:via-[#090F1D] dark:to-[#070B14]"
             >
+              {/* Atmospheric Auction Gala Lighting */}
+              <img
+                src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none hidden dark:block absolute inset-0 h-full w-full object-cover opacity-22"
+              />
               {/* Subtle top floodlight hairline */}
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
-              <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 h-40 w-72 rounded-full bg-amber-500/10 blur-3xl" />
 
               <div className="relative z-10">
                 <BroadcastRadarCrest live={live} />
@@ -1625,7 +1689,16 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 </button>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className={cn(
+                  "grid gap-2.5",
+                  teamPurses.length === 1
+                    ? "grid-cols-1"
+                    : teamPurses.length === 2
+                    ? "grid-cols-1 sm:grid-cols-2"
+                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                )}
+              >
                 {teamPurses.map((team) => {
                   const isHighBidder = Boolean(
                     data?.currentBidTeamId && data.currentBidTeamId === team.teamId
@@ -1728,7 +1801,23 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             <span className="text-xs text-slate-400">Total Teams: {teamPurses.length}</span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {teamPurses.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
+              {isCompleted
+                ? "No franchise purses were recorded in this concluded auction archive."
+                : "Franchise purses will appear once teams are configured for this auction."}
+            </div>
+          ) : (
+          <div
+            className={cn(
+              "grid gap-4",
+              teamPurses.length === 1
+                ? "grid-cols-1"
+                : teamPurses.length === 2
+                ? "grid-cols-1 sm:grid-cols-2"
+                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+            )}
+          >
             {teamPurses.map((team) => {
               const boughtCount = team.playersBought ?? 0;
               const totalBudget = team.effectiveCapacity || team.purse || team.originalPurse || 1;
@@ -1845,6 +1934,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               );
             })}
           </div>
+          )}
         </section>
       )}
 
@@ -1917,7 +2007,16 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               </div>
 
               {currentSelectedSquad.length > 0 ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div
+                  className={cn(
+                    "grid gap-3",
+                    currentSelectedSquad.length === 1
+                      ? "grid-cols-1"
+                      : currentSelectedSquad.length === 2
+                      ? "grid-cols-1 sm:grid-cols-2"
+                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                  )}
+                >
                   {currentSelectedSquad.map((player) => (
                     <div
                       key={player.id}
@@ -1953,7 +2052,11 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             </div>
           ) : (
             <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
-              Please choose a team above to view their squad details.
+              {teamPurses.length === 0
+                ? isCompleted
+                  ? "No franchise rosters were recorded in this concluded auction archive."
+                  : "Franchise rosters will appear once teams join the auction."
+                : "Please choose a team above to view their squad details."}
             </div>
           )}
         </section>
@@ -2098,7 +2201,9 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
             </div>
           ) : (
             <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
-              No auction lots have concluded yet. Finished results will automatically flow here.
+              {isCompleted
+                ? "This auction concluded with no player lot logs recorded in the public archive."
+                : "No auction lots have concluded yet. Finished results will automatically flow here."}
             </div>
           )}
         </section>

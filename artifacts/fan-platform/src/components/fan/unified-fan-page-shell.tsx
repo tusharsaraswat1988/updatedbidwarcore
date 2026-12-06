@@ -180,7 +180,7 @@ export function UnifiedFanPageShell({
 
   return (
     <div
-      className={cn("min-h-screen bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black", className)}
+      className={cn("min-h-screen overflow-x-hidden bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black", className)}
       data-surface="unified-fan-page"
     >
       {/* ── Offline Reconnection Status Banner ─────────────────────────── */}
@@ -210,25 +210,14 @@ export function UnifiedFanPageShell({
 
             <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-white/10" aria-hidden="true" />
 
-            {/* Tournament Meta Heading (Desktop/Tablet; mobile shows full banner right below) */}
-            <div className="hidden sm:block min-w-0">
-              <h1 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate max-w-md lg:max-w-lg">
-                {tournament.name}
-              </h1>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {tournament.city && (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
-                    <span>{tournament.city}</span>
-                  </span>
-                )}
-                {tournament.sport && (
-                  <span className="capitalize px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
-                    {tournament.sport}
-                  </span>
-                )}
-              </div>
-            </div>
+            {/* Clean Broadcast Arena Back-Link (Single authoritative H1 sits in TournamentHeaderBanner below) */}
+            <Link
+              href="/"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-amber-500" />
+              <span>All Arenas</span>
+            </Link>
           </div>
 
           {/* Action Toolbar: Watch Stream + Audio + Theme + Share */}
@@ -292,7 +281,7 @@ export function UnifiedFanPageShell({
       </header>
 
       {/* ── Main Tournament Fan Shell Container ─────────────────────────── */}
-      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-24 sm:pb-8 flex-1 flex flex-col" role="main">
+      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-24 flex-1 flex flex-col" role="main">
         {/* Tournament Identity Banner (Compact 1-line during Live Auction so action sits above the fold) */}
         <TournamentHeaderBanner
           tournament={tournament}

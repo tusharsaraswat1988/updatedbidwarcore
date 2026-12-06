@@ -7,6 +7,7 @@ import { FeaturedTournamentHero } from '../components/fan/UnifiedHome/FeaturedTo
 import { TournamentSection } from '../components/fan/UnifiedHome/TournamentSection';
 import { TrialTournamentCard } from '../components/fan/UnifiedHome/TrialTournamentCard';
 import { BrandLogoImage } from '../components/brand-logo-image';
+import { fanPublicAsset } from '../components/fan/broadcast-primitives';
 import { useBranding } from '../hooks/use-branding';
 import {
   Dialog,
@@ -402,12 +403,26 @@ export const HomePage = ({
             className={`relative mb-4 sm:mb-5 overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-5 shadow-xl transition-colors ${
               theme === 'light'
                 ? 'border-amber-500/30 bg-gradient-to-br from-white via-slate-50 to-amber-50/70 text-slate-900 shadow-slate-200/70'
-                : 'border-amber-500/30 bg-gradient-to-r from-[#070D1A] via-[#0E172E] to-[#0A1224] text-white shadow-black/25'
+                : 'border-amber-500/30 bg-[#070D1A] text-white shadow-black/30'
             }`}
           >
-            {/* Ambient Background Accents */}
-            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-amber-500/10 blur-2xl" />
-            <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-sky-500/10 blur-2xl" />
+            {/* Atmospheric Stadium Backdrop */}
+            <img
+              src={fanPublicAsset('assets/branding/stadium-cricket-floodlights.jpg')}
+              alt=""
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center ${
+                theme === 'light' ? 'opacity-[0.07]' : 'opacity-[0.24]'
+              }`}
+            />
+            <div
+              className={`pointer-events-none absolute inset-0 ${
+                theme === 'light'
+                  ? 'bg-gradient-to-r from-white/95 via-white/85 to-amber-50/80'
+                  : 'bg-gradient-to-r from-[#070D1A]/95 via-[#070D1A]/80 to-[#0A1224]/88'
+              }`}
+            />
+            <div className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
 
             <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               {/* Headline & Identity */}
@@ -908,13 +923,14 @@ export const HomePage = ({
                     key={sport.value}
                     type="button"
                     onClick={() => handleSportChange(sport.value)}
-                    className={`flex items-center justify-center rounded-xl px-2.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition-all cursor-pointer ${
                       sportFilter === sport.value
                         ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs'
                         : 'bg-slate-100 text-slate-700 dark:bg-white/5 dark:text-slate-300'
                     }`}
                   >
                     <span>{sport.label}</span>
+                    {sportFilter === sport.value && <Check size={13} />}
                   </button>
                 ))}
               </div>

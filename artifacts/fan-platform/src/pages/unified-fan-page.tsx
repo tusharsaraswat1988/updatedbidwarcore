@@ -420,6 +420,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         setAuctionCounts,
         tournamentStatus: tournament.status,
         isCompleted: isTournamentCompleted,
+        sport,
       }}
     >
       <UnifiedFanPageShell
