@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   LayoutDashboard,
   Calendar,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AuctionViewTab, AuctionNavCounts } from "./fan-navigation-context";
+import { BroadcastSignalBars } from "./broadcast-primitives";
 
 export type FanNavSection =
   | "overview"
@@ -118,31 +120,39 @@ export function UnifiedModuleNav({
             const Icon = item.icon;
             const isActive = activeAuctionView === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
                 role="tab"
                 id={`fan-auction-tab-${item.id}`}
                 aria-selected={isActive}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => onAuctionViewChange?.(item.id)}
                 className={cn(
-                  "relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl font-display text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 select-none min-h-[40px] cursor-pointer whitespace-nowrap shrink-0",
+                  "relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl font-display text-xs sm:text-sm font-bold tracking-wide transition-colors duration-200 select-none min-h-[40px] cursor-pointer whitespace-nowrap shrink-0",
                   isActive
-                    ? "bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 shadow-md shadow-amber-500/25 font-black"
+                    ? "text-slate-950 font-black"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-300/50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.06] border border-transparent"
                 )}
               >
+                {isActive && (
+                  <motion.span
+                    layoutId="desktop-auction-nav-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 shadow-md shadow-amber-500/25"
+                  />
+                )}
                 <Icon
                   className={cn(
-                    "w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0",
-                    isActive ? "text-slate-950" : "text-slate-400 dark:text-slate-400"
+                    "relative z-10 w-4 h-4 shrink-0 stroke-[2.2]",
+                    isActive ? "text-slate-950" : "text-slate-500 dark:text-slate-400"
                   )}
                 />
-                <span>{item.label}</span>
+                <span className="relative z-10">{item.label}</span>
                 {typeof item.count === "number" && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums",
+                      "relative z-10 rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums",
                       isActive
                         ? "bg-slate-950/15 text-slate-950"
                         : "bg-slate-300/60 text-slate-700 dark:bg-white/10 dark:text-slate-300"
@@ -152,12 +162,12 @@ export function UnifiedModuleNav({
                   </span>
                 )}
                 {item.isLive && (
-                  <span className="flex items-center gap-1 ml-0.5 px-1.5 py-0.2 rounded-full bg-emerald-500/25 border border-emerald-500/40 text-[9px] font-black tracking-wider text-emerald-700 dark:text-emerald-300 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                  <span className="relative z-10 flex items-center gap-1 ml-0.5 px-1.5 py-0.2 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[9px] font-black tracking-wider text-emerald-700 dark:text-emerald-300">
+                    <BroadcastSignalBars color="emerald" className="h-2.5" />
                     LIVE
                   </span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
 

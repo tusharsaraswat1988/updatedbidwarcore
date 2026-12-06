@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   LayoutDashboard,
   Calendar,
@@ -14,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { FanNavSection } from "./unified-module-nav";
 import type { AuctionViewTab, AuctionNavCounts } from "./fan-navigation-context";
+import { BroadcastSignalBars } from "./broadcast-primitives";
 
 export interface MobileFanBottomNavProps {
   activeTab: FanNavSection | string;
@@ -87,25 +89,42 @@ export function MobileFanBottomNav({
             const Icon = item.icon;
             const isActive = activeAuctionView === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onAuctionViewChange?.(item.id)}
                 className={cn(
-                  "relative flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition cursor-pointer min-h-[48px] min-w-[52px] whitespace-nowrap",
+                  "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-2.5 rounded-xl transition-colors cursor-pointer min-h-[50px] min-w-[54px] whitespace-nowrap",
                   isActive
-                    ? "text-amber-600 font-bold bg-amber-500/15 dark:text-amber-400"
+                    ? "text-amber-600 font-black dark:text-amber-400"
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 )}
               >
-                <div className="relative">
-                  <Icon className="h-4 w-4" />
+                {isActive && (
+                  <>
+                    <motion.span
+                      layoutId="mobile-auction-active-bg"
+                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-amber-500/12 border border-amber-500/25"
+                    />
+                    <motion.span
+                      layoutId="mobile-auction-active-bar"
+                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      className="absolute top-0 inset-x-3 h-[2.5px] rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_8px_rgba(245,158,11,0.8)]"
+                    />
+                  </>
+                )}
+                <div className="relative z-10 flex items-center justify-center">
+                  <Icon className={cn("h-[18px] w-[18px]", isActive ? "stroke-[2.4]" : "stroke-[1.9]")} />
                   {item.isLive && (
-                    <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+                    <span className="absolute -top-1 -right-2.5">
+                      <BroadcastSignalBars color="emerald" className="h-2.5" />
+                    </span>
                   )}
                 </div>
-                <span className="text-[10px] font-bold">{item.label}</span>
-              </button>
+                <span className="relative z-10 text-[10px] font-bold tracking-wide">{item.label}</span>
+              </motion.button>
             );
           })}
 

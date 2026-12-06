@@ -1,7 +1,56 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Clock } from "lucide-react";
+import { Clock, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/**
+ * Animated 3-bar live broadcast equalizer indicator.
+ */
+export function BroadcastSignalBars({
+  color = "emerald",
+  className,
+}: {
+  color?: "emerald" | "amber";
+  className?: string;
+}) {
+  const barColor = color === "amber" ? "bg-amber-400" : "bg-emerald-400";
+  return (
+    <span className={cn("inline-flex items-end gap-[2px] h-3", className)} aria-hidden="true">
+      <span className={cn("w-[2.5px] h-full rounded-full animate-eq-bar-1", barColor)} />
+      <span className={cn("w-[2.5px] h-full rounded-full animate-eq-bar-2", barColor)} />
+      <span className={cn("w-[2.5px] h-full rounded-full animate-eq-bar-3", barColor)} />
+    </span>
+  );
+}
+
+/**
+ * Glowing rotating floodlight crest for intermission / next-lot holding stage.
+ */
+export function BroadcastRadarCrest({ live = true }: { live?: boolean }) {
+  return (
+    <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+      {/* Outer pulsing stadium ring */}
+      {live && (
+        <span className="absolute inset-0 rounded-full border border-amber-400/35 animate-ping [animation-duration:2.6s]" />
+      )}
+      {/* Rotating conic floodlight sweep */}
+      <div
+        className={cn(
+          "absolute inset-1 rounded-full opacity-75 blur-[1px]",
+          live && "animate-[spin_6s_linear_infinite]"
+        )}
+        style={{
+          background:
+            "conic-gradient(from 0deg, rgba(245,158,11,0.55), transparent 35%, rgba(56,189,248,0.4) 65%, transparent 90%, rgba(245,158,11,0.55))",
+        }}
+      />
+      {/* Inner obsidian/porcelain medallion */}
+      <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-xl shadow-amber-500/30 ring-2 ring-white/30">
+        <Gavel className="h-7 w-7 stroke-[2.4]" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Odometer-style animated value display for live bids and scores.

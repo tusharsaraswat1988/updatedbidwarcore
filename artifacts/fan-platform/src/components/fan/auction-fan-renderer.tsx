@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import {
   AnimatedNumberDisplay,
+  BroadcastRadarCrest,
+  BroadcastSignalBars,
   HammerTimerRing,
   PlayerAvatar,
 } from "./broadcast-primitives";
@@ -764,6 +766,28 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
     return map;
   }, [teamPurses]);
 
+  // Highest remaining purse team (for live intermission excitement)
+  const richestPurseTeam = useMemo(() => {
+    if (teamPurses.length === 0) return null;
+    return [...teamPurses].sort(
+      (a, b) => (b.purseRemaining ?? 0) - (a.purseRemaining ?? 0)
+    )[0];
+  }, [teamPurses]);
+
+  // Top roles still waiting in the available pool
+  const poolRoleCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of players) {
+      if (p.status === "available" && p.role) {
+        const key = p.role.trim();
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  }, [players]);
+
   // Team-wise purchased players list
   const teamPurchasedPlayers = useMemo(() => {
     const map = new Map<number, TournamentPlayer[]>();
@@ -1407,56 +1431,137 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               </motion.section>
             </AnimatePresence>
           ) : !isCompleted && !activeOutcome ? (
-            /* BETWEEN LOTS / WAITING HOLDING CARD */
-            <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#131B2E]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/30 mb-3">
-                <Gavel className="h-7 w-7 animate-pulse" />
+            /* ── BETWEEN LOTS / IPL BROADCAST INTERMISSION STAGE ─────────── */
+            <motion.section
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-b from-white via-slate-50/90 to-amber-50/40 p-5 sm:p-7 text-center shadow-xl dark:border-white/10 dark:from-[#0E172B] dark:via-[#0B1222] dark:to-[#070B14]"
+            >
+              {/* Subtle top floodlight hairline */}
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
+              <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 h-40 w-72 rounded-full bg-amber-500/10 blur-3xl" />
+
+              <div className="relative z-10">
+                <BroadcastRadarCrest live={live} />
+
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                  {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
+                  <span>{live ? "Next Lot Incoming" : "Floor Standing By"}</span>
+                </div>
+
+                <h3 className="mt-2 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
+                  {live ? "Auctioneer Preparing Next Player" : "Auction Floor Ready"}
+                </h3>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                  {live
+                    ? "Teams are locking strategy. The next player enters the spotlight momentarily."
+                    : "As soon as the auctioneer opens the first lot, live bids and team battles appear here."}
+                </p>
+
+                {/* Live Excitement Telemetry inside Intermission Stage (Real Data Only) */}
+                {(richestPurseTeam || topBuys[0] || poolRoleCounts.length > 0) && (
+                  <div className="mt-4 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2.5 text-left">
+                    {richestPurseTeam && (
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                          Deepest War Chest
+                        </p>
+                        <p className="mt-0.5 truncate text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: richestPurseTeam.color || "#f59e0b" }}
+                          />
+                          <span className="truncate">{richestPurseTeam.teamName}</span>
+                        </p>
+                        <p className="font-display text-sm font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                          {inr(richestPurseTeam.purseRemaining)} left
+                        </p>
+                      </div>
+                    )}
+
+                    {topBuys[0] ? (
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                          Top Buy So Far
+                        </p>
+                        <p className="mt-0.5 truncate text-xs font-bold text-slate-900 dark:text-white">
+                          {topBuys[0].name}
+                        </p>
+                        <p className="font-display text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {inr(topBuys[0].soldPrice)}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                          Player Pool Ready
+                        </p>
+                        <p className="mt-0.5 font-display text-base font-black text-sky-600 dark:text-sky-400 tabular-nums">
+                          {remainingCount} Lots Waiting
+                        </p>
+                      </div>
+                    )}
+
+                    {poolRoleCounts.length > 0 && (
+                      <div className="xs:col-span-2 sm:col-span-1 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                          Up Next in Pool
+                        </p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {poolRoleCounts.map(([role, count]) => (
+                            <span
+                              key={role}
+                              className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold capitalize text-slate-700 dark:bg-white/10 dark:text-slate-200 tabular-nums"
+                            >
+                              {role} · {count}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              <h3 className="font-display text-xl font-black text-slate-900 dark:text-white">
-                {live ? "Preparing Next Player Lot…" : "Auction Floor Ready"}
-              </h3>
-              <p className="mx-auto mt-1 max-w-md text-xs sm:text-sm text-slate-500">
-                {live
-                  ? "The auctioneer is bringing up the next player lot. Live bids will appear automatically."
-                  : "The tournament auction has not commenced yet. As soon as the auctioneer opens the first lot, bids and team purse actions will update here."}
-              </p>
-            </section>
+            </motion.section>
           ) : null}
 
-          {/* ── LAST SOLD PLAYER ALERT ─────────────────────────────────── */}
-          {data?.lastSoldPlayer?.name && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200 shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
+          {/* ── LAST SOLD PLAYER ALERT (Shown ONLY if not already shown by collapsedOutcome) ── */}
+          {data?.lastSoldPlayer?.name &&
+            (!collapsedOutcome || collapsedOutcome.playerName !== data.lastSoldPlayer.name) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 shadow-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500 font-bold text-[11px]">
                   ✓
                 </span>
-                <span>
-                  Previous Lot Sold: <strong className="font-black text-emerald-950 dark:text-white">{data.lastSoldPlayer.name}</strong>
-                  {data.lastSoldPlayer.soldToTeamName ? ` to ${data.lastSoldPlayer.soldToTeamName}` : ""}
+                <span className="truncate">
+                  Previous Sold: <strong className="font-black text-emerald-950 dark:text-white">{data.lastSoldPlayer.name}</strong>
+                  {data.lastSoldPlayer.soldToTeamName ? ` → ${data.lastSoldPlayer.soldToTeamName}` : ""}
                 </span>
               </div>
               {data.lastSoldPlayer.soldAmount != null && (
-                <span className="font-display font-black text-emerald-800 dark:text-emerald-300">
+                <span className="font-display font-black text-emerald-700 dark:text-emerald-300 tabular-nums shrink-0">
                   {inr(data.lastSoldPlayer.soldAmount)}
                 </span>
               )}
             </div>
           )}
 
-          {/* ── PROGRESS & LOT SUMMARY ─────────────────────────────────── */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#131B2E]">
-            <div className="mb-3 flex items-center justify-between text-xs font-bold">
-              <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                Auction Progress: {completedLots} of {totalLots} lots ({progressPercent}%)
+          {/* ── PROGRESS & LOT TELEMETRY ─────────────────────────────────── */}
+          <section className="rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-sm dark:border-white/10 dark:bg-[#0D1526]">
+            <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold">
+              <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                <TrendingUp className="h-3.5 w-3.5 text-amber-500" />
+                Auction Progress · {completedLots}/{totalLots} ({progressPercent}%)
               </span>
-              <span className="text-slate-400">{remainingCount} lots remaining</span>
+              <span className="text-slate-400 tabular-nums">{remainingCount} left</span>
             </div>
 
-            {/* Multi-segment progress bar */}
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10 flex">
+            {/* Multi-segment progress bar with live broadcast shimmer */}
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08] flex">
               <div
                 style={{ width: `${totalLots > 0 ? (soldCount / totalLots) * 100 : 0}%` }}
-                className="h-full bg-emerald-500 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500 animate-progress-shimmer"
                 title={`Sold: ${soldCount}`}
               />
               <div
@@ -1466,29 +1571,46 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               />
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3 text-center">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Sold</p>
-                <p className="font-display text-2xl font-black text-emerald-900 dark:text-white">{soldCount}</p>
+            <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Sold
+                </div>
+                <p className="mt-0.5 font-display text-2xl font-black text-emerald-950 dark:text-white tabular-nums">
+                  {soldCount}
+                </p>
               </div>
-              <div className="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3 text-center">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Unsold</p>
-                <p className="font-display text-2xl font-black text-rose-900 dark:text-white">{unsoldCount}</p>
+              <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.07] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                  Unsold
+                </div>
+                <p className="mt-0.5 font-display text-2xl font-black text-rose-950 dark:text-white tabular-nums">
+                  {unsoldCount}
+                </p>
               </div>
-              <div className="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-3 text-center">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Remaining</p>
-                <p className="font-display text-2xl font-black text-amber-900 dark:text-white">{remainingCount}</p>
+              <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.08] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                  Pool Left
+                </div>
+                <p className="mt-0.5 font-display text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                  {remainingCount}
+                </p>
               </div>
             </div>
           </section>
 
-          {/* ── QUICK TEAM PURSES PREVIEW ──────────────────────────────── */}
+          {/* ── QUICK FRANCHISE PURSE BATTLE CARDS ───────────────────────── */}
           {teamPurses.length > 0 && (
             <section>
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <Users className="h-4 w-4 text-amber-500" />
-                  Team Purses & Squad Status
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+                    <Users className="h-3.5 w-3.5 stroke-[2.3]" />
+                  </span>
+                  <span>Franchise Purses &amp; Squads</span>
                 </h3>
                 <button
                   type="button"
@@ -1497,72 +1619,96 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                       setSquadModalTeamId(teamPurses[0].teamId);
                     }
                   }}
-                  className="text-xs font-bold text-amber-500 hover:text-amber-400 transition cursor-pointer"
+                  className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline transition cursor-pointer"
                 >
-                  View All Squads Sheet →
+                  All Squads →
                 </button>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {teamPurses.map((team) => {
                   const isHighBidder = Boolean(
                     data?.currentBidTeamId && data.currentBidTeamId === team.teamId
                   );
+                  const teamColor = team.color || "#f59e0b";
+                  const totalBudget = team.effectiveCapacity || team.purse || team.originalPurse || 1;
+                  const rem = Math.max(0, team.purseRemaining ?? totalBudget);
+                  const remPct = Math.max(0, Math.min(100, Math.round((rem / totalBudget) * 100)));
+
                   return (
-                  <article
+                  <motion.article
                     key={team.teamId}
+                    whileTap={prefersReduced ? undefined : { scale: 0.985 }}
                     onClick={() => {
                       setSquadModalTeamId(team.teamId);
                     }}
                     className={cn(
-                      "group cursor-pointer rounded-2xl border bg-white p-4 transition-all hover:border-amber-500/50 hover:shadow-md dark:bg-[#11192B]",
+                      "group relative overflow-hidden cursor-pointer rounded-2xl border bg-white p-3.5 sm:p-4 transition-all hover:shadow-lg dark:bg-[#0D1526]",
                       isHighBidder
-                        ? "border-amber-500 ring-2 ring-amber-500/25 shadow-lg shadow-amber-500/10"
-                        : "border-slate-200 dark:border-white/10"
+                        ? "border-amber-500 ring-2 ring-amber-500/30 shadow-lg shadow-amber-500/15"
+                        : "border-slate-200/90 hover:border-amber-500/40 dark:border-white/10"
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    {/* Left signature team color accent bar */}
+                    <div
+                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
+                      style={{ backgroundColor: teamColor }}
+                    />
+
+                    <div className="pl-2 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         {team.logoUrl ? (
                           <img
                             src={cldUrl(team.logoUrl, "teamLogo")}
                             alt=""
-                            className="h-7 w-7 rounded-full object-cover"
+                            className="h-9 w-9 rounded-xl object-cover ring-2 shrink-0 bg-white"
+                            style={{ borderColor: teamColor, boxShadow: `0 0 12px ${teamColor}30` }}
                           />
                         ) : (
                           <span
-                            className="h-3 w-3 rounded-full shrink-0"
-                            style={{ background: team.color || "#f59e0b" }}
-                          />
+                            className="flex h-9 w-9 rounded-xl items-center justify-center text-xs font-black text-white shrink-0 shadow"
+                            style={{ backgroundColor: teamColor }}
+                          >
+                            {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
+                          </span>
                         )}
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition">
-                          {team.teamName}
-                        </p>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition uppercase tracking-tight">
+                            {team.teamName}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {team.playersBought ?? 0} {(team.playersBought ?? 0) === 1 ? "Player" : "Players"} · {remPct}% Purse Left
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isHighBidder && (
+
+                      <div className="flex flex-col items-end shrink-0">
+                        {isHighBidder ? (
                           <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-950 animate-pulse">
                             Leading
                           </span>
+                        ) : (
+                          <strong className="font-display font-black text-amber-600 dark:text-amber-400 text-base tabular-nums">
+                            {inr(team.purseRemaining)}
+                          </strong>
                         )}
-                        <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                        <span className="text-[10px] font-bold text-slate-400 group-hover:text-amber-500 flex items-center gap-0.5 mt-0.5">
+                          Squad <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2 text-xs dark:border-white/5">
-                      <span className="text-slate-500">Purse Left:</span>
-                      <strong className="font-display font-black text-amber-600 dark:text-amber-400 text-sm tabular-nums">
-                        {inr(team.purseRemaining)}
-                      </strong>
+                    {/* Mini franchise-colored remaining fuel bar */}
+                    <div className="ml-2 mt-2.5 h-1.5 w-[calc(100%-0.5rem)] overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08]">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${remPct}%`,
+                          backgroundColor: rem <= 0 ? "#64748b" : teamColor,
+                        }}
+                      />
                     </div>
-
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{team.playersBought ?? 0} {(team.playersBought ?? 0) === 1 ? "Player" : "Players"} Bought</span>
-                      <span className="text-amber-600 dark:text-amber-400 font-semibold group-hover:underline">
-                        Open Squad Sheet
-                      </span>
-                    </div>
-                  </article>
+                  </motion.article>
                   );
                 })}
               </div>
