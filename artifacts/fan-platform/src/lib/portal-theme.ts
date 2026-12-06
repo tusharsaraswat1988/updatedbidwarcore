@@ -115,7 +115,7 @@ export function syncDocumentSurfaceTheme(pathname?: string): void {
     document.body.removeAttribute("data-surface");
 
     const currentPath = pathname ?? window.location.pathname;
-    const isFan = currentPath.includes("/fan") || currentPath === "/" || /^\/[A-Za-z0-9_-]{6,12}$/.test(currentPath);
+    const isFan = currentPath.includes("/fan") || currentPath === "/" || /^\/[A-Za-z0-9_-]{4,24}$/.test(currentPath);
     if (isFan) {
       try {
         const fanTheme =

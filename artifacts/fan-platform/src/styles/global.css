@@ -82,10 +82,32 @@
   pointer-events: none;
 }
 
+@keyframes outcome-timer-shrink {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.animate-outcome-timer {
+  transform-origin: left center;
+  animation: outcome-timer-shrink 5.2s linear forwards;
+}
+
+@keyframes bid-shockwave {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+  70%  { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+.animate-bid-shockwave {
+  animation: bid-shockwave 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-border-sparkle,
-  .broadcast-cta-sheen::after {
+  .broadcast-cta-sheen::after,
+  .animate-outcome-timer,
+  .animate-bid-shockwave {
     animation: none !important;
   }
 }

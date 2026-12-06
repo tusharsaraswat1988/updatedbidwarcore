@@ -41,6 +41,21 @@ function FanPageRoute({
   );
 }
 
+function applyDocumentTheme(next: 'dark' | 'light') {
+  if (typeof document === 'undefined') return;
+  const targets = [document.documentElement, document.body].filter(Boolean);
+  for (const el of targets) {
+    el.setAttribute('data-theme', next);
+    if (next === 'light') {
+      el.classList.add('light');
+      el.classList.remove('dark');
+    } else {
+      el.classList.add('dark');
+      el.classList.remove('light');
+    }
+  }
+}
+
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark';
@@ -62,15 +77,7 @@ export default function App() {
       localStorage.setItem('bidwar_theme', theme);
       localStorage.setItem('theme', theme);
     } catch {}
-    document.documentElement.className = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    if (theme === 'light') {
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-    } else {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    }
+    applyDocumentTheme(theme);
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
@@ -81,6 +88,7 @@ export default function App() {
         localStorage.setItem('bidwar_theme', next);
         localStorage.setItem('theme', next);
       } catch {}
+      applyDocumentTheme(next);
       return next;
     });
   }, []);
@@ -88,7 +96,7 @@ export default function App() {
   return (
     <WouterRouter base={BASE}>
       <BrandingEffects />
-      <div className="min-h-screen bg-[#f4f6fb] text-slate-900 transition-colors duration-300 dark:bg-[#0B101B] dark:text-slate-100">
+      <div className="min-h-screen bg-[#f4f6fb] text-slate-900 transition-colors duration-300 dark:bg-[#070B14] dark:text-slate-100">
         <Switch>
           <Route path="/">
             <HomePage toggleTheme={toggleTheme} theme={theme} />

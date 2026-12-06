@@ -162,11 +162,25 @@ export function UnifiedFanPageShell({
 
   useEffect(() => {
     syncDocumentSurfaceTheme();
-  }, []);
+    if (theme) {
+      for (const el of [document.documentElement, document.body]) {
+        el.setAttribute("data-theme", theme);
+        if (theme === "light") {
+          el.classList.add("light");
+          el.classList.remove("dark");
+        } else {
+          el.classList.add("dark");
+          el.classList.remove("light");
+        }
+      }
+    }
+  }, [theme]);
+
+  const isLiveAuctionView = activeTab === "auction" && !isCompleted;
 
   return (
     <div
-      className={cn("min-h-screen bg-[#f4f6fb] text-slate-900 dark:bg-[#0B101B] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black", className)}
+      className={cn("min-h-screen bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black", className)}
       data-surface="unified-fan-page"
     >
       {/* ── Offline Reconnection Status Banner ─────────────────────────── */}
@@ -278,19 +292,22 @@ export function UnifiedFanPageShell({
       </header>
 
       {/* ── Main Tournament Fan Shell Container ─────────────────────────── */}
-      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-3 sm:pt-5 pb-24 sm:pb-8 flex-1 flex flex-col" role="main">
-        {/* Tournament Identity & Artwork Header Banner */}
+      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-24 sm:pb-8 flex-1 flex flex-col" role="main">
+        {/* Tournament Identity Banner (Compact 1-line during Live Auction so action sits above the fold) */}
         <TournamentHeaderBanner
           tournament={tournament}
           isAuctionLive={isAuctionLive}
           isScoringLive={isScoringLive}
+          compact={isLiveAuctionView}
         />
 
-        {/* Reusable Tournament Sponsor Strip */}
-        <TournamentSponsorStrip
-          sponsorLogos={tournament.sponsorLogos}
-          tournamentName={tournament.name}
-        />
+        {/* On non-live-auction screens, show partners above content; during live auction, show below the stage */}
+        {!isLiveAuctionView && (
+          <TournamentSponsorStrip
+            sponsorLogos={tournament.sponsorLogos}
+            tournamentName={tournament.name}
+          />
+        )}
 
         {/* Adaptive Segmented Module Navigation (Desktop/Tablet; mobile uses MobileFanBottomNav) */}
         <UnifiedModuleNav
@@ -321,6 +338,16 @@ export function UnifiedFanPageShell({
         >
           {children}
         </div>
+
+        {/* During Live Auction, show Official Partners cleanly below the live stage */}
+        {isLiveAuctionView && (
+          <div className="mt-5">
+            <TournamentSponsorStrip
+              sponsorLogos={tournament.sponsorLogos}
+              tournamentName={tournament.name}
+            />
+          </div>
+        )}
       </main>
 
       {/* ── Share Modal Dialog ──────────────────────────────────────────── */}
