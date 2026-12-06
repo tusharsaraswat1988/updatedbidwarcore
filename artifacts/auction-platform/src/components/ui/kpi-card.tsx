@@ -34,7 +34,7 @@ export function KpiCard({
     <div
       data-slot="kpi-card"
       className={cn(
-        "org-kpi-card flex justify-between items-start gap-3 p-4 sm:p-5 rounded-xl border border-border bg-card shadow-card transition-all hover:border-slate-400/60",
+        "org-kpi-card flex justify-between items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border bg-card shadow-card transition-all hover:border-slate-400/60",
         className
       )}
     >
@@ -44,15 +44,15 @@ export function KpiCard({
         </p>
         {loading ? (
           <div className="space-y-1.5 py-0.5">
-            <Skeleton className="h-7 w-20" />
-            {subtitle ? <Skeleton className="h-3.5 w-32" /> : null}
+            <Skeleton className="h-7 w-full max-w-[4.5rem]" />
+            {subtitle ? <Skeleton className="h-3.5 w-full max-w-[8rem]" /> : null}
           </div>
         ) : (
           <>
             <div className="flex items-baseline gap-2 flex-wrap">
               <p
                 className={cn(
-                  "org-kpi-value text-xl sm:text-2xl lg:text-3xl font-bold font-mono tracking-tight text-slate-900 tabular-nums leading-none",
+                  "org-kpi-value text-lg sm:text-2xl lg:text-3xl font-bold font-mono tracking-tight text-slate-900 tabular-nums leading-none whitespace-nowrap",
                   valueClassName
                 )}
               >
@@ -72,7 +72,7 @@ export function KpiCard({
       {icon ? (
         <div
           className={cn(
-            "org-kpi-icon w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border border-slate-200/80 bg-slate-50 text-slate-700",
+            "org-kpi-icon w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border border-slate-200/80 bg-slate-50 text-slate-700",
             iconBg
           )}
           aria-hidden="true"

@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import {
   createBuildTimings,
   formatAuctionStateFlamegraph,
+  getBuildCacheInvalidationSeq,
   getCachedRoster,
   getCachedStatic,
   invalidateAuctionBuildCache,
@@ -128,5 +129,18 @@ describe("auction state build cache", () => {
     } finally {
       Date.now = originalNow;
     }
+  });
+
+  it("increments per-tournament invalidationSeq when build cache is invalidated", () => {
+    const initialSeq = getBuildCacheInvalidationSeq(42);
+    expect(initialSeq).toBe(0);
+
+    invalidateAuctionBuildCache(42, "static");
+    const afterStatic = getBuildCacheInvalidationSeq(42);
+    expect(afterStatic).toBeGreaterThan(initialSeq);
+    expect(getBuildCacheInvalidationSeq(99)).toBe(0);
+
+    invalidateAuctionBuildCache(42, "all");
+    expect(getBuildCacheInvalidationSeq(42)).toBeGreaterThan(afterStatic);
   });
 });

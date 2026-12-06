@@ -175,3 +175,41 @@ export function pickRandomPlayerFromPool(
         : null,
   };
 }
+
+/** Remove a manually selected player from an active fair-random queue without resetting other queued turns. */
+export function removePlayerFromFairQueue(
+  queueJson: string | null | undefined,
+  playerId: number,
+): string | null {
+  if (!queueJson) return null;
+  try {
+    const parsed = JSON.parse(queueJson) as unknown;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      Array.isArray((parsed as FairQueuePayload).queue)
+    ) {
+      const payload = parsed as FairQueuePayload;
+      const nextQueue = payload.queue.filter(
+        (id): id is number => typeof id === "number" && id !== playerId,
+      );
+      if (nextQueue.length === 0) return null;
+      const nextPool = Array.isArray(payload.pool)
+        ? payload.pool
+            .filter((id): id is number => typeof id === "number" && id !== playerId)
+            .sort((a, b) => a - b)
+        : nextQueue.slice().sort((a, b) => a - b);
+      return serializeFairQueue(nextPool, nextQueue);
+    }
+    if (Array.isArray(parsed)) {
+      const nextQueue = parsed.filter(
+        (id): id is number => typeof id === "number" && id !== playerId,
+      );
+      return nextQueue.length > 0 ? JSON.stringify(nextQueue) : null;
+    }
+  } catch {
+    // ignore malformed payload
+  }
+  return null;
+}

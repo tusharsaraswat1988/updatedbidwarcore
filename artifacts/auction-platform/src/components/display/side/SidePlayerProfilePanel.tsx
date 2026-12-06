@@ -71,13 +71,35 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
   }, [currentPlayer, basePriceLabel]);
 
   if (!currentPlayer) {
+    const isAuctionLive = view.auctionStatus === "active";
     return (
       <div className="flex h-full flex-col items-center justify-center px-[8%] text-center">
-        <p className="broadcast-tournament-name" style={{ fontSize: 72, color: "rgba(255,255,255,0.25)" }}>
+        {isAuctionLive ? (
+          <div
+            className="mb-6 inline-flex items-center gap-3 rounded-full px-6 py-2 shadow-[0_0_28px_var(--accent-glow)]"
+            style={{
+              background:
+                "linear-gradient(135deg, color-mix(in srgb, var(--accent, #F7DF8A) 86%, #ffffff) 0%, var(--accent, #F7DF8A) 100%)",
+              color: "var(--accent-on, #060B18)",
+            }}
+          >
+            <span className="relative flex h-3.5 w-3.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-600 opacity-80" />
+              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-red-600" />
+            </span>
+            <span
+              className="led-status uppercase tracking-[0.14em]"
+              style={{ fontSize: 26, fontWeight: 900 }}
+            >
+              Auction is Live
+            </span>
+          </div>
+        ) : null}
+        <p className="broadcast-tournament-name" style={{ fontSize: 72, color: isAuctionLive ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.25)" }}>
           PLAYER
         </p>
-        <p className="broadcast-kicker" style={{ marginTop: 16, fontSize: 28, color: "rgba(255,255,255,0.45)" }}>
-          Awaiting next player
+        <p className="broadcast-kicker" style={{ marginTop: 16, fontSize: 28, color: isAuctionLive ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.45)" }}>
+          {isAuctionLive ? "First player coming up" : "Awaiting next player"}
         </p>
         <p className="broadcast-tournament-name" style={{ marginTop: 12, fontSize: 40, color: "rgba(255,255,255,0.7)" }}>
           {tournament.name}

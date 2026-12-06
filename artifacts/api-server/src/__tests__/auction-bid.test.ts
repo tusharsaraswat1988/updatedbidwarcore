@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeManualSellSuggestions,
   computeNextBidAmount,
+  computeTieredBidIncrement,
+  isValidAuctionBidStep,
+  resolveActiveBidTiers,
   validateBidAmount,
 } from "@workspace/api-base/auction-bid";
 
@@ -127,5 +131,186 @@ describe("expected bid sequence (base 10000, increment 25000)", () => {
     expect(
       validateBidAmount(85_000, { currentBid, bidIncrement: INCREMENT, currentBidTeamId }).ok,
     ).toBe(true);
+  });
+});
+
+describe("resolveActiveBidTiers & computeManualSellSuggestions", () => {
+  it("generates exact sequential multiples for a flat single-tier increment", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+      }),
+    ).toEqual([100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 160_000, 170_000]);
+  });
+
+  it("respects tiered bid increment thresholds across brackets", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: {
+        bidTiers: JSON.stringify([
+          { upTo: 150_000, increment: 10_000 },
+          { increment: 25_000 },
+        ]),
+      },
+    });
+    expect(computeTieredBidIncrement(140_000, activeTiers)).toBe(10_000);
+    expect(computeTieredBidIncrement(150_000, activeTiers)).toBe(25_000);
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+      }),
+    ).toEqual([100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 175_000, 200_000]);
+  });
+
+  it("prefers category bidTiers / bidIncrement over tournament tiers", () => {
+    const catTierOverride = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+      category: { bidTiers: JSON.stringify([{ upTo: 200_000, increment: 25_000 }, { increment: 50_000 }]) },
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 150_000,
+        currentBid: 150_000,
+        activeTiers: catTierOverride,
+        limit: 5,
+      }),
+    ).toEqual([150_000, 175_000, 200_000, 250_000, 300_000]);
+
+    const catFlatOverride = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+      category: { bidTiers: null, bidIncrement: 20_000 },
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 0,
+        activeTiers: catFlatOverride,
+        limit: 4,
+      }),
+    ).toEqual([100_000, 120_000, 140_000, 160_000]);
+  });
+
+  it("caps suggestions by maxAllowedBid without injecting off-step odd amounts", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+        maxAllowedBid: 145_000,
+      }),
+    ).toEqual([100_000, 110_000, 120_000, 130_000, 140_000]);
+  });
+
+  it("starts from currentBid when bidding has already progressed beyond basePrice", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 140_000,
+        activeTiers,
+        limit: 4,
+      }),
+    ).toEqual([140_000, 150_000, 160_000, 170_000]);
+  });
+
+  it("omits zero and starts at first positive increment when basePrice and currentBid are 0", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: null,
+      fallbackIncrement: 25_000,
+    });
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 0,
+        currentBid: 0,
+        activeTiers,
+        fallbackIncrement: 25_000,
+        limit: 4,
+      }),
+    ).toEqual([25_000, 50_000, 75_000, 100_000]);
+  });
+
+  it("expands forward from valid anchorAmounts without removing earlier chips", () => {
+    const activeTiers = resolveActiveBidTiers({
+      tournament: { bidTiers: JSON.stringify([{ increment: 10_000 }]) },
+    });
+
+    // Clicking last initial chip (1,70,000) keeps 1,00,000..1,70,000 and adds 1,80,000..2,40,000
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+        anchorAmounts: [170_000],
+      }),
+    ).toEqual([
+      100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 160_000, 170_000,
+      180_000, 190_000, 200_000, 210_000, 220_000, 230_000, 240_000,
+    ]);
+
+    // Typing a nearby valid multiple (2,10,000) bridges intermediate steps while keeping earlier chips
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+        anchorAmounts: [210_000],
+      }),
+    ).toEqual([
+      100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 160_000, 170_000,
+      180_000, 190_000, 200_000, 210_000, 220_000, 230_000, 240_000, 250_000,
+      260_000, 270_000, 280_000,
+    ]);
+
+    // Typing a far valid multiple (5,00,000) preserves 1,00,000..1,70,000 and appends 5,00,000..5,70,000
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers,
+        anchorAmounts: [500_000],
+      }),
+    ).toEqual([
+      100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 160_000, 170_000,
+      500_000, 510_000, 520_000, 530_000, 540_000, 550_000, 560_000, 570_000,
+    ]);
+  });
+
+  it("ignores off-step anchorAmounts and validates tiered steps accurately", () => {
+    const tiered = resolveActiveBidTiers({
+      tournament: {
+        bidTiers: JSON.stringify([
+          { upTo: 150_000, increment: 10_000 },
+          { increment: 25_000 },
+        ]),
+      },
+    });
+
+    expect(
+      isValidAuctionBidStep(250_000, { basePrice: 100_000, currentBid: 100_000, activeTiers: tiered }),
+    ).toBe(true);
+    expect(
+      isValidAuctionBidStep(180_000, { basePrice: 100_000, currentBid: 100_000, activeTiers: tiered }),
+    ).toBe(false);
+
+    // Invalid anchor 1,80,000 must not pollute suggestions
+    expect(
+      computeManualSellSuggestions({
+        basePrice: 100_000,
+        currentBid: 100_000,
+        activeTiers: tiered,
+        anchorAmounts: [180_000],
+      }),
+    ).toEqual([100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 175_000, 200_000]);
   });
 });

@@ -226,6 +226,7 @@ export type LedView = {
   uniqueBidders: number;
   tournament: {
     id?: number;
+    auctionCode?: string | null;
     name: string;
     organizer: string;
     venue: string;

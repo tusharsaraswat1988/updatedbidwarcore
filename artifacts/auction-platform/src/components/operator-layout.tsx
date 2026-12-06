@@ -177,7 +177,7 @@ export function OperatorLayout({
   );
 
   const statusCounters = (
-    <div className="flex items-center gap-2 text-[11px] font-medium min-w-0 flex-wrap">
+    <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-medium min-w-0 flex-wrap whitespace-nowrap">
       {typeof soldCount === "number" && (
         <span className="text-muted-foreground">
           SOLD <span className="text-green-400 font-bold">{soldCount}</span>
@@ -194,7 +194,7 @@ export function OperatorLayout({
   );
 
   return (
-    <div className="lovable-theme flex flex-col h-screen text-foreground overflow-hidden dark">
+    <div className="lovable-theme flex flex-col h-[100dvh] w-full text-foreground overflow-hidden dark">
       <header className="flex-shrink-0 flex flex-col border-b border-border bg-card/90 backdrop-blur-md z-20">
         {/* Desktop (>1024px): single row — Logo | Tournament Name | LIVE | Trial | Fullscreen | Setup */}
         <div className="hidden lg:flex items-center gap-3 px-3 py-2 min-h-[52px]">
@@ -212,15 +212,15 @@ export function OperatorLayout({
 
         {/* Mobile + Tablet (<lg): compact 2-row console header (~40% shorter than prior 3-row) */}
         <div className="flex lg:hidden flex-col gap-1 px-2.5 py-1.5">
-          <div className="flex items-center gap-2 min-h-[32px]">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-h-[32px] min-w-0">
             <OperatorAppIcon compact />
             <h1 className="text-[13px] font-bold truncate text-foreground/90 flex-1 min-w-0 leading-tight">
               {tournamentName}
             </h1>
-            {connectionBadge}
+            <div className="flex-shrink-0">{connectionBadge}</div>
             {setupButton}
           </div>
-          <div className="flex items-center gap-2 min-h-[40px]">
+          <div className="flex items-center justify-between gap-2 min-h-[36px]">
             <div className="flex-1 min-w-0">{statusCounters}</div>
             {headerSessionAction ? (
               <div className="flex-shrink-0">{headerSessionAction}</div>

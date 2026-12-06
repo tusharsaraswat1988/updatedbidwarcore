@@ -9,7 +9,7 @@ import { LedTopBrandMark } from "./led-top-brand-mark";
 import { TrialLicenseBadge } from "@/components/trial-license-badge";
 
 /** Matches TopStrip row height so overlay ↔ live scene switches keep logo fixed. */
-export const LED_TOP_ROW_HEIGHT_CLASS = "min-h-[5.2cqh] max-h-[5.2cqh]";
+export const LED_TOP_ROW_HEIGHT_CLASS = "min-h-[6.6cqh] max-h-[6.6cqh]";
 
 const TOP_BAR_SHELL_CLASS = `relative grid h-full ${LED_TOP_ROW_HEIGHT_CLASS} grid-cols-[1fr_auto_1fr] items-center gap-[1.7cqw] overflow-visible px-[3%] border-b border-white/10 bg-black/40 ${LED_STAGE_FONT_CLASS}`;
 
@@ -21,12 +21,12 @@ function LedTournamentBlock({
   logoUrl?: string | null;
 }) {
   return (
-    <div className="flex items-center gap-[1.1cqw] min-w-0 max-h-[4.8cqh]">
+    <div className="flex items-center gap-[1.1cqw] min-w-0 max-h-[5.4cqh]">
       {logoUrl ? (
         <img
           src={cldUrl(logoUrl, "headerLogo")}
           alt=""
-          className="h-[5.6cqh] w-auto max-w-[9cqw] shrink-0 object-contain"
+          className="h-[4.6cqh] w-auto max-w-[8.5cqw] shrink-0 object-contain"
           loading="eager"
           decoding="async"
           onError={(e) => {

@@ -72,8 +72,8 @@ export function SectionHeader({
     !hideTournamentContext && !shellChrome.tournamentInAppChrome && !!tournament?.name;
 
   return (
-    <div className={cn("flex items-start justify-between gap-3 flex-wrap", className)}>
-      <div className="min-w-0 flex-1">
+    <div className={cn("flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3", className)}>
+      <div className="min-w-0 w-full sm:w-auto sm:flex-1">
         {showContext ? (
           <TournamentContextLabel tournament={tournament} className="mb-1.5" />
         ) : null}
@@ -94,7 +94,7 @@ export function SectionHeader({
           </p>
         ) : null}
       </div>
-      {actions ? <div className="flex-shrink-0 flex items-center gap-2 flex-wrap">{actions}</div> : null}
+      {actions ? <div className="w-full sm:w-auto max-w-full flex-shrink-0 flex items-center gap-2 flex-wrap">{actions}</div> : null}
     </div>
   );
 }

@@ -835,17 +835,29 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
     metadata: { configFields },
     alertKey: configFields.length > 0 ? "tournament_config_changed" : null,
   });
-  // Broadcast settings change so connected operator panels refresh immediately
-  broadcastToTournament(id, { type: "settings_changed" });
   if (
     d.minBid !== undefined ||
     d.minimumSquadSize !== undefined ||
     d.maximumSquadSize !== undefined ||
     d.basePurse !== undefined ||
-    d.ownerBiddingEnabled !== undefined
+    d.ownerBiddingEnabled !== undefined ||
+    d.playerSelectionMode !== undefined ||
+    d.timerSeconds !== undefined ||
+    d.bidTimerSeconds !== undefined ||
+    d.bidExtensionEnabled !== undefined ||
+    d.bidExtensionThresholdSeconds !== undefined ||
+    d.bidExtensionSeconds !== undefined ||
+    d.bidTiers !== undefined ||
+    d.bidTier1UpTo !== undefined ||
+    d.bidTier1Increment !== undefined ||
+    d.bidTier2UpTo !== undefined ||
+    d.bidTier2Increment !== undefined ||
+    d.bidTier3Increment !== undefined
   ) {
     invalidateAuctionBuildCache(id, "all");
   }
+  // Broadcast settings change after invalidating caches so immediate refetches see fresh state
+  broadcastToTournament(id, { type: "settings_changed" });
   const platformDefaults = await getPlatformDefaultAudioCached();
   res.json(tournamentToJson(tournament, { includeScoringPin: true, platformDefaults }));
 });

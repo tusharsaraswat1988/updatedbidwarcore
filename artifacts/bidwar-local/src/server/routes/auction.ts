@@ -11,7 +11,11 @@ import {
   serializeReAuctionStrategy,
   validateFixedReAuctionAmount,
 } from "@workspace/api-base/re-auction-strategy";
-import { pickRandomPlayerFromPool, pickSequentialPlayerFromPool } from "@workspace/api-base/auction-player-selection";
+import {
+  pickRandomPlayerFromPool,
+  pickSequentialPlayerFromPool,
+  removePlayerFromFairQueue,
+} from "@workspace/api-base/auction-player-selection";
 import {
   tournamentToReadinessInput,
   validateAuctionReadiness,
@@ -625,15 +629,35 @@ export function createAuctionRouter(db: LocalDb) {
     const effectiveMode = mode ?? normalizePlayerSelectionMode(tournament?.playerSelectionMode);
 
     let selectedPlayerId: number | null = null;
+    let selectedPlayerRow: typeof playersTable.$inferSelect | null = null;
     let newDeferredIds = deferredIds;
     let newRandomDrawQueue: string | null = session.randomDrawQueue ?? null;
     if (playerId) {
-      selectedPlayerId = playerId;
-      newRandomDrawQueue = null;
+      const [pickedPlayer] = await db
+        .select()
+        .from(playersTable)
+        .where(
+          and(
+            eq(playersTable.id, playerId),
+            eq(playersTable.tournamentId, tid),
+            eq(playersTable.status, "available"),
+          ),
+        );
+      if (!pickedPlayer) {
+        res.status(400).json({ error: "Selected player is not available in this tournament" });
+        return;
+      }
+      selectedPlayerId = pickedPlayer.id;
+      selectedPlayerRow = pickedPlayer;
+      newRandomDrawQueue = removePlayerFromFairQueue(session.randomDrawQueue, playerId);
       if (deferredIds.includes(playerId)) {
         newDeferredIds = deferredIds.filter((id) => id !== playerId);
       }
     } else {
+      if (effectiveMode === "manual") {
+        res.status(400).json({ error: "Manual pick mode is active — select a player from the queue." });
+        return;
+      }
       const baseConditions = [eq(playersTable.tournamentId, tid), eq(playersTable.status, "available")];
       const allAvailable =
         activeCatIds && activeCatIds.length > 0
@@ -670,7 +694,9 @@ export function createAuctionRouter(db: LocalDb) {
       return;
     }
 
-    const [selectedPlayer] = await db.select().from(playersTable).where(eq(playersTable.id, selectedPlayerId));
+    const [selectedPlayer] = selectedPlayerRow
+      ? [selectedPlayerRow]
+      : await db.select().from(playersTable).where(eq(playersTable.id, selectedPlayerId));
     const openingBid = await resolvePlayerOpeningBid(tid, selectedPlayer, session.reAuctionStrategyJson);
     await db.update(auctionSessionsTable).set({
       status: "active", currentPlayerId: selectedPlayerId,

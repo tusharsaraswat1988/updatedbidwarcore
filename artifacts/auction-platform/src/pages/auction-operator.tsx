@@ -99,7 +99,12 @@ import { broadcastPlayerLoadReveal } from "@/lib/auction-reveal-broadcast";
 import { getRevealDurations } from "@/components/display/random-player-reveal";
 import { getBrandLogoSrc, getBrandWordmarkSrc } from "@/lib/brand-assets";
 import { IndianAmountHint } from "@/components/ui/indian-amount-hint";
-import { computeNextBidAmount } from "@workspace/api-base/auction-bid";
+import {
+  computeManualSellSuggestions,
+  computeNextBidAmount,
+  isValidAuctionBidStep,
+  resolveActiveBidTiers,
+} from "@workspace/api-base/auction-bid";
 import { BID_ACK_TIMEOUT_MS, logBidLifecycle } from "@workspace/api-base/auction-bid-sync";
 import {
   tournamentToReadinessInput,
@@ -415,6 +420,7 @@ export default function AuctionOperator() {
   const [manualSellOpen, setManualSellOpen] = useState(false);
   const [manualTeamId, setManualTeamId] = useState("");
   const [manualAmount, setManualAmount] = useState("");
+  const [manualAnchorAmounts, setManualAnchorAmounts] = useState<number[]>([]);
   const [manualSellReason, setManualSellReason] = useState("");
   const [showAdvancedReason, setShowAdvancedReason] = useState(false);
   // Self-deal conflict-of-interest confirmation state
@@ -980,6 +986,7 @@ export default function AuctionOperator() {
     manualSellMut.reset();
     const basePrice = state?.currentPlayer?.basePrice || 0;
     setManualAmount("");
+    setManualAnchorAmounts([]);
 
     let initialTeamId = "";
     if (state?.currentBidTeamId) {
@@ -1356,6 +1363,16 @@ export default function AuctionOperator() {
   const isTrialMode = !isAuctionLicenseActive(licenseStatus);
   const trialTeamIds: number[] | null = (state as any)?.trialTeamIds ?? null;
   const deferredPlayerIds: number[] | null = (state as any)?.deferredPlayerIds ?? null;
+  useEffect(() => {
+    if (!manualSellOpen) {
+      setManualAnchorAmounts([]);
+    }
+  }, [manualSellOpen]);
+
+  useEffect(() => {
+    setManualAnchorAmounts([]);
+  }, [state?.currentPlayer?.id, state?.currentBid]);
+
   const currentCountdown = (state as { displayCountdown?: { type?: string; endsAt?: string; message?: string | null; musicMuted?: boolean } | null } | undefined)?.displayCountdown ?? null;
 
   async function handleToggleBreakMusic() {
@@ -1396,7 +1413,7 @@ export default function AuctionOperator() {
         case "u": if (!timerActive && hasPlayer && !hasBid && isActive && !markUnsold.isPending) handleUnsold(); break;
         case "d": if (!timerActive && hasPlayer && isActive && !deferPlayerMut.isPending) handleDeferPlayer(); break;
         case "m": if (!timerActive && hasPlayer && !isPaused) openManualSellDialog(); break;
-        case "n": if (!timerActive && !hasPlayer && isActive && !nextPlayer.isPending) handleNextPlayer(selectionMode === "random" ? "random" : "sequential"); break;
+        case "n": if (!timerActive && !hasPlayer && isActive && !nextPlayer.isPending && selectionMode !== "manual") handleNextPlayer(selectionMode === "random" ? "random" : "sequential"); break;
         case "z": if (canReauctionLastSale && !reAuction.isPending) void handleInstantReauction(); break;
         case " ": e.preventDefault(); if (isActive && hasPlayer) { timerActive ? handleStopTimer() : handleStartBiddingClick(); } break;
       }
@@ -1404,7 +1421,7 @@ export default function AuctionOperator() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction]);
+  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode]);
 
   // Category-filtered available queue (used for category filter context)
   const filteredQueue = activeCategoryIds && activeCategoryIds.length > 0
@@ -1477,7 +1494,7 @@ export default function AuctionOperator() {
           type="number"
           value={openingTimerSecs}
           onChange={e => { openingTimerUserEdited.current = true; setOpeningTimerSecs(e.target.value); }}
-          className="w-8 lg:w-11 h-6 lg:h-7 text-center text-xs lg:text-sm font-mono font-bold bg-white/6 border border-white/12 rounded text-white/70 outline-none focus:border-yellow-400/40"
+          className="w-11 lg:w-12 px-1 h-6 lg:h-7 text-center text-xs lg:text-sm font-mono font-bold bg-white/6 border border-white/12 rounded text-white/70 outline-none focus:border-yellow-400/40 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           min={MIN_AUCTION_TIMER_SECONDS}
           max={MAX_AUCTION_TIMER_SECONDS}
           aria-label="Opening timer seconds"
@@ -1493,7 +1510,7 @@ export default function AuctionOperator() {
           type="number"
           value={bidTimerSecs}
           onChange={e => { bidTimerUserEdited.current = true; setBidTimerSecs(e.target.value); }}
-          className="w-8 lg:w-11 h-6 lg:h-7 text-center text-xs lg:text-sm font-mono font-bold bg-white/6 border border-white/12 rounded text-white/70 outline-none focus:border-yellow-400/40"
+          className="w-11 lg:w-12 px-1 h-6 lg:h-7 text-center text-xs lg:text-sm font-mono font-bold bg-white/6 border border-white/12 rounded text-white/70 outline-none focus:border-yellow-400/40 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           min={MIN_AUCTION_TIMER_SECONDS}
           max={MAX_AUCTION_TIMER_SECONDS}
           aria-label="Bid timer seconds"
@@ -1580,23 +1597,23 @@ export default function AuctionOperator() {
 
   const ownerBiddingControlCard = (
     <div
-      className={`flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-lg border transition-all ${
+      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-2.5 px-3 py-2 sm:py-1.5 rounded-lg border transition-all ${
         ownerBiddingEnabled
           ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
           : "bg-red-500/10 border-red-500/30 text-red-300"
       }`}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="text-sm shrink-0 leading-none">
+      <div className="flex items-start sm:items-center gap-2 min-w-0">
+        <span className="text-sm shrink-0 leading-none mt-0.5 sm:mt-0">
           {ownerBiddingEnabled ? "🟢" : "🔴"}
         </span>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-black tracking-wide uppercase">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] sm:text-xs font-black tracking-wide uppercase whitespace-nowrap">
               {ownerBiddingEnabled ? "OWNER BIDDING ENABLED" : "OWNER BIDDING DISABLED"}
             </span>
             <span
-              className={`text-[8px] font-bold px-1.5 py-0.2 rounded uppercase ${
+              className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase whitespace-nowrap shrink-0 ${
                 ownerBiddingEnabled
                   ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                   : "bg-red-500/20 text-red-300 border border-red-500/30"
@@ -1605,7 +1622,7 @@ export default function AuctionOperator() {
               {ownerBiddingEnabled ? "Online Active" : "Paddle Mode"}
             </span>
           </div>
-          <p className="text-[10px] text-white/50 truncate">
+          <p className="text-[11px] sm:text-[10px] text-white/60 sm:text-white/50 sm:truncate leading-snug mt-0.5 sm:mt-0">
             {ownerBiddingEnabled
               ? "Team owners can submit bids from mobile devices."
               : "Online bids blocked. Conduct physically & use Manual Sell."}
@@ -1616,7 +1633,7 @@ export default function AuctionOperator() {
         size="sm"
         disabled={controlsLocked || updateAuctionSettingsMut.isPending}
         onClick={handleToggleOwnerBidding}
-        className={`shrink-0 font-bold text-[11px] h-7 px-2.5 rounded border transition-all ${
+        className={`w-full sm:w-auto shrink-0 font-bold text-[11px] h-8 sm:h-7 px-2.5 rounded border transition-all ${
           ownerBiddingEnabled
             ? "bg-red-600/20 hover:bg-red-600/30 text-red-300 border-red-500/40"
             : "bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40"
@@ -1633,7 +1650,7 @@ export default function AuctionOperator() {
 
   const currentPlayerAndBidCards = (
     /* Player card: full-bleed photo + bottom gradient identity. Bid column stays action-focused. */
-    <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:grid-cols-2 gap-2 lg:gap-3 items-stretch">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-2 lg:gap-3 items-stretch">
       <AnimatePresence mode="wait">
         {hasPlayer ? (
           <motion.div
@@ -1879,9 +1896,9 @@ export default function AuctionOperator() {
         </button>
       ) : (
         <button
-          disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing}
+          disabled={controlsLocked || !isActive || hasPlayer || timerActive || nextPlayer.isPending || isPlayerRevealing || selectionMode === "manual"}
           onClick={() => handleNextPlayer(selectionMode === "random" ? "random" : "sequential")}
-          title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Stop bidding first" : undefined}
+          title={hasPlayer ? "Sold, unsold, or defer the current player first" : timerActive ? "Stop bidding first" : selectionMode === "manual" ? "Manual Pick mode — click 'Go' on a player in the queue" : undefined}
           className="lg:col-span-3 flex items-center justify-center gap-2 min-h-[48px] lg:min-h-0 py-2.5 lg:py-3 rounded-xl font-display font-black text-base lg:text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-yellow-400 text-black hover:bg-yellow-300 enabled:shadow-[0_0_16px_rgba(234,179,8,0.3)]"
         >
           {selectionMode === "random" ? <Shuffle className="w-4 h-4 lg:w-5 lg:h-5" /> : <SkipForward className="w-4 h-4 lg:w-5 lg:h-5" />}
@@ -1890,6 +1907,8 @@ export default function AuctionOperator() {
             ? <span className="text-xs font-normal opacity-60">{isPlayerRevealing ? "LED reveal…" : "Loading…"}</span>
             : selectionMode === "random"
             ? <span className="text-xs font-normal opacity-60">(Random)</span>
+            : selectionMode === "manual"
+            ? <span className="text-xs font-normal opacity-60">(Pick from Queue)</span>
             : <span className="hidden lg:inline text-xs font-normal opacity-60 font-mono">N</span>
           }
         </button>
@@ -2081,7 +2100,7 @@ export default function AuctionOperator() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="rounded-2xl border border-emerald-500/35 bg-gradient-to-b from-emerald-950/30 via-card to-card p-5 sm:p-7 shadow-2xl relative overflow-hidden flex flex-col justify-between"
+      className="rounded-2xl border border-emerald-500/35 bg-gradient-to-b from-emerald-950/30 via-card to-card p-4 sm:p-7 shadow-2xl relative overflow-hidden flex flex-col justify-between"
     >
       {/* Ambient background glow */}
       <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -2224,7 +2243,7 @@ export default function AuctionOperator() {
           type="button"
           onClick={handleStartAuction}
           disabled={controlsLocked || startAuction.isPending}
-          className="w-full sm:w-auto min-w-[300px] h-14 sm:h-16 px-8 rounded-xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-black font-display font-black text-lg sm:text-xl shadow-[0_0_35px_rgba(16,185,129,0.35)] hover:shadow-[0_0_50px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all inline-flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
+          className="w-full sm:w-auto sm:min-w-[300px] h-12 sm:h-16 px-6 sm:px-8 rounded-xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-black font-display font-black text-base sm:text-xl shadow-[0_0_35px_rgba(16,185,129,0.35)] hover:shadow-[0_0_50px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2.5 sm:gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
         >
           <Play className="w-6 h-6 fill-current" />
           <span>{startAuction.isPending ? "Starting Auction…" : "START LIVE AUCTION"}</span>
@@ -2254,13 +2273,14 @@ export default function AuctionOperator() {
   ) : isPreAuction ? (
     <button
       type="button"
-      className="h-10 px-3 flex items-center gap-1.5 text-xs font-bold rounded-md bg-emerald-600 active:bg-emerald-500 text-white shadow-sm ring-1 ring-emerald-400/40 disabled:opacity-50"
+      className="h-9 sm:h-10 px-2.5 sm:px-3 flex items-center gap-1.5 text-[11px] sm:text-xs font-bold rounded-md bg-emerald-600 active:bg-emerald-500 text-white shadow-sm ring-1 ring-emerald-400/40 disabled:opacity-50 whitespace-nowrap"
       onClick={handleStartAuction}
       disabled={controlsLocked || startAuction.isPending}
       title="Launch Live Auction"
     >
-      <Play className="w-3.5 h-3.5 fill-current" />
-      Start Live Auction
+      <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+      <span className="sm:hidden">Start Live</span>
+      <span className="hidden sm:inline">Start Live Auction</span>
     </button>
   ) : isPaused ? (
     <button
@@ -2366,12 +2386,12 @@ export default function AuctionOperator() {
         )}
 
         {mainRoundExhausted && !isPaused && (
-          <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b z-20 ${
+          <div className={`flex-shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 border-b z-20 ${
             unsoldPlayers.length === 0
               ? "border-emerald-500/30 bg-emerald-500/10"
               : "border-orange-500/30 bg-orange-500/10"
           }`}>
-            <div>
+            <div className="min-w-0">
               <p className={`text-sm font-bold ${unsoldPlayers.length === 0 ? "text-emerald-300" : "text-orange-200"}`}>
                 {unsoldPlayers.length === 0 ? "All players sold" : "Main round complete"}
               </p>
@@ -2384,7 +2404,7 @@ export default function AuctionOperator() {
             </div>
             <button
               type="button"
-              className={`h-8 px-3.5 flex items-center gap-1.5 text-xs font-bold rounded-md text-white shadow-sm transition-all cursor-pointer ${
+              className={`h-8 px-3.5 w-full sm:w-auto justify-center flex items-center gap-1.5 text-xs font-bold rounded-md text-white shadow-sm transition-all cursor-pointer shrink-0 ${
                 unsoldPlayers.length === 0 ? "bg-emerald-600 hover:bg-emerald-500" : "bg-orange-600 hover:bg-orange-500"
               }`}
               onClick={() => setConcludeDialogOpen(true)}
@@ -2397,8 +2417,8 @@ export default function AuctionOperator() {
         )}
 
         {isCompleted && (
-          <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-blue-500/30 bg-blue-500/10 z-20">
-            <div>
+          <div className="flex-shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-blue-500/30 bg-blue-500/10 z-20">
+            <div className="min-w-0">
               <p className="text-sm font-bold text-blue-200">Auction Concluded</p>
               <p className="text-xs text-blue-100/70">
                 All player assignments and squad rosters are finalized. You can review team rosters and tournament debrief in Overview.
@@ -2406,7 +2426,7 @@ export default function AuctionOperator() {
             </div>
             <Link
               to={`/tournament/${tournamentId}`}
-              className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-bold rounded-md bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all"
+              className="h-8 px-3.5 w-full sm:w-auto justify-center flex items-center gap-1.5 text-xs font-bold rounded-md bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all shrink-0"
             >
               View Overview →
             </Link>
@@ -3333,15 +3353,15 @@ export default function AuctionOperator() {
               <button
                 key={id}
                 onClick={() => setMobilePanel(id)}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-2 transition-colors border-t-2 ${
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-2 px-1 transition-colors border-t-2 ${
                   active
                     ? "text-yellow-300 border-yellow-400 bg-yellow-400/5"
-                    : "text-white/30 border-transparent active:text-white/60"
+                    : "text-white/40 border-transparent active:text-white/70"
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[9px] font-bold uppercase tracking-wide leading-none">{label}</span>
-                <span className={`text-[8px] leading-none ${active ? "text-yellow-400/60" : "opacity-0"}`}>{hint}</span>
+                <Icon className="w-4.5 h-4.5 shrink-0" />
+                <span className="text-[9px] font-bold uppercase tracking-wide leading-none whitespace-nowrap">{label}</span>
+                <span className={`text-[8px] leading-none whitespace-nowrap ${active ? "text-yellow-400/75" : "text-white/25"}`}>{hint}</span>
               </button>
             );
           })}
@@ -3352,13 +3372,13 @@ export default function AuctionOperator() {
         {/* Bid History / Last Actions dialog */}
         <Dialog open={bidHistoryOpen} onOpenChange={setBidHistoryOpen}>
           <DialogContent className="max-w-md sm:max-w-lg max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden bg-background border-white/15">
-            <DialogHeader className="px-5 py-4 border-b border-white/10 bg-white/[0.02] flex-shrink-0">
-              <div className="flex items-center justify-between gap-3">
-                <DialogTitle className="flex items-center gap-2 text-base font-bold text-white">
-                  <Gavel className="w-4 h-4 text-yellow-400" />
-                  Last Biddings Actions &amp; History
+            <DialogHeader className="px-4 sm:px-5 py-4 pr-11 border-b border-white/10 bg-white/[0.02] flex-shrink-0 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <DialogTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-white">
+                  <Gavel className="w-4 h-4 text-yellow-400 shrink-0" />
+                  <span>Last Biddings Actions &amp; History</span>
                 </DialogTitle>
-                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-yellow-400/10 text-yellow-300 border border-yellow-400/25">
+                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-yellow-400/10 text-yellow-300 border border-yellow-400/25 whitespace-nowrap shrink-0">
                   {bids?.length || 0} {bids?.length === 1 ? "bid" : "bids"}
                 </span>
               </div>
@@ -3530,32 +3550,45 @@ export default function AuctionOperator() {
                 const isOverMaxBid = selectedTeamIdNum != null && enteredAmountNum > selectedMaxAllowedBid;
                 const isZeroOrNegative = enteredAmountNum <= 0;
 
-                // 2. Intelligent Amount Chips calculation (Filtered by selected team capacity)
+                // 2. Quick Amount Suggestions (Strictly multiples/steps per auction & category bid settings)
                 const basePrice = state?.currentPlayer?.basePrice || tournament?.minBid || 0;
                 const currentBid = state?.currentBid || 0;
                 const currentInc = increment > 0 ? increment : 50000;
-
-                const smartValuesSet = new Set<number>();
-                if (basePrice > 0) smartValuesSet.add(basePrice);
-                if (currentBid > 0) smartValuesSet.add(currentBid);
-
-                const startingPoint = currentBid > 0 ? currentBid : basePrice > 0 ? basePrice : currentInc;
-                [1, 2, 3, 4, 5, 8, 10].forEach((mult) => {
-                  const val = startingPoint + mult * currentInc;
-                  if (val > 0) smartValuesSet.add(val);
+                const activeCategory = state?.currentPlayer?.categoryId
+                  ? categoryMap[state.currentPlayer.categoryId]
+                  : null;
+                const activeBidTiers = resolveActiveBidTiers({
+                  tournament,
+                  category: activeCategory,
+                  fallbackIncrement: currentInc,
+                });
+                const smartAmountChips = computeManualSellSuggestions({
+                  basePrice,
+                  currentBid,
+                  activeTiers: activeBidTiers,
+                  fallbackIncrement: currentInc,
+                  maxAllowedBid: selectedTeamIdNum != null ? selectedMaxAllowedBid : null,
+                  anchorAmounts: manualAnchorAmounts,
+                  limit: 8,
                 });
 
-                let smartAmountChips = Array.from(smartValuesSet).sort((a, b) => a - b);
-
-                // If a team is selected, only show chips that this team can actually afford!
-                if (selectedTeamIdNum != null) {
-                  smartAmountChips = smartAmountChips.filter((amt) => amt <= selectedMaxAllowedBid);
-                  if (selectedMaxAllowedBid >= basePrice && selectedMaxAllowedBid > 0 && !smartAmountChips.includes(selectedMaxAllowedBid)) {
-                    smartAmountChips.push(selectedMaxAllowedBid);
-                    smartAmountChips.sort((a, b) => a - b);
+                const applyManualAmountInput = (nextRaw: string) => {
+                  setManualAmount(nextRaw);
+                  const nextNum = parseInt(nextRaw, 10) || 0;
+                  if (
+                    nextNum > 0 &&
+                    isValidAuctionBidStep(nextNum, {
+                      basePrice,
+                      currentBid,
+                      activeTiers: activeBidTiers,
+                      fallbackIncrement: currentInc,
+                    })
+                  ) {
+                    setManualAnchorAmounts((prev) =>
+                      prev.includes(nextNum) ? prev : [...prev, nextNum],
+                    );
                   }
-                }
-                smartAmountChips = smartAmountChips.slice(0, 8);
+                };
 
                 return (
                   <>
@@ -3759,7 +3792,7 @@ export default function AuctionOperator() {
                               ? `Quick Amounts for ${selectedTeam.shortCode || selectedTeam.name}:`
                               : "Quick Amount Suggestions:"}
                           </p>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
                             {smartAmountChips.map((chipAmt) => {
                               const isSelected = enteredAmountNum === chipAmt;
 
@@ -3767,7 +3800,7 @@ export default function AuctionOperator() {
                                 <button
                                   key={chipAmt}
                                   type="button"
-                                  onClick={() => setManualAmount(String(chipAmt))}
+                                  onClick={() => applyManualAmountInput(String(chipAmt))}
                                   className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all border ${
                                     isSelected
                                       ? "border-yellow-400 bg-yellow-400 text-black font-bold shadow-[0_0_8px_rgba(250,204,21,0.3)]"
@@ -3791,7 +3824,7 @@ export default function AuctionOperator() {
                         <Input
                           type="number"
                           value={manualAmount}
-                          onChange={(e) => setManualAmount(e.target.value)}
+                          onChange={(e) => applyManualAmountInput(e.target.value)}
                           className={`font-mono text-sm ${
                             isOverMaxBid ? "border-red-500 text-red-300 focus-visible:ring-red-500" : ""
                           }`}

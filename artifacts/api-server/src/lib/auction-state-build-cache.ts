@@ -67,8 +67,14 @@ interface RosterCacheEntry {
 
 const staticCache = new Map<number, StaticCacheEntry>();
 const rosterCache = new Map<number, RosterCacheEntry>();
+const invalidationSeqByTournament = new Map<number, number>();
+let globalInvalidationSeq = 0;
 
 export type AuctionBuildCacheScope = "static" | "roster" | "all";
+
+export function getBuildCacheInvalidationSeq(tournamentId: number): number {
+  return invalidationSeqByTournament.get(tournamentId) ?? 0;
+}
 
 export function invalidateAuctionBuildCache(
   tournamentId: number,
@@ -76,6 +82,8 @@ export function invalidateAuctionBuildCache(
 ): void {
   if (scope === "all" || scope === "static") staticCache.delete(tournamentId);
   if (scope === "all" || scope === "roster") rosterCache.delete(tournamentId);
+  globalInvalidationSeq += 1;
+  invalidationSeqByTournament.set(tournamentId, globalInvalidationSeq);
 }
 
 export const ROSTER_CACHE_TTL_MS = 5000;
@@ -174,4 +182,6 @@ export function formatAuctionStateFlamegraph(timings: AuctionStateBuildTimings):
 export function resetAuctionBuildCacheForTests(): void {
   staticCache.clear();
   rosterCache.clear();
+  invalidationSeqByTournament.clear();
+  globalInvalidationSeq = 0;
 }

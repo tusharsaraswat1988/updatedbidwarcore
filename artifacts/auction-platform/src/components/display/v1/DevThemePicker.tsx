@@ -114,7 +114,10 @@ export function DevThemePicker({
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="w-8 h-8 rounded-full bg-black/80 border border-white/20 backdrop-blur-md hover:bg-black hover:border-white/35 shadow-lg flex items-center justify-center"
+          className={cn(
+            "w-8 h-8 rounded-full bg-black/80 border border-white/20 backdrop-blur-md hover:bg-black hover:border-white/35 shadow-lg flex items-center justify-center transition-opacity duration-200",
+            open ? "opacity-100" : "opacity-0 hover:opacity-100 focus-visible:opacity-100",
+          )}
           title="Stage theme"
           aria-label="Open theme picker"
           aria-expanded={open}

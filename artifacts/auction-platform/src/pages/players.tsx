@@ -4230,7 +4230,7 @@ export default function Players() {
               <Input
                 id="players-search"
                 type="search"
-                placeholder="Search serial #, name, or mobile"
+                placeholder="Search #, name, or mobile"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="h-10 pl-9 pr-8 text-sm"
@@ -4653,14 +4653,22 @@ export default function Players() {
                       onClick={() => setDrawerPlayer(player)}
                       aria-label={`Open details for ${player.name}`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-muted-foreground min-w-[1.75rem] text-right shrink-0 tabular-nums">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-[11px] text-muted-foreground min-w-[1.5rem] text-right shrink-0 tabular-nums">
                           {player.serialNo ?? player.id}
                         </span>
                         <PlayerPhoto photoUrl={player.photoUrl} name={player.name} gender={player.gender} />
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <p className="font-semibold text-sm leading-tight truncate">{player.name}</p>
+                          <div className="flex items-center justify-between gap-1.5 min-w-0">
+                            <p className="font-semibold text-sm leading-tight truncate min-w-0 flex-1">{player.name}</p>
+                            {price ? (
+                              <p className={`text-xs sm:text-sm font-mono font-semibold tabular-nums whitespace-nowrap shrink-0 ${price.className}`}>
+                                {price.text}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1 min-w-0">
+                            <StatusBadge status={player.status} />
                             {tagTheme ? (
                               <Badge
                                 variant="outline"
@@ -4670,9 +4678,6 @@ export default function Players() {
                                 {tagTheme.label}
                               </Badge>
                             ) : null}
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                            <StatusBadge status={player.status} />
                             {paymentEnabled ? (
                               <PaymentStatusBadge
                                 status={player.registrationPaymentStatus as RegistrationPaymentStatus | null}
@@ -4684,11 +4689,6 @@ export default function Players() {
                             ) : null}
                           </div>
                         </div>
-                        {price ? (
-                          <p className={`text-sm font-mono font-semibold tabular-nums shrink-0 ${price.className}`}>
-                            {price.text}
-                          </p>
-                        ) : null}
                       </div>
                     </button>
                   </div>

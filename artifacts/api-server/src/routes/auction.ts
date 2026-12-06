@@ -97,7 +97,11 @@ import {
   serializeReAuctionStrategy,
   validateFixedReAuctionAmount,
 } from "@workspace/api-base/re-auction-strategy";
-import { pickRandomPlayerFromPool, pickSequentialPlayerFromPool } from "@workspace/api-base/auction-player-selection";
+import {
+  pickRandomPlayerFromPool,
+  pickSequentialPlayerFromPool,
+  removePlayerFromFairQueue,
+} from "@workspace/api-base/auction-player-selection";
 import {
   tournamentToReadinessInput,
   validateAuctionReadiness,
@@ -128,6 +132,7 @@ import { compactAuctionStateForSse } from "../lib/auction-sse-payload";
 import {
   createBuildTimings,
   formatAuctionStateFlamegraph,
+  getBuildCacheInvalidationSeq,
   getCachedRoster,
   getCachedStatic,
   invalidateAuctionBuildCache,
@@ -1033,6 +1038,7 @@ type AuctionState = Awaited<ReturnType<typeof buildAuctionStateInner>>;
 interface StateCacheEntry {
   data: AuctionState;
   cachedAt: number;
+  invalidationSeq: number;
 }
 const _stateCache = new Map<number, StateCacheEntry>();
 const STATE_CACHE_TTL_MS = 500;
@@ -1055,8 +1061,13 @@ function resolveBuildCacheInvalidation(invalidate: string[]): AuctionBuildCacheS
 }
 
 async function getCachedOrBuildState(tournamentId: number): Promise<AuctionState> {
+  const invalidationSeq = getBuildCacheInvalidationSeq(tournamentId);
   const cached = _stateCache.get(tournamentId);
-  if (cached && Date.now() - cached.cachedAt < STATE_CACHE_TTL_MS) {
+  if (
+    cached &&
+    cached.invalidationSeq === invalidationSeq &&
+    Date.now() - cached.cachedAt < STATE_CACHE_TTL_MS
+  ) {
     _cacheHits++;
     return cached.data;
   }
@@ -1080,16 +1091,24 @@ async function getCachedOrBuildState(tournamentId: number): Promise<AuctionState
   }
 
   applyRememberedLedOverlayPatch(tournamentId, data as Record<string, unknown>);
-  _stateCache.set(tournamentId, { data, cachedAt: Date.now() });
+  _stateCache.set(tournamentId, { data, cachedAt: Date.now(), invalidationSeq });
   return data;
 }
 
 function peekAuctionStateCache(tournamentId: number): AuctionState | null {
-  return _stateCache.get(tournamentId)?.data ?? null;
+  const cached = _stateCache.get(tournamentId);
+  if (!cached || cached.invalidationSeq !== getBuildCacheInvalidationSeq(tournamentId)) {
+    return null;
+  }
+  return cached.data;
 }
 
 function writeAuctionStateCache(tournamentId: number, data: AuctionState): void {
-  _stateCache.set(tournamentId, { data, cachedAt: Date.now() });
+  _stateCache.set(tournamentId, {
+    data,
+    cachedAt: Date.now(),
+    invalidationSeq: getBuildCacheInvalidationSeq(tournamentId),
+  });
 }
 
 /** Patch LED overlay onto cached state and emit immediately — skip a full rebuild. */
@@ -1469,14 +1488,16 @@ router.post("/tournaments/:tournamentId/auction/start", async (req, res) => {
   const timerSecs = tournament?.timerSeconds ?? 30;
 
   // On resume: restore the remaining timer that was frozen on pause
+  const isFirstStart = session.status === "idle";
   const patch: Record<string, unknown> = {
     status: "active",
-    lastAction: "Auction resumed",
+    lastAction: isFirstStart ? "Auction started" : "Auction resumed",
     timerSeconds: timerSecs,
     displayCountdown: null,
     revision: sql`COALESCE(revision, 0) + 1`,
   };
-  if (session.status === "idle") {
+  if (isFirstStart) {
+    Object.assign(patch, liveAuctionSessionWrite(session.obsContextJson));
     patch.fortuneWheelActive = false;
     patch.wheelSpinning = false;
     patch.wheelWinner = null;
@@ -1491,6 +1512,10 @@ router.post("/tournaments/:tournamentId/auction/start", async (req, res) => {
     await tx.update(auctionSessionsTable).set(patch).where(eq(auctionSessionsTable.tournamentId, tid));
     await tx.update(tournamentsTable).set({ status: "active" }).where(eq(tournamentsTable.id, tid));
   });
+
+  if (isFirstStart) {
+    rememberLedOverlayPatch(tid, { displayOverlay: null, teamPurseViewActive: false });
+  }
 
   // Fire-and-forget push notification — only on the first true start (idle → active),
   // not on every resume from pause, to avoid repeated notifications to owners.
@@ -1612,17 +1637,39 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
   try { if (session.deferredPlayerIds) deferredIds = JSON.parse(session.deferredPlayerIds); } catch { /* ignore */ }
 
   let selectedPlayerId: number | null = null;
+  let selectedPlayerRow: typeof playersTable.$inferSelect | null = null;
   let newDeferredIds = deferredIds;
   let newRandomDrawQueue: string | null = session.randomDrawQueue ?? null;
 
   if (playerId) {
-    // Manual selection — operator picked a specific player
-    selectedPlayerId = playerId;
-    newRandomDrawQueue = null;
+    // Manual selection — verify player belongs to this tournament and is still available
+    const [pickedPlayer] = await db
+      .select()
+      .from(playersTable)
+      .where(
+        and(
+          eq(playersTable.id, playerId),
+          eq(playersTable.tournamentId, tid),
+          eq(playersTable.status, "available"),
+        ),
+      );
+    if (!pickedPlayer) {
+      res.status(400).json({ error: "Selected player is not available in this tournament" });
+      return;
+    }
+    selectedPlayerId = pickedPlayer.id;
+    selectedPlayerRow = pickedPlayer;
+    newRandomDrawQueue = removePlayerFromFairQueue(session.randomDrawQueue, playerId);
     if (deferredIds.includes(playerId)) {
       newDeferredIds = deferredIds.filter(id => id !== playerId);
     }
   } else {
+    const effectiveMode = mode ?? normalizePlayerSelectionMode(tournament?.playerSelectionMode);
+    if (effectiveMode === "manual") {
+      res.status(400).json({ error: "Manual pick mode is active — select a player from the queue." });
+      return;
+    }
+
     // Build base conditions
     const baseConditions = [eq(playersTable.tournamentId, tid), eq(playersTable.status, "available")];
     if (activeCatIds && activeCatIds.length > 0) baseConditions.push(inArray(playersTable.categoryId, activeCatIds));
@@ -1635,7 +1682,7 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
 
     const pick = selectPlayerFromPool(
       pool,
-      mode ?? normalizePlayerSelectionMode(tournament?.playerSelectionMode),
+      effectiveMode,
       session,
     );
     if (pick) {
@@ -1654,10 +1701,12 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
     return;
   }
 
-  const [selectedPlayer] = await db
-    .select()
-    .from(playersTable)
-    .where(eq(playersTable.id, selectedPlayerId));
+  const [selectedPlayer] = selectedPlayerRow
+    ? [selectedPlayerRow]
+    : await db
+        .select()
+        .from(playersTable)
+        .where(eq(playersTable.id, selectedPlayerId));
 
   const openingBid = await resolveOpeningBidForPlayer(
     tid,

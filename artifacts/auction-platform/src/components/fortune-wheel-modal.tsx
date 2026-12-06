@@ -4,7 +4,7 @@ import {
   getListTeamsQueryKey,
   useSyncFortuneWheel,
 } from "@workspace/api-client-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dices,
@@ -370,35 +370,36 @@ export function FortuneWheelModal({ open, onClose, tournamentId }: FortuneWheelM
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
       <DialogContent
         className="
-          max-w-none w-[calc(100vw-2rem)] sm:w-[94vw] lg:w-[860px]
-          max-h-[calc(100vh-2rem)] h-auto
-          p-0 gap-0 overflow-hidden
+          max-w-none w-[calc(100vw-1.5rem)] sm:w-[94vw] lg:w-[860px]
+          max-h-[calc(100dvh-1.5rem)] h-auto
+          p-0 gap-0 overflow-y-auto md:overflow-hidden
           border border-white/15 bg-[#0B1120] text-white shadow-2xl rounded-2xl
+          [&>button:last-child]:hidden
         "
         onInteractOutside={(e) => e.preventDefault()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#070c18]/90 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#070c18]/90 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0 shadow-xs">
               <Dices className="w-4.5 h-4.5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black text-white leading-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <DialogTitle className="text-sm sm:text-base font-black text-white leading-tight">
                   Fortune Wheel
-                </h2>
+                </DialogTitle>
                 <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/35">
                   Tiebreaker &amp; Draw
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-white/50 mt-0.5">
+              <DialogDescription className="text-[11px] sm:text-xs text-white/50 mt-0.5">
                 Stage lottery wheel • Synchronized with live LED screen
-              </p>
+              </DialogDescription>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
               onClick={toggleBroadcasting}
@@ -426,7 +427,7 @@ export function FortuneWheelModal({ open, onClose, tournamentId }: FortuneWheelM
         </div>
 
         {/* Body */}
-        <div className="flex flex-col md:flex-row gap-0 overflow-hidden">
+        <div className="flex flex-col md:flex-row gap-0 md:overflow-hidden">
           {/* Left Column: Team Pool Selection */}
           <div className="flex flex-col w-full md:w-[350px] border-b md:border-b-0 md:border-r border-white/10 bg-[#070c18]/70">
             {/* Pool Toolbar */}
@@ -533,9 +534,9 @@ export function FortuneWheelModal({ open, onClose, tournamentId }: FortuneWheelM
           </div>
 
           {/* Right Column: Live Interactive Wheel Visualizer & Winner Display */}
-          <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 bg-[#070c18]/40 relative min-h-[320px] md:min-h-[420px]">
+          <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 bg-[#070c18]/40 relative min-h-[280px] md:min-h-[420px]">
             {/* Wheel Canvas Container */}
-            <div className="relative w-[280px] h-[280px] flex items-center justify-center">
+            <div className="relative w-[220px] h-[220px] sm:w-[280px] sm:h-[280px] flex items-center justify-center">
               {/* Top pointer marker at 12 o'clock */}
               <div className="absolute top-1 left-1/2 -translate-x-1/2 z-20 filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
                 <svg width="22" height="26" viewBox="0 0 22 26" fill="none">
@@ -554,8 +555,7 @@ export function FortuneWheelModal({ open, onClose, tournamentId }: FortuneWheelM
               {/* Canvas wheel */}
               <canvas
                 ref={canvasRef}
-                style={{ width: "280px", height: "280px" }}
-                className="rounded-full select-none"
+                className="w-full h-full rounded-full select-none"
               />
             </div>
 

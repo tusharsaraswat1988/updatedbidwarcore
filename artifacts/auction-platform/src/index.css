@@ -313,13 +313,19 @@
 }
 .org-data-toolbar__strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
-  overflow-x: auto;
   padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--ops-border, var(--border));
-  scrollbar-width: thin;
+}
+@media (min-width: 1024px) {
+  .org-data-toolbar__strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
 }
 .org-data-toolbar__row {
   display: flex;

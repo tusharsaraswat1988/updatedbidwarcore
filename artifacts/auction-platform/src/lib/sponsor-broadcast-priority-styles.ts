@@ -139,27 +139,27 @@ export function getSponsorChyronItemStyle(tier: SponsorBroadcastTier): CSSProper
   switch (tier) {
     case "title":
       return {
-        background: "rgba(245, 197, 24, 0.08)",
-        border: "1.5px solid rgba(245, 197, 24, 0.5)",
+        background: "rgba(247, 223, 138, 0.14)",
+        border: "1.5px solid rgba(247, 223, 138, 0.65)",
         borderRadius: 8,
         padding: "5px 14px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.4)",
+        boxShadow: "0 2px 12px rgba(247, 223, 138, 0.18)",
       };
     case "co_sponsor":
       return {
-        background: "rgba(255, 255, 255, 0.06)",
-        border: "1.5px solid rgba(255, 255, 255, 0.3)",
+        background: "rgba(255, 255, 255, 0.08)",
+        border: "1.5px solid rgba(226, 232, 240, 0.42)",
         borderRadius: 8,
         padding: "5px 14px",
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.4)",
       };
     default:
       return {
-        background: "rgba(255, 255, 255, 0.03)",
-        border: "1px solid rgba(255, 255, 255, 0.12)",
+        background: "rgba(15, 35, 78, 0.55)",
+        border: "1px solid rgba(148, 163, 184, 0.24)",
         borderRadius: 8,
         padding: "5px 14px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.35)",
       };
   }
 }
@@ -177,11 +177,11 @@ export function getSponsorChyronNameStyle(tier: SponsorBroadcastTier): CSSProper
     case "title":
       return {
         ...fullName,
-        color: "#FFE27A",
+        color: "#FFF3C4",
         fontSize: "clamp(1.2rem, 1.6cqw, 1.7rem)",
         fontWeight: 800,
         letterSpacing: "0.04em",
-        textShadow: "0 1px 2px rgba(0,0,0,0.9)",
+        textShadow: "0 1px 4px rgba(0,0,0,0.95)",
       };
     case "co_sponsor":
       return {
@@ -213,11 +213,11 @@ export function getSponsorChyronTypeStyle(tier: SponsorBroadcastTier): CSSProper
     case "title":
       return {
         ...baseType,
-        color: "#E5C158",
-        fontSize: "clamp(0.74rem, 0.94cqw, 1rem)",
+        color: "#F7DF8A",
+        fontSize: "clamp(0.76rem, 0.94cqw, 1rem)",
         letterSpacing: "0.08em",
         fontWeight: 700,
-        textShadow: "0 1px 2px rgba(0,0,0,0.8)",
+        textShadow: "0 1px 2px rgba(0,0,0,0.85)",
       };
     case "co_sponsor":
       return {

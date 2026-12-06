@@ -889,7 +889,7 @@ export default function TournamentSettings() {
     <AppLayout tournamentId={tournamentId}>
       <div className="w-full max-w-[1500px] mx-auto">
       {/* Page header */}
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -900,10 +900,10 @@ export default function TournamentSettings() {
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Back</span>
           </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2 truncate">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg sm:text-2xl font-bold flex items-center gap-2 leading-tight">
               <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0" />
-              Tournament Settings
+              <span>Tournament Settings</span>
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
               {tournament?.name} — changes save automatically.
@@ -930,9 +930,9 @@ export default function TournamentSettings() {
         errorMessage={autoSaveErrorMessage}
       />
 
-      {/* Sticky tab strip — horizontally scrollable on mobile */}
+      {/* Sticky tab strip — responsive 2x3 grid on mobile, horizontal strip on desktop */}
       <div className="sticky top-0 z-20 mb-4 sm:mb-5 rounded-xl border border-border bg-card p-1.5 shadow-card">
-        <div className="flex overflow-x-auto gap-1" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:overflow-x-auto gap-1" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
         {tabs.map(tab => {
           const Icon = tab.icon;
           const active = activeSection === tab.id;
@@ -940,14 +940,14 @@ export default function TournamentSettings() {
             <button
               key={tab.id}
               onClick={() => navigate(settingsPath(tournamentId, tab.id), { replace: true })}
-              className={`flex-shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-5 py-2 text-xs sm:text-sm font-semibold transition-all rounded-lg min-w-0 touch-target ${
+              className={`flex-shrink-0 flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 lg:px-5 py-2 text-[11px] sm:text-sm font-semibold transition-all rounded-lg min-w-0 touch-target ${
                 active
                   ? "text-slate-950 bg-amber-400 font-bold shadow-xs ring-1 ring-amber-500/30"
                   : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
               }`}
             >
               <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-              <span className="whitespace-nowrap">{tab.label}</span>
+              <span className="leading-tight text-center lg:whitespace-nowrap">{tab.label}</span>
             </button>
           );
         })}

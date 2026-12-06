@@ -776,6 +776,7 @@ export function useLedView(
       uniqueBidders,
       tournament: {
         id: tournament.id,
+        auctionCode: tournament.auctionCode ?? null,
         name: tournament.name,
         organizer: tournament.organizerName ?? "",
         venue: tournament.venue ?? "",

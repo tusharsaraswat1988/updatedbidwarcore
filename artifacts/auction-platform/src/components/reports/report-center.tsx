@@ -329,7 +329,7 @@ export function ReportCenter({
       `}</style>
 
       {/* Main Layout: Split Catalogue & Viewer */}
-      <div className="rounded-2xl border border-border bg-card shadow-card overflow-hidden flex flex-col lg:flex-row min-h-[700px]">
+      <div className="rounded-2xl border border-border bg-card shadow-card overflow-hidden flex flex-col lg:flex-row lg:min-h-[700px]">
         {/* Left Sidebar: Catalogue */}
         <aside className="no-print w-full lg:w-80 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-slate-50/50 flex flex-col">
           {/* Header & Tournament selector (if not hidden) */}
@@ -382,7 +382,7 @@ export function ReportCenter({
           </div>
 
           {/* Catalogue Report List */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-4 max-h-[600px]">
+          <div className="p-3 space-y-4 lg:flex-1 lg:overflow-y-auto lg:max-h-[600px]">
             {!activeTournamentId ? (
               <div className="text-center py-10 px-3 text-slate-500 text-xs">
                 <Trophy className="w-8 h-8 mx-auto mb-2 text-amber-500" />
@@ -562,7 +562,7 @@ export function ReportCenter({
               />
 
               {/* Preview Container */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+              <div className="p-4 sm:p-6 space-y-6 lg:flex-1 lg:overflow-y-auto">
                 {error && (
                   <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center justify-between gap-2">
                     <span>{error}</span>

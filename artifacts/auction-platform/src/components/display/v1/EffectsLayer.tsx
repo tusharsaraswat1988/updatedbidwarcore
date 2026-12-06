@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { LedView } from "@/lib/led-view/types";
 import { ChyronStrip } from "./ChyronStrip";
-import { SponsorSpotlight } from "./SponsorSpotlight";
+import { SponsorSpotlight, buildAuctionSpotlightSnapshot } from "./SponsorSpotlight";
 import { TopStrip } from "./TopStrip";
 import { LedOverlayTopBar } from "./led-overlay-top-bar";
 import {
@@ -326,7 +326,7 @@ export const EffectsLayer = memo(function EffectsLayer({
     const ss = (breakInfo.secondsLeft % 60).toString().padStart(2, "0");
     const poweredBy = branding?.poweredByText ?? "Powered by BidWar";
     return (
-      <div className={`absolute inset-0 z-30 grid grid-rows-[5.2cqh_1fr_auto] pointer-events-none overflow-hidden ${LED_STAGE_FONT_CLASS}`}>
+      <div className={`absolute inset-0 z-30 grid grid-rows-[6.6cqh_1fr_auto] pointer-events-none overflow-hidden ${LED_STAGE_FONT_CLASS}`}>
         <div className="absolute inset-0 bg-gradient-to-br from-amber-950 via-black to-orange-950" />
         <div
           className="absolute inset-0 opacity-30"
@@ -466,7 +466,7 @@ export const EffectsLayer = memo(function EffectsLayer({
     const labelSize = `${0.6 * scale + 0.55}cqw`;
 
     return (
-      <div className={`absolute inset-0 z-30 grid grid-rows-[5.2cqh_1fr] pointer-events-none ${LED_STAGE_FONT_CLASS}`}>
+      <div className={`absolute inset-0 z-30 grid grid-rows-[6.6cqh_1fr] pointer-events-none ${LED_STAGE_FONT_CLASS}`}>
         <div className="absolute inset-0 bg-[#070b1a]" />
         <LedOverlayTopBar
           tournamentName={tournament.name}
@@ -562,12 +562,14 @@ export const EffectsLayer = memo(function EffectsLayer({
   if (derivedState === "banner") {
     if (!banner.url) {
       return (
-        <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[5.2cqh_1fr_minmax(4.5cqh,8%)] ${LED_STAGE_FONT_CLASS}`}>
+        <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[6.6cqh_1fr_minmax(4.5cqh,8%)] ${LED_STAGE_FONT_CLASS}`}>
           <TopStrip view={view} />
           <div className="relative min-h-0 h-full w-full">
             <SponsorSpotlight
               tournamentName={tournament.name}
+              tournamentLogoUrl={tournament.logoUrl}
               sponsors={view.sponsors ?? []}
+              snapshot={buildAuctionSpotlightSnapshot(view)}
             />
           </div>
           <ChyronStrip view={view} />
@@ -577,7 +579,7 @@ export const EffectsLayer = memo(function EffectsLayer({
     }
 
     return (
-      <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[5.2cqh_1fr_auto] ${LED_STAGE_FONT_CLASS}`}>
+      <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[6.6cqh_1fr_auto] ${LED_STAGE_FONT_CLASS}`}>
         <LedOverlayTopBar
           tournamentName={tournament.name}
           tournamentLogoUrl={tournament.logoUrl}
@@ -627,7 +629,7 @@ export const EffectsLayer = memo(function EffectsLayer({
 
     return (
       <div
-        className={`absolute inset-0 z-30 grid grid-rows-[5.2cqh_1fr_auto_auto] overflow-hidden pointer-events-none ${LED_STAGE_FONT_CLASS}`}
+        className={`absolute inset-0 z-30 grid grid-rows-[6.6cqh_1fr_auto_auto] overflow-hidden pointer-events-none ${LED_STAGE_FONT_CLASS}`}
       >
         <div className="absolute inset-0 team-wise-scene" />
         <div className="absolute inset-0 team-wise-scene-stadium pointer-events-none" />
@@ -732,7 +734,7 @@ export const EffectsLayer = memo(function EffectsLayer({
               "radial-gradient(ellipse at top, color-mix(in oklab, var(--accent) 25%, transparent) 0%, transparent 60%)",
           }}
         />
-        <div className="relative h-full grid grid-rows-[5.2cqh_1fr_auto]">
+        <div className="relative h-full grid grid-rows-[6.6cqh_1fr_auto]">
           <LedOverlayTopBar
             tournamentName={tournament.name}
             tournamentLogoUrl={tournament.logoUrl}
@@ -773,7 +775,7 @@ export const EffectsLayer = memo(function EffectsLayer({
 
           {/* Sponsor ticker + Powered by footer */}
           <div className="flex flex-col">
-            <div className="h-[7cqh] min-h-[5.2cqh]">
+            <div className="h-[7cqh] min-h-[6.6cqh]">
               <ChyronStrip view={view} />
             </div>
             <LedPoweredByFooter />

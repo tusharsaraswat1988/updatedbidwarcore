@@ -198,6 +198,7 @@
  * Do NOT set `border-color` on `:is(.lovable-home, .lovable-theme) *` — unlayered `*` beats
  * Tailwind utilities like `border-white/10` and `border-primary/40`.
  */
+:is(.lovable-home, .lovable-theme).text-foreground,
 :is(.lovable-home, .lovable-theme) .text-foreground { color: var(--foreground) !important; }
 :is(.lovable-home, .lovable-theme) .text-foreground\/90 { color: color-mix(in oklab, var(--foreground) 90%, transparent) !important; }
 :is(.lovable-home, .lovable-theme) .hover\:text-foreground:hover { color: var(--foreground) !important; }
@@ -209,6 +210,7 @@
 :is(.lovable-home, .lovable-theme) .text-secondary-foreground { color: var(--secondary-foreground) !important; }
 :is(.lovable-home, .lovable-theme) .text-accent-foreground { color: var(--accent-foreground) !important; }
 :is(.lovable-home, .lovable-theme) .text-destructive { color: var(--destructive) !important; }
+:is(.lovable-home, .lovable-theme).text-card-foreground,
 :is(.lovable-home, .lovable-theme) .text-card-foreground { color: var(--card-foreground) !important; }
 /* Same-element variants: portaled Select/Dialog roots put theme + bg-* together */
 :is(.lovable-home, .lovable-theme).bg-background,

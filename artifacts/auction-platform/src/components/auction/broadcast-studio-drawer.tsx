@@ -150,15 +150,15 @@ export function BroadcastStudioDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-[92vw] sm:w-[480px] md:w-[520px] p-0 flex flex-col bg-[#0c1222] border-l border-white/15 text-white z-50 shadow-2xl"
+        className="w-[94vw] max-w-[94vw] sm:w-[480px] sm:max-w-[520px] md:w-[520px] p-0 flex flex-col bg-[#0c1222] border-l border-white/15 text-white z-50 shadow-2xl"
       >
-        <SheetHeader className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-white/10 shrink-0 bg-white/[0.02]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+        <SheetHeader className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-white/10 shrink-0 bg-white/[0.02] text-left">
+          <div className="flex items-center justify-between pr-8">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0 shadow-xs">
                 <Tv2 className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <SheetTitle className="text-sm sm:text-base font-black tracking-tight text-white flex items-center gap-2">
                   Broadcast &amp; Media Studio
                 </SheetTitle>
@@ -172,9 +172,9 @@ export function BroadcastStudioDrawer({
           {/* Navigation Tabs (LED / OBS / Intermissions) */}
           <div className="grid grid-cols-3 gap-1.5 pt-2.5">
             {[
-              { id: "led" as const, label: "LED Screen", icon: Tv2 },
-              { id: "obs" as const, label: "OBS Stream", icon: Gavel },
-              { id: "intermission" as const, label: "Intermissions", icon: Sparkles },
+              { id: "led" as const, shortLabel: "LED", label: "LED Screen", icon: Tv2 },
+              { id: "obs" as const, shortLabel: "OBS", label: "OBS Stream", icon: Gavel },
+              { id: "intermission" as const, shortLabel: "Tools", label: "Intermissions", icon: Sparkles },
             ].map((tab) => {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
@@ -183,14 +183,15 @@ export function BroadcastStudioDrawer({
                   key={tab.id}
                   type="button"
                   onClick={() => handleTabChange(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg text-xs font-bold transition-all min-w-0 ${
                     active
                       ? "bg-amber-400 text-slate-950 shadow-xs font-black"
                       : "text-white/65 hover:text-white hover:bg-white/5 border border-white/10"
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span className="truncate">{tab.label}</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden whitespace-nowrap">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline truncate">{tab.label}</span>
                 </button>
               );
             })}
@@ -202,18 +203,18 @@ export function BroadcastStudioDrawer({
           {/* TAB 1: LED STAGE SCREEN */}
           {activeTab === "led" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded border border-emerald-400/25">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded border border-emerald-400/25 whitespace-nowrap">
                     LED Stage Screen
                   </span>
-                  <span className="text-[11px] text-white/50">In-Hall Visuals</span>
+                  <span className="text-[11px] text-white/50 whitespace-nowrap">In-Hall Visuals</span>
                 </div>
                 <a
                   href={`/tournament/${tournamentId}/display`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1 font-bold transition-colors"
+                  className="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1 font-bold transition-colors whitespace-nowrap shrink-0"
                 >
                   Open Screen <ExternalLink className="w-3 h-3" />
                 </a>
@@ -466,18 +467,18 @@ export function BroadcastStudioDrawer({
           {activeTab === "obs" && (
             <div className="space-y-3">
               {/* OBS Stream Overlays Section */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded border border-rose-400/25">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded border border-rose-400/25 whitespace-nowrap">
                     OBS Stream
                   </span>
-                  <span className="text-[11px] text-white/50">Live Feed Graphics</span>
+                  <span className="text-[11px] text-white/50 whitespace-nowrap">Live Feed Graphics</span>
                 </div>
                 <a
                   href={`/tournament/${tournamentId}/obs`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] text-rose-300 hover:text-rose-200 flex items-center gap-1 font-bold transition-colors"
+                  className="text-[11px] text-rose-300 hover:text-rose-200 flex items-center gap-1 font-bold transition-colors whitespace-nowrap shrink-0"
                 >
                   Open OBS <ExternalLink className="w-3 h-3" />
                 </a>
@@ -493,7 +494,7 @@ export function BroadcastStudioDrawer({
                       type="button"
                       disabled={operatorReadOnly}
                       onClick={() => onSelectObsPresentation(btn.context)}
-                      className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all ${
+                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left transition-all ${
                         isSelected
                           ? "bg-rose-500/20 border-rose-500 text-white shadow-[0_0_12px_rgba(239,68,68,0.25)] ring-1 ring-rose-500/50"
                           : "bg-white/[0.03] border-white/10 text-white/80 hover:bg-white/8 hover:text-white"
@@ -516,7 +517,7 @@ export function BroadcastStudioDrawer({
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse shrink-0" />
                             )}
                           </p>
-                          <p className="text-[11px] text-white/50 mt-0.5 truncate">{btn.desc}</p>
+                          <p className="text-[11px] text-white/55 mt-0.5 leading-snug">{btn.desc}</p>
                         </div>
                       </div>
                       {isSelected ? (
@@ -558,30 +559,30 @@ export function BroadcastStudioDrawer({
           {activeTab === "intermission" && (
             <div className="space-y-2.5">
               {/* Break Timer Card */}
-              <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex items-center justify-between gap-2.5">
+              <div className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
                     <Timer className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs sm:text-sm font-bold text-white truncate">Pre-Auction &amp; Break Timer</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs sm:text-sm font-bold text-white leading-snug">Pre-Auction &amp; Break Timer</p>
                       {breakTimerActive && (
                         <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-400/25 text-amber-300 font-black animate-pulse border border-amber-400/40 shrink-0">
                           ACTIVE
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-white/50 truncate">Live countdown with music on stage</p>
+                    <p className="text-[11px] text-white/55 leading-snug">Live countdown with music on stage</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0 sm:ml-auto">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={onOpenBreakTimer}
-                    className="h-8 px-2.5 text-xs font-bold bg-white/5 border-white/15 text-white hover:bg-white/10 rounded-lg"
+                    className="h-8 flex-1 sm:flex-none px-2.5 text-xs font-bold bg-white/5 border-white/15 text-white hover:bg-white/10 rounded-lg"
                   >
                     <Timer className="w-3.5 h-3.5 mr-1 text-amber-400" />
                     {breakTimerActive ? "Stop / Edit" : "Start Timer"}
@@ -606,58 +607,58 @@ export function BroadcastStudioDrawer({
               </div>
 
               {/* Fortune Wheel Card */}
-              <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex items-center justify-between gap-2.5">
+              <div className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-bold text-white truncate">Fortune Wheel</p>
-                    <p className="text-[11px] text-white/50 truncate">Random team draw lottery animation</p>
+                    <p className="text-xs sm:text-sm font-bold text-white leading-snug">Fortune Wheel</p>
+                    <p className="text-[11px] text-white/55 leading-snug">Random team draw lottery animation</p>
                   </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={onOpenFortuneWheel}
-                  className="h-8 px-3 text-xs font-bold bg-purple-500/15 border border-purple-500/30 text-purple-200 hover:bg-purple-500/25 rounded-lg shrink-0"
+                  className="h-8 w-full sm:w-auto px-3 text-xs font-bold bg-purple-500/15 border border-purple-500/30 text-purple-200 hover:bg-purple-500/25 rounded-lg shrink-0"
                 >
                   Open Wheel
                 </Button>
               </div>
 
               {/* Purse Booster Card */}
-              <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex items-center justify-between gap-2.5">
+              <div className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-yellow-500/20 border border-yellow-500/30 flex items-center justify-center text-yellow-300 shrink-0">
                     <Coins className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-bold text-white truncate">Purse Booster</p>
-                    <p className="text-[11px] text-white/50 truncate">Inject bonus purse to all or specific teams</p>
+                    <p className="text-xs sm:text-sm font-bold text-white leading-snug">Purse Booster</p>
+                    <p className="text-[11px] text-white/55 leading-snug">Inject bonus purse to all or specific teams</p>
                   </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={onOpenPurseBooster}
-                  className="h-8 px-3 text-xs font-bold bg-yellow-500/15 border border-yellow-500/30 text-yellow-200 hover:bg-yellow-500/25 rounded-lg shrink-0"
+                  className="h-8 w-full sm:w-auto px-3 text-xs font-bold bg-yellow-500/15 border border-yellow-500/30 text-yellow-200 hover:bg-yellow-500/25 rounded-lg shrink-0"
                 >
                   Purse Booster
                 </Button>
               </div>
 
               {/* Bring Unsold Pool */}
-              <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex items-center justify-between gap-2.5">
+              <div className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-300 shrink-0">
                     <RotateCcw className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-bold text-white truncate">
+                    <p className="text-xs sm:text-sm font-bold text-white leading-snug">
                       Bring Unsold Back ({unsoldPlayersCount})
                     </p>
-                    <p className="text-[11px] text-white/50 truncate">Return unsold players to active draw pool</p>
+                    <p className="text-[11px] text-white/55 leading-snug">Return unsold players to active draw pool</p>
                   </div>
                 </div>
                 <Button
@@ -665,7 +666,7 @@ export function BroadcastStudioDrawer({
                   size="sm"
                   disabled={bringUnsoldDisabled || unsoldPlayersCount === 0}
                   onClick={onBringUnsold}
-                  className="h-8 px-3 text-xs font-bold bg-orange-500/15 border-orange-500/30 text-orange-200 hover:bg-orange-500/25 disabled:opacity-40 rounded-lg shrink-0"
+                  className="h-8 w-full sm:w-auto px-3 text-xs font-bold bg-orange-500/15 border-orange-500/30 text-orange-200 hover:bg-orange-500/25 disabled:opacity-40 rounded-lg shrink-0"
                 >
                   Bring Pool
                 </Button>

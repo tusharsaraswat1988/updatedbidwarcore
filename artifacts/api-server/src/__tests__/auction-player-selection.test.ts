@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
+  FAIR_QUEUE_PAYLOAD_VERSION,
   FAIR_RANDOM_POOL_THRESHOLD,
   pickRandomPlayerFromPool,
   pickSequentialPlayerFromPool,
+  removePlayerFromFairQueue,
 } from "@workspace/api-base/auction-player-selection";
 
 describe("pickRandomPlayerFromPool", () => {
@@ -120,5 +124,68 @@ describe("pickSequentialPlayerFromPool", () => {
         { id: 2 },
       ]),
     ).toBe(2);
+  });
+});
+
+describe("auction player selection mode and fair-queue integrity", () => {
+  it("removes a manually picked player from fair-random queue without dropping remaining queued turns", () => {
+    const queueJson = JSON.stringify({
+      v: FAIR_QUEUE_PAYLOAD_VERSION,
+      pool: [10, 20, 30, 40],
+      queue: [30, 10, 40, 20],
+    });
+
+    const updated = removePlayerFromFairQueue(queueJson, 10);
+    expect(updated).not.toBeNull();
+    const parsed = JSON.parse(updated!);
+    expect(parsed.pool).toEqual([20, 30, 40]);
+    expect(parsed.queue).toEqual([30, 40, 20]);
+
+    const nextPick = pickRandomPlayerFromPool(
+      [{ id: 20 }, { id: 30 }, { id: 40 }],
+      { queueJson: updated, lastPlayerId: 10 },
+    );
+    expect(nextPick.playerId).toBe(30);
+  });
+
+  it("returns null when removing the last remaining player from fair-random queue", () => {
+    const queueJson = JSON.stringify({
+      v: FAIR_QUEUE_PAYLOAD_VERSION,
+      pool: [10, 20],
+      queue: [10],
+    });
+
+    expect(removePlayerFromFairQueue(queueJson, 10)).toBeNull();
+    expect(removePlayerFromFairQueue(null, 10)).toBeNull();
+  });
+
+  it("invalidates build cache on playerSelectionMode updates before broadcasting settings_changed", () => {
+    const tournamentsSrc = readFileSync(
+      path.resolve(__dirname, "../routes/tournaments.ts"),
+      "utf8",
+    );
+    const cacheCheckIdx = tournamentsSrc.indexOf("d.playerSelectionMode !== undefined");
+    const broadcastIdx = tournamentsSrc.indexOf('broadcastToTournament(id, { type: "settings_changed" })');
+
+    expect(cacheCheckIdx).toBeGreaterThan(-1);
+    expect(broadcastIdx).toBeGreaterThan(cacheCheckIdx);
+  });
+
+  it("guards POST /next-player against unavailable playerId and blank draws in manual mode", () => {
+    const auctionSrc = readFileSync(
+      path.resolve(__dirname, "../routes/auction.ts"),
+      "utf8",
+    );
+    const handlerStart = auctionSrc.indexOf(
+      'router.post("/tournaments/:tournamentId/auction/next-player"',
+    );
+    const handlerEnd = auctionSrc.indexOf(
+      'router.post("/tournaments/:tournamentId/auction/bid"',
+    );
+    const handler = auctionSrc.slice(handlerStart, handlerEnd);
+
+    expect(handler).toContain('eq(playersTable.status, "available")');
+    expect(handler).toContain("removePlayerFromFairQueue(session.randomDrawQueue, playerId)");
+    expect(handler).toContain('if (effectiveMode === "manual")');
   });
 });

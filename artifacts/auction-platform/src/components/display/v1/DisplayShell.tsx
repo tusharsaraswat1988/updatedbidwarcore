@@ -7,15 +7,15 @@ import { BidCenter } from "./BidCenter";
 import { TimerPanel } from "./TimerPanel";
 import { BidLadder } from "./BidLadder";
 import { ChyronStrip } from "./ChyronStrip";
-import { SponsorSpotlight } from "./SponsorSpotlight";
+import { SponsorSpotlight, buildAuctionSpotlightSnapshot } from "./SponsorSpotlight";
 import { EffectsLayer } from "./EffectsLayer";
 import { RandomPlayerReveal, MAX_REVEAL_WINDOW_MS } from "../random-player-reveal";
 import { listenToRandomReveal } from "@/lib/auction-reveal-broadcast";
 import type { LedView } from "@/lib/led-view/types";
 
 /** Row heights scale with the 16:9 stage canvas (cqh), not the browser viewport. */
-const STAGE_GRID_ROWS = "grid-rows-[5.2cqh_1fr_minmax(4.5cqh,8%)]";
-const STAGE_GRID_ROWS_LIVE = "grid-rows-[5.2cqh_1fr_minmax(6.7cqh,12%)_minmax(4.5cqh,8%)]";
+const STAGE_GRID_ROWS = "grid-rows-[6.6cqh_1fr_minmax(4.5cqh,8%)]";
+const STAGE_GRID_ROWS_LIVE = "grid-rows-[6.6cqh_1fr_minmax(6.7cqh,12%)_minmax(4.5cqh,8%)]";
 
 /**
  * V1 LED stage layout — pure presentation over a LedView snapshot.
@@ -105,7 +105,9 @@ export function LedStageContent({ view, tournamentId }: { view: LedView; tournam
           <div className="relative min-h-0 h-full w-full">
             <SponsorSpotlight
               tournamentName={view.tournament.name}
+              tournamentLogoUrl={view.tournament.logoUrl}
               sponsors={view.sponsors ?? []}
+              snapshot={buildAuctionSpotlightSnapshot(view, tournamentId)}
             />
           </div>
           <ChyronStrip view={view} />

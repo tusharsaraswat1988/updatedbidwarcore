@@ -476,7 +476,7 @@ function OrganizerAppLayout({ children, tournamentId, noPadding }: LayoutProps) 
 
   return (
     <OrganizerShellChromeContext.Provider value={shellChrome}>
-    <div data-surface="organizer" className="bw-organizer-light auction-ops flex h-screen bg-background overflow-hidden selection:bg-primary selection:text-primary-foreground">
+    <div data-surface="organizer" className="bw-organizer-light auction-ops flex h-[100dvh] bg-background overflow-hidden selection:bg-primary selection:text-primary-foreground">
       {/* Mobile slide-out drawer (Radix Sheet) */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-[85vw] max-w-xs p-0 bg-card border-r border-border flex flex-col z-50">

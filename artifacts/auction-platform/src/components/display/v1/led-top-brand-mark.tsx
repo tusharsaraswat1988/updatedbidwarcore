@@ -25,7 +25,7 @@ export const LedTopBrandMark = memo(function LedTopBrandMark() {
         alt={getBrandLogoAlt(brandName)}
         className="block w-auto shrink-0 object-contain object-top"
         style={{
-          maxHeight: LED_TOP_BRAND_MAX_HEIGHT_PX,
+          maxHeight: `min(${LED_TOP_BRAND_MAX_HEIGHT_PX}px, 5.8cqh)`,
           maxWidth: LED_TOP_BRAND_MAX_WIDTH_PX,
           filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.55))",
         }}
