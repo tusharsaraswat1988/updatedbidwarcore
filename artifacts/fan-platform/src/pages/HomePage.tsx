@@ -534,7 +534,7 @@ export const HomePage = ({
                       ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
                       : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
                   }`}
-                  placeholder="Search tournament name, venue, or team..."
+                  placeholder="Search tournament, venue or team..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -728,8 +728,8 @@ export const HomePage = ({
                   </div>
                 </div>
 
-                {/* Mobile Quick Status & Sport Scroller (44px touch targets, hidden native scrollbar) */}
-                <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none">
+                {/* Mobile Quick Status & Sport Pills (Wraps cleanly so zero counts/labels get cut off) */}
+                <div className="md:hidden flex flex-wrap items-center gap-1.5 pt-1">
                   {STATUS_TABS.map((tab) => {
                     const count =
                       tab === 'Live'
@@ -746,7 +746,7 @@ export const HomePage = ({
                         key={tab}
                         type="button"
                         onClick={() => handleStatusChange(tab)}
-                        className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[44px] text-xs font-bold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 min-h-[38px] text-xs font-bold transition-all cursor-pointer ${
                           statusTab === tab
                             ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 dark:font-black'
                             : 'bg-white text-slate-600 border border-slate-200/80 dark:bg-white/5 dark:text-slate-300 dark:border-white/10'
@@ -757,13 +757,12 @@ export const HomePage = ({
                       </button>
                     );
                   })}
-                  <span className="h-5 w-px bg-slate-200 dark:bg-white/10 shrink-0 mx-0.5" aria-hidden="true" />
                   {SPORTS.filter((s) => s.value !== 'All').map((sport) => (
                     <button
                       key={sport.value}
                       type="button"
                       onClick={() => handleSportChange(sportFilter === sport.value ? 'All' : sport.value)}
-                      className={`shrink-0 whitespace-nowrap inline-flex items-center rounded-full px-3.5 min-h-[44px] text-xs font-bold border transition-all cursor-pointer ${
+                      className={`inline-flex items-center rounded-full px-3 min-h-[38px] text-xs font-bold border transition-all cursor-pointer ${
                         sportFilter === sport.value
                           ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
                           : 'border-slate-200/80 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'

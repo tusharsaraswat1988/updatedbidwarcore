@@ -418,19 +418,11 @@ export function FanCheerWidget({
             {/* Team Picker Selector + Momentum Bar */}
             {teams.length > 0 && (
               <div className="border-b border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="flex items-center justify-between px-4 py-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider shrink-0 mr-2">
-                    My Team:
+                <div className="flex flex-col gap-1.5 px-4 py-2.5 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+                    My Team
                   </span>
-                  <div
-                    className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 pr-4"
-                    style={{
-                      WebkitMaskImage:
-                        "linear-gradient(to right, black calc(100% - 20px), transparent 100%)",
-                      maskImage:
-                        "linear-gradient(to right, black calc(100% - 20px), transparent 100%)",
-                    }}
-                  >
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {teams.map((t) => (
                       <button
                         key={t.id}
@@ -504,16 +496,16 @@ export function FanCheerWidget({
               })}
             </div>
 
-            {/* Quick Presets Carousel */}
-            <div className="px-4 py-2 border-t border-slate-200 bg-slate-100/60 dark:border-white/10 dark:bg-black/40">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {/* Quick Presets Wrapped Grid (Zero horizontal clipping on 390px mobile) */}
+            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-100/60 dark:border-white/10 dark:bg-black/40">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {presets.map((preset, idx) => (
                   <button
                     key={idx}
                     type="button"
                     disabled={cooldown}
                     onClick={() => sendCheer(preset, idx)}
-                    className="shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/15 active:scale-95 disabled:opacity-50 whitespace-nowrap cursor-pointer transition shadow-2xs"
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/15 active:scale-95 disabled:opacity-50 cursor-pointer transition shadow-2xs"
                   >
                     {preset}
                   </button>

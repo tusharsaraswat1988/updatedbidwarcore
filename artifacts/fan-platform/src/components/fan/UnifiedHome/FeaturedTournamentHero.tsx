@@ -414,7 +414,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
                 <div
                   className={cn(
-                    'flex items-center gap-1.5 sm:gap-2 transition-all duration-300 min-w-0 overflow-hidden',
+                    'flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-300 min-w-0',
                     isFading ? 'opacity-0 scale-95' : 'opacity-100 scale-100',
                   )}
                 >
@@ -570,7 +570,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="font-bold text-[11px] sm:text-xs text-white line-clamp-1 max-w-full">
+                  <span className="font-bold text-[11px] sm:text-xs text-white line-clamp-2 leading-tight max-w-full">
                     {t.liveMatchSummary.homeTeam.name}
                   </span>
                 </div>
@@ -617,7 +617,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="font-bold text-[11px] sm:text-xs text-white line-clamp-1 max-w-full">
+                  <span className="font-bold text-[11px] sm:text-xs text-white line-clamp-2 leading-tight max-w-full">
                     {t.liveMatchSummary.awayTeam.name}
                   </span>
                 </div>
@@ -666,10 +666,10 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                 )}
 
                 <div className="flex-1 min-w-0">
-                  <p className="font-display text-base sm:text-lg font-black text-white truncate uppercase">
+                  <p className="font-display text-base sm:text-lg font-black text-white leading-tight break-words uppercase">
                     {t.liveAuctionSummary.currentPlayerName || 'Player on Deck'}
                   </p>
-                  <p className="text-xs text-slate-400 font-medium truncate">
+                  <p className="text-xs text-slate-400 font-medium leading-snug break-words">
                     {t.liveAuctionSummary.currentPlayerRole ||
                       t.liveAuctionSummary.currentPlayerCategory ||
                       'Auction Pool'}
@@ -692,7 +692,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       />
                     </div>
                     {t.liveAuctionSummary.currentBidTeamName && (
-                      <p className="text-xs text-slate-300 font-semibold truncate">
+                      <p className="text-xs text-slate-300 font-semibold leading-snug break-words">
                         by {t.liveAuctionSummary.currentBidTeamName}
                       </p>
                     )}

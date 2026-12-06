@@ -646,7 +646,7 @@ export function CricketFanExperience({
                           <span>{m.tournamentMatchNumber ? `Match ${m.tournamentMatchNumber}` : "Fixture"}</span>
                           {when && <span>{when}</span>}
                         </div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {home && away ? `${home} vs ${away}` : "Teams to be announced"}
                         </p>
                       </div>
@@ -697,11 +697,11 @@ export function CricketFanExperience({
                           <span>{m.tournamentMatchNumber ? `Match ${m.tournamentMatchNumber}` : "Completed"}</span>
                           <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Done</span>
                         </div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {home && away ? `${home} vs ${away}` : "Match"}
                         </p>
                         {m.resultSummary && (
-                          <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug break-words mt-0.5">
                             {m.resultSummary}
                           </p>
                         )}
@@ -766,7 +766,7 @@ export function CricketFanExperience({
                             )}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-bold text-slate-900 dark:text-white truncate max-w-[140px]">
+                        <td className="px-3 py-2 font-bold text-slate-900 dark:text-white leading-snug break-words min-w-[130px]">
                           {row.teamName || "—"}
                         </td>
                         <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300 tabular-nums">{row.played ?? 0}</td>
@@ -820,7 +820,7 @@ export function CricketFanExperience({
                             <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold flex items-center justify-center text-[10px]">
                               {idx + 1}
                             </span>
-                            <span className="font-bold text-slate-900 dark:text-white truncate">
+                            <span className="font-bold text-slate-900 dark:text-white leading-snug break-words">
                               {player.playerName || "Player"}
                             </span>
                           </div>
@@ -851,7 +851,7 @@ export function CricketFanExperience({
                             <span className="w-4 h-4 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold flex items-center justify-center text-[10px]">
                               {idx + 1}
                             </span>
-                            <span className="font-bold text-slate-900 dark:text-white truncate">
+                            <span className="font-bold text-slate-900 dark:text-white leading-snug break-words">
                               {player.playerName || "Player"}
                             </span>
                           </div>
@@ -876,11 +876,11 @@ export function CricketFanExperience({
         <div className="flex flex-col gap-4">
           {/* Sub Filter Bar (Single-line rail on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-semibold max-w-full">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold max-w-full">
               <button
                 type="button"
                 onClick={() => setMatchCategoryFilter("all")}
-                className={`shrink-0 whitespace-nowrap px-3.5 min-h-[40px] rounded-xl cursor-pointer transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3 min-h-[38px] rounded-xl cursor-pointer transition-colors ${
                   matchCategoryFilter === "all"
                     ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
@@ -1095,7 +1095,7 @@ export function CricketFanExperience({
                                 style={{ backgroundColor: row.color }}
                               />
                             )}
-                            <span className="truncate max-w-[150px] sm:max-w-[200px]">
+                            <span className="leading-snug break-words max-w-[165px] sm:max-w-[240px]">
                               {row.teamName || "—"}
                             </span>
                           </div>
@@ -1198,10 +1198,10 @@ export function CricketFanExperience({
                         <span className="text-[10px] font-black uppercase tracking-widest block mb-1">
                           {badges[idx]}
                         </span>
-                        <h4 className="font-display text-base font-black text-slate-900 dark:text-white truncate">
+                        <h4 className="font-display text-base font-black text-slate-900 dark:text-white leading-snug break-words">
                           {player.playerName || "Player"}
                         </h4>
-                        <p className="text-xs text-slate-500 truncate mt-0.5">
+                        <p className="text-xs text-slate-500 leading-snug break-words mt-0.5">
                           {player.teamName || "—"}
                         </p>
                       </div>
@@ -1236,10 +1236,10 @@ export function CricketFanExperience({
                             #{idx + 4}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug break-words">
                               {player.playerName || "—"}
                             </p>
-                            <p className="text-xs text-slate-500 truncate">{player.teamName || ""}</p>
+                            <p className="text-xs text-slate-500 leading-snug break-words">{player.teamName || ""}</p>
                           </div>
                         </div>
                         <p className="font-display text-lg font-black text-amber-600 dark:text-amber-400 shrink-0">
@@ -1304,14 +1304,14 @@ function renderMatchCard(
         <StatusPill status={match.status ?? null} />
       </div>
 
-      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">
         {home && away ? `${home} vs ${away}` : "Teams to be announced"}
       </p>
 
       {when && <p className="mt-1 text-xs text-slate-500">{when}</p>}
 
       {match.resultSummary && (
-        <p className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+        <p className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 leading-snug break-words">
           {match.resultSummary}
         </p>
       )}
@@ -1346,7 +1346,7 @@ function PlayerLine({ label, name }: { label: string; name: string | null }) {
   return (
     <div>
       <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
-      <span className="font-semibold truncate block">{name}</span>
+      <span className="font-semibold leading-snug break-words block">{name}</span>
     </div>
   );
 }
@@ -1449,11 +1449,13 @@ function ScorecardView({
                     return (
                       <tr key={row.playerId}>
                         <td className="py-2 px-2 font-semibold text-slate-900 dark:text-white">
-                          {players[String(row.playerId)] || "—"}
-                          {row.notOut ? " *" : ""}
+                          <span className="leading-snug break-words">
+                            {players[String(row.playerId)] || "—"}
+                            {row.notOut ? " *" : ""}
+                          </span>
                           {row.dismissalType && (
-                            <span className="block text-[10px] font-normal text-slate-400">
-                              {row.dismissalType}
+                            <span className="mt-0.5 block text-[11px] font-medium capitalize text-slate-500 dark:text-slate-400">
+                              {String(row.dismissalType).replace(/_/g, " ")}
                             </span>
                           )}
                         </td>

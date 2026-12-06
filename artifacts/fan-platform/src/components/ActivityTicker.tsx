@@ -87,13 +87,13 @@ export const ActivityTicker: React.FC<ActivityTickerProps> = ({ tournaments }) =
         className="relative flex-1 overflow-hidden px-3"
         style={{
           WebkitMaskImage:
-            'linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%)',
+            'linear-gradient(to right, transparent 0%, black 36px, black calc(100% - 36px), transparent 100%)',
           maskImage:
-            'linear-gradient(to right, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%)',
+            'linear-gradient(to right, transparent 0%, black 36px, black calc(100% - 36px), transparent 100%)',
         }}
       >
         <div
-          className="animate-marquee group-hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:animate-none flex items-center gap-8 pl-4 text-xs text-slate-700 dark:text-slate-300"
+          className="animate-marquee group-hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:animate-none flex items-center gap-8 pl-6 text-xs text-slate-700 dark:text-slate-300"
           style={{ animationDuration: `${Math.max(28, events.length * 6)}s` }}
         >
           {marqueeItems.map((item, idx) => (

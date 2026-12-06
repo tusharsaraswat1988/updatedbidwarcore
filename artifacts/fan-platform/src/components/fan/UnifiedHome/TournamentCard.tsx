@@ -159,10 +159,10 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
             <div className="mt-2.5">
               {t.liveMatchSummary ? (
                 <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-2 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                  <div className="flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <span className="truncate flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                      <span className="truncate">{t.liveMatchSummary.scoreSummary || 'Match in Progress'}</span>
+                  <div className="flex items-start justify-between gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="flex items-start gap-1.5 min-w-0 leading-snug">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className="line-clamp-2 break-words">{t.liveMatchSummary.scoreSummary || 'Match in Progress'}</span>
                     </span>
                     <span className="text-[10px] font-mono uppercase tracking-wider shrink-0 text-emerald-600 dark:text-emerald-400 ml-1">
                       Score
@@ -171,10 +171,10 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
                 </div>
               ) : t.liveAuctionSummary ? (
                 <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-2 dark:border-amber-500/20 dark:bg-amber-500/10">
-                  <div className="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
-                    <span className="truncate flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                      <span className="truncate">{t.liveAuctionSummary.currentPlayerName ? `Bidding: ${t.liveAuctionSummary.currentPlayerName}` : 'Auction in progress'}</span>
+                  <div className="flex items-start justify-between gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                    <span className="flex items-start gap-1.5 min-w-0 leading-snug">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                      <span className="line-clamp-2 break-words">{t.liveAuctionSummary.currentPlayerName ? `Bidding: ${t.liveAuctionSummary.currentPlayerName}` : 'Auction in progress'}</span>
                     </span>
                     <span className="text-[10px] font-mono tabular-nums uppercase shrink-0 text-amber-600 dark:text-amber-400 ml-1">
                       {t.liveAuctionSummary.currentBid
@@ -200,9 +200,9 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
           {/* Meta Details */}
           <div className="mt-auto pt-3.5 space-y-1.5 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-white/5">
             {locationDisplay && (
-              <div className="flex items-center gap-1.5 truncate">
-                <MapPin size={13} className="shrink-0 text-slate-400" />
-                <span className="truncate">{locationDisplay}</span>
+              <div className="flex items-start gap-1.5 leading-snug">
+                <MapPin size={13} className="mt-0.5 shrink-0 text-slate-400" />
+                <span className="line-clamp-2 break-words">{locationDisplay}</span>
               </div>
             )}
             {t.auctionDate && (

@@ -68,7 +68,7 @@ export function TournamentHeaderBanner({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="font-display font-black text-sm sm:text-base text-slate-900 dark:text-white truncate uppercase tracking-tight">
+                <h1 className="font-display font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-snug break-words uppercase tracking-tight">
                   {tournament.name}
                 </h1>
                 {isLive && (
@@ -78,7 +78,7 @@ export function TournamentHeaderBanner({
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug break-words mt-0.5">
                 <span className="capitalize">{tournament.sport || "Sports"}</span>
                 {tournament.city ? ` · ${tournament.city}` : ""}
               </p>
@@ -174,7 +174,7 @@ export function TournamentHeaderBanner({
               )}
             </div>
 
-            <h1 className="font-display font-black text-lg sm:text-2xl text-slate-900 dark:text-white truncate">
+            <h1 className="font-display font-black text-lg sm:text-2xl text-slate-900 dark:text-white leading-tight break-words">
               {tournament.name}
             </h1>
 

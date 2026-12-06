@@ -312,7 +312,7 @@ export function OutcomeResultCard({
             <span>{eyebrowLabel}</span>
           </div>
 
-          <h2 className="font-display font-black text-xl sm:text-3xl text-slate-900 dark:text-white tracking-tight truncate">
+          <h2 className="font-display font-black text-xl sm:text-3xl text-slate-900 dark:text-white tracking-tight leading-tight break-words">
             {outcome.playerName}
           </h2>
 
@@ -360,9 +360,9 @@ export function OutcomeResultCard({
                       {teamShortCode || outcome.teamShortCode || outcome.teamName.slice(0, 3).toUpperCase()}
                     </span>
                   )}
-                  <div className="text-left">
+                  <div className="text-left min-w-0">
                     <p className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400">Acquired By</p>
-                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate max-w-[160px]">{outcome.teamName}</p>
+                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">{outcome.teamName}</p>
                   </div>
                 </div>
               )}
@@ -431,7 +431,7 @@ export function TeamSquadDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl bg-white text-slate-900 border-slate-200 dark:bg-slate-950 dark:text-white dark:border-slate-800 p-0 overflow-hidden rounded-3xl shadow-2xl">
         {/* Header */}
-        <DialogHeader className="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-gradient-to-r dark:from-slate-900 dark:to-slate-950">
+        <DialogHeader className="p-5 sm:p-6 pr-12 sm:pr-14 border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-gradient-to-r dark:from-slate-900 dark:to-slate-950">
           <div className="flex items-center gap-3">
             {team.logoUrl ? (
               <img
@@ -448,17 +448,17 @@ export function TeamSquadDialog({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
+              <DialogTitle className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight break-words text-left">
                 {team.teamName}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-left">
                 Official Auction Roster · {squad.length} {squad.length === 1 ? "Player" : "Players"} Acquired
               </DialogDescription>
             </div>
           </div>
 
-          {/* Quick Team Switching Tabs */}
-          <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {/* Quick Team Switching Tabs (Wrapped so zero pills clip at edge) */}
+          <div className="mt-4 flex flex-wrap gap-1.5">
             {allTeams.map((t) => (
               <button
                 key={t.teamId}
@@ -513,8 +513,8 @@ export function TeamSquadDialog({
                     className="h-11 w-11"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="truncate font-bold text-sm text-slate-900 dark:text-white">{player.name}</p>
+                    <div className="flex items-start justify-between gap-1.5">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
                       {player.playerTag && (
                         <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
                           {player.playerTag}
@@ -910,18 +910,18 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
 
   return (
     <div className="w-full flex flex-col gap-3 sm:gap-5" data-testid="auction-fan-renderer">
-      {/* ── Fixed Floating Mobile Scorebug (ONLY shown when scrolled past stage or in Purses/Squads/Lots) ── */}
-      {live && currentPlayer && (activeView !== "floor" || isScrolledPastStage) && (
+      {/* ── Fixed Floating Mobile Scorebug (ONLY shown when scrolled past Floor Hammer Stage, never covers Purses/Squads headers) ── */}
+      {live && currentPlayer && activeView === "floor" && isScrolledPastStage && (
         <div
           onClick={() => {
             setActiveView("floor");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          className="sm:hidden fixed top-[58px] inset-x-3 z-30 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-white/95 dark:bg-slate-950/95 px-3 py-2 text-slate-900 dark:text-white shadow-xl backdrop-blur-md cursor-pointer"
+          className="sm:hidden fixed top-[62px] inset-x-3 z-30 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-white/95 dark:bg-slate-950/95 px-3 py-2 text-slate-900 dark:text-white shadow-xl backdrop-blur-md cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
-            <span className="truncate font-display text-xs font-black uppercase">
+            <span className="font-display text-[11px] font-black uppercase leading-tight line-clamp-2 break-words">
               Lot #{currentPlayer.serialNo || currentPlayer.id} · {currentPlayer.name}
             </span>
           </div>
@@ -954,7 +954,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
         )}
       >
         {!nav.isAuctionOnly && (
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none p-1 rounded-2xl bg-slate-100 dark:bg-white/[0.04] max-w-full">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-white/[0.04] max-w-full">
           <button
             type="button"
             onClick={() => setActiveView("floor")}
@@ -1082,7 +1082,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
           {/* Compact Collapsed Outcome Pill (after 5s stinger settles) */}
           {collapsedOutcome && !currentPlayer && (
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-3.5 py-2 text-xs shadow-xs dark:border-white/10 dark:bg-[#11192B]">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span
                   className={cn(
                     "shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider",
@@ -1095,7 +1095,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 >
                   {collapsedOutcome.type.toUpperCase()}
                 </span>
-                <span className="truncate font-bold text-slate-800 dark:text-white">
+                <span className="font-bold text-slate-800 dark:text-white leading-snug break-words">
                   Last Hammer: {collapsedOutcome.playerName}
                 </span>
                 {collapsedOutcome.type === "sold" && collapsedOutcome.amount ? (
@@ -1212,8 +1212,8 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                             size="md"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-white">{p.name}</p>
-                            <p className="text-[11px] text-slate-400 truncate">
+                            <p className="text-sm font-bold text-white leading-snug break-words">{p.name}</p>
+                            <p className="text-[11px] text-slate-400 leading-snug break-words">
                               {buyerTeam ? buyerTeam.teamName : p.role || "Player"}
                             </p>
                             <p className="text-xs font-black text-amber-400">{inr(p.soldPrice)}</p>
@@ -1338,7 +1338,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                         )}
                       </div>
 
-                      <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 dark:text-white truncate uppercase tracking-tight leading-tight">
+                      <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight break-words uppercase tracking-tight">
                         {currentPlayer.name || "Next Player"}
                       </h2>
 
@@ -1458,7 +1458,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">High Bidder</p>
-                            <p className="truncate text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase">
+                            <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug break-words uppercase">
                               {data.currentBidTeamName}
                             </p>
                           </div>
@@ -1539,12 +1539,12 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                         <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
                           Deepest War Chest
                         </p>
-                        <p className="mt-0.5 truncate text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white flex items-start gap-1.5 leading-snug">
                           <span
-                            className="h-2 w-2 rounded-full shrink-0"
+                            className="mt-1 h-2 w-2 rounded-full shrink-0"
                             style={{ backgroundColor: richestPurseTeam.color || "#f59e0b" }}
                           />
-                          <span className="truncate">{richestPurseTeam.teamName}</span>
+                          <span className="break-words">{richestPurseTeam.teamName}</span>
                         </p>
                         <p className="font-display text-sm font-black text-amber-600 dark:text-amber-400 tabular-nums">
                           {inr(richestPurseTeam.purseRemaining)} left
@@ -1557,7 +1557,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                         <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
                           Top Buy So Far
                         </p>
-                        <p className="mt-0.5 truncate text-xs font-bold text-slate-900 dark:text-white">
+                        <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {topBuys[0].name}
                         </p>
                         <p className="font-display text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -1606,7 +1606,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500 font-bold text-[11px]">
                   ✓
                 </span>
-                <span className="truncate">
+                <span className="leading-snug break-words">
                   Previous Sold: <strong className="font-black text-emerald-950 dark:text-white">{data.lastSoldPlayer.name}</strong>
                   {data.lastSoldPlayer.soldToTeamName ? ` → ${data.lastSoldPlayer.soldToTeamName}` : ""}
                 </span>
@@ -1736,25 +1736,25 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                       style={{ backgroundColor: teamColor }}
                     />
 
-                    <div className="pl-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="pl-2 flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 min-w-0">
                         {team.logoUrl ? (
                           <img
                             src={cldUrl(team.logoUrl, "teamLogo")}
                             alt=""
-                            className="h-9 w-9 rounded-xl object-cover ring-2 shrink-0 bg-white"
+                            className="h-9 w-9 rounded-xl object-cover ring-2 shrink-0 bg-white mt-0.5"
                             style={{ borderColor: teamColor, boxShadow: `0 0 12px ${teamColor}30` }}
                           />
                         ) : (
                           <span
-                            className="flex h-9 w-9 rounded-xl items-center justify-center text-xs font-black text-white shrink-0 shadow"
+                            className="flex h-9 w-9 rounded-xl items-center justify-center text-xs font-black text-white shrink-0 shadow mt-0.5"
                             style={{ backgroundColor: teamColor }}
                           >
                             {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
                           </span>
                         )}
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition uppercase tracking-tight">
+                          <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition uppercase tracking-tight leading-snug break-words">
                             {team.teamName}
                           </p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1863,7 +1863,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h4 className="truncate font-display font-bold text-base text-slate-900 dark:text-white">
+                      <h4 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug break-words">
                         {team.teamName}
                       </h4>
                       <p className="text-xs text-slate-400">
@@ -1922,9 +1922,9 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                       <strong>{inr(team.maxAllowedBid)}</strong>
                     </div>
                     {team.topPlayerName && (
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span className="truncate">Top Buy ({team.topPlayerName}):</span>
-                        <strong className="text-emerald-500">{inr(team.topPlayerAmount)}</strong>
+                      <div className="flex items-start justify-between gap-2 text-slate-600 dark:text-slate-300">
+                        <span className="leading-snug break-words">Top Buy ({team.topPlayerName}):</span>
+                        <strong className="text-emerald-500 shrink-0">{inr(team.topPlayerAmount)}</strong>
                       </div>
                     )}
                   </div>
@@ -2038,8 +2038,8 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                         size="md"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="truncate font-bold text-sm text-slate-900 dark:text-white">{player.name}</p>
+                        <div className="flex items-start justify-between gap-1.5">
+                          <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
                           <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                             {player.status === "retained" ? "Retained" : "Bought"}
                           </span>
@@ -2153,9 +2153,9 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                   return (
                     <div
                       key={player.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-amber-500/30 dark:border-white/10 dark:bg-[#11192B]"
+                      className="flex items-start sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-amber-500/30 dark:border-white/10 dark:bg-[#11192B]"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <PlayerAvatar
                           src={player.photoUrl ? cldUrl(player.photoUrl, "thumbnail") : null}
                           name={player.name}
@@ -2164,17 +2164,17 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate font-bold text-sm text-slate-900 dark:text-white">{player.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
                             {player.serialNo && (
-                              <span className="text-[10px] font-mono text-slate-400">Lot #{player.serialNo}</span>
+                              <span className="text-[10px] font-mono text-slate-400 shrink-0">Lot #{player.serialNo}</span>
                             )}
                           </div>
                           <p className="text-xs text-slate-500 capitalize">{player.role || "Player"}</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4 text-right">
+                      <div className="flex items-center gap-4 text-right shrink-0 max-w-[46%] sm:max-w-none">
                         {isSold ? (
                           <div>
                             <span
@@ -2191,7 +2191,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                               {inr(player.soldPrice || player.retainedPrice || player.basePrice)}
                             </p>
                             {buyer && (
-                              <p className="text-[11px] text-slate-500 truncate max-w-[130px]">to {buyer.teamName}</p>
+                              <p className="text-[11px] text-slate-500 leading-snug break-words">to {buyer.teamName}</p>
                             )}
                           </div>
                         ) : (

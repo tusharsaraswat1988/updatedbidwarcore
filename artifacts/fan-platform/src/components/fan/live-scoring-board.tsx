@@ -226,7 +226,7 @@ export function LiveScoringBoard({
                         {state?.servingSide === "left" && (
                           <span className="h-2 w-2 rounded-full bg-emerald-500" title="Serving" />
                         )}
-                        <p className="truncate font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                        <p className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {sideA}
                         </p>
                       </div>
@@ -246,7 +246,7 @@ export function LiveScoringBoard({
                         {state?.servingSide === "right" && (
                           <span className="h-2 w-2 rounded-full bg-emerald-500" title="Serving" />
                         )}
-                        <p className="truncate font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                        <p className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {sideB}
                         </p>
                       </div>
@@ -395,7 +395,7 @@ export function LiveScoringBoard({
                         <p className="text-[11px] text-slate-500 mb-0.5">
                           {m.matchLabel || "Match"} {m.detail?.courtNumber ? `· ${m.detail.courtNumber}` : ""}
                         </p>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {sideA} vs {sideB}
                         </p>
                       </div>
@@ -440,7 +440,7 @@ export function LiveScoringBoard({
                             {m.state?.gamesLeft ?? 0} - {m.state?.gamesRight ?? 0}
                           </span>
                         </div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {sideA} vs {sideB}
                         </p>
                       </div>
@@ -460,12 +460,12 @@ export function LiveScoringBoard({
         <div className="flex flex-col gap-4">
           {/* Sub Navigation Pills (Single-line rail on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-semibold max-w-full">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
                 className={cn(
-                  "shrink-0 whitespace-nowrap rounded-xl px-3.5 min-h-[40px] transition-colors cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-xl px-3 min-h-[38px] transition-colors cursor-pointer",
                   activeTab === "all"
                     ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
@@ -566,7 +566,7 @@ export function LiveScoringBoard({
                             {state?.servingSide === "left" && (
                               <span className="h-2 w-2 rounded-full bg-emerald-500" title="Serving" />
                             )}
-                            <p className="truncate font-display text-base font-bold text-slate-900 dark:text-white">
+                            <p className="font-display text-base font-bold text-slate-900 dark:text-white leading-snug break-words">
                               {sideA}
                             </p>
                           </div>
@@ -585,7 +585,7 @@ export function LiveScoringBoard({
                             {state?.servingSide === "right" && (
                               <span className="h-2 w-2 rounded-full bg-emerald-500" title="Serving" />
                             )}
-                            <p className="truncate font-display text-base font-bold text-slate-900 dark:text-white">
+                            <p className="font-display text-base font-bold text-slate-900 dark:text-white leading-snug break-words">
                               {sideB}
                             </p>
                           </div>
@@ -653,7 +653,7 @@ export function LiveScoringBoard({
                         <div className="space-y-1">
                           <p
                             className={cn(
-                              "text-sm font-bold truncate",
+                              "text-sm font-bold leading-snug break-words",
                               winnerSide === "left"
                                 ? "text-slate-900 dark:text-white"
                                 : "text-slate-500"
@@ -663,7 +663,7 @@ export function LiveScoringBoard({
                           </p>
                           <p
                             className={cn(
-                              "text-sm font-bold truncate",
+                              "text-sm font-bold leading-snug break-words",
                               winnerSide === "right"
                                 ? "text-slate-900 dark:text-white"
                                 : "text-slate-500"
@@ -729,7 +729,7 @@ export function LiveScoringBoard({
                           <span>{m.matchLabel || m.detail?.matchLabel || "Upcoming Match"}</span>
                           {m.detail?.courtNumber && <span>· {m.detail.courtNumber}</span>}
                         </div>
-                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">
                           {sideA} <span className="text-slate-400 font-normal">vs</span> {sideB}
                         </p>
                       </div>

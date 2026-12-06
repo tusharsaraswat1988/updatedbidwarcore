@@ -275,7 +275,7 @@ export function TournamentSponsorStrip({
                       )}
                     </div>
 
-                    <span className="font-display font-black text-xs sm:text-[13px] text-amber-950 dark:text-amber-100 tracking-wide uppercase mt-0.5 truncate max-w-[140px] sm:max-w-[180px]">
+                    <span className="font-display font-black text-xs sm:text-[13px] text-amber-950 dark:text-amber-100 tracking-wide uppercase mt-0.5 whitespace-nowrap">
                       {sponsor.name || "Title Partner"}
                     </span>
                   </div>
@@ -306,7 +306,7 @@ export function TournamentSponsorStrip({
                       )}
                     </div>
 
-                    <span className="font-display font-bold text-xs sm:text-[13px] text-slate-900 dark:text-slate-100 uppercase tracking-wide mt-0.5 truncate max-w-[120px] sm:max-w-[160px]">
+                    <span className="font-display font-bold text-xs sm:text-[13px] text-slate-900 dark:text-slate-100 uppercase tracking-wide mt-0.5 whitespace-nowrap">
                       {sponsor.name || "Co-Sponsor"}
                     </span>
                   </div>
@@ -345,7 +345,7 @@ export function TournamentSponsorStrip({
                       )}
                     </div>
 
-                    <span className="font-sans font-bold text-xs text-slate-800 dark:text-slate-200 truncate max-w-[115px] sm:max-w-[145px] leading-tight mt-0.5">
+                    <span className="font-sans font-bold text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap leading-tight mt-0.5">
                       {sponsor.name || "Partner"}
                     </span>
                   </div>
