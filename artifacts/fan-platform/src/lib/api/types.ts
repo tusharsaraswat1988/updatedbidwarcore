@@ -5,6 +5,7 @@ export interface TournamentSummary {
   id: number;
   name: string;
   sport: string;
+  auctionUnit?: 'rupee' | 'points';
   status: TournamentStatus;
   dbStatus: string | null;
   city: string | null;
@@ -83,6 +84,7 @@ export interface OrganizerTrialTournament {
   slug: string;
   name: string;
   sport: string;
+  auctionUnit?: 'rupee' | 'points';
   status: string;
   city: string | null;
   venue: string | null;

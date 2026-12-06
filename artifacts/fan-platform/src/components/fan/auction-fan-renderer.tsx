@@ -30,6 +30,12 @@ import { usePolledJson } from "@/lib/api/use-polled-json";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import {
+  formatAuctionAmount,
+  formatShortAuctionAmount,
+  normalizeAuctionUnit,
+  type AuctionUnit,
+} from "@/lib/format";
+import {
   AnimatedNumberDisplay,
   BroadcastRadarCrest,
   BroadcastSignalBars,
@@ -106,6 +112,7 @@ export interface AuctionOutcome {
 
 export interface AuctionSnapshot {
   status?: string;
+  auctionUnit?: string | null;
   revision?: number;
   currentPlayer?: AuctionPlayer | null;
   currentBid?: number | null;
@@ -162,28 +169,14 @@ export interface TournamentPlayer {
   age?: number | null;
 }
 
-function inr(value: number | null | undefined): string {
+function formatUnitAmount(value: number | null | undefined, unit: AuctionUnit): string {
   if (value == null || Number.isNaN(value)) return "—";
-  if (value >= 10000000) {
-    return `₹${(value / 10000000).toFixed(2)} Cr`;
-  }
-  if (value >= 100000) {
-    return `₹${(value / 100000).toFixed(2)} L`;
-  }
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatShortAuctionAmount(value, unit);
 }
 
-function inrFull(value: number | null | undefined): string {
+function formatUnitAmountFull(value: number | null | undefined, unit: AuctionUnit): string {
   if (value == null || Number.isNaN(value)) return "—";
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatAuctionAmount(value, unit);
 }
 
 function statusLabel(status: string | undefined): string {
@@ -213,14 +206,20 @@ function useSecondsLeft(endsAt: string | null | undefined) {
 export function OutcomeResultCard({
   outcome,
   teamShortCode,
+  auctionUnit: auctionUnitProp,
   onDismiss,
   autoCloseMs,
 }: {
   outcome: AuctionOutcome;
   teamShortCode?: string | null;
+  auctionUnit?: AuctionUnit;
   onDismiss?: () => void;
   autoCloseMs?: number;
 }) {
+  const nav = useFanNavigation();
+  const unit = normalizeAuctionUnit(auctionUnitProp ?? nav.auctionUnit);
+  const inr = (v: number | null | undefined) => formatUnitAmount(v, unit);
+  const inrFull = (v: number | null | undefined) => formatUnitAmountFull(v, unit);
   const prefersReduced = useReducedMotion();
   const isSold = outcome.type === "sold";
   const isDeferred = outcome.type === "deferred";
@@ -413,6 +412,7 @@ export function TeamSquadDialog({
   squad,
   allTeams,
   onSelectTeam,
+  auctionUnit: auctionUnitProp,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -420,7 +420,11 @@ export function TeamSquadDialog({
   squad: TournamentPlayer[];
   allTeams: PurseRow[];
   onSelectTeam: (teamId: number) => void;
+  auctionUnit?: AuctionUnit;
 }) {
+  const nav = useFanNavigation();
+  const unit = normalizeAuctionUnit(auctionUnitProp ?? nav.auctionUnit);
+  const inr = (v: number | null | undefined) => formatUnitAmount(v, unit);
   if (!team) return null;
 
   return (
@@ -703,6 +707,9 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   }, [tournamentId, fetchPlayers, fetchAuctionState, nav.isCompleted]);
 
   const data = liveData || polledData;
+  const auctionUnit = normalizeAuctionUnit(data?.auctionUnit ?? nav.auctionUnit);
+  const inr = useCallback((v: number | null | undefined) => formatUnitAmount(v, auctionUnit), [auctionUnit]);
+  const inrFull = useCallback((v: number | null | undefined) => formatUnitAmountFull(v, auctionUnit), [auctionUnit]);
   const secondsLeft = useSecondsLeft(data?.timerEndsAt);
   const isCompleted = data?.status === "completed" || Boolean(nav.isCompleted);
   const live = !isCompleted && data?.status === "active";
@@ -1061,6 +1068,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 key={outcomeKey || "outcome"}
                 outcome={activeOutcome}
                 teamShortCode={activeOutcome.teamId ? teamMap.get(activeOutcome.teamId)?.shortCode : undefined}
+                auctionUnit={auctionUnit}
                 autoCloseMs={5200}
                 onDismiss={() => {
                   if (outcomeKey) {
@@ -1473,7 +1481,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                             (data?.currentBid ?? currentPlayer.basePrice) /
                             currentPlayer.basePrice
                           ).toFixed(1)}
-                          × Base Price
+                          × {auctionUnit === "points" ? "Base Value" : "Base Price"}
                         </span>
                       ) : (
                         <span className="font-semibold text-slate-600 dark:text-slate-400">
@@ -2217,6 +2225,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
         squad={modalTargetSquad}
         allTeams={teamPurses}
         onSelectTeam={(teamId) => setSquadModalTeamId(teamId)}
+        auctionUnit={auctionUnit}
       />
     </div>
   );

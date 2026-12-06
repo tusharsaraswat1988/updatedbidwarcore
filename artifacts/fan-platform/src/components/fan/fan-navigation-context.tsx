@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
 import type { FanNavSection } from "./unified-module-nav";
+import type { AuctionUnit } from "@/lib/format";
 
 export type AuctionViewTab = "floor" | "purses" | "squads" | "lots";
 
@@ -24,6 +25,7 @@ export interface FanNavigationContextType {
   tournamentStatus?: string;
   isCompleted?: boolean;
   sport?: string | null;
+  auctionUnit?: AuctionUnit;
 }
 
 export const FanNavigationContext = createContext<FanNavigationContextType>({
@@ -39,6 +41,7 @@ export const FanNavigationContext = createContext<FanNavigationContextType>({
   tournamentStatus: undefined,
   isCompleted: false,
   sport: "cricket",
+  auctionUnit: "points",
 });
 
 export function useFanNavigation() {

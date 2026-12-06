@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-base/auction-unit";
 
 export type { AuctionUnit };
-export { formatAuctionAmount };
+export { formatAuctionAmount, formatShortAuctionAmount };
 
 export function formatIndianRupee(
   amount: number | null | undefined,

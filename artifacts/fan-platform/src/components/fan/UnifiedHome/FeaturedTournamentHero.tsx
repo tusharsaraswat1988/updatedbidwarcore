@@ -28,6 +28,7 @@ import {
 } from '@workspace/api-base/sponsor-priority';
 import { cldUrl } from '../../../lib/cloudinary';
 import { cn } from '../../../lib/utils';
+import { formatShortAuctionAmount, normalizeAuctionUnit } from '../../../lib/format';
 import { AnimatedNumberDisplay, BroadcastCountdown, fanPublicAsset } from '../broadcast-primitives';
 
 interface SingleFeaturedSlideProps {
@@ -682,7 +683,10 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       <AnimatedNumberDisplay
                         value={
                           t.liveAuctionSummary.currentBid
-                            ? `₹${(t.liveAuctionSummary.currentBid / 100000).toFixed(2)} Lakhs`
+                            ? formatShortAuctionAmount(
+                                t.liveAuctionSummary.currentBid,
+                                normalizeAuctionUnit(t.auctionUnit),
+                              )
                             : 'Awaiting opening bid'
                         }
                       />

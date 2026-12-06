@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { MapPin, Calendar, ArrowRight, Trophy, Tv, Activity } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { TournamentSummary } from '../../../lib/api/types';
+import { formatShortAuctionAmount, normalizeAuctionUnit } from '../../../lib/format';
 import { fanPublicAsset } from '../broadcast-primitives';
 
 interface TournamentCardProps {
@@ -176,7 +177,12 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ t, index = 0 }) 
                       <span className="truncate">{t.liveAuctionSummary.currentPlayerName ? `Bidding: ${t.liveAuctionSummary.currentPlayerName}` : 'Auction in progress'}</span>
                     </span>
                     <span className="text-[10px] font-mono tabular-nums uppercase shrink-0 text-amber-600 dark:text-amber-400 ml-1">
-                      {t.liveAuctionSummary.currentBid ? `₹${(t.liveAuctionSummary.currentBid / 100000).toFixed(2)}L` : 'Live'}
+                      {t.liveAuctionSummary.currentBid
+                        ? formatShortAuctionAmount(
+                            t.liveAuctionSummary.currentBid,
+                            normalizeAuctionUnit(t.auctionUnit),
+                          )
+                        : 'Live'}
                     </span>
                   </div>
                 </div>

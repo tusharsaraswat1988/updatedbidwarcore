@@ -14,6 +14,10 @@ import {
   isScoringEnabled,
   isTournamentLicensed,
 } from "@workspace/platform-core";
+import {
+  formatShortAuctionAmount,
+  normalizeAuctionUnit,
+} from "@workspace/api-base/auction-unit";
 
 const router = Router();
 
@@ -401,6 +405,7 @@ router.get("/fan/tournaments", async (req, res) => {
         id: t.id,
         name: t.name,
         sport: t.sport ?? "cricket",
+        auctionUnit: normalizeAuctionUnit(t.auctionUnit),
         status: fanStatus,
         dbStatus: t.status,
         city: t.city ?? null,
@@ -724,6 +729,7 @@ router.get("/fan/ticker", async (req, res) => {
         id: tournamentsTable.id,
         name: tournamentsTable.name,
         sport: tournamentsTable.sport,
+        auctionUnit: tournamentsTable.auctionUnit,
         licenseStatus: tournamentsTable.licenseStatus,
         adminLocked: tournamentsTable.adminLocked,
         featuresJson: tournamentsTable.featuresJson,
@@ -819,7 +825,8 @@ router.get("/fan/ticker", async (req, res) => {
             .limit(1);
           const pName = player[0]?.name;
           if (pName && !/probe|test/i.test(pName)) {
-            msg = `Current Lot: ${pName}${a.currentBid ? ` · Current Bid: ₹${(a.currentBid / 100000).toFixed(2)}L` : ""}`;
+            const unit = normalizeAuctionUnit(tourney.auctionUnit);
+            msg = `Current Lot: ${pName}${a.currentBid ? ` · Current Bid: ${formatShortAuctionAmount(a.currentBid, unit)}` : ""}`;
           }
         }
 
@@ -867,12 +874,9 @@ router.get("/fan/ticker", async (req, res) => {
             const tourney = tourneyMap.get(sp.tournamentId);
             if (!tourney) continue;
             const teamName = sp.teamId ? teamNameMap.get(sp.teamId) : null;
+            const unit = normalizeAuctionUnit(tourney.auctionUnit);
             const priceStr = sp.soldPrice
-              ? (sp.soldPrice >= 10000000
-                  ? `₹${(sp.soldPrice / 10000000).toFixed(2)} Cr`
-                  : sp.soldPrice >= 100000
-                  ? `₹${(sp.soldPrice / 100000).toFixed(2)} L`
-                  : `₹${sp.soldPrice.toLocaleString("en-IN")}`)
+              ? formatShortAuctionAmount(sp.soldPrice, unit)
               : null;
             const msg = teamName
               ? (priceStr ? `${sp.name} acquired by ${teamName} for ${priceStr}` : `${sp.name} acquired by ${teamName}`)

@@ -15,6 +15,7 @@ import { AuctionFanRenderer } from "@/components/fan/auction-fan-renderer";
 import { CricketFanRenderer } from "@/components/fan/cricket-fan-renderer";
 import { BadmintonFanRenderer } from "@/components/fan/badminton-fan-renderer";
 import { FanCheerWidget, type CheerTeam } from "@/components/fan/fan-cheer-widget";
+import { normalizeAuctionUnit } from "@/lib/format";
 import { Trophy } from "lucide-react";
 
 // ── Inlined from @workspace/platform-core (not a dep of fan-platform) ─────────
@@ -421,6 +422,7 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
         tournamentStatus: tournament.status,
         isCompleted: isTournamentCompleted,
         sport,
+        auctionUnit: normalizeAuctionUnit((tournament as any)?.auctionUnit),
       }}
     >
       <UnifiedFanPageShell
