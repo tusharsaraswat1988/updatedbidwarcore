@@ -20,6 +20,7 @@ import { getObsBroadcastLogoSrc, getObsBrandMarkSrc, OBS_BROADCAST_LOGO_FALLBACK
 import { formatAuctionAmount, type AuctionUnit } from "@/lib/format";
 import { jerseySizeLabel } from "@workspace/api-base/jersey-size";
 import { TEAM_PLANNING_SHEET_ID, TeamPlanningWorkspace } from "@/pages/team-reports";
+import { PostMortemDebrief } from "@/components/reports/post-mortem-debrief";
 
 const API = "/api";
 
@@ -98,13 +99,23 @@ const REPORT_ICON: Record<string, typeof FileText> = {
   unsold_players: X,
   top_sold: Award,
   team_purse: Wallet,
+  moneyball_debrief: Trophy,
 };
+
+export const MONEYBALL_DEBRIEF_REPORT_ID = "moneyball_debrief";
 
 const TEAM_PLANNING_SHEET: ReportType = {
   id: TEAM_PLANNING_SHEET_ID,
   title: "Team planning sheet",
   description: "Franchise sheet with purse, access code, columns, and print layout.",
   category: "pre",
+};
+
+const MONEYBALL_DEBRIEF_REPORT: ReportType = {
+  id: MONEYBALL_DEBRIEF_REPORT_ID,
+  title: "Moneyball & Auction Debrief",
+  description: "Squad efficiency rankings, marquee steals, bidding wars & category market inflation.",
+  category: "post",
 };
 
 export interface ReportCenterProps {
@@ -222,7 +233,12 @@ export function ReportCenter({
 
   // Run preview when active report or active tournament changes
   useEffect(() => {
-    if (activeTournamentId && activeReport && activeReport !== TEAM_PLANNING_SHEET_ID) {
+    if (
+      activeTournamentId &&
+      activeReport &&
+      activeReport !== TEAM_PLANNING_SHEET_ID &&
+      activeReport !== MONEYBALL_DEBRIEF_REPORT_ID
+    ) {
       loadPreview(activeReport, filters);
     }
   }, [activeTournamentId, activeReport, loadPreview]);
@@ -242,7 +258,14 @@ export function ReportCenter({
     const sheetMatches = !q
       || TEAM_PLANNING_SHEET.title.toLowerCase().includes(q)
       || TEAM_PLANNING_SHEET.description.toLowerCase().includes(q);
-    return sheetMatches ? [TEAM_PLANNING_SHEET, ...apiTypes] : apiTypes;
+    const moneyballMatches = !q
+      || MONEYBALL_DEBRIEF_REPORT.title.toLowerCase().includes(q)
+      || MONEYBALL_DEBRIEF_REPORT.description.toLowerCase().includes(q);
+    return [
+      ...(sheetMatches ? [TEAM_PLANNING_SHEET] : []),
+      ...apiTypes,
+      ...(moneyballMatches ? [MONEYBALL_DEBRIEF_REPORT] : []),
+    ];
   }, [reportTypes, search]);
 
   const groupedReports = useMemo(() => {
@@ -340,7 +363,7 @@ export function ReportCenter({
                 <h3 className="font-display font-bold text-sm tracking-tight text-slate-900">Report Catalogue</h3>
               </div>
               <Badge variant="secondary" className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                {reportTypes.length + 1} Active
+                {reportTypes.length + 2} Active
               </Badge>
             </div>
 
@@ -458,6 +481,10 @@ export function ReportCenter({
           ) : activeReport === TEAM_PLANNING_SHEET_ID ? (
             <div className="min-h-0 flex-1 overflow-hidden">
               <TeamPlanningWorkspace tournamentId={activeTournamentId} embedded />
+            </div>
+          ) : activeReport === MONEYBALL_DEBRIEF_REPORT_ID ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+              <PostMortemDebrief tournamentId={activeTournamentId} embedded />
             </div>
           ) : (
             <>

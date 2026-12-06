@@ -1,7 +1,15 @@
 import { TrialDemoCard } from "@/components/trial-demo/trial-demo-card";
 import { useState } from "react";
 import { useRoute, useLocation, useSearch } from "wouter";
-import { useGetTournament, getGetTournamentQueryKey } from "@workspace/api-client-react";
+import {
+  useGetTournament,
+  getGetTournamentQueryKey,
+  getGetAuctionStateQueryKey,
+  getListBidsQueryKey,
+  getListPlayersQueryKey,
+  getGetTeamPursesQueryKey,
+  getListTeamsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@workspace/api-base/api-fetch";
 import { AppLayout } from "@/components/layout";
@@ -93,6 +101,16 @@ export default function AuctionReset() {
     navigate(returnTo);
   }
 
+  function invalidateResetCaches() {
+    qc.invalidateQueries({ queryKey: getGetTournamentQueryKey(tournamentId) });
+    qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+    qc.setQueryData(getListBidsQueryKey(tournamentId), []);
+    qc.invalidateQueries({ queryKey: getListBidsQueryKey(tournamentId) });
+    qc.invalidateQueries({ queryKey: getListPlayersQueryKey(tournamentId) });
+    qc.invalidateQueries({ queryKey: getGetTeamPursesQueryKey(tournamentId) });
+    qc.invalidateQueries({ queryKey: getListTeamsQueryKey(tournamentId) });
+  }
+
   async function handleResetData() {
     if (isOfficiallyActivated) {
       setResetError("Tournament is officially activated for live production. Reset Data is permanently locked.");
@@ -125,7 +143,7 @@ export default function AuctionReset() {
       setResetSuccess(true);
       setResetSuccessMsg("Reset complete. All practice operational data across enabled modules has been cleared.");
       setConfirmText("");
-      qc.invalidateQueries({ queryKey: getGetTournamentQueryKey(tournamentId) });
+      invalidateResetCaches();
       void refetchTournament();
     } catch (e: any) {
       setResetError(e?.message || "Reset Data failed.");
@@ -159,7 +177,7 @@ export default function AuctionReset() {
       setActivateSuccess(true);
       setActivateSuccessMsg(body?.message || "Tournament officially activated for live production!");
       setActivateModalOpen(false);
-      qc.invalidateQueries({ queryKey: getGetTournamentQueryKey(tournamentId) });
+      invalidateResetCaches();
       void refetchTournament();
     } catch (e: any) {
       setActivateError(e?.message || "Activate Live failed.");

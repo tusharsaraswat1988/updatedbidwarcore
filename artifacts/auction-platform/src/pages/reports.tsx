@@ -10,7 +10,7 @@ import { OrganizerSectionHeader } from "@/components/organizer-page-chrome";
 import { Users, Wallet, TrendingUp, BarChart3, UserCheck, FileText } from "lucide-react";
 import { formatShortIndianRupee, normalizeAuctionUnit } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ReportCenter } from "@/components/reports/report-center";
+import { ReportCenter, MONEYBALL_DEBRIEF_REPORT_ID } from "@/components/reports/report-center";
 import { TEAM_PLANNING_SHEET_ID } from "@/pages/team-reports";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PostMortemDebrief } from "@/components/reports/post-mortem-debrief";
@@ -32,7 +32,13 @@ export default function Reports() {
 
   const unit = normalizeAuctionUnit(tournament?.auctionUnit);
   const isPreAuction = tournament?.status === "setup";
-  const initialReport = requestedReport || (openPlanningSheet || isPreAuction ? TEAM_PLANNING_SHEET_ID : null);
+  const isCompleted = tournament?.status === "completed";
+  const openMoneyball =
+    requestedReport === "moneyball" ||
+    requestedReport === MONEYBALL_DEBRIEF_REPORT_ID ||
+    searchParams.get("tab") === "moneyball";
+  const initialReport =
+    requestedReport || (openPlanningSheet || isPreAuction ? TEAM_PLANNING_SHEET_ID : null);
 
   return (
     <AppLayout tournamentId={tournamentId}>
@@ -122,7 +128,7 @@ export default function Reports() {
         </div>
 
         {/* ─── AI Post-Auction Debrief & Moneyball Squad Efficiency Index ───── */}
-        {tournamentId > 0 && (!isPreAuction || requestedReport === "moneyball" || searchParams.get("tab") === "moneyball") && (
+        {tournamentId > 0 && (isCompleted || openMoneyball) && (
           <div className="space-y-4">
             <PostMortemDebrief tournamentId={tournamentId} />
           </div>

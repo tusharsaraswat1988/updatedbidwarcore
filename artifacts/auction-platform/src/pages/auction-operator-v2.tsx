@@ -1102,6 +1102,13 @@ export default function AuctionOperatorV2() {
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            <a
+              href={`/tournament/${tournamentId}/auction?v=1`}
+              className="inline-flex items-center gap-1 h-7.5 px-2 rounded-lg text-[11px] font-semibold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors whitespace-nowrap"
+              title="Switch back to Classic V1 layout"
+            >
+              📻 V1
+            </a>
             <button
               type="button"
               onClick={() => setBidHistoryOpen(true)}
@@ -1303,10 +1310,10 @@ export default function AuctionOperatorV2() {
           {/* Switch to Classic V1 Link */}
           <a
             href={`/tournament/${tournamentId}/auction?v=1`}
-            className="hidden 2xl:inline-flex items-center gap-1 h-8 px-2 rounded-lg text-xs font-semibold text-white/50 hover:text-white hover:bg-white/5 border border-white/10 transition-colors"
+            className="hidden lg:inline-flex items-center gap-1 h-8 px-2 rounded-lg text-xs font-semibold text-white/60 hover:text-white hover:bg-white/5 border border-white/10 transition-colors whitespace-nowrap"
             title="Switch back to Classic V1 layout"
           >
-            📻 Classic V1
+            📻 <span className="hidden 2xl:inline">Classic </span>V1
           </a>
 
           {/* Fullscreen Toggle Button */}

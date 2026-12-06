@@ -122,9 +122,10 @@ export interface PostMortemReport {
 export interface PostMortemDebriefProps {
   tournamentId: number;
   className?: string;
+  embedded?: boolean;
 }
 
-export function PostMortemDebrief({ tournamentId, className = "" }: PostMortemDebriefProps) {
+export function PostMortemDebrief({ tournamentId, className = "", embedded = false }: PostMortemDebriefProps) {
   const { toast } = useToast();
   const [report, setReport] = useState<PostMortemReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -238,18 +239,30 @@ export function PostMortemDebrief({ tournamentId, className = "" }: PostMortemDe
   if (!report) return null;
 
   const { marketOverview, moneyballIndex, highlights } = report;
+  const isLivePreview = report.status !== "completed";
 
   return (
     <div
-      className={`rounded-2xl border border-border/80 bg-card shadow-sm overflow-hidden transition-all duration-200 ${className}`}
+      className={`${
+        embedded
+          ? "rounded-xl border border-border/70 bg-card overflow-hidden"
+          : "rounded-2xl border border-border/80 bg-card shadow-sm overflow-hidden transition-all duration-200"
+      } ${className}`}
       data-testid="post-mortem-debrief"
     >
       {/* Header Bar */}
       <div className="p-4 sm:p-5 border-b border-border/70 bg-gradient-to-r from-card via-card to-muted/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
-              <Sparkles className="w-3.5 h-3.5" /> AI Post-Auction Debrief
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                isLivePreview
+                  ? "bg-amber-500/10 text-amber-700 border-amber-500/25"
+                  : "bg-primary/10 text-primary border-primary/20"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {isLivePreview ? "Live Efficiency Preview" : "AI Post-Auction Debrief"}
             </span>
             <span className="text-xs text-muted-foreground">• Moneyball Efficiency Engine</span>
           </div>
@@ -257,7 +270,9 @@ export function PostMortemDebrief({ tournamentId, className = "" }: PostMortemDe
             Moneyball Squad Efficiency Index & Market Overview
           </h3>
           <p className="text-xs text-muted-foreground">
-            Franchise capital deployment, roster completion, market inflation dynamics, and value steals.
+            {isLivePreview
+              ? "Mid-auction snapshot — squad completion and budget deployment scores normalize as franchises fill their rosters."
+              : "Franchise capital deployment, roster completion, market inflation dynamics, and value steals."}
           </p>
         </div>
 
@@ -530,7 +545,9 @@ export function PostMortemDebrief({ tournamentId, className = "" }: PostMortemDe
                               ? "Optimal"
                               : team.budgetDeploymentRate > 1.0
                                 ? "Deficit"
-                                : "Hoarded"}
+                                : isLivePreview
+                                  ? "In Progress"
+                                  : "Hoarded"}
                           </span>
                         </div>
                       </td>

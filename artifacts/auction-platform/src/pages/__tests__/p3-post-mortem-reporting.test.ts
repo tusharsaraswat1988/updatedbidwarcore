@@ -14,6 +14,10 @@ describe("P3 Automated Post-Auction Intelligence Reporting & Moneyball Index UI"
     path.resolve(__dirname, "../reports.tsx"),
     "utf8"
   );
+  const reportCenterSrc = readFileSync(
+    path.resolve(__dirname, "../../components/reports/report-center.tsx"),
+    "utf8"
+  );
   const overviewPageSrc = readFileSync(
     path.resolve(__dirname, "../auction-overview.tsx"),
     "utf8"
@@ -82,11 +86,23 @@ describe("P3 Automated Post-Auction Intelligence Reporting & Moneyball Index UI"
     });
   });
 
-  describe("2. Reports & Document Center Page Integration (reports.tsx)", () => {
-    it("imports and mounts PostMortemDebrief for post-auction intelligence review", () => {
+  describe("2. Reports & Document Center Page Integration (reports.tsx & report-center.tsx)", () => {
+    it("imports and mounts PostMortemDebrief for completed auctions or explicit moneyball tab", () => {
       expect(reportsPageSrc).toContain('import { PostMortemDebrief } from "@/components/reports/post-mortem-debrief";');
       expect(reportsPageSrc).toContain("<PostMortemDebrief tournamentId={tournamentId} />");
-      expect(reportsPageSrc).toContain("!isPreAuction");
+      expect(reportsPageSrc).toContain("isCompleted || openMoneyball");
+    });
+
+    it("registers Moneyball & Auction Debrief inside the Report Catalogue", () => {
+      expect(reportCenterSrc).toContain('export const MONEYBALL_DEBRIEF_REPORT_ID = "moneyball_debrief";');
+      expect(reportCenterSrc).toContain('title: "Moneyball & Auction Debrief"');
+      expect(reportCenterSrc).toContain("<PostMortemDebrief tournamentId={activeTournamentId} embedded />");
+    });
+
+    it("differentiates Live Efficiency Preview from AI Post-Auction Debrief when status is not completed", () => {
+      expect(debriefComponentSrc).toContain('report.status !== "completed"');
+      expect(debriefComponentSrc).toContain("Live Efficiency Preview");
+      expect(debriefComponentSrc).toContain("In Progress");
     });
   });
 

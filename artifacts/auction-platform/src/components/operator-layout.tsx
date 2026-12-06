@@ -24,6 +24,8 @@ type OperatorLayoutProps = {
   remainingCount?: number;
   /** Mobile/tablet only — session control (Start / Pause / Conclude) aligned with status row. */
   headerSessionAction?: ReactNode;
+  /** Mobile/tablet only — compact secondary header action (e.g. V1/V2 console switch). */
+  headerMobileAction?: ReactNode;
   children: ReactNode;
 };
 
@@ -131,6 +133,7 @@ export function OperatorLayout({
   soldCount,
   remainingCount,
   headerSessionAction,
+  headerMobileAction,
   children,
 }: OperatorLayoutProps) {
   const { data: tournament } = useGetTournament(tournamentId, {
@@ -218,6 +221,9 @@ export function OperatorLayout({
               {tournamentName}
             </h1>
             <div className="flex-shrink-0">{connectionBadge}</div>
+            {headerMobileAction ? (
+              <div className="flex-shrink-0">{headerMobileAction}</div>
+            ) : null}
             {setupButton}
           </div>
           <div className="flex items-center justify-between gap-2 min-h-[36px]">

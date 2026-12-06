@@ -22,6 +22,7 @@ import {
 } from "@workspace/api-base/registration-fields";
 import { randomBytes, randomInt } from "crypto";
 import { isAccountOrAdmin, requireTournamentOrganizer, canAccessPrivateTournamentData } from "../middleware/require-organizer";
+import { isAuctionModuleAllowed } from "../middleware/require-module";
 import { publicTournamentSerializer, privateTournamentSerializer } from "../lib/serializers/tournament";
 import { db } from "@workspace/db";
 import { tournamentsTable, teamsTable, playersTable, categoriesTable, bidsTable, organizersTable, purseBoostersTable, brandingSettingsTable, auctionSessionsTable, tournamentLicenseRequestsTable, adminNotificationsTable } from "@workspace/db";
@@ -1688,6 +1689,20 @@ router.post("/auth/admin/tournaments/:id/verify-and-grant-license", requireAdmin
   });
 });
 
+async function broadcastAuctionResetStateIfEnabled(tid: number): Promise<void> {
+  const [tModule] = await db
+    .select({
+      auctionEnabled: tournamentsTable.auctionEnabled,
+      scoringEnabled: tournamentsTable.scoringEnabled,
+    })
+    .from(tournamentsTable)
+    .where(eq(tournamentsTable.id, tid));
+  if (isAuctionModuleAllowed(tModule)) {
+    const { broadcastState } = await import("./auction");
+    await broadcastState(tid, ["bids", "purses", "players"]);
+  }
+}
+
 // ─── POST /tournaments/:tournamentId/reset-data ─────────────────────────────
 // Unified Reset Data: resets practice/trial operational data across Auction,
 // Cricket, and Badminton while preserving permanent tournament configuration.
@@ -1741,6 +1756,7 @@ router.post("/tournaments/:tournamentId/reset-data", async (req, res) => {
     });
 
     invalidateAuctionBuildCache(tid);
+    await broadcastAuctionResetStateIfEnabled(tid);
     broadcastToTournament(tid, {
       type: "reset_data_completed",
       tournamentId: tid,
@@ -1814,6 +1830,9 @@ router.post("/tournaments/:tournamentId/activate-live", async (req, res) => {
     });
 
     invalidateAuctionBuildCache(tid);
+    if (!result.alreadyActivated) {
+      await broadcastAuctionResetStateIfEnabled(tid);
+    }
     broadcastToTournament(tid, {
       type: "tournament_activated_live",
       tournamentId: tid,

@@ -1450,6 +1450,77 @@ export default function AuctionOperator() {
     : retainedPlayers;
 
   const leftPanelList = filterBySearch(statusBasedList);
+  const ledPlayerFilterPanelContent = (
+    <>
+      {!playerLedActive && (teams?.length ?? 0) > 0 && playerFilterStatus !== "available" && (!playerFilterStatusPicked || !playerFilterTeamPicked) && (
+        <p className="text-[10px] text-white/45 leading-snug">
+          Pick one status and one team to show the player list on the LED screen.
+        </p>
+      )}
+      {!playerLedActive && !(teams?.length ?? 0) && !playerFilterStatusPicked && (
+        <p className="text-[10px] text-white/45 leading-snug">
+          Pick a status to show the player list on the LED screen.
+        </p>
+      )}
+      {!playerLedActive && playerFilterStatus === "available" && !playerFilterStatusPicked && (
+        <p className="text-[10px] text-white/45 leading-snug">
+          Available shows the full unassigned player pool on the LED screen.
+        </p>
+      )}
+      <div className="space-y-1.5">
+        <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Status</p>
+        <div className="flex flex-wrap gap-1.5 lg:gap-1">
+          {(["all", "available", "sold", "unsold", "retained"] as const).map(opt => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => void handlePlayerFilterStatus(opt)}
+              disabled={operatorReadOnly || setDisplayPlayerFilterMut.isPending}
+              className={`px-2.5 py-1 lg:px-2 lg:py-0.5 rounded text-xs lg:text-[10px] font-semibold capitalize transition-all disabled:opacity-40 ${
+                playerFilterStatus === opt
+                  ? "bg-blue-600 text-white"
+                  : "bg-white/8 text-white/60 hover:text-white hover:bg-white/14"
+              }`}
+            >
+              {opt === "all" ? "All" : opt.charAt(0).toUpperCase() + opt.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {teams && teams.length > 0 && playerFilterStatus !== "available" && (
+        <div className="space-y-1.5">
+          <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Team</p>
+          <div className="flex flex-wrap gap-1.5 lg:gap-1">
+            <button
+              type="button"
+              onClick={() => void handlePlayerFilterTeam(null)}
+              disabled={operatorReadOnly || setDisplayPlayerFilterMut.isPending}
+              className={`px-2.5 py-1 lg:px-2 lg:py-0.5 rounded text-xs lg:text-[10px] font-semibold transition-all disabled:opacity-40 ${
+                playerFilterTeamId === null ? "bg-blue-600 text-white" : "bg-white/8 text-white/60 hover:text-white hover:bg-white/14"
+              }`}
+            >
+              All
+            </button>
+            {teams.map(team => (
+              <button
+                key={team.id}
+                type="button"
+                onClick={() => void handlePlayerFilterTeam(team.id)}
+                disabled={operatorReadOnly || setDisplayPlayerFilterMut.isPending}
+                className={`px-2.5 py-1 lg:px-2 lg:py-0.5 rounded text-xs lg:text-[10px] font-semibold transition-all disabled:opacity-40 ${
+                  playerFilterTeamId === team.id ? "bg-blue-600 text-white" : "bg-white/8 text-white/60 hover:text-white hover:bg-white/14"
+                }`}
+                style={{ borderLeft: `2px solid ${team.color || "#888"}` }}
+              >
+                {team.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   // LED overlay buttons
   const ledOverlayButtons = [
     { mode: "team"   as const, label: "Team",   icon: LayoutGrid,  bg: "bg-primary text-black"    },
@@ -1689,7 +1760,7 @@ export default function AuctionOperator() {
                     <span className="ml-1.5 font-mono tracking-normal text-white/55">· J{state.currentPlayer.jerseyNumber}</span>
                   ) : null}
                   {state?.currentPlayer?.categoryId && categoryMap[state.currentPlayer.categoryId] && (
-                    <span className="hidden lg:inline ml-1.5 tracking-normal font-semibold normal-case" style={{ color: categoryMap[state.currentPlayer.categoryId].colorCode || undefined }}>
+                    <span className="ml-1.5 tracking-normal font-semibold normal-case" style={{ color: categoryMap[state.currentPlayer.categoryId].colorCode || undefined }}>
                       · {categoryMap[state.currentPlayer.categoryId].name}
                     </span>
                   )}
@@ -2229,7 +2300,7 @@ export default function AuctionOperator() {
                 setReadinessIssues([]);
                 setReadinessModalOpen(true);
               }}
-              className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline cursor-pointer shrink-0 hidden sm:inline"
+              className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline cursor-pointer shrink-0"
             >
               View checklist
             </button>
@@ -2320,6 +2391,15 @@ export default function AuctionOperator() {
       soldCount={state?.soldPlayersCount || 0}
       remainingCount={state?.remainingPlayersCount || 0}
       headerSessionAction={headerSessionAction}
+      headerMobileAction={
+        <a
+          href={`/tournament/${tournamentId}/auction?v=2`}
+          className="inline-flex items-center gap-1 h-8 px-2 rounded-md text-[11px] font-bold text-amber-300 bg-amber-400/15 border border-amber-400/35 hover:bg-amber-400/25 transition-all whitespace-nowrap"
+          title="Switch to modern V2 Tactical Console"
+        >
+          ⚡ V2
+        </a>
+      }
     >
       <div className="flex flex-col h-full overflow-hidden bg-transparent text-foreground">
 
@@ -2595,66 +2675,7 @@ export default function AuctionOperator() {
                     </button>
                     {playerFilterOpen && (
                       <div className="absolute top-full right-0 mt-1 w-56 rounded-xl border border-white/15 bg-secondary shadow-2xl z-50 p-3 space-y-3">
-                        {!active && (teams?.length ?? 0) > 0 && playerFilterStatus !== "available" && (!playerFilterStatusPicked || !playerFilterTeamPicked) && (
-                          <p className="text-[10px] text-white/45 leading-snug">
-                            Pick one status and one team to show the player list on the LED screen.
-                          </p>
-                        )}
-                        {!active && !(teams?.length ?? 0) && !playerFilterStatusPicked && (
-                          <p className="text-[10px] text-white/45 leading-snug">
-                            Pick a status to show the player list on the LED screen.
-                          </p>
-                        )}
-                        {!active && playerFilterStatus === "available" && !playerFilterStatusPicked && (
-                          <p className="text-[10px] text-white/45 leading-snug">
-                            Available shows the full unassigned player pool on the LED screen.
-                          </p>
-                        )}
-                        <div className="space-y-1.5">
-                          <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Status</p>
-                          <div className="flex flex-wrap gap-1">
-                            {(["all", "available", "sold", "unsold", "retained"] as const).map(opt => (
-                              <button
-                                key={opt}
-                                onClick={() => void handlePlayerFilterStatus(opt)}
-                                className={`px-2 py-0.5 rounded text-[10px] font-semibold capitalize transition-all ${
-                                  playerFilterStatus === opt
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-white/8 text-white/50 hover:text-white hover:bg-white/14"
-                                }`}
-                              >
-                                {opt === "all" ? "All" : opt.charAt(0).toUpperCase() + opt.slice(1)}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        {teams && teams.length > 0 && playerFilterStatus !== "available" && (
-                          <div className="space-y-1.5">
-                            <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Team</p>
-                            <div className="flex flex-wrap gap-1">
-                              <button
-                                onClick={() => void handlePlayerFilterTeam(null)}
-                                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${
-                                  playerFilterTeamId === null ? "bg-blue-600 text-white" : "bg-white/8 text-white/50 hover:text-white hover:bg-white/14"
-                                }`}
-                              >
-                                All
-                              </button>
-                              {teams.map(team => (
-                                <button
-                                  key={team.id}
-                                  onClick={() => void handlePlayerFilterTeam(team.id)}
-                                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${
-                                    playerFilterTeamId === team.id ? "bg-blue-600 text-white" : "bg-white/8 text-white/50 hover:text-white hover:bg-white/14"
-                                  }`}
-                                  style={{ borderLeft: `2px solid ${team.color || "#888"}` }}
-                                >
-                                  {team.name}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                        {ledPlayerFilterPanelContent}
                       </div>
                     )}
                   </div>
@@ -2738,7 +2759,7 @@ export default function AuctionOperator() {
           {/* Switch to V2 Tactical Console */}
           <a
             href={`/tournament/${tournamentId}/auction?v=2`}
-            className="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-bold text-amber-300 bg-amber-400/15 border border-amber-400/35 hover:bg-amber-400/25 transition-all flex-shrink-0"
+            className="inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-bold text-amber-300 bg-amber-400/15 border border-amber-400/35 hover:bg-amber-400/25 transition-all flex-shrink-0"
             title="Try modern V2 Tactical Console"
           >
             ⚡ Try V2
@@ -2763,14 +2784,36 @@ export default function AuctionOperator() {
           <aside className={`border-r border-white/8 flex-col min-h-0 overflow-hidden bg-card/90 ${mobilePanel === "menu" ? "flex" : "hidden"} lg:flex`}>
 
             {/* Header */}
-            <div className="flex items-center px-3 py-2 border-b border-white/8 flex-shrink-0">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-white/8 flex-shrink-0">
               <span className="text-xs font-black uppercase tracking-widest text-white/40">
                 Players
                 <span className="ml-1.5 text-white/25 font-normal normal-case tracking-normal">({leftPanelList.length})</span>
               </span>
-              {selectionMode === "manual" && (
-                <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded bg-yellow-400/12 text-yellow-400/70 border border-yellow-400/20 font-bold uppercase tracking-wide">Manual</span>
-              )}
+              <div className="ml-auto flex items-center gap-1.5">
+                {categories && categories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={openCategoryFilter}
+                    disabled={timerActive}
+                    className={`lg:hidden flex items-center gap-1 h-7 px-2 rounded-md border text-[10px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      activeCategoryIds && activeCategoryIds.length > 0
+                        ? "border-blue-500/50 bg-blue-500/10 text-blue-400"
+                        : "border-white/15 text-white/60 hover:text-white hover:bg-white/8"
+                    }`}
+                    title="Filter queue by category"
+                  >
+                    <Tag className="w-3 h-3" />
+                    {activeCategoryIds && activeCategoryIds.length > 0
+                      ? activeCategoryIds.length === 1
+                        ? (categoryMap[activeCategoryIds[0]]?.name ?? "1 Cat")
+                        : `${activeCategoryIds.length} Cats`
+                      : "Categories"}
+                  </button>
+                )}
+                {selectionMode === "manual" && (
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-yellow-400/12 text-yellow-400/70 border border-yellow-400/20 font-bold uppercase tracking-wide">Manual</span>
+                )}
+              </div>
             </div>
 
             {/* Mobile-only: Automatic order — queue editing is disabled, browsing only */}
@@ -3074,23 +3117,68 @@ export default function AuctionOperator() {
                     return (
                       <button
                         key={mode}
+                        type="button"
                         onClick={() => {
+                          if (mode === "player") {
+                            if (!active) {
+                              setPlayerFilterStatusPicked(false);
+                              setPlayerFilterTeamPicked(false);
+                              setPlayerFilterOpen(true);
+                              void handleLedOverlay("player");
+                            } else {
+                              setPlayerFilterOpen(false);
+                              void handleLedOverlay("off");
+                            }
+                            return;
+                          }
                           const nextMode = mode === "off" ? "off" : active ? "off" : mode;
                           void handleLedOverlay(nextMode);
                         }}
                         disabled={operatorReadOnly}
                         className={`flex flex-col items-center justify-center gap-1 min-h-[48px] py-2 rounded-lg border font-bold text-[11px] transition-colors disabled:opacity-40 ${
                           active
-                            ? "bg-green-600/20 border-green-500/50 text-green-400"
+                            ? mode === "player"
+                              ? "bg-blue-600/20 border-blue-500/50 text-blue-300"
+                              : "bg-green-600/20 border-green-500/50 text-green-400"
                             : "border-white/10 bg-white/[0.03] text-white/50"
                         }`}
                       >
                         <Icon className="w-4 h-4" />
-                        <span>{label}</span>
+                        <span className="inline-flex items-center gap-0.5">
+                          {label}
+                          {mode === "player" && <ChevronDown className="w-3 h-3 opacity-70" />}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
+                {playerLedActive && (
+                  <div className="mt-2.5 rounded-xl border border-blue-500/35 bg-blue-500/[0.06] p-3 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-blue-300 truncate">
+                        Player Choices ·{" "}
+                        <span className="text-white/85">
+                          {playerFilterStatus === "all" ? "All" : playerFilterStatus.toUpperCase()}
+                          {playerFilterTeamId && teamMap[playerFilterTeamId]
+                            ? ` · ${teamMap[playerFilterTeamId].name}`
+                            : ""}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlayerFilterOpen(false);
+                          void handleLedOverlay("off");
+                        }}
+                        disabled={operatorReadOnly}
+                        className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white/75 hover:text-white disabled:opacity-40 shrink-0"
+                      >
+                        MAIN View
+                      </button>
+                    </div>
+                    {ledPlayerFilterPanelContent}
+                  </div>
+                )}
               </section>
 
               {/* ── OBS STREAM ──────────────────────────────────────────────────── */}
@@ -3180,6 +3268,20 @@ export default function AuctionOperator() {
                     <span>Booster</span>
                   </button>
                 </div>
+              </section>
+
+              {/* ── CONSOLE VERSION SWITCH ──────────────────────────────────────── */}
+              <section>
+                <a
+                  href={`/tournament/${tournamentId}/auction?v=2`}
+                  className="flex items-center justify-between gap-2 p-3 rounded-xl border border-amber-400/35 bg-amber-400/10 text-amber-200 hover:bg-amber-400/15 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-amber-300">⚡ Switch to V2 Tactical Console</p>
+                    <p className="text-[10px] text-white/60 mt-0.5">Modern layout with slide-out Broadcast Studio &amp; Draw Mode bar</p>
+                  </div>
+                  <span className="text-xs font-black text-amber-300 shrink-0">Open →</span>
+                </a>
               </section>
 
             </div>
