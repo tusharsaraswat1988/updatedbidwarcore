@@ -14,6 +14,7 @@ export const SPONSOR_BROADCAST_ASSET_MAX_BYTES = 50 * 1024 * 1024;
 /** A derived Cloudinary response under this size is a stub, not a playable spot. */
 export const SPONSOR_BROADCAST_VIDEO_MIN_BYTES = 16 * 1024;
 export const SPONSOR_DOUBLE_PLAY_WINDOW_MS = 500;
+export const SPONSOR_MEDIA_COMPLETION_DISPLAY_MS = 12_000;
 
 export type SponsorMediaAssetType = "image" | "video";
 export type SponsorMediaDestination = "obs" | "led" | "both";
@@ -27,6 +28,7 @@ export type SponsorMediaProcessingStatus =
   | "disabled";
 export type SponsorMediaCueAction = "play" | "stop" | "prepare";
 export type SponsorPlaybackPhase = "idle" | "playing";
+export type SponsorSurfacePlaybackStatus = "idle" | "playing" | "ended" | "stopped" | "error";
 
 export type SponsorMediaCue = {
   action: SponsorMediaCueAction;

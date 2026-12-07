@@ -68,6 +68,7 @@ import {
   tournamentCatalogBindingSchema,
 } from "../lib/tournament-catalog-bindings";
 import { CatalogRegistry } from "@workspace/platform-core/catalog";
+import { validatePrizePlatePresetsInput } from "@workspace/platform-core";
 import {
   queueImageFieldChange,
   type ImageFieldChange,
@@ -458,6 +459,7 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
     mainBannerEnabled: z.boolean().optional(),
     mainBannerFit: z.enum(["cover", "contain"]).optional(),
     matchDates: z.string().nullable().optional(),
+    prizePlates: z.unknown().optional(),
     features: z.object({
         ownerApp: z.boolean().optional(),
         scoring: z.boolean().optional(),
@@ -726,6 +728,14 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
   });
   if (d.mainBannerEnabled !== undefined) updates.mainBannerEnabled = d.mainBannerEnabled;
   if (d.mainBannerFit !== undefined) updates.mainBannerFit = d.mainBannerFit;
+  if (d.prizePlates !== undefined) {
+    const prizePlatesCheck = validatePrizePlatePresetsInput(d.prizePlates);
+    if (!prizePlatesCheck.ok) {
+      res.status(400).json({ error: prizePlatesCheck.error });
+      return;
+    }
+    updates.prizePlatesJson = prizePlatesCheck.value;
+  }
   if (d.features !== undefined) {
     updates.featuresJson = {
       ...(beforeTournament.featuresJson as Record<string, unknown> ?? {}),

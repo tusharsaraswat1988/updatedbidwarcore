@@ -154,6 +154,8 @@ export const tournamentsTable = pgTable("tournaments", {
   scoringSettingsJson: jsonb("scoring_settings_json").$type<Record<string, unknown>>(),
   /** Per-tournament module feature flags — see @workspace/api-base/tournament-features */
   featuresJson: jsonb("features_json").$type<Record<string, unknown>>(),
+  /** Pre-defined OBS prize & award plate presets configured in Tournament Settings → Sponsors. */
+  prizePlatesJson: jsonb("prize_plates_json").$type<Array<{ id: string; label?: string; line1: string; line2: string }>>(),
   /**
    * Platform catalog bindings (EPIC-01). References only — never resolved rules.
    * Null = legacy tournament; resolve via CatalogRegistry.resolveLegacyBindings.

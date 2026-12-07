@@ -15,6 +15,7 @@ import type { tournamentsTable } from "@workspace/db";
 import {
   isAuctionEnabled,
   isScoringEnabled,
+  parsePrizePlatePresets,
   tryResolveTournamentProductMode,
 } from "@workspace/platform-core";
 import { catalogBindingSerializerFields } from "../tournament-catalog-bindings";
@@ -107,6 +108,7 @@ export function publicTournamentSerializer(
     scoringPhase: t.scoringPhase ?? "disabled",
     officialActivatedAt: t.officialActivatedAt ? t.officialActivatedAt.toISOString() : null,
     features: resolveTournamentFeatures(t.featuresJson),
+    prizePlates: parsePrizePlatePresets(t.prizePlatesJson),
     ...catalogBindingSerializerFields(t),
     createdAt: t.createdAt.toISOString(),
     ...(platform

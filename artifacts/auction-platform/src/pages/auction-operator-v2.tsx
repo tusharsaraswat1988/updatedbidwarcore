@@ -92,7 +92,7 @@ import {
 } from "lucide-react";
 import { formatIndianRupee, formatShortIndianRupee } from "@/lib/format";
 import { OperatorPlayerAuctionHistory } from "@/pages/auction-operator";
-import { isLiveAuctionHistoryEnabled } from "@workspace/platform-core";
+import { isLiveAuctionHistoryEnabled, parsePrizePlatePresets } from "@workspace/platform-core";
 import { cldUrl } from "@/lib/cloudinary";
 import { useAuctionUnit } from "@/hooks/use-auction-unit";
 import { useBranding } from "@/hooks/use-branding";
@@ -126,6 +126,7 @@ import { AuditReasonField } from "@/components/audit-reason-field";
 import { useToast } from "@/hooks/use-toast";
 import { BroadcastStudioDrawer } from "@/components/auction/broadcast-studio-drawer";
 import { FullscreenButton } from "@/components/fullscreen-button";
+import { formatPlaybackCountdown, useObsSponsorStatus } from "@/hooks/use-obs-sponsor-status";
 
 function playerMatchesSearch(
   player: { id: number; serialNo?: number; name: string },
@@ -493,6 +494,11 @@ export default function AuctionOperatorV2() {
   const trialTeamIds: number[] | null = (state as any)?.trialTeamIds ?? null;
   const currentCountdown = (state as { displayCountdown?: { type?: string; endsAt?: string; message?: string | null; musicMuted?: boolean } | null } | undefined)?.displayCountdown ?? null;
   const presentationContext = useMemo(() => parsePresentationContext((state as any)?.presentationContext), [(state as any)?.presentationContext]);
+  const { playbackView: obsSponsorPlayback } = useObsSponsorStatus(tournamentId);
+  const prizePlates = useMemo(
+    () => parsePrizePlatePresets((tournament as any)?.prizePlates ?? (tournament as any)?.prizePlatesJson),
+    [tournament],
+  );
 
   useEffect(() => {
     if (!manualSellOpen) {
@@ -1244,12 +1250,44 @@ export default function AuctionOperatorV2() {
           <button
             type="button"
             onClick={() => openStudioToTab("obs")}
-            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25 transition-all cursor-pointer shadow-xs"
-            title="Configure OBS Live Stream Graphics &amp; Prize Plate — Opens OBS Studio Tab"
+            className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
+              obsSponsorPlayback.phase === "playing"
+                ? "bg-rose-500/25 text-rose-200 border-rose-500/60 hover:bg-rose-500/35"
+                : obsSponsorPlayback.phase === "ended"
+                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-500/50 hover:bg-emerald-500/30"
+                  : presentationContext.prize?.line1
+                    ? "bg-amber-500/20 text-amber-200 border-amber-400/50 hover:bg-amber-500/30"
+                    : "bg-rose-500/15 text-rose-300 border-rose-500/35 hover:bg-rose-500/25"
+            }`}
+            title={
+              obsSponsorPlayback.phase === "playing"
+                ? `Sponsor ad playing on OBS (${obsSponsorPlayback.slotTitle ?? "Ad"}) — click to open OBS Studio`
+                : obsSponsorPlayback.phase === "ended"
+                  ? `Sponsor ad completed on OBS (${obsSponsorPlayback.slotTitle ?? "Ad"}) — click to open OBS Studio`
+                  : presentationContext.prize?.line1
+                    ? `Prize live (${presentationContext.prize.line1})${obsSponsorPlayback.obsOnline ? "" : " · OBS Offline"} — click to open OBS Studio`
+                    : "Configure OBS Live Stream Graphics & Prize Plate — Opens OBS Studio Tab"
+            }
           >
-            <Gavel className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span className="text-[10px] text-white/50 uppercase font-bold">OBS:</span>
-            <span className="font-bold capitalize">{presentationContext.context || "Live Auction"}</span>
+            {obsSponsorPlayback.phase === "playing" ? (
+              <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0" />
+            ) : obsSponsorPlayback.phase === "ended" ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            ) : presentationContext.prize?.line1 ? (
+              <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            ) : (
+              <Gavel className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            )}
+            <span className="text-[10px] text-white/55 uppercase font-bold">OBS:</span>
+            <span className="font-bold tabular-nums">
+              {obsSponsorPlayback.phase === "playing"
+                ? `AD${obsSponsorPlayback.remainingSec !== null ? ` · ${formatPlaybackCountdown(obsSponsorPlayback.remainingSec)}` : " On Air"}`
+                : obsSponsorPlayback.phase === "ended"
+                  ? "Ad Done"
+                  : presentationContext.prize?.line1
+                    ? (obsSponsorPlayback.obsOnline ? "Prize Live" : "Prize · Off")
+                    : (presentationContext.context || "Live Auction")}
+            </span>
           </button>
         </div>
 
@@ -1288,9 +1326,17 @@ export default function AuctionOperatorV2() {
           <Button
             size="sm"
             onClick={() => setStudioDrawerOpen(true)}
-            className="h-8 px-3 text-xs font-bold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-xs transition-all"
+            className="relative h-8 px-3 text-xs font-bold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-xs transition-all"
           >
             <Tv2 className="w-3.5 h-3.5 mr-1" /> Studio
+            {(obsSponsorPlayback.phase === "playing" || Boolean(presentationContext.prize?.line1)) && (
+              <span
+                className={`ml-1.5 w-2 h-2 rounded-full shrink-0 ${
+                  obsSponsorPlayback.phase === "playing" ? "bg-rose-600 animate-ping" : "bg-emerald-600 animate-pulse"
+                }`}
+                aria-hidden
+              />
+            )}
           </Button>
 
           {/* Quick Bid History Trigger Button */}
@@ -2250,6 +2296,7 @@ export default function AuctionOperatorV2() {
           retained: players?.filter((p) => p.status === "retained").length ?? 0,
         }}
         presentationContext={presentationContext}
+        prizePlates={prizePlates}
         onSelectObsPresentation={async (context) => {
           try {
             const res = await setPresentationMut.mutateAsync({

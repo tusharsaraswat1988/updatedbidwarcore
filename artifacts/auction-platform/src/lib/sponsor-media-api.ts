@@ -20,13 +20,23 @@ export type SponsorMediaSlotDto = {
   version: number;
   checksum: string | null;
   errorMessage: string | null;
+  playCount: number;
+  lastPlayedAt: string | null;
 };
 
 export type SponsorSurfaceReportDto = {
   surface: SponsorMediaSurface;
   reportedAt: number;
   slots: Array<{ slotNumber: number; version: number; status: "ready" | "preparing" | "missing" | "failed"; error?: string }>;
-  playback: { status: "idle" | "playing" | "ended" | "stopped" | "error"; slotNumber: number | null; cueId: string | null; error?: string };
+  playback: {
+    status: "idle" | "playing" | "ended" | "stopped" | "error";
+    slotNumber: number | null;
+    cueId: string | null;
+    startedAt?: number | null;
+    endedAt?: number | null;
+    durationMs?: number | null;
+    error?: string;
+  };
 };
 
 async function readError(response: Response): Promise<string> {
@@ -78,6 +88,19 @@ export async function deleteSponsorMediaSlot(tournamentId: number, slotNumber: n
     method: "DELETE",
   });
   if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function resetSponsorMediaPlayCounts(
+  tournamentId: number,
+  slotNumber?: number,
+): Promise<SponsorMediaSlotDto[]> {
+  const response = await apiFetch(`/tournaments/${tournamentId}/scoring/sponsor-media/reset-counts`, {
+    method: "POST",
+    json: slotNumber !== undefined ? { slotNumber } : {},
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = await response.json() as { slots: SponsorMediaSlotDto[] };
+  return body.slots;
 }
 
 export async function fetchSponsorMediaReadiness(tournamentId: number): Promise<{

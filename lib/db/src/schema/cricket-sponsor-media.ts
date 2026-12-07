@@ -33,6 +33,9 @@ export const cricketSponsorMediaSlotsTable = pgTable(
     version: integer("version").notNull().default(0),
     checksum: text("checksum"),
     errorMessage: text("error_message"),
+    playCount: integer("play_count").notNull().default(0),
+    lastPlayedAt: timestamp("last_played_at", { withTimezone: true }),
+    lastCountedCueId: text("last_counted_cue_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

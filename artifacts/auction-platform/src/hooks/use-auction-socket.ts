@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getGetAuctionStateQueryKey, getGetTeamPursesQueryKey, getListTeamsQueryKey } from "@workspace/api-client-react";
+import {
+  getGetAuctionStateQueryKey,
+  getGetTeamPursesQueryKey,
+  getGetTournamentQueryKey,
+  getListTeamsQueryKey,
+} from "@workspace/api-client-react";
 import {
   applyAuctionSseMessage,
   resetAuctionEventVersion,
@@ -84,6 +89,7 @@ export function useAuctionSocket(
 
         if (msg.type === "settings_changed") {
           qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+          qc.invalidateQueries({ queryKey: getGetTournamentQueryKey(tournamentId) });
           qc.invalidateQueries({ queryKey: getListTeamsQueryKey(tournamentId) });
           qc.invalidateQueries({ queryKey: getGetTeamPursesQueryKey(tournamentId) });
         }
@@ -94,6 +100,12 @@ export function useAuctionSocket(
               sponsorMedia: msg.sponsorMedia,
               sponsorDisplayTokens: msg.sponsorDisplayTokens,
             },
+          }));
+        }
+
+        if (msg.type === "sponsor_media_status" && typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("bidwar_sponsor_media_status", {
+            detail: msg,
           }));
         }
 

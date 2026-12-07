@@ -1,4 +1,8 @@
-import type { SponsorMediaSurface } from "@workspace/scoring-core";
+import {
+  SPONSOR_MEDIA_COMPLETION_DISPLAY_MS,
+  type SponsorMediaSurface,
+  type SponsorSurfacePlaybackStatus,
+} from "@workspace/scoring-core";
 
 export const SPONSOR_MEDIA_READY_STALE_MS = 30_000;
 
@@ -10,9 +14,12 @@ export type SponsorSurfaceSlotReport = {
 };
 
 export type SponsorSurfacePlaybackReport = {
-  status: "idle" | "playing" | "ended" | "stopped" | "error";
+  status: SponsorSurfacePlaybackStatus;
   slotNumber: number | null;
   cueId: string | null;
+  startedAt?: number | null;
+  endedAt?: number | null;
+  durationMs?: number | null;
   error?: string;
 };
 
@@ -56,6 +63,24 @@ export function getSponsorMediaReadiness(tournamentId: number, now = Date.now())
 function fresh(report: SponsorSurfaceReport | undefined, now: number): SponsorSurfaceReport | null {
   if (!report) return null;
   if (now - report.reportedAt > SPONSOR_MEDIA_READY_STALE_MS) return null;
+  const playback = report.playback;
+  if (
+    (playback.status === "ended" || playback.status === "stopped")
+    && typeof playback.endedAt === "number"
+    && now - playback.endedAt > SPONSOR_MEDIA_COMPLETION_DISPLAY_MS
+  ) {
+    return {
+      ...report,
+      playback: {
+        status: "idle",
+        slotNumber: null,
+        cueId: null,
+        startedAt: null,
+        endedAt: null,
+        durationMs: null,
+      },
+    };
+  }
   return report;
 }
 

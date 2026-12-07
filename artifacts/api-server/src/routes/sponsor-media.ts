@@ -18,7 +18,10 @@ import {
   deleteSponsorMediaAssets,
   getSponsorMediaSlot,
   listSponsorMediaSlots,
+  recordSponsorObsPlayConfirmation,
+  resetSponsorMediaPlayCounts,
   toSponsorMediaView,
+  type SponsorPlayCountUpdate,
 } from "../lib/sponsor-media-service";
 import {
   authorizeReadinessReport,
@@ -186,12 +189,19 @@ router.post("/tournaments/:tournamentId/scoring/sponsor-media/readiness", async 
   }
   const playbackRaw = req.body?.playback ?? {};
   const playbackStatus = playbackRaw.status;
+  const parseTimestampMs = (value: unknown): number | null => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  };
   const playback: SponsorSurfacePlaybackReport = {
     status: playbackStatus === "playing" || playbackStatus === "ended" || playbackStatus === "stopped" || playbackStatus === "error"
       ? playbackStatus
       : "idle",
     slotNumber: Number.isInteger(Number(playbackRaw.slotNumber)) ? Number(playbackRaw.slotNumber) : null,
     cueId: typeof playbackRaw.cueId === "string" ? playbackRaw.cueId.slice(0, 80) : null,
+    startedAt: parseTimestampMs(playbackRaw.startedAt),
+    endedAt: parseTimestampMs(playbackRaw.endedAt),
+    durationMs: parseTimestampMs(playbackRaw.durationMs),
     error: typeof playbackRaw.error === "string" ? playbackRaw.error.slice(0, 160) : undefined,
   };
   let current: Array<{ slotNumber: number; version: number; broadcastReady: boolean }> = [];
@@ -207,11 +217,90 @@ router.post("/tournaments/:tournamentId/scoring/sponsor-media/readiness", async 
     res.status(503).json({ error: "Sponsor director unavailable" });
     return;
   }
-  res.json(recordSponsorMediaReadiness(decision.tournamentId, {
+
+  const previousObs = surface === "obs" ? getSponsorMediaReadiness(decision.tournamentId).obs : null;
+  let updatedSlot: SponsorPlayCountUpdate | null = null;
+  if (
+    surface === "obs"
+    && playback.status === "playing"
+    && playback.slotNumber !== null
+    && playback.slotNumber >= 1
+    && playback.slotNumber <= SPONSOR_MEDIA_SLOT_COUNT
+    && playback.cueId
+  ) {
+    try {
+      updatedSlot = await recordSponsorObsPlayConfirmation({
+        tournamentId: decision.tournamentId,
+        slotNumber: playback.slotNumber,
+        cueId: playback.cueId,
+      });
+    } catch (err) {
+      logger.warn({ err, tournamentId: decision.tournamentId }, "Failed to record sponsor play confirmation");
+    }
+  }
+
+  const stored = recordSponsorMediaReadiness(decision.tournamentId, {
     surface,
     slots: scopeReadinessToCurrentVersions(parsedSlots, current),
     playback,
-  }));
+  });
+
+  if (surface === "obs") {
+    const statusChanged =
+      !previousObs
+      || previousObs.playback.status !== stored.playback.status
+      || previousObs.playback.slotNumber !== stored.playback.slotNumber
+      || previousObs.playback.cueId !== stored.playback.cueId;
+    if (updatedSlot || statusChanged) {
+      void publishAuctionEvent(decision.tournamentId, {
+        type: "sponsor_media_status",
+        obs: stored,
+        ...(updatedSlot ? { updatedSlot } : {}),
+      }).catch((err) => {
+        logger.warn({ err, tournamentId: decision.tournamentId }, "Failed to publish sponsor_media_status event");
+      });
+    }
+  }
+
+  res.json(stored);
+});
+
+router.post("/tournaments/:tournamentId/scoring/sponsor-media/reset-counts", async (req, res) => {
+  const tournamentId = parseTournamentId(req.params.tournamentId);
+  if (tournamentId === null) {
+    res.status(400).json({ error: "Invalid tournament ID" });
+    return;
+  }
+  if (!(await callerIsOperator(req, res, tournamentId))) return;
+  const rawSlot = req.body?.slotNumber;
+  let slotNumber: number | undefined;
+  if (rawSlot !== undefined && rawSlot !== null) {
+    const parsedSlot = parseSlotNumber(String(rawSlot));
+    if (parsedSlot === null) {
+      res.status(400).json({ error: "Invalid slot" });
+      return;
+    }
+    slotNumber = parsedSlot;
+  }
+  try {
+    await resetSponsorMediaPlayCounts(tournamentId, slotNumber);
+    const [tournament] = await db
+      .select({ organizerId: tournamentsTable.organizerId })
+      .from(tournamentsTable)
+      .where(eq(tournamentsTable.id, tournamentId))
+      .limit(1);
+    const includeOriginal = isTournamentOrganizer(req, tournamentId, tournament?.organizerId);
+    const slots = await listSponsorMediaSlots(tournamentId, includeOriginal);
+    void publishAuctionEvent(tournamentId, {
+      type: "sponsor_media_status",
+      obs: getSponsorMediaReadiness(tournamentId).obs,
+      countsReset: true,
+    }).catch(() => {});
+    res.json({ ok: true, slots });
+  } catch (err) {
+    logger.error({ err, tournamentId }, "Failed to reset sponsor play counts");
+    res.status(500).json({ error: "Failed to reset play counts" });
+  }
 });
 
 /**
@@ -347,6 +436,9 @@ router.post(
         version,
         checksum: null,
         errorMessage: null,
+        playCount: 0,
+        lastPlayedAt: null,
+        lastCountedCueId: null,
         updatedAt: now,
       };
       const [row] = existing

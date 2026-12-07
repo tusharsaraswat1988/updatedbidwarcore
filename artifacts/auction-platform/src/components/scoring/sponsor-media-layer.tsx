@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  SPONSOR_MEDIA_COMPLETION_DISPLAY_MS,
   acceptSponsorBroadcastDownload,
   cueIsLightweight,
   emptySponsorPlayback,
@@ -11,6 +12,7 @@ import {
   type SponsorMediaCue,
   type SponsorMediaSurface,
   type SponsorPlaybackState,
+  type SponsorSurfacePlaybackStatus,
 } from "@workspace/scoring-core";
 import {
   dropOtherSponsorVersions,
@@ -140,6 +142,17 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
   const playTokenRef = useRef(0);
   const playAttemptsRef = useRef<Map<string, number>>(new Map());
   const playbackErrorRef = useRef<string | undefined>(undefined);
+  const playbackStartedAtRef = useRef<number | null>(null);
+  const playbackDurationMsRef = useRef<number | null>(null);
+  const lastTerminalRef = useRef<{
+    status: "ended" | "stopped" | "error";
+    slotNumber: number | null;
+    cueId: string | null;
+    startedAt: number | null;
+    endedAt: number;
+    durationMs: number | null;
+    error?: string;
+  } | null>(null);
   const reconnectRef = useRef(false);
 
   useEffect(() => {
@@ -154,6 +167,23 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
     const current = playbackStatus ?? playbackRef.current;
     const error = playbackErrorRef.current;
     const reports = [...localRef.current.values()];
+    if (current.phase === "playing") {
+      lastTerminalRef.current = null;
+    }
+    const terminal = lastTerminalRef.current;
+    const keepTerminal = Boolean(
+      !error
+      && current.phase !== "playing"
+      && terminal
+      && Date.now() - terminal.endedAt <= SPONSOR_MEDIA_COMPLETION_DISPLAY_MS,
+    );
+    const status: SponsorSurfacePlaybackStatus = error
+      ? "error"
+      : current.phase === "playing"
+        ? "playing"
+        : keepTerminal && terminal
+          ? terminal.status
+          : "idle";
     void reportSponsorMediaReadiness(tournamentId, {
       surface,
       slots: slotsRef.current
@@ -168,14 +198,29 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
           };
         }),
       playback: {
-        status: error
-          ? "error"
-          : current.phase === "playing"
-            ? "playing"
-            : "idle",
-        slotNumber: current.slotNumber,
-        cueId: current.cueId,
-        error,
+        status,
+        slotNumber: current.phase === "playing"
+          ? current.slotNumber
+          : keepTerminal && terminal
+            ? terminal.slotNumber
+            : null,
+        cueId: current.phase === "playing"
+          ? current.cueId
+          : keepTerminal && terminal
+            ? terminal.cueId
+            : null,
+        startedAt: current.phase === "playing"
+          ? playbackStartedAtRef.current
+          : keepTerminal && terminal
+            ? terminal.startedAt
+            : null,
+        endedAt: keepTerminal && terminal ? terminal.endedAt : null,
+        durationMs: current.phase === "playing"
+          ? playbackDurationMsRef.current
+          : keepTerminal && terminal
+            ? terminal.durationMs
+            : null,
+        error: error ?? (keepTerminal && terminal ? terminal.error : undefined),
       },
     }).then((ok) => {
       if (!ok) reconnectRef.current = true;
@@ -253,7 +298,12 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
     publish();
   }, [publish, tournamentId]);
 
-  const hide = useCallback((status: "ended" | "stopped" | "error", error?: string) => {
+  const hide = useCallback((
+    status: "ended" | "stopped" | "error",
+    error?: string,
+    fallbackSlotNumber?: number | null,
+    fallbackCueId?: string | null,
+  ) => {
     playTokenRef.current += 1;
     setShow(false);
     setAudioBlocked(false);
@@ -275,6 +325,21 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
       video.removeAttribute("src");
       video.load();
     }
+    const prevSlotNumber = playbackRef.current.slotNumber ?? fallbackSlotNumber ?? null;
+    const prevCueId = playbackRef.current.cueId ?? fallbackCueId ?? null;
+    const startedAt = playbackStartedAtRef.current;
+    const durationMs = playbackDurationMsRef.current;
+    playbackStartedAtRef.current = null;
+    playbackDurationMsRef.current = null;
+    lastTerminalRef.current = {
+      status,
+      slotNumber: prevSlotNumber,
+      cueId: prevCueId,
+      startedAt,
+      endedAt: Date.now(),
+      durationMs,
+      error: status === "error" ? (error || "Playback failed") : undefined,
+    };
     playbackRef.current = {
       ...playbackRef.current,
       phase: "idle",
@@ -289,12 +354,14 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
     if (current.phase !== "playing" || !current.cueId) return;
     if (endedCuesRef.current.has(current.cueId)) return;
     endedCuesRef.current.add(current.cueId);
+    const prevSlotNumber = current.slotNumber;
+    const prevCueId = current.cueId;
     const idle = emptySponsorPlayback();
     idle.issuedAt = current.issuedAt;
     idle.cueId = current.cueId;
     playbackRef.current = idle;
     setPlayback(idle);
-    hide("ended");
+    hide("ended", undefined, prevSlotNumber, prevCueId);
   }, [hide]);
 
   const startCue = useCallback(async (cue: SponsorMediaCue) => {
@@ -330,6 +397,7 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
       }
     }
     playbackErrorRef.current = undefined;
+    lastTerminalRef.current = null;
     const token = ++playTokenRef.current;
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(blob);
@@ -340,7 +408,11 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
     setObjectUrl(url);
     setShow(true);
     if (videoRef.current) videoRef.current.dataset.playToken = String(token);
-    publish(playbackRef.current);
+    if (slot.assetType === "image") {
+      playbackStartedAtRef.current = Date.now();
+      playbackDurationMsRef.current = slot.durationMs;
+      publish(playbackRef.current);
+    }
   }, [hide, publish, tournamentId]);
 
   const applyCue = useCallback((raw: unknown) => {
@@ -351,12 +423,18 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
       void prepare(slotsRef.current);
       return;
     }
-    const next = reduceSponsorPlayback(playbackRef.current, cue, surface);
-    if (next === playbackRef.current) return;
+    const prev = playbackRef.current;
+    const next = reduceSponsorPlayback(prev, cue, surface);
+    if (next === prev) return;
     playbackRef.current = next;
     setPlayback(next);
     if (next.phase === "idle") {
-      hide(cue.action === "stop" ? "stopped" : "ended");
+      hide(
+        cue.action === "stop" ? "stopped" : "ended",
+        undefined,
+        prev.slotNumber ?? cue.slotNumber,
+        prev.cueId ?? cue.cueId,
+      );
       return;
     }
     if (next.cueId && endedCuesRef.current.has(next.cueId)) return;
@@ -508,8 +586,28 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
     const armTimer = () => {
       window.clearTimeout(endTimer);
       if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      const durationMs = Math.round(video.duration * 1000);
+      if (playbackStartedAtRef.current !== null && playbackDurationMsRef.current !== durationMs) {
+        playbackDurationMsRef.current = durationMs;
+        publish(playbackRef.current);
+      } else {
+        playbackDurationMsRef.current = durationMs;
+      }
       const remainingMs = Math.max(0, (video.duration - video.currentTime) * 1000);
       endTimer = window.setTimeout(finish, Math.ceil(remainingMs) + 300);
+    };
+
+    const markVideoStarted = () => {
+      if (playTokenRef.current !== token) return;
+      if (playbackStartedAtRef.current === null) {
+        playbackStartedAtRef.current = Date.now();
+      }
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        playbackDurationMsRef.current = Math.round(video.duration * 1000);
+      } else if (slot?.durationMs) {
+        playbackDurationMsRef.current = slot.durationMs;
+      }
+      publish(playbackRef.current);
     };
 
     const fallbackToMutedPlay = () => {
@@ -520,6 +618,7 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
       void video
         .play()
         .then(() => {
+          markVideoStarted();
           armTimer();
         })
         .catch((err: unknown) => {
@@ -588,6 +687,7 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
               return;
             }
             setAudioBlocked(false);
+            markVideoStarted();
             armTimer();
           })
           .catch(() => {
@@ -602,6 +702,7 @@ export function SponsorMediaLayer({ tournamentId, surface, cover = "absolute" }:
       void video
         .play()
         .then(() => {
+          markVideoStarted();
           armTimer();
         })
         .catch((err: unknown) => {

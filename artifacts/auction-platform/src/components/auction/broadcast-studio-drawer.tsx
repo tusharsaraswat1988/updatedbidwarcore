@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AuctionObsBroadcastTools } from "./auction-obs-broadcast-tools";
 import type { PresentationContextKind, PrizePlate } from "@/lib/presentation-context";
+import type { PrizePlatePreset } from "@workspace/platform-core";
 import type { AuctionState } from "@workspace/api-client-react";
 
 export type BroadcastStudioDrawerProps = {
@@ -68,6 +69,7 @@ export type BroadcastStudioDrawerProps = {
     prize?: PrizePlate | null;
     revision?: number;
   };
+  prizePlates?: PrizePlatePreset[];
   onSelectObsPresentation: (context: PresentationContextKind) => void;
   onAppliedPresentationState: (state: AuctionState) => void;
   // Intermission Tools
@@ -105,6 +107,7 @@ export function BroadcastStudioDrawer({
   categories,
   playerPoolCounts,
   presentationContext,
+  prizePlates,
   onSelectObsPresentation,
   onAppliedPresentationState,
   onOpenBreakTimer,
@@ -547,6 +550,7 @@ export function BroadcastStudioDrawer({
                   tournamentId={tournamentId}
                   revision={presentationContext.revision ?? 0}
                   prize={presentationContext.prize ?? null}
+                  prizePlates={prizePlates}
                   disabled={operatorReadOnly}
                   layout="panel"
                   onApplied={onAppliedPresentationState}

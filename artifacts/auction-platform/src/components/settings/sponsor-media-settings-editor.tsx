@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   fetchSponsorMediaSlots,
   fetchSponsorMediaReadiness,
+  resetSponsorMediaPlayCounts,
   uploadSponsorMediaSlot,
   updateSponsorMediaSlot,
   deleteSponsorMediaSlot,
@@ -39,6 +40,7 @@ import {
   Image as ImageIcon,
   Clock,
   Plus,
+  RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -193,6 +195,32 @@ export function SponsorMediaSettingsEditor({ tournamentId }: Props) {
     } catch (err: unknown) {
       toast({
         title: "Failed to remove",
+        description: err instanceof Error ? err.message : "Try again",
+        variant: "destructive",
+      });
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
+  const totalPlayCount = useMemo(
+    () => activeSlots.reduce((sum, s) => sum + (s.playCount ?? 0), 0),
+    [activeSlots],
+  );
+
+  async function handleResetPlayCounts() {
+    if (!window.confirm("Reset confirmed OBS play counts for all sponsor ads to 0?")) return;
+    setBusySlot(0);
+    try {
+      const updated = await resetSponsorMediaPlayCounts(tournamentId);
+      setSlots(updated);
+      toast({
+        title: "Play counts reset",
+        description: "All sponsor ad play counters are back to 0×.",
+      });
+    } catch (err: unknown) {
+      toast({
+        title: "Failed to reset counts",
         description: err instanceof Error ? err.message : "Try again",
         variant: "destructive",
       });
@@ -360,6 +388,18 @@ export function SponsorMediaSettingsEditor({ tournamentId }: Props) {
                           <CheckCircle2 className="w-2.5 h-2.5" /> Ready
                         </Badge>
                       ) : null}
+
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] font-mono px-1.5 py-0 tabular-nums"
+                        title={
+                          slot.lastPlayedAt
+                            ? `Confirmed OBS plays: ${slot.playCount}. Last played ${new Date(slot.lastPlayedAt).toLocaleString()}`
+                            : `Confirmed OBS plays: ${slot.playCount}`
+                        }
+                      >
+                        Played {slot.playCount}×
+                      </Badge>
                     </div>
 
                     {slot.assetType === "image" && (
@@ -447,33 +487,56 @@ export function SponsorMediaSettingsEditor({ tournamentId }: Props) {
             );
           })}
 
-          {/* Add another button if under 5 */}
-          {nextAvailableSlot && (
-            <div className="flex items-center justify-between pt-1">
-              <label
-                className={cn(
-                  "inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-dashed border-border/80 hover:border-amber-400/50 bg-background/50 hover:bg-amber-400/5 text-xs font-medium text-muted-foreground hover:text-amber-300 cursor-pointer transition-colors",
-                  busySlot !== null && "pointer-events-none opacity-50",
-                )}
-              >
-                <Plus className="w-3.5 h-3.5 text-amber-400" />
-                Add Another Commercial ({activeSlots.length} of {SPONSOR_MEDIA_SLOT_COUNT} used)
-                <input
-                  type="file"
-                  accept={FILE_ACCEPT}
-                  className="hidden"
-                  disabled={busySlot !== null}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    void handleUpload(nextAvailableSlot, file);
-                  }}
-                />
-              </label>
+          {/* Add another button if under 5 + Reset Play Counts */}
+          {(nextAvailableSlot || totalPlayCount > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              {nextAvailableSlot ? (
+                <label
+                  className={cn(
+                    "inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-dashed border-border/80 hover:border-amber-400/50 bg-background/50 hover:bg-amber-400/5 text-xs font-medium text-muted-foreground hover:text-amber-300 cursor-pointer transition-colors",
+                    busySlot !== null && "pointer-events-none opacity-50",
+                  )}
+                >
+                  <Plus className="w-3.5 h-3.5 text-amber-400" />
+                  Add Another Commercial ({activeSlots.length} of {SPONSOR_MEDIA_SLOT_COUNT} used)
+                  <input
+                    type="file"
+                    accept={FILE_ACCEPT}
+                    className="hidden"
+                    disabled={busySlot !== null}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      void handleUpload(nextAvailableSlot, file);
+                    }}
+                  />
+                </label>
+              ) : (
+                <span className="text-[10px] text-muted-foreground">
+                  Ads automatically sync to the Live Auction Operator Console.
+                </span>
+              )}
 
-              <span className="text-[10px] text-muted-foreground">
-                Ads automatically sync to the Live Auction Operator Console.
-              </span>
+              <div className="flex items-center gap-2 ml-auto">
+                {totalPlayCount > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busySlot !== null}
+                    onClick={() => void handleResetPlayCounts()}
+                    className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw className="w-3 h-3 mr-1" />
+                    Reset Play Counts ({totalPlayCount}×)
+                  </Button>
+                )}
+                {nextAvailableSlot && (
+                  <span className="text-[10px] text-muted-foreground hidden sm:inline">
+                    Ads automatically sync to the Live Auction Operator Console.
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </div>

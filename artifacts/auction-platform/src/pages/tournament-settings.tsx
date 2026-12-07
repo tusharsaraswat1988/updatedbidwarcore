@@ -29,7 +29,12 @@ import { FieldTooltip } from "@/components/ui/field-tooltip";
 import { HintLabel } from "@/components/ui/hint-label";
 import type { SettingsFocusField, SettingsTab } from "@/lib/settings-navigation";
 import { resolveSettingsTabFromSearch, settingsPath } from "@/lib/settings-navigation";
-import { isAuctionEnabled, isScoringEnabled } from "@workspace/platform-core";
+import {
+  isAuctionEnabled,
+  isScoringEnabled,
+  parsePrizePlatePresets,
+  type PrizePlatePreset,
+} from "@workspace/platform-core";
 import { auctionResetPath, resolveTournamentOrganizerLandingPath } from "@/lib/tournament-navigation";
 import { AuctionAudioManager } from "@/lib/audio-manager";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,7 +44,7 @@ import {
   Gavel, Monitor, ShieldAlert, Image as ImageIcon, X, RotateCcw,
   Calendar as CalendarIcon, AlertTriangle, Upload, Pencil,
   Megaphone, Clapperboard, Loader2, Info, CalendarDays, Crop, IndianRupee, ClipboardList, Handshake,
-  Play, Coffee, Plus, Sparkles, HelpCircle, Lock, LayoutGrid,
+  Play, Coffee, Plus, Sparkles, HelpCircle, Lock, LayoutGrid, Trophy,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -49,6 +54,7 @@ import { AutoSaveStatusPill, DEFAULT_SETTINGS_AUDIT_REASON, SettingsSaveBar } fr
 import { useDebouncedAutoSave } from "@/hooks/use-debounced-auto-save";
 import { SponsorLogosEditor, SponsorLogosToolbar } from "@/components/settings/sponsor-logos-editor";
 import { SponsorMediaSettingsEditor } from "@/components/settings/sponsor-media-settings-editor";
+import { PrizePlatesSettingsEditor } from "@/components/settings/prize-plates-settings-editor";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { SportSelect } from "@/components/sport-select";
 import { CityAutocomplete } from "@/components/city-autocomplete";
@@ -133,6 +139,7 @@ export default function TournamentSettings() {
   const [soldFileName, setSoldFileName] = useState("");
   const [breakEndFileName, setBreakEndFileName] = useState("");
   const [sponsorLogos, setSponsorLogos] = useState<SponsorLogo[]>([]);
+  const [prizePlates, setPrizePlates] = useState<PrizePlatePreset[]>([]);
   const [bidTiers, setBidTiers] = useState<Array<{ upTo?: number; increment: number }>>([
     { increment: 0 },
   ]);
@@ -186,7 +193,8 @@ export default function TournamentSettings() {
     hiddenRegistrationFields: RegistrationConfigurableFieldKey[],
     requiredRegistrationFields: RegistrationConfigurableFieldKey[] = ["photo", "role"],
     questions: RegistrationCustomQuestion[] = [],
-  ) => JSON.stringify({ form, tiers, logos: logos.filter(l => l.url.trim()), bidOptions, hiddenRegistrationFields, requiredRegistrationFields, questions }), []);
+    plates: PrizePlatePreset[] = [],
+  ) => JSON.stringify({ form, tiers, logos: logos.filter(l => l.url.trim()), bidOptions, hiddenRegistrationFields, requiredRegistrationFields, questions, plates }), []);
 
   const hydrateFromTournament = useCallback((t: NonNullable<typeof tournament>) => {
     const initialForm = {
@@ -317,6 +325,11 @@ export default function TournamentSettings() {
       });
     } catch { initialSponsors = []; }
     setSponsorLogos(initialSponsors);
+    const initialPrizePlates = parsePrizePlatePresets(
+      (t as { prizePlates?: unknown; prizePlatesJson?: unknown }).prizePlates
+      ?? (t as { prizePlatesJson?: unknown }).prizePlatesJson,
+    );
+    setPrizePlates(initialPrizePlates);
     const initialRegConfig = parseRegistrationFieldsConfig(
       (t as any)?.registrationFields ?? (t as any)?.registrationFieldsJson,
     );
@@ -326,7 +339,7 @@ export default function TournamentSettings() {
     setRegistrationFieldsHidden(initialHidden);
     setRegistrationFieldsRequired(initialRequired);
     setCustomQuestions(initialQuestions);
-    setBaselineSnapshot(buildSnapshot(initialForm, initialTiers, initialSponsors, initialBidOptions, initialHidden, initialRequired, initialQuestions));
+    setBaselineSnapshot(buildSnapshot(initialForm, initialTiers, initialSponsors, initialBidOptions, initialHidden, initialRequired, initialQuestions, initialPrizePlates));
   }, [buildSnapshot]);
 
   useEffect(() => {
@@ -540,13 +553,13 @@ export default function TournamentSettings() {
   }
 
   const isDirty = useMemo(
-    () => baselineSnapshot !== "" && buildSnapshot(editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions) !== baselineSnapshot,
-    [baselineSnapshot, buildSnapshot, editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions],
+    () => baselineSnapshot !== "" && buildSnapshot(editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions, prizePlates) !== baselineSnapshot,
+    [baselineSnapshot, buildSnapshot, editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions, prizePlates],
   );
 
   const saveKey = useMemo(
-    () => buildSnapshot(editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions),
-    [buildSnapshot, editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions],
+    () => buildSnapshot(editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions, prizePlates),
+    [buildSnapshot, editForm, bidTiers, sponsorLogos, bidValueOptions, registrationFieldsHidden, registrationFieldsRequired, customQuestions, prizePlates],
   );
 
   const squadSizeError = useMemo(() => {
@@ -730,6 +743,7 @@ export default function TournamentSettings() {
       dataPayload.mainBannerPublicId = (editForm.mainBannerPublicId as string) || null;
       dataPayload.mainBannerEnabled = editForm.mainBannerEnabled === true;
       dataPayload.mainBannerFit = ((editForm.mainBannerFit as string) || "cover") as "cover" | "contain";
+      dataPayload.prizePlates = prizePlates;
       const existingFeatures = (((tournament as any)?.featuresJson ?? (tournament as any)?.features) || {});
       dataPayload.features = {
         ...existingFeatures,
@@ -763,7 +777,7 @@ export default function TournamentSettings() {
         qc.invalidateQueries({ queryKey: getListTeamsQueryKey(tournamentId) });
         qc.invalidateQueries({ queryKey: getGetTeamPursesQueryKey(tournamentId) });
       }
-      setBaselineSnapshot(buildSnapshot(editForm, bidTiers, filteredLogos, bidValueOptions.filter((n) => n > 0), registrationFieldsHidden, registrationFieldsRequired, customQuestions));
+      setBaselineSnapshot(buildSnapshot(editForm, bidTiers, filteredLogos, bidValueOptions.filter((n) => n > 0), registrationFieldsHidden, registrationFieldsRequired, customQuestions, prizePlates));
       if (options?.notify) {
         toast({
           title: "Settings saved",
@@ -793,6 +807,7 @@ export default function TournamentSettings() {
     bidTimerParsed,
     qc,
     sponsorLogos,
+    prizePlates,
     registrationFieldsHidden,
     registrationFieldsRequired,
     customQuestions,
@@ -2307,6 +2322,19 @@ export default function TournamentSettings() {
               >
                 <SponsorMediaSettingsEditor tournamentId={tournamentId} />
               </SettingsCard>
+
+              {isAuction && (
+                <SettingsCard
+                  title="Pre-defined Prize & Ceremony Plates (Auction OBS)"
+                  description="Save frequently used award or sponsor prize banners here so operators can push them to OBS in one click during the live auction."
+                  icon={<Trophy className="w-4 h-4 text-muted-foreground" />}
+                >
+                  <PrizePlatesSettingsEditor
+                    presets={prizePlates}
+                    onChange={setPrizePlates}
+                  />
+                </SettingsCard>
+              )}
             </div>
           </SettingsTabPanel>
         )}

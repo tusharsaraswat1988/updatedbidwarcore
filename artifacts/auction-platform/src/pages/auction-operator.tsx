@@ -46,6 +46,7 @@ import { DisplayConnectionBanner } from "@/components/display/display-connection
 import { useMutationSync } from "@/hooks/use-mutation-sync";
 import { useOperatorSessionLock } from "@/hooks/use-operator-session-lock";
 import { AuctionObsBroadcastTools } from "@/components/auction/auction-obs-broadcast-tools";
+import { parsePrizePlatePresets } from "@workspace/platform-core";
 import { useSetPresentationContext } from "@/hooks/use-presentation-context";
 import {
   parsePresentationContext,
@@ -653,6 +654,10 @@ export default function AuctionOperator() {
         (state as { presentationContext?: unknown } | undefined)?.presentationContext,
       ),
     [(state as { presentationContext?: unknown } | undefined)?.presentationContext],
+  );
+  const prizePlates = useMemo(
+    () => parsePrizePlatePresets((tournament as any)?.prizePlates ?? (tournament as any)?.prizePlatesJson),
+    [tournament],
   );
 
   async function setOnAirPresentation(
@@ -2740,6 +2745,7 @@ export default function AuctionOperator() {
             tournamentId={tournamentId}
             revision={presentationContext.revision ?? 0}
             prize={presentationContext.prize ?? null}
+            prizePlates={prizePlates}
             disabled={operatorReadOnly}
             layout="bar"
             onApplied={applyMutationResult}
@@ -3219,6 +3225,7 @@ export default function AuctionOperator() {
                 tournamentId={tournamentId}
                 revision={presentationContext.revision ?? 0}
                 prize={presentationContext.prize ?? null}
+                prizePlates={prizePlates}
                 disabled={operatorReadOnly}
                 layout="panel"
                 onApplied={applyMutationResult}

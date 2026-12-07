@@ -1,50 +1,57 @@
-import { useCallback, useEffect, useState } from "react";
-import { explainSurfaceReadiness } from "@workspace/scoring-core";
-import type { AuctionState } from "@workspace/api-client-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  getGetTournamentQueryKey,
+  useGetTournament,
+  type AuctionState,
+} from "@workspace/api-client-react";
+import { parsePrizePlatePresets, type PrizePlatePreset } from "@workspace/platform-core";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  Radio,
+  Square,
+  Tv2,
+  WifiOff,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { useSetPresentationContext } from "@/hooks/use-presentation-context";
-import type { PrizePlate } from "@/lib/presentation-context";
 import {
-  createSponsorDisplaySession,
-  fetchSponsorMediaReadiness,
-  fetchSponsorMediaSlots,
-  rememberSponsorDisplayToken,
-  sendAuctionSponsorCue,
-  uploadSponsorMediaSlot,
-  type SponsorMediaSlotDto,
-  type SponsorSurfaceReportDto,
-} from "@/lib/sponsor-media-api";
+  formatPlaybackCountdown,
+  isObsSponsorSlotReady,
+  useObsSponsorStatus,
+} from "@/hooks/use-obs-sponsor-status";
+import type { PrizePlate } from "@/lib/presentation-context";
+import { sendAuctionSponsorCue } from "@/lib/sponsor-media-api";
 import { cn } from "@/lib/utils";
 
 type Props = {
   tournamentId: number;
   revision: number;
   prize: PrizePlate | null;
+  prizePlates?: PrizePlatePreset[];
   disabled?: boolean;
   layout: "bar" | "panel";
   onApplied: (state: AuctionState) => void;
 };
 
-function hasSponsor(slot: SponsorMediaSlotDto): boolean {
-  return Boolean(slot.id) && slot.processingStatus !== "empty";
-}
-
-function slotReady(report: SponsorSurfaceReportDto | null, slot: SponsorMediaSlotDto): boolean {
-  const item = report?.slots.find((entry) => entry.slotNumber === slot.slotNumber) ?? null;
-  return explainSurfaceReadiness({
-    processingStatus: slot.processingStatus,
-    active: slot.active,
-    version: slot.version,
-    surfaceOnline: Boolean(report),
-    report: item,
-  }) === "Ready";
+function formatLastPlayed(iso: string | null): string {
+  if (!iso) return "Never played on OBS";
+  try {
+    return `Last played at ${new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  } catch {
+    return "Previously played on OBS";
+  }
 }
 
 export function AuctionObsBroadcastTools({
   tournamentId,
   revision,
   prize,
+  prizePlates,
   disabled = false,
   layout,
   onApplied,
@@ -53,74 +60,58 @@ export function AuctionObsBroadcastTools({
   const setPresentation = useSetPresentationContext();
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
-  const [slots, setSlots] = useState<SponsorMediaSlotDto[]>([]);
-  const [obs, setObs] = useState<SponsorSurfaceReportDto | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const hydratedPrizeRef = useRef(false);
   const panel = layout === "panel";
   const livePrize = Boolean(prize?.line1 && prize?.line2);
 
-  const loadSlots = useCallback(() => {
-    if (tournamentId <= 0) return;
-    void fetchSponsorMediaSlots(tournamentId).then(setSlots).catch(() => {});
-  }, [tournamentId]);
+  const { data: tournament } = useGetTournament(tournamentId, {
+    query: {
+      queryKey: getGetTournamentQueryKey(tournamentId),
+      enabled: tournamentId > 0 && prizePlates === undefined,
+    },
+  });
 
-  const loadReadiness = useCallback(() => {
-    if (tournamentId <= 0) return;
-    void fetchSponsorMediaReadiness(tournamentId).then((report) => setObs(report.obs)).catch(() => {});
-  }, [tournamentId]);
+  const presets = useMemo(() => {
+    if (prizePlates !== undefined) return prizePlates;
+    const raw = (tournament as { prizePlates?: unknown; prizePlatesJson?: unknown } | undefined)?.prizePlates
+      ?? (tournament as { prizePlatesJson?: unknown } | undefined)?.prizePlatesJson;
+    return parsePrizePlatePresets(raw);
+  }, [prizePlates, tournament]);
 
+  const {
+    filledSlots: filled,
+    obs,
+    playbackView,
+    wakeObs,
+    refetchReadiness,
+  } = useObsSponsorStatus(tournamentId, { wakeObsWhenIdle: true });
+
+  // Hydrate inputs once on initial load if a prize plate is already live
   useEffect(() => {
-    loadSlots();
-    loadReadiness();
-    const slotsTimer = window.setInterval(loadSlots, 5000);
-    const readyTimer = window.setInterval(loadReadiness, 3000);
-    return () => {
-      window.clearInterval(slotsTimer);
-      window.clearInterval(readyTimer);
-    };
-  }, [loadReadiness, loadSlots]);
+    if (hydratedPrizeRef.current) return;
+    if (prize?.line1 && prize?.line2 && !line1 && !line2) {
+      setLine1(prize.line1);
+      setLine2(prize.line2);
+      hydratedPrizeRef.current = true;
+    }
+  }, [line1, line2, prize?.line1, prize?.line2]);
 
-  const filled = slots.filter(hasSponsor);
   const slot = filled.find((item) => item.slotNumber === selected) ?? filled[0] ?? null;
-  const ready = slot ? slotReady(obs, slot) : false;
-  const playing = obs?.playback.status === "playing";
+  const ready = slot ? isObsSponsorSlotReady(obs, slot) : false;
+  const playing = playbackView.phase === "playing";
+  const obsOnline = playbackView.obsOnline;
 
   useEffect(() => {
     if (!slot) return;
     if (selected !== slot.slotNumber) setSelected(slot.slotNumber);
   }, [selected, slot]);
 
-  const wakeObs = useCallback(async () => {
-    const session = await createSponsorDisplaySession(tournamentId, "obs");
-    rememberSponsorDisplayToken(tournamentId, "obs", session.token);
-    await sendAuctionSponsorCue(tournamentId, {
-      action: "prepare",
-      slotId: 0,
-      slotNumber: 1,
-      version: 0,
-    }, { obs: session.token });
-    return session.token;
-  }, [tournamentId]);
-
-  useEffect(() => {
-    if (tournamentId <= 0 || filled.length === 0) return;
-    let cancelled = false;
-    const tick = () => {
-      if (cancelled || ready) return;
-      void wakeObs().catch(() => {});
-    };
-    tick();
-    const timer = window.setInterval(tick, 8000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [filled.length, ready, tournamentId, wakeObs]);
-
-  async function pushPrize() {
-    const nextLine1 = line1.trim();
-    const nextLine2 = line2.trim();
+  async function pushPrizeText(rawLine1: string, rawLine2: string) {
+    const nextLine1 = rawLine1.trim();
+    const nextLine2 = rawLine2.trim();
     if (!nextLine1 || nextLine1.length > 100 || !nextLine2 || nextLine2.length > 180) {
       toast({
         title: "Two lines required",
@@ -138,7 +129,15 @@ export function AuctionObsBroadcastTools({
         },
       });
       onApplied(result);
-      toast({ title: "Prize is on OBS", description: nextLine1 });
+      setLine1(nextLine1);
+      setLine2(nextLine2);
+      setPresetsOpen(false);
+      toast({
+        title: obsOnline ? "Prize is live on OBS" : "Prize saved (OBS offline)",
+        description: obsOnline
+          ? nextLine1
+          : `${nextLine1} — Open/refresh OBS source to display it.`,
+      });
     } catch (err: unknown) {
       toast({
         title: "Prize did not reach OBS",
@@ -146,6 +145,10 @@ export function AuctionObsBroadcastTools({
         variant: "destructive",
       });
     }
+  }
+
+  async function pushPrize() {
+    await pushPrizeText(line1, line2);
   }
 
   async function closePrize() {
@@ -177,12 +180,12 @@ export function AuctionObsBroadcastTools({
         version: slot.version,
       }, { obs: token });
       toast({
-        title: "Sponsor is on OBS",
+        title: "Sponsor cue sent to OBS",
         description: slot.assetType === "image"
-          ? "The photo holds, then the live screen returns."
-          : "The video plays once, then the live screen returns.",
+          ? "The graphic holds on OBS, then returns to live."
+          : "The video plays once on OBS, then returns to live.",
       });
-      loadReadiness();
+      refetchReadiness();
     } catch (err: unknown) {
       toast({
         title: "Sponsor did not play",
@@ -203,8 +206,8 @@ export function AuctionObsBroadcastTools({
         slotNumber: slot?.slotNumber ?? 1,
         version: slot?.version ?? 0,
       });
-      toast({ title: "Back to the live screen" });
-      loadReadiness();
+      toast({ title: "Stopped sponsor ad — back to live" });
+      refetchReadiness();
     } catch (err: unknown) {
       toast({
         title: "Could not cancel the sponsor",
@@ -216,105 +219,406 @@ export function AuctionObsBroadcastTools({
     }
   }
 
-  const fieldClass = "h-7 rounded border border-white/15 bg-black/30 px-2 text-[11px] text-white placeholder:text-white/30";
+  const fieldClass = "h-7 rounded border border-white/15 bg-black/30 px-2 text-[11px] text-white placeholder:text-white/35 focus:outline-none focus:border-amber-400/60";
+
+  const prizeStatusBadge = livePrize ? (
+    !obsOnline ? (
+      <span
+        className="inline-flex items-center gap-1 rounded bg-rose-500/20 border border-rose-500/40 px-1.5 py-0.5 text-[9px] font-bold text-rose-200"
+        title={`Prize is active ("${prize?.line1}"), but OBS browser source has no recent heartbeat.`}
+      >
+        <WifiOff className="w-2.5 h-2.5 shrink-0" />
+        OBS Offline
+      </span>
+    ) : playing ? (
+      <span
+        className="inline-flex items-center gap-1 rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-bold text-amber-200"
+        title={`Prize "${prize?.line1}" is active beneath the full-screen sponsor ad.`}
+      >
+        <Tv2 className="w-2.5 h-2.5 shrink-0" />
+        Under Ad
+      </span>
+    ) : (
+      <span
+        className="inline-flex items-center gap-1 rounded bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300"
+        title={`Visible on OBS: ${prize?.line1} — ${prize?.line2}`}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+        On OBS
+      </span>
+    )
+  ) : !obsOnline ? (
+    <span
+      className="inline-flex items-center gap-1 text-[9px] font-medium text-white/40"
+      title="OBS browser source is currently offline"
+    >
+      <WifiOff className="w-2.5 h-2.5 shrink-0" />
+      {panel ? "OBS Offline" : null}
+    </span>
+  ) : null;
+
+  const sponsorStatusNode = (() => {
+    if (playbackView.phase === "playing") {
+      const countdown = playbackView.remainingSec !== null
+        ? ` ${formatPlaybackCountdown(playbackView.remainingSec)}`
+        : "";
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded bg-rose-500/25 border border-rose-500/50 px-1.5 py-0.5 text-[10px] font-bold text-rose-200 tabular-nums shrink-0"
+          title={`Playing on OBS: ${playbackView.slotTitle ?? "Sponsor Ad"}`}
+        >
+          <Radio className="w-2.5 h-2.5 text-rose-400 animate-pulse shrink-0" />
+          On Air{countdown}
+        </span>
+      );
+    }
+    if (playbackView.phase === "ended") {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 shrink-0"
+          title={`Completed on OBS: ${playbackView.slotTitle ?? "Sponsor Ad"}`}
+        >
+          <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
+          {panel && playbackView.slotTitle ? `Done · ${playbackView.slotTitle}` : "Done"}
+        </span>
+      );
+    }
+    if (playbackView.phase === "stopped") {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded bg-white/10 border border-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white/75 shrink-0"
+          title="Stopped manually — back to live screen"
+        >
+          <Square className="w-2 h-2 fill-current shrink-0" />
+          Stopped
+        </span>
+      );
+    }
+    if (playbackView.phase === "error") {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded bg-rose-500/20 border border-rose-500/40 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 shrink-0"
+          title={playbackView.error ?? "OBS playback error"}
+        >
+          <AlertCircle className="w-2.5 h-2.5 shrink-0" />
+          Error
+        </span>
+      );
+    }
+    if (!slot) return null;
+    if (!obsOnline) {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/45 shrink-0"
+          title="Open or refresh the OBS browser source to connect"
+        >
+          <WifiOff className="w-2.5 h-2.5 shrink-0" />
+          OBS Off
+        </span>
+      );
+    }
+    return (
+      <span className={cn("inline-flex items-center gap-1 text-[10px] font-semibold shrink-0", ready ? "text-emerald-300" : "text-amber-300/80")}>
+        {ready ? <CheckCircle2 className="w-2.5 h-2.5 shrink-0" /> : <AlertCircle className="w-2.5 h-2.5 shrink-0" />}
+        {ready ? "Ready" : "Preparing"}
+      </span>
+    );
+  })();
 
   return (
     <div className={cn(
       "flex gap-2",
       panel ? "flex-col" : "flex-wrap items-center",
     )}>
+      {/* ── PRIZE PLATE CONTROLS ── */}
       <div className={cn(
         "flex gap-1.5 rounded-lg border border-amber-400/25 bg-amber-400/5",
-        panel ? "flex-col p-2" : "items-center px-1.5 py-1",
+        panel ? "flex-col p-2.5" : "items-center px-1.5 py-1",
       )}>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-amber-200/80">
-          Prize
-          {livePrize ? <span className="ml-1 text-amber-300">Live</span> : null}
-        </span>
-        <input
-          value={line1}
-          onChange={(event) => setLine1(event.target.value)}
-          maxLength={100}
-          placeholder="Line 1"
-          aria-label="Prize line 1"
-          disabled={disabled}
-          className={cn(fieldClass, panel ? "w-full" : "w-36")}
-        />
-        <input
-          value={line2}
-          onChange={(event) => setLine2(event.target.value)}
-          maxLength={180}
-          placeholder="Line 2"
-          aria-label="Prize line 2"
-          disabled={disabled}
-          className={cn(fieldClass, panel ? "w-full" : "w-44")}
-        />
-        <Button
-          type="button"
-          size="sm"
-          className="h-7 px-2.5 text-[11px] font-bold"
-          disabled={disabled || setPresentation.isPending}
-          onClick={() => { void pushPrize(); }}
-        >
-          Push
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-7 px-2.5 text-[11px]"
-          disabled={disabled || !livePrize || setPresentation.isPending}
-          onClick={() => { void closePrize(); }}
-        >
-          Close
-        </Button>
+        <div className={cn("flex items-center gap-1.5", panel ? "justify-between" : "")}>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-amber-200/85">
+              Prize
+            </span>
+            {prizeStatusBadge}
+          </div>
+
+          {!panel && presets.length > 0 && (
+            <Popover open={presetsOpen} onOpenChange={setPresetsOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  disabled={disabled || setPresentation.isPending}
+                  className="inline-flex items-center gap-1 h-6 px-1.5 rounded border border-amber-400/35 bg-amber-400/15 text-[10px] font-bold text-amber-200 hover:bg-amber-400/25 disabled:opacity-40 transition-colors"
+                  title="Push a pre-defined prize plate immediately"
+                >
+                  <Zap className="w-2.5 h-2.5 text-amber-300" />
+                  <span>Presets</span>
+                  <ChevronDown className="w-2.5 h-2.5 opacity-75" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-72 p-1.5 bg-[#0c1222] border border-white/15 text-white shadow-2xl z-50"
+              >
+                <div className="flex items-center justify-between px-2 py-1 border-b border-white/10 mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    1-Click Push to OBS
+                  </span>
+                  <a
+                    href={`/tournament/${tournamentId}/settings?tab=sponsors`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-white/55 hover:text-white underline"
+                  >
+                    Manage ↗
+                  </a>
+                </div>
+                <div className="max-h-56 overflow-y-auto space-y-1">
+                  {presets.map((preset) => {
+                    const isActive = prize?.line1 === preset.line1 && prize?.line2 === preset.line2;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={disabled || setPresentation.isPending}
+                        onClick={() => { void pushPrizeText(preset.line1, preset.line2); }}
+                        className={cn(
+                          "w-full text-left px-2 py-1.5 rounded-md border transition-colors flex items-center justify-between gap-2",
+                          isActive
+                            ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-100"
+                            : "border-white/10 bg-white/[0.03] hover:bg-amber-400/15 hover:border-amber-400/40 text-white",
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold truncate">
+                            {preset.label || preset.line1}
+                          </p>
+                          <p className="text-[10px] text-white/55 truncate">
+                            {preset.label ? `${preset.line1} · ${preset.line2}` : preset.line2}
+                          </p>
+                        </div>
+                        <span className={cn(
+                          "text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0",
+                          isActive ? "bg-emerald-500/30 text-emerald-200" : "bg-amber-400/20 text-amber-200",
+                        )}>
+                          {isActive ? "Live" : "Push"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+
+        {/* Active Prize preview in panel mode so operators always see what is currently on OBS */}
+        {panel && livePrize && prize && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-emerald-200 truncate">{prize.line1}</p>
+              <p className="text-[10px] text-emerald-100/75 truncate">{prize.line2}</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-6 px-2 text-[10px] border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/20 shrink-0"
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void closePrize(); }}
+            >
+              Close
+            </Button>
+          </div>
+        )}
+
+        {/* 1-Click Preset Chips in panel mode */}
+        {panel && presets.length > 0 && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[10px] text-white/50">
+              <span className="font-semibold uppercase tracking-wider">Quick Push Presets</span>
+              <a
+                href={`/tournament/${tournamentId}/settings?tab=sponsors`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white underline"
+              >
+                Edit ↗
+              </a>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {presets.map((preset) => {
+                const isActive = prize?.line1 === preset.line1 && prize?.line2 === preset.line2;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={disabled || setPresentation.isPending}
+                    onClick={() => { void pushPrizeText(preset.line1, preset.line2); }}
+                    title={`Push immediately: ${preset.line1} — ${preset.line2}`}
+                    className={cn(
+                      "inline-flex items-center gap-1 h-6 max-w-full px-2 rounded-md border text-[10px] font-bold transition-colors disabled:opacity-40",
+                      isActive
+                        ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-200"
+                        : "border-amber-400/30 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20",
+                    )}
+                  >
+                    <Zap className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate max-w-[140px]">{preset.label || preset.line1}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className={cn("flex gap-1.5", panel ? "flex-col" : "items-center")}>
+          <input
+            value={line1}
+            onChange={(event) => setLine1(event.target.value)}
+            maxLength={100}
+            placeholder="Line 1 (e.g. MAN OF THE MATCH)"
+            aria-label="Prize line 1"
+            disabled={disabled}
+            className={cn(fieldClass, panel ? "w-full" : "w-32")}
+          />
+          <input
+            value={line2}
+            onChange={(event) => setLine2(event.target.value)}
+            maxLength={180}
+            placeholder="Line 2 (e.g. Sponsored by ...)"
+            aria-label="Prize line 2"
+            disabled={disabled}
+            className={cn(fieldClass, panel ? "w-full" : "w-40")}
+          />
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              className={cn("h-7 px-2.5 text-[11px] font-bold", panel && "flex-1")}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushPrize(); }}
+            >
+              Push
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 px-2.5 text-[11px]"
+              disabled={disabled || !livePrize || setPresentation.isPending}
+              onClick={() => { void closePrize(); }}
+            >
+              Close
+            </Button>
+          </div>
+        </div>
+
+        {panel && presets.length === 0 && (
+          <a
+            href={`/tournament/${tournamentId}/settings?tab=sponsors`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[10px] text-white/45 hover:text-amber-300 transition-colors"
+          >
+            + Pre-define prize presets in Settings → Sponsors ↗
+          </a>
+        )}
       </div>
 
+      {/* ── SPONSOR AD CONTROLS ── */}
       <div className={cn(
         "flex gap-1.5 rounded-lg border border-red-500/25 bg-red-500/5",
-        panel ? "flex-col p-2" : "items-center px-1.5 py-1",
+        panel ? "flex-col p-2.5" : "items-center px-1.5 py-1",
       )}>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-red-200/80">
-          Sponsor
-          {playing ? <span className="ml-1 text-red-300">On air</span> : null}
-        </span>
-        <select
-          aria-label="Sponsor ad"
-          value={slot ? String(slot.slotNumber) : ""}
-          disabled={disabled || filled.length === 0}
-          onChange={(event) => setSelected(Number(event.target.value))}
-          className={cn(fieldClass, panel ? "w-full" : "max-w-[11rem]")}
-        >
-          {filled.length === 0 ? <option value="">No ads configured</option> : null}
-          {filled.map((item) => (
-            <option key={item.slotNumber} value={item.slotNumber}>
-              {item.title || `Ad ${item.slotNumber}`}
-              {item.assetType === "image" ? " · Photo" : item.assetType === "video" ? " · Video" : ""}
-            </option>
-          ))}
-        </select>
-        <span className={cn("text-[10px] font-semibold", ready ? "text-emerald-300" : "text-white/40")}>
-          {slot ? (ready ? "Ready" : "Not ready") : ""}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          className="h-7 px-2.5 text-[11px] font-bold"
-          disabled={disabled || busy || !ready}
-          onClick={() => { void pushAd(); }}
-        >
-          Push
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-7 px-2.5 text-[11px]"
-          disabled={disabled || busy}
-          onClick={() => { void cancelAd(); }}
-        >
-          Cancel
-        </Button>
+        <div className={cn("flex items-center gap-1.5", panel ? "justify-between" : "")}>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-red-200/85">
+              Sponsor
+            </span>
+            {slot && (
+              <span
+                className="inline-flex items-center rounded bg-white/10 border border-white/15 px-1.5 py-0.5 text-[9px] font-mono font-bold text-white/85 tabular-nums"
+                title={`Confirmed OBS plays: ${slot.playCount}. ${formatLastPlayed(slot.lastPlayedAt)}`}
+              >
+                {slot.playCount}×
+              </span>
+            )}
+          </div>
+          {panel && sponsorStatusNode}
+        </div>
+
+        {/* Live playback banner + progress bar in panel mode */}
+        {panel && playbackView.phase === "playing" && (
+          <div className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-1.5 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-rose-200 truncate">
+                Playing: {playbackView.slotTitle ?? "Sponsor Ad"}
+              </span>
+              {playbackView.remainingSec !== null && (
+                <span className="font-mono font-bold text-rose-100 tabular-nums shrink-0">
+                  {formatPlaybackCountdown(playbackView.remainingSec)} left
+                </span>
+              )}
+            </div>
+            {playbackView.progressPct !== null && (
+              <div className="h-1 w-full rounded-full bg-black/40 overflow-hidden">
+                <div
+                  className="h-full bg-rose-400 transition-all duration-500"
+                  style={{ width: `${playbackView.progressPct}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className={cn("flex gap-1.5", panel ? "flex-col" : "items-center")}>
+          <select
+            aria-label="Sponsor ad"
+            value={slot ? String(slot.slotNumber) : ""}
+            disabled={disabled || filled.length === 0}
+            onChange={(event) => setSelected(Number(event.target.value))}
+            className={cn(fieldClass, panel ? "w-full" : "max-w-[12.5rem]")}
+          >
+            {filled.length === 0 ? <option value="">No ads configured</option> : null}
+            {filled.map((item) => (
+              <option key={item.slotNumber} value={item.slotNumber}>
+                {item.title || `Ad ${item.slotNumber}`}
+                {item.assetType === "image" ? " · Photo" : item.assetType === "video" ? " · Video" : ""}
+                {` (${item.playCount}×)`}
+              </option>
+            ))}
+          </select>
+
+          {!panel && sponsorStatusNode}
+
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              className={cn("h-7 px-2.5 text-[11px] font-bold", panel && "flex-1")}
+              disabled={disabled || busy || !ready}
+              onClick={() => { void pushAd(); }}
+            >
+              Push
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn(
+                "h-7 px-2.5 text-[11px]",
+                playing && "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 font-bold",
+              )}
+              disabled={disabled || busy}
+              onClick={() => { void cancelAd(); }}
+            >
+              {playing ? "Stop" : "Cancel"}
+            </Button>
+          </div>
+        </div>
+
         {filled.length === 0 ? (
           <a
             href={`/tournament/${tournamentId}/settings?tab=sponsors`}

@@ -293,3 +293,13 @@ export type {
   CapabilityCompilerResult,
   PresentationOverrideDocument,
 } from "./presentation-engine/index.ts";
+
+export {
+  PRIZE_PLATE_PRESETS_MAX,
+  PRIZE_PLATE_LABEL_MAX,
+  PRIZE_PLATE_LINE1_MAX,
+  PRIZE_PLATE_LINE2_MAX,
+  parsePrizePlatePresets,
+  validatePrizePlatePresetsInput,
+  type PrizePlatePreset,
+} from "./prize-plates.ts";

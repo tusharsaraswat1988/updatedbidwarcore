@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, stat, unlink } from "node:fs/promises";
 import { db, cricketSponsorMediaSlotsTable, type CricketSponsorMediaSlot } from "@workspace/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import {
   SPONSOR_BROADCAST_ASSET_MAX_BYTES,
   SPONSOR_IMAGE_DURATION_DEFAULT_SEC,
@@ -39,6 +39,8 @@ export type SponsorMediaSlotView = {
   version: number;
   checksum: string | null;
   errorMessage: string | null;
+  playCount: number;
+  lastPlayedAt: string | null;
 };
 
 type ProcessJob = {
@@ -92,6 +94,8 @@ export function toSponsorMediaView(
       version: 0,
       checksum: null,
       errorMessage: null,
+      playCount: 0,
+      lastPlayedAt: null,
     };
   }
   const status = (row.processingStatus || "empty") as SponsorMediaProcessingStatus;
@@ -116,6 +120,8 @@ export function toSponsorMediaView(
     version: row.version,
     checksum: status === "ready" ? row.checksum : null,
     errorMessage: includeOriginal ? row.errorMessage : (status === "failed" ? row.errorMessage : null),
+    playCount: row.playCount ?? 0,
+    lastPlayedAt: row.lastPlayedAt ? row.lastPlayedAt.toISOString() : null,
   };
 }
 
@@ -433,4 +439,77 @@ export async function deleteSponsorMediaAssets(row: CricketSponsorMediaSlot): Pr
   if (row.broadcastPublicId && row.broadcastPublicId !== row.originalPublicId) {
     await destroyAsset(row.broadcastPublicId, row.assetType === "video" ? "video" : "image");
   }
+}
+
+export type SponsorPlayCountUpdate = {
+  slotNumber: number;
+  playCount: number;
+  lastPlayedAt: string | null;
+};
+
+/**
+ * Atomically increment a slot's OBS play counter at most once per cueId.
+ * Uses PostgreSQL row-level matching on `last_counted_cue_id` so retries and
+ * periodic 8s heartbeats never double-count the same playback cue.
+ */
+export async function recordSponsorObsPlayConfirmation(input: {
+  tournamentId: number;
+  slotNumber: number;
+  cueId: string;
+}): Promise<SponsorPlayCountUpdate | null> {
+  const cueId = input.cueId.trim();
+  if (!cueId || cueId.length < 8) return null;
+  const now = new Date();
+  const [updated] = await db
+    .update(cricketSponsorMediaSlotsTable)
+    .set({
+      playCount: sql`${cricketSponsorMediaSlotsTable.playCount} + 1`,
+      lastPlayedAt: now,
+      lastCountedCueId: cueId,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(cricketSponsorMediaSlotsTable.tournamentId, input.tournamentId),
+        eq(cricketSponsorMediaSlotsTable.slotNumber, input.slotNumber),
+        or(
+          isNull(cricketSponsorMediaSlotsTable.lastCountedCueId),
+          ne(cricketSponsorMediaSlotsTable.lastCountedCueId, cueId),
+        ),
+      ),
+    )
+    .returning({
+      slotNumber: cricketSponsorMediaSlotsTable.slotNumber,
+      playCount: cricketSponsorMediaSlotsTable.playCount,
+      lastPlayedAt: cricketSponsorMediaSlotsTable.lastPlayedAt,
+    });
+
+  if (!updated) return null;
+  return {
+    slotNumber: updated.slotNumber,
+    playCount: updated.playCount,
+    lastPlayedAt: updated.lastPlayedAt ? updated.lastPlayedAt.toISOString() : null,
+  };
+}
+
+export async function resetSponsorMediaPlayCounts(
+  tournamentId: number,
+  slotNumber?: number,
+): Promise<void> {
+  const where = slotNumber !== undefined
+    ? and(
+        eq(cricketSponsorMediaSlotsTable.tournamentId, tournamentId),
+        eq(cricketSponsorMediaSlotsTable.slotNumber, slotNumber),
+      )
+    : eq(cricketSponsorMediaSlotsTable.tournamentId, tournamentId);
+
+  await db
+    .update(cricketSponsorMediaSlotsTable)
+    .set({
+      playCount: 0,
+      lastPlayedAt: null,
+      lastCountedCueId: null,
+      updatedAt: new Date(),
+    })
+    .where(where);
 }
