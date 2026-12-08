@@ -17,6 +17,11 @@ import {
   ChevronRight,
   ChevronDown,
   ArrowUp,
+  Gavel,
+  Activity,
+  Trophy,
+  RadioTower,
+  ArrowUpRight,
 } from "lucide-react";
 import { HomeSchemaMarkup } from "@/components/schema-markup";
 import type { PaymentPlan } from "@/components/payment-modal";
@@ -489,132 +494,25 @@ function Header({ onOpenDrawer, goBlog, goAcademy }: {
           <BrandMark className="h-8 sm:h-9 md:h-10 w-auto max-w-[6.25rem] sm:max-w-[7.25rem] md:max-w-[168px] object-contain object-left" />
         </a>
 
-        <nav className="hidden xl:flex items-center gap-1 xl:gap-2 2xl:gap-3.5 text-[13px] font-medium text-muted-foreground">
-          <a
-            href="#auction-screens"
-            onClick={(e) => scrollToSection("auction-screens", e)}
-            className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            Auction Screens
-          </a>
-          <a
-            href="#auction-screens"
-            onClick={(e) => scrollToSection("experience-bidding", e)}
-            className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            Experience Bidding
-          </a>
-          <a
-            href="#tournament-galleries"
-            onClick={(e) => scrollToSection("tournament-galleries", e)}
-            className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            Tournament Galleries
-          </a>
-
-          <a
-            href="/academy"
-            onClick={(e) => {
-              e.preventDefault();
-              goAcademy();
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            <span>Academy</span>
-            <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono text-[9px] text-primary font-bold">
-              VIDEOS
-            </span>
-          </a>
-
-          <a
-            href="#pricing"
-            onClick={(e) => scrollToSection("pricing", e)}
-            className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            Pricing
-          </a>
-          <a
-            href="/bpl"
-            className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            BPL
-          </a>
-
-          {/* More / Solutions Mega Dropdown */}
+        <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1 text-sm font-medium text-slate-600">
+          <a href="#offerings" onClick={(e) => scrollToSection("offerings", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Platform</a>
+          <a href="#how-it-works" onClick={(e) => scrollToSection("how-it-works", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">How it works</a>
+          <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Events</a>
+          <a href="#pricing" onClick={(e) => scrollToSection("pricing", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Pricing</a>
           <div className="relative group">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
-              aria-label="Open more navigation links"
-            >
-              More <ChevronDown className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+            <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950" aria-label="Open more navigation links">
+              More <ChevronDown className="h-4 w-4 text-slate-400 transition group-hover:rotate-180" />
             </button>
-            <div className="invisible absolute right-0 top-full z-40 mt-2 w-[620px] rounded-xl border border-white/10 bg-stage/95 backdrop-blur-xl p-4 opacity-0 shadow-2xl transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-              <div className="grid grid-cols-3 gap-4">
-                {/* Column 1: By Sport */}
+            <div className="invisible absolute right-0 top-full z-40 mt-2 w-[min(90vw,560px)] translate-y-1 rounded-2xl border border-slate-200 bg-white p-5 opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+              <div className="grid grid-cols-2 gap-5">
                 <div>
-                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">By Sport</div>
-                  <div className="space-y-0.5 mt-1">
-                    {SOLUTION_SPORT_LINKS.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        className="block rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-white/5 hover:text-foreground transition-colors"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
+                  <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Explore by sport</p>
+                  {SOLUTION_SPORT_LINKS.map((link) => <a key={link.href} href={link.href} className="block rounded-lg px-2 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-950">{link.label}</a>)}
                 </div>
-
-                {/* Column 2: Platform */}
                 <div>
-                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Platform</div>
-                  <div className="space-y-0.5 mt-1">
-                    {SOLUTION_PLATFORM_LINKS.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        className="block rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-white/5 hover:text-foreground transition-colors"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
+                  <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Resources</p>
+                  {MORE_NAV_LINKS.map((link) => <a key={link.label} href={link.href} onClick={(e) => { if ("sectionId" in link && link.sectionId) scrollToSection(link.sectionId, e); }} className="block rounded-lg px-2 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-950">{link.label}</a>)}
                 </div>
-
-                {/* Column 3: Resources */}
-                <div>
-                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Resources</div>
-                  <div className="space-y-0.5 mt-1">
-                    {MORE_NAV_LINKS.map((link) => (
-                      <a
-                        key={link.label}
-                        href={link.href}
-                        onClick={(e) => {
-                          if ("sectionId" in link && link.sectionId) {
-                            scrollToSection(link.sectionId, e);
-                          }
-                        }}
-                        className="block rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-white/5 hover:text-foreground transition-colors"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="pt-3 mt-3 border-t border-white/10 flex items-center justify-between text-xs text-muted-foreground px-1">
-                <a
-                  href="#offerings"
-                  onClick={(e) => scrollToSection("solutions", e)}
-                  className="hover:text-primary transition font-medium"
-                >
-                  View all solutions →
-                </a>
-                <a href="/contact" className="hover:text-primary transition">
-                  Custom tournament setup? Contact us →
-                </a>
               </div>
             </div>
           </div>
@@ -751,57 +649,62 @@ function Hero({
 
       <div className="mx-auto grid min-w-0 max-w-7xl gap-10 px-5 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
         <div className="flex min-w-0 flex-col justify-center">
-          <div className="mb-5 flex flex-wrap items-center gap-2.5">
-            <LiveBadge label="⚡ 2026 SEASON READY" />
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-mono">
-              Auctions, scoring, and sponsor screens
-            </span>
-          </div>
+          <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+            Sports auction &amp; tournament management platform
+          </p>
 
-          <h1 className="text-hero font-display tracking-tight">
-            <span className="block">IPL-Style Live</span>
-            <span className="block gold-text">Sports Auction Software.</span>
+          <h1 className="max-w-3xl font-display text-5xl font-bold leading-[1.04] tracking-[-0.045em] text-slate-950 sm:text-6xl xl:text-[4.35rem]">
+            Run your tournament.
+            <span className="mt-1 block text-slate-500">From first bid to final score.</span>
           </h1>
-          <p className="text-display-md mt-4 max-w-xl font-display text-foreground">
-            From Auction to Champions — Real-Time Bidding &amp; Tournament Engine.
+          <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+            Manage player auctions, teams, live cricket and badminton scoring, and broadcast screens from one connected platform.
           </p>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            From player auctions to live cricket, box cricket and badminton scoring, BidWar helps tournaments
-            run the game and bring sponsors into the experience.
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a
-              href="/organizer?tab=signup"
-              className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center rounded-md px-6 py-3.5 text-xs font-bold uppercase tracking-wider"
-            >
-              Start Free Trial →
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a href="/organizer?tab=signup" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+              Create a free tournament <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
             </a>
-            <a
-              href={waMeUrl(DEMO_WA_MESSAGE)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Book Live Demo on WhatsApp"
-              className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-md px-6 py-3.5 text-xs font-bold uppercase tracking-wider"
-            >
-              Book Live Demo
+            <a href={waMeUrl(DEMO_WA_MESSAGE)} target="_blank" rel="noopener noreferrer" aria-label="Book a live demo on WhatsApp" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50">
+              Book a live demo
             </a>
-            <a
-              href="https://fan.bidwar.in"
-              className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-md px-6 py-3.5 text-xs font-bold uppercase tracking-wider border border-white/10"
-            >
-              Explore Live Tournaments →
+            <a href="https://fan.bidwar.in" className="inline-flex min-h-12 items-center justify-center rounded-xl px-3 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 sm:hidden">
+              Live fan pages <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
             </a>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground font-mono">
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Free 2-Team Trial</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Points-Based Purses</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Any Phone Browser</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Zero Software Install</span>
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-y border-slate-200 py-3 text-xs font-medium text-slate-600">
+            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Free trial for 2 teams</span>
+            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Virtual points purse</span>
+            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Works in any phone browser</span>
           </div>
 
+          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <a href="#auction-screens" onClick={(e) => scrollToSection("auction-screens", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Gavel className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="font-semibold text-slate-950">Player auctions</span>
+              <span className="mt-1 text-xs leading-5 text-slate-500">Live bidding &amp; team purses</span>
+              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
+            </a>
+            <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Activity className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="font-semibold text-slate-950">Cricket scoring</span>
+              <span className="mt-1 text-xs leading-5 text-slate-500">Ball-by-ball &amp; box cricket</span>
+              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
+            </a>
+            <a href="/badminton-scoring-software" className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Trophy className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="font-semibold text-slate-950">Badminton scoring</span>
+              <span className="mt-1 text-xs leading-5 text-slate-500">Court scoring &amp; standings</span>
+              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
+            </a>
+            <a href="#auction-screens" onClick={(e) => scrollToSection("auction-screens", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><RadioTower className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="font-semibold text-slate-950">Broadcast &amp; OBS</span>
+              <span className="mt-1 text-xs leading-5 text-slate-500">LED, overlays &amp; sponsors</span>
+              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
+            </a>
+          </div>
           <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <StatTile value="Auctions" label="Player draft" sub="Virtual points purse" />
             <StatTile value="Cricket" label="Live scoring" sub="Including box cricket" />
