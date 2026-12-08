@@ -526,11 +526,7 @@ function Header({ onOpenDrawer, goBlog, goAcademy }: {
             className="ghost-button shrink-0 rounded-md p-1.5 sm:p-2 xl:hidden"
             aria-label="Open navigation menu"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="3" y1="7" x2="21" y2="7" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="17" x2="21" y2="17" />
-            </svg>
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -704,12 +700,6 @@ function Hero({
               <span className="mt-1 text-xs leading-5 text-slate-500">LED, overlays &amp; sponsors</span>
               <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
             </a>
-          </div>
-          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatTile value="Auctions" label="Player draft" sub="Virtual points purse" />
-            <StatTile value="Cricket" label="Live scoring" sub="Including box cricket" />
-            <StatTile value="Badminton" label="Live scoring" sub="Courts and standings" />
-            <StatTile value="Sponsors" label="On screen" sub="LED and overlays" />
           </div>
         </div>
 
