@@ -195,7 +195,7 @@ export default function UpcomingAuctions() {
   }, []);
 
   return (
-    <div className="lovable-theme min-h-screen bg-background text-foreground pt-16 dark">
+    <div className="lovable-theme bw-home-light min-h-screen bg-background text-foreground pt-16 dark">
       <title>Upcoming Auctions | {brandName}</title>
 
       {/* Nav */}
