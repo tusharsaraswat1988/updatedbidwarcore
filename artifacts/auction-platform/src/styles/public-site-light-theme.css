@@ -115,13 +115,20 @@
 .bw-home-light footer .text-primary { color: #facc15 !important; }
 
 /* Public controls and form fields. */
+/* Primary actions use deep ink; gold is reserved for small highlights. */
 .bw-home-light .gold-button,
 .bw-home-light .gold-button-hover {
-  background: #eab308 !important;
-  color: #0f172a !important;
-  border-color: #ca8a04 !important;
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
   text-transform: none;
   letter-spacing: 0;
+}
+.bw-home-light .gold-button:hover,
+.bw-home-light .gold-button-hover:hover {
+  background: #263449 !important;
+  border-color: #263449 !important;
 }
 .bw-home-light .ghost-button {
   background: #ffffff !important;
@@ -129,6 +136,16 @@
   border-color: #cbd5e1 !important;
   text-transform: none;
   letter-spacing: 0;
+}
+.bw-home-light .text-primary { color: #9a6700 !important; }
+.bw-home-light .border-primary { border-color: #d6a62b !important; }
+.bw-home-light .bg-primary\/10 { background-color: #fff8e5 !important; }
+.bw-home-light .bg-primary\/20 { background-color: #fff1c2 !important; }
+.bw-home-light .lucide { stroke-width: 1.8; }
+.bw-home-light button:focus-visible,
+.bw-home-light a:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 3px;
 }
 .bw-home-light input:not([type="checkbox"]):not([type="radio"]),
 .bw-home-light select,
@@ -184,4 +201,21 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Homepage-specific icon and media polish. */
+.bw-home-light .hero-showcase,
+.bw-home-light [data-hero-showcase] {
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 64px -36px rgb(15 23 42 / 0.30);
+}
+.bw-home-light .lucide {
+  flex-shrink: 0;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bw-home-light .gold-text {
+  color: #9a6700 !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
 }
