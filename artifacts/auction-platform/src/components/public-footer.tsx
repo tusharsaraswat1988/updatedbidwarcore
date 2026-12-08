@@ -20,7 +20,6 @@ const FOOTER_COLUMNS: Array<{ h: string; items: FooterItem[] }> = [
     items: [
       { label: "Live Fan Pages", href: LIVE_FAN_PAGES_SENTINEL },
       { label: "Auction Screens", href: "/#auction-screens" },
-      { label: "Tournament Galleries", href: "/#tournament-galleries" },
       { label: "Pricing", href: "/pricing" },
     ],
   },

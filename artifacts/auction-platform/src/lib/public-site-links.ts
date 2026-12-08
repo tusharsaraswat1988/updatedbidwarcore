@@ -56,8 +56,6 @@ export const SECTION_ID_ALIASES: Record<string, string> = {
   "calculator": "simulator",
   "surfaces": "auction-screens",
   "features": "auction-screens",
-  "tournaments": "tournament-galleries",
-  "cases": "tournament-galleries",
   "clients": "our-clients",
   "academy": "how-it-works",
   "how-to-use": "how-it-works",

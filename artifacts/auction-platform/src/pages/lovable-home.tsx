@@ -196,26 +196,6 @@ export default function LovableHome() {
     setLightboxOpen(true);
   };
 
-  const handlePlayTournamentVideo = (tour: {
-    name: string;
-    sportTag: string;
-    youtubeId?: string;
-  }) => {
-    setVideoModalProps({
-      isOpen: true,
-      onClose: () => setVideoModalProps(null),
-      title: `${tour.name} — Event Highlight`,
-      subtitle: `Live league highlight from ${tour.name}`,
-      tournamentTag: tour.sportTag,
-      organizerName: "BidWar Official",
-      youtubeId: tour.youtubeId,
-      videoUrl: tour.youtubeId
-        ? `https://www.youtube.com/watch?v=${tour.youtubeId}`
-        : `https://www.youtube.com/@bidwarofficial`,
-      comingSoon: !tour.youtubeId,
-    });
-  };
-
   const handlePlayReviewVideo = (review: OrganizerReview) => {
     setVideoModalProps({
       isOpen: true,
@@ -268,19 +248,16 @@ export default function LovableHome() {
           {/* 6. How BidWar Works */}
           <HowItWorks />
 
-          {/* 7. Tournament Case Studies */}
-          <RealTournaments onOpenLightbox={openLightbox} onPlayVideo={handlePlayTournamentVideo} />
-
-          {/* 8. Verified Organiser Testimonials */}
+          {/* 7. Verified Organiser Testimonials */}
           <OrganizerVideoReviews variant="light" onPlayVideo={handlePlayReviewVideo} />
 
-          {/* 9. Transparent Pricing */}
+          {/* 8. Transparent Pricing */}
           <Pricing goSignup={goSignup} />
 
-          {/* 10. FAQ */}
+          {/* 9. FAQ */}
           <FAQ />
 
-          {/* 11. Contact, Final CTA & Navy Footer */}
+          {/* 10. Contact, Final CTA & Navy Footer */}
           <div ref={footerZoneRef}>
             <ContactSection onOpen={() => setContactOpen(true)} />
             <FinalCtaBand />
@@ -407,7 +384,7 @@ function Header({
           <BrandMark className="h-7 sm:h-8 md:h-9 w-auto max-w-[5.75rem] sm:max-w-[7.5rem] md:max-w-[148px] object-contain object-left" />
         </a>
 
-        {/* Primary Desktop Navigation: Platform, How It Works, Events, Pricing, More */}
+        {/* Primary Desktop Navigation: Platform, How It Works, Pricing, More */}
         <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-1 text-[13.5px] font-medium text-slate-600">
           <a
             href="#offerings"
@@ -422,13 +399,6 @@ function Header({
             className="rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-950 whitespace-nowrap"
           >
             How It Works
-          </a>
-          <a
-            href="#tournament-galleries"
-            onClick={(e) => scrollToSection("tournament-galleries", e)}
-            className="rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-950 whitespace-nowrap"
-          >
-            Events
           </a>
           <a
             href="#pricing"
@@ -702,7 +672,6 @@ function MobileDrawer({
         {([
           { label: "Platform", href: "#offerings", sectionId: "offerings" },
           { label: "How It Works", href: "#how-it-works", sectionId: "how-it-works" },
-          { label: "Events", href: "#tournament-galleries", sectionId: "tournament-galleries" },
           { label: "Pricing", href: "#pricing", sectionId: "pricing" },
           { label: "Product Screens (7)", href: "#auction-screens", sectionId: "auction-screens" },
           { label: "Live Broadcast Simulator", href: "#simulator", sectionId: "simulator" },
@@ -1513,264 +1482,7 @@ function HowItWorks() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Tournament Case Studies                                         */
-/* ------------------------------------------------------------------ */
-
-type Tournament = {
-  id: string;
-  tabLabel: string;
-  name: string;
-  seasonTag: string;
-  sportTag: string;
-  location: string;
-  blurb: string;
-  stats: Array<{ v: string; l: string; sub?: string }>;
-  image: string;
-  reelLabel: string;
-  youtubeId?: string;
-};
-
-function RealTournaments({
-  onOpenLightbox,
-  onPlayVideo,
-}: {
-  onOpenLightbox: (items: LightboxItem[], index: number) => void;
-  onPlayVideo: (tour: Tournament) => void;
-}) {
-  const tournaments: Tournament[] = [
-    {
-      id: "vnbl3-2026",
-      tabLabel: "VNBL 3.0",
-      name: "VNBL 3.0 (Vyapari Network Badminton League 2026)",
-      seasonTag: "Verified 2026 League",
-      sportTag: "Badminton Auction",
-      location: "Hotel Bliss, Banaras",
-      blurb:
-        "Vyapari Network Badminton League 3.0 conducted live at Hotel Bliss, Banaras. 78 players auctioned across 6 franchise teams with real-time stage LED projection, mobile purse guard, and instant squad exports.",
-      stats: [
-        { v: "6", l: "Teams", sub: "Franchises" },
-        { v: "78", l: "Players", sub: "Auctioned" },
-        { v: "100%", l: "Purse Accuracy", sub: "Zero Overspend" },
-        { v: "0", l: "Disputed Bids", sub: "Stage LED Sync" },
-      ],
-      image: "/assets/evidence/real-stage-auction-vnbl.webp",
-      reelLabel: "VNBL 3.0 · Stage Highlight",
-      youtubeId: "491ZSvhuxVg",
-    },
-    {
-      id: "apl2026",
-      tabLabel: "Alumni Premier League",
-      name: "Alumni Premier League 2026",
-      seasonTag: "Verified Alumni Event",
-      sportTag: "Cricket Auction",
-      location: "Benaras Club, Varanasi",
-      blurb:
-        "St. John's Marhauli Alumni Association (SJMAA) Alumni Premier League 2026 hosted live at Benaras Club. 5 franchise teams auctioned 65 alumni players with instant squad exports and big-screen auctioneer console.",
-      stats: [
-        { v: "5", l: "Teams", sub: "Franchises" },
-        { v: "65", l: "Players", sub: "Auctioned" },
-        { v: "100%", l: "Purse Accuracy", sub: "Zero Errors" },
-        { v: "0", l: "Disputed Bids", sub: "Console Sync" },
-      ],
-      image: "/assets/evidence/real-auction-laptop-vncl.webp",
-      reelLabel: "APL 2026 · Benaras Club Photo",
-    },
-    {
-      id: "bpl2026",
-      tabLabel: "BidWar Premier League",
-      name: "BidWar Premier League 2026",
-      seasonTag: "Verified 2026 Season",
-      sportTag: "Box Cricket Scoring",
-      location: "Pitch and Paddle, Sigra",
-      blurb:
-        "Official BidWar Premier League conducted at Pitch and Paddle, Sigra. Ball-by-ball box cricket live scoring, real-time LED screen match overlays, automated points table with NRR, and player performance analytics.",
-      stats: [
-        { v: "8", l: "Teams", sub: "Franchises" },
-        { v: "96", l: "Players", sub: "Squad Pool" },
-        { v: "Live", l: "Stage Overlay", sub: "LED Screen Sync" },
-        { v: "Ball-by-Ball", l: "Scoring", sub: "NRR & Standings" },
-      ],
-      image: "/assets/evidence/bpl-2026-poster.webp",
-      reelLabel: "BPL 2026 · Box Cricket Highlight",
-      youtubeId: "nJOcC2Ed-Rs",
-    },
-  ];
-
-  const [idx, setIdx] = useState(0);
-  const tournamentTabsRef = useRef<HTMLDivElement>(null);
-  const t = tournaments[idx];
-
-  useEffect(() => {
-    const container = tournamentTabsRef.current;
-    const tab = container?.querySelector<HTMLElement>(`[data-tournament-index="${idx}"]`);
-    if (!container || !tab) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const tabLeft =
-      tab.getBoundingClientRect().left - container.getBoundingClientRect().left + container.scrollLeft;
-    container.scrollTo({
-      left: centeredScrollLeft(container.clientWidth, tabLeft, tab.offsetWidth),
-      behavior: reduce ? "auto" : "smooth",
-    });
-  }, [idx]);
-
-  const handleInspectPhoto = () => {
-    onOpenLightbox(
-      tournaments.map((tour) => ({
-        src: tour.image,
-        title: tour.name,
-        description: tour.blurb,
-        tag: tour.sportTag,
-        location: tour.location,
-      })),
-      idx,
-    );
-  };
-
-  return (
-    <section
-      id="tournament-galleries"
-      data-alias="tournaments"
-      className="bg-white py-16 sm:py-20 scroll-mt-24"
-    >
-      <div className="mx-auto max-w-7xl px-5">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Events &amp; Case Studies
-            </p>
-            <h2 className="text-display-lg mt-2.5 max-w-2xl text-slate-950">
-              Real Tournaments Run End-to-End on BidWar.
-            </h2>
-          </div>
-          <p className="max-w-md text-sm text-slate-600 leading-relaxed">
-            Verified leagues operated on venue LED walls, team-owner phones, and live scoring tables across cricket and badminton.
-          </p>
-        </div>
-
-        <div className="panel-rail relative min-w-0 overflow-hidden p-5 sm:p-7 md:p-8">
-          <div className="relative mb-6 min-w-0">
-            <div
-              ref={tournamentTabsRef}
-              role="tablist"
-              aria-label="Tournament case studies"
-              className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {tournaments.map((tour, i) => (
-                <button
-                  key={tour.id}
-                  type="button"
-                  role="tab"
-                  data-tournament-index={i}
-                  aria-selected={i === idx}
-                  onClick={() => setIdx(i)}
-                  className={`min-h-10 shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                    i === idx
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  {tour.tabLabel || tour.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative grid min-w-0 gap-8 lg:grid-cols-[1.12fr_1fr] lg:items-center">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
-                  {t.seasonTag}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{t.sportTag}</span>
-                <span aria-hidden="true">·</span>
-                <span>{t.location}</span>
-              </div>
-
-              <h3 className="text-display-md mt-3 max-w-full break-words font-display font-bold text-slate-950">
-                {t.name}
-              </h3>
-              <p className="mt-3 max-w-lg text-sm text-slate-600 leading-relaxed">{t.blurb}</p>
-
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {t.stats.map((s) => (
-                  <div key={s.l} className="scoreboard-tile flex min-h-[82px] flex-col justify-between gap-1 px-3.5 py-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 leading-tight">
-                      {s.l}
-                    </span>
-                    <span className="font-display text-lg sm:text-xl font-bold leading-tight text-slate-950 tabular-nums">
-                      {s.v}
-                    </span>
-                    {s.sub ? (
-                      <span className="text-[11px] text-slate-500 leading-tight">{s.sub}</span>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Photo & Video Reel Frame */}
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 p-2 shadow-sm">
-              <div className="group relative aspect-video overflow-hidden rounded-xl bg-black">
-                <picture>
-                  <source type="image/webp" srcSet={t.image.replace(/\.(png|jpg)(\?.*)?$/, ".webp")} />
-                  <img
-                    src={t.image}
-                    alt={`Live event photo: ${t.name} - ${t.sportTag}`}
-                    width={640}
-                    height={360}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                </picture>
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
-
-                <div className="absolute inset-0 flex items-center justify-center">
-                  {t.youtubeId ? (
-                    <button
-                      type="button"
-                      onClick={() => onPlayVideo(t)}
-                      className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105 hover:bg-slate-100 cursor-pointer"
-                      aria-label={`Play highlight video for ${t.name}`}
-                    >
-                      <Play className="h-5 w-5 ml-0.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleInspectPhoto}
-                      className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105 hover:bg-slate-100 cursor-pointer"
-                      aria-label={`Zoom event photo for ${t.name}`}
-                    >
-                      <Maximize2 className="h-5 w-5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
-                  <span className="min-w-0 break-words font-medium">{t.reelLabel}</span>
-                  <button
-                    type="button"
-                    onClick={handleInspectPhoto}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-950/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs hover:bg-slate-950 cursor-pointer"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-                    <span>Zoom</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 9. Transparent Pricing Section                                     */
+/* 8. Transparent Pricing Section                                     */
 /* ------------------------------------------------------------------ */
 
 function Pricing({ goSignup }: { goSignup: () => void }) {
@@ -2248,7 +1960,6 @@ function Footer() {
         { label: "How to Use BidWar", href: "/how-to-use" },
         { label: "Blog & Guides", href: "/blog" },
         { label: "Organisations & Partners", href: "#our-clients" },
-        { label: "Case Studies", href: "#tournament-galleries" },
         { label: "Organizer Reviews", href: "#reviews" },
         { label: "Upcoming Auctions", href: "/upcoming-auctions" },
       ],

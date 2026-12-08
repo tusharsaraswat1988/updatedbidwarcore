@@ -180,13 +180,6 @@ export function PublicNavbar() {
               How It Works
             </a>
             <a
-              href="/#tournament-galleries"
-              onClick={(e) => onSectionClick("tournament-galleries", e)}
-              className="px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
-            >
-              Events
-            </a>
-            <a
               href="/pricing"
               onClick={(e) => { if (isHome) onSectionClick("pricing", e); }}
               className={`px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap ${
@@ -429,7 +422,6 @@ export function PublicNavbar() {
               {[
                 { label: "Platform", href: "/#offerings", sectionId: "offerings" },
                 { label: "Product Tour (7 Screens)", href: "/#auction-screens", sectionId: "auction-screens" },
-                { label: "Events & Case Studies", href: "/#tournament-galleries", sectionId: "tournament-galleries" },
               ].map((item) => (
                 <a
                   key={item.label}
