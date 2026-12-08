@@ -137,6 +137,7 @@ export default function LovableHome() {
   const [hideFloatingCta, setHideFloatingCta] = useState(false);
   const [talkOpenSignal, setTalkOpenSignal] = useState(0);
   const showScrollTop = useScrolledPast();
+  const showFloatingLauncher = useScrolledPast(560) && !hideFloatingCta;
   const stickyCtaRef = useRef<HTMLDivElement>(null);
   const footerZoneRef = useRef<HTMLDivElement>(null);
 
@@ -300,9 +301,9 @@ export default function LovableHome() {
           />
         </div>
 
-        {/* Lively Floating "Talk to us !" Interactive Chat Widget */}
+        {/* Restrained Floating "Talk to us !" Interactive Chat Widget */}
         <TalkToUsWidget
-          hideFloatingCta={hideFloatingCta}
+          hideFloatingCta={!showFloatingLauncher}
           externalOpenSignal={talkOpenSignal}
         />
 
@@ -330,10 +331,10 @@ export default function LovableHome() {
               type="button"
               onClick={() => setTalkOpenSignal((n) => n + 1)}
               aria-label="Talk to us !"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              className="ghost-button ghost-button-hover inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-medium cursor-pointer"
             >
-              <MessageSquare className="h-4 w-4 text-amber-300" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-              <span>Talk to us !</span>
+              <MessageSquare className="h-4 w-4 text-slate-700" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span>Talk to us</span>
             </button>
             {showScrollTop ? (
               <button
@@ -792,30 +793,32 @@ const PRODUCT_DISCOVERY_CARDS = [
 function Hero({ goSignup }: { goSignup: () => void }) {
   return (
     <section id="top" className="relative overflow-hidden bg-white border-b border-slate-200">
-      <div className="mx-auto max-w-7xl px-5 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-18">
-        <div className="grid min-w-0 gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
+      <div className="mx-auto max-w-7xl px-5 pt-8 pb-10 sm:pt-11 sm:pb-12 lg:pt-12 lg:pb-14">
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-10">
           <div className="flex min-w-0 flex-col justify-center">
-            <p className="mb-4 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
               SPORTS AUCTION &amp; TOURNAMENT MANAGEMENT PLATFORM
             </p>
 
             <h1 className="text-hero font-display text-slate-950">
               <span className="block">Run Your Tournament.</span>
-              <span className="mt-1 block text-slate-500">From First Bid to Final Score.</span>
+              <span className="text-hero-sub mt-1.5 block text-slate-600 lg:whitespace-nowrap">
+                From First Bid to Final Score.
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600">
               Manage player auctions, teams, live cricket and badminton scoring, and broadcast screens from one connected platform.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
                 href="/organizer?tab=signup"
                 onClick={(e) => {
                   e.preventDefault();
                   goSignup();
                 }}
-                className="gold-button gold-button-hover min-h-12 inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
+                className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
                 <span>Create a Free Tournament</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -825,23 +828,23 @@ function Hero({ goSignup }: { goSignup: () => void }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Book a Live Demo on WhatsApp"
-                className="ghost-button ghost-button-hover min-h-12 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold"
+                className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
                 Book a Live Demo
               </a>
             </div>
 
             {/* Restrained Inline Trust Indicators */}
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-slate-200/80 pt-5 text-xs sm:text-[13px] font-medium text-slate-600">
-              <span className="inline-flex items-center gap-2">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/80 pt-4 text-xs sm:text-[13px] font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Free trial for up to 2 teams.
               </span>
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Virtual points purses.
               </span>
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Works in any phone browser.
               </span>
@@ -855,7 +858,7 @@ function Hero({ goSignup }: { goSignup: () => void }) {
         </div>
 
         {/* 4 Connected Product Discovery Cards (Single Authoritative Product Row) */}
-        <div id="offerings" className="mt-12 lg:mt-14 scroll-mt-24">
+        <div id="offerings" className="mt-9 lg:mt-10 scroll-mt-24">
           <span id="capabilities" className="sr-only" aria-hidden="true" />
           <span id="solutions" className="sr-only" aria-hidden="true" />
           <span id="sports" className="sr-only" aria-hidden="true" />
@@ -876,15 +879,15 @@ function Hero({ goSignup }: { goSignup: () => void }) {
                       );
                     }
                   }}
-                  className="group flex h-full min-h-[138px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-sm"
+                  className="group flex h-full min-h-[132px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors duration-150 hover:border-slate-400 hover:bg-slate-50/50"
                 >
                   <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-900 transition-colors group-hover:border-slate-300 group-hover:bg-white">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-900 transition-colors group-hover:border-amber-300/80 group-hover:bg-amber-50/40">
                         <Icon className="h-[18px] w-[18px]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                       </span>
                       <ArrowUpRight
-                        className="h-4 w-4 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-900"
+                        className="h-3.5 w-3.5 text-slate-300 transition-colors duration-150 group-hover:text-slate-700"
                         strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                         aria-hidden="true"
                       />

@@ -491,36 +491,18 @@ export function TalkToUsWidget({
 
   return (
     <>
-      {/* Floating Desktop Launcher + Lively Prompt */}
+      {/* Restrained Floating Desktop Launcher */}
       {!hideFloatingCta && !isOpen ? (
-        <div className="fixed bottom-6 right-6 z-40 hidden md:flex flex-col items-end gap-2">
-          {!teaserDismissed ? (
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-              <span className="max-w-[230px] leading-snug">{ROTATING_TEASERS[teaserIdx]}</span>
-              <button
-                type="button"
-                onClick={() => setTeaserDismissed(true)}
-                aria-label="Dismiss chat prompt"
-                className="ml-1 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ) : null}
-
+        <div className="fixed bottom-5 right-5 z-40 hidden lg:flex flex-col items-end">
           <button
             type="button"
             onClick={handleOpen}
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-slate-800 bg-slate-950 px-5 py-2.5 text-xs font-semibold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-slate-800 cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-sm transition hover:border-slate-300 hover:bg-white hover:text-slate-950 cursor-pointer"
             aria-label="Talk to us !"
           >
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            </span>
-            <MessageCircle className="h-4 w-4 text-amber-300" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
-            <span>Talk to us !</span>
+            <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
+            <MessageCircle className="h-3.5 w-3.5 text-slate-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            <span>Talk to us</span>
           </button>
         </div>
       ) : null}

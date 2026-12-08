@@ -64,9 +64,9 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
 
   if (variant === "light") {
     return (
-      <div className="relative w-full min-w-0 max-w-xl mx-auto">
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_20px_48px_-24px_rgba(15,23,42,0.18)]">
-          <div className="relative w-full aspect-[3/2] rounded-xl overflow-hidden bg-slate-900">
+      <figure className="relative w-full min-w-0 max-w-xl mx-auto">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="relative w-full aspect-[16/10] overflow-hidden bg-slate-950">
             {SLIDES.map((slide, index) => {
               const isActive = index === currentIndex;
               const isLcp = index === 0;
@@ -81,50 +81,52 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
                   <img
                     src={slide.src}
                     alt={slide.alt}
-                    width={600}
+                    width={640}
                     height={400}
                     loading={isLcp ? "eager" : "lazy"}
                     fetchPriority={isLcp ? "high" : "low"}
                     decoding={isLcp ? "sync" : "async"}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-[center_20%]"
                   />
                 </picture>
               );
             })}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent px-4 pb-3 pt-10">
-              <div className="flex items-center justify-between gap-3 text-xs text-white">
-                <span className="font-medium truncate">{activeSlide.caption}</span>
-                <span className="shrink-0 font-mono text-[11px] font-medium text-slate-300 tabular-nums">
-                  {String(currentIndex + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
-                </span>
-              </div>
-            </div>
           </div>
 
-          <div className="mt-2.5 flex min-w-0 items-center justify-between gap-3 px-1.5 pb-0.5">
-            <span className="min-w-0 flex-1 text-xs font-medium text-slate-600 truncate">
-              Live stage LED, mobile team bidding &amp; instant squad reports
-            </span>
-            <div className="flex shrink-0 items-center gap-1.5" role="tablist" aria-label="Hero event photos">
-              {SLIDES.map((slide, index) => (
-                <button
-                  key={slide.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={index === currentIndex}
-                  aria-label={`View event photo ${index + 1}: ${slide.caption}`}
-                  onClick={() => setCurrentIndex(index)}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    index === currentIndex
-                      ? "w-6 bg-slate-900"
-                      : "w-2 bg-slate-300 hover:bg-slate-400"
-                  }`}
-                />
-              ))}
+          <figcaption className="border-t border-slate-100 bg-white px-4 py-3">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
+                {activeSlide.caption}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] font-medium text-slate-500 tabular-nums">
+                {String(currentIndex + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
+              </span>
             </div>
-          </div>
+            <div className="mt-1.5 flex min-w-0 items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 truncate text-[11px] text-slate-500">
+                Live stage LED, mobile team bidding &amp; instant squad reports
+              </span>
+              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Hero event photos">
+                {SLIDES.map((slide, index) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={index === currentIndex}
+                    aria-label={`View event photo ${index + 1}: ${slide.caption}`}
+                    onClick={() => setCurrentIndex(index)}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      index === currentIndex
+                        ? "w-5 bg-slate-900"
+                        : "w-1.5 bg-slate-200 hover:bg-slate-400"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </figcaption>
         </div>
-      </div>
+      </figure>
     );
   }
 

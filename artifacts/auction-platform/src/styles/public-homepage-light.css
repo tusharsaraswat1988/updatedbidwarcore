@@ -177,9 +177,17 @@
 
 .lovable-home.bw-home-light .text-hero {
   display: block;
-  font-size: clamp(2.25rem, 4.4vw, 3.85rem) !important;
-  line-height: 1.05 !important;
-  letter-spacing: -0.035em !important;
+  font-size: clamp(2.15rem, 3.6vw, 3.35rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.lovable-home.bw-home-light .text-hero-sub {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.45vw, 2.25rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.024em !important;
 }
 
 .lovable-home.bw-home-light .text-display-lg {
