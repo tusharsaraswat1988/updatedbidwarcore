@@ -26,6 +26,27 @@ describe("unified public light theme boundaries", () => {
     expect(source("pages/seo-sport-landing.tsx")).toContain("<PublicWebsiteLayout");
   });
 
+  it("uses a clearer homepage hierarchy and a semantic sports-tech icon set", () => {
+    const home = source("pages/lovable-home.tsx");
+    const css = source("styles/public-site-light-theme.css");
+
+    expect(home).toContain("Run your tournament.");
+    expect(home).toContain("From first bid to final score.");
+    expect(home).toContain("Live Fan Pages");
+    expect(home).toContain("https://fan.bidwar.in");
+    expect(home).toContain("Player auctions");
+    expect(home).toContain("Cricket scoring");
+    expect(home).toContain("Badminton scoring");
+    expect(home).toContain("Broadcast &amp; OBS");
+    expect(home).toContain("<Gavel");
+    expect(home).toContain("<CircleDot");
+    expect(home).toContain("<Trophy");
+    expect(home).toContain("<MonitorPlay");
+    expect(home).not.toContain("BidPulseMotif");
+    expect(css).toContain(".bw-home-light .lucide");
+    expect(css).toContain("background: #111827 !important");
+  });
+
   it("keeps theme overrides opt-in and broadcast styling isolated", () => {
     const css = source("styles/public-site-light-theme.css");
     expect(css).toContain(".bw-home-light");
