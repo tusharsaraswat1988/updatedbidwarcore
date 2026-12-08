@@ -604,11 +604,11 @@ function Header({
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5 xl:ml-4">
           <a
             href={liveFanPagesUrl}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 py-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-700 px-3 sm:px-3.5 py-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-xs transition-colors hover:border-emerald-800 hover:bg-emerald-800 whitespace-nowrap"
           >
-            <Radio className="h-3.5 w-3.5 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            <Radio className="h-3.5 w-3.5 text-emerald-200" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             <span>LIVE FAN PAGES</span>
-            <ArrowUpRight className="hidden sm:inline-block h-3.5 w-3.5 text-emerald-700" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            <ArrowUpRight className="hidden sm:inline-block h-3.5 w-3.5 text-emerald-100" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
           </a>
 
           <div className="hidden sm:flex items-center gap-2">
@@ -686,13 +686,13 @@ function MobileDrawer({
         <a
           href={liveFanPagesUrl}
           onClick={onClose}
-          className="mb-3 flex min-h-12 items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 transition-colors hover:bg-emerald-100"
+          className="mb-3 flex min-h-12 items-center justify-between rounded-xl border border-emerald-700 bg-emerald-700 px-4 py-3 text-white shadow-xs transition-colors hover:bg-emerald-800"
         >
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]">
-            <Radio className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            <Radio className="h-4 w-4 text-emerald-200" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             <span>LIVE FAN PAGES</span>
           </span>
-          <ArrowUpRight className="h-4 w-4 text-emerald-700" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+          <ArrowUpRight className="h-4 w-4 text-emerald-100" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
         </a>
 
         <div className="mb-4">
@@ -1477,7 +1477,7 @@ function HowItWorks() {
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-amber-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-slate-800">
                       STEP {item.step}
                     </span>
                     <span className="text-[11px] font-medium text-slate-500">

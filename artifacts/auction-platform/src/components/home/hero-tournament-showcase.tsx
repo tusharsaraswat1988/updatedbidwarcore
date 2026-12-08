@@ -130,8 +130,8 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
             </div>
 
             {/* Top-right Verified Metric Pill */}
-            <div className="hidden sm:inline-flex absolute top-3 right-3 z-20 items-center gap-1.5 rounded-full border border-amber-400/50 bg-slate-950/90 px-2.5 py-1 text-[10px] font-mono font-semibold text-amber-200 backdrop-blur-md shadow-sm">
-              <Radio className="h-3 w-3 text-amber-400" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            <div className="hidden sm:inline-flex absolute top-3 right-3 z-20 items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/85 px-2.5 py-1 text-[10px] font-mono font-semibold text-white backdrop-blur-md shadow-sm">
+              <Radio className="h-3 w-3 text-emerald-400" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
               <span>{activeSlide.metric}</span>
             </div>
 

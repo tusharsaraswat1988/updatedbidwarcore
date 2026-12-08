@@ -360,13 +360,13 @@ export function PublicNavbar() {
               href={liveFanPagesUrl}
               target={isExternalFanLink ? "_blank" : undefined}
               rel={isExternalFanLink ? "noopener noreferrer" : undefined}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 py-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-700 px-3 sm:px-3.5 py-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-xs transition-colors hover:border-emerald-800 hover:bg-emerald-800 whitespace-nowrap"
               aria-label="Live Fan Pages — open live scores and auction results"
             >
-              <Radio className="h-3.5 w-3.5 text-emerald-600 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <Radio className="h-3.5 w-3.5 text-emerald-200 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
               <span className="hidden sm:inline">LIVE FAN PAGES</span>
               <span className="inline sm:hidden">LIVE FANS</span>
-              <ArrowUpRight className="hidden sm:inline h-3.5 w-3.5 text-emerald-700 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <ArrowUpRight className="hidden sm:inline h-3.5 w-3.5 text-emerald-100 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             </a>
             <PublicAuthCta
               variant="navbar"
@@ -417,13 +417,13 @@ export function PublicNavbar() {
                 target={isExternalFanLink ? "_blank" : undefined}
                 rel={isExternalFanLink ? "noopener noreferrer" : undefined}
                 onClick={closeMobileMenu}
-                className="mb-3 min-h-11 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-emerald-900 transition hover:bg-emerald-100"
+                className="mb-3 min-h-11 flex items-center justify-between gap-2 rounded-xl border border-emerald-700 bg-emerald-700 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-white shadow-xs transition hover:bg-emerald-800"
               >
                 <span className="inline-flex items-center gap-2">
-                  <Radio className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                  <Radio className="h-4 w-4 text-emerald-200" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   <span>LIVE FAN PAGES</span>
                 </span>
-                <ArrowUpRight className="h-4 w-4 text-emerald-700" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 text-emerald-100" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
               </a>
 
               {[

@@ -185,7 +185,7 @@ export function PricingSection({
                   }`}
                 >
                   {p.badge && (
-                    <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[10px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap shadow-xs">
+                    <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap shadow-xs">
                       {p.badge}
                     </div>
                   )}
