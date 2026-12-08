@@ -4,6 +4,8 @@
  * Product workspaces, owner apps, scorers and broadcast surfaces do not
  * receive this class and retain their established dark visual system.
  */
+.lovable-home.bw-home-light,
+.lovable-theme.bw-home-light,
 .bw-home-light {
   color-scheme: light;
   --background: #f1f5f9;
@@ -36,8 +38,9 @@
   --gradient-stage: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   --gradient-gold: linear-gradient(135deg, #facc15, #eab308);
   --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 32px -20px rgb(15 23 42 / 0.24);
-  background: #f1f5f9;
-  color: #0f172a;
+  background: #f1f5f9 !important;
+  background-image: none !important;
+  color: #0f172a !important;
 }
 
 /* Tailwind color utilities used by the legacy marketing pages now resolve
@@ -74,6 +77,9 @@
 .bw-home-light [class~="bg-slate-950"],
 .bw-home-light [class~="bg-slate-900"],
 .bw-home-light [class~="bg-slate-800"],
+.bw-home-light [class*="bg-slate-950/"],
+.bw-home-light [class*="bg-slate-900/"],
+.bw-home-light [class*="bg-slate-800/"],
 .bw-home-light [class*="bg-[#0a1838]"],
 .bw-home-light [class*="bg-[#07132c]"],
 .bw-home-light [class*="bg-[#040c1e]"] {
@@ -102,7 +108,8 @@
   color: #e2e8f0;
   border-color: rgb(255 255 255 / 0.12) !important;
 }
-.bw-home-light footer :is(p, a, span, div, strong) { color: inherit; }
+.bw-home-light footer :is(p, a, span, div, strong) { color: #e2e8f0 !important; }
+.bw-home-light footer .text-white { color: #ffffff !important; }
 .bw-home-light footer a:hover { color: #facc15 !important; }
 .bw-home-light footer .text-muted-foreground { color: #cbd5e1 !important; }
 .bw-home-light footer .text-primary { color: #facc15 !important; }
