@@ -22,6 +22,7 @@ import {
   Trophy,
   RadioTower,
   ArrowUpRight,
+  Menu,
 } from "lucide-react";
 import { HomeSchemaMarkup } from "@/components/schema-markup";
 import type { PaymentPlan } from "@/components/payment-modal";
