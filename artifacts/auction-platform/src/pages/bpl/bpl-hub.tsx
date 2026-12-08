@@ -52,7 +52,7 @@ export default function BplHubPage() {
   }, []);
 
   return (
-    <div className="lovable-theme min-h-screen bg-gradient-to-b from-[#0a1838] via-[#07132c] to-[#040c1e] text-foreground pt-16 dark relative selection:bg-amber-500 selection:text-black">
+    <div className="lovable-theme bw-home-light min-h-screen bg-gradient-to-b from-[#0a1838] via-[#07132c] to-[#040c1e] text-foreground pt-16 dark relative selection:bg-amber-500 selection:text-black">
       {/* Stadium atmospheric lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-blue-600/15 via-blue-500/5 to-transparent blur-[140px] rounded-full" />
