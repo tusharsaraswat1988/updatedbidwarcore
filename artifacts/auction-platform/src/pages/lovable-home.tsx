@@ -8,6 +8,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useLocation } from "wouter";
+import { motion } from "framer-motion";
 import {
   PUBLIC_ICON_STROKE_WIDTH,
   PUBLIC_PRODUCT_ICONS,
@@ -16,6 +17,10 @@ import {
   PUBLIC_UI_ICONS,
   type PublicSocialBrandKey,
 } from "@/lib/public-icon-system";
+import {
+  BadmintonSportIcon,
+  CricketSportIcon,
+} from "@/components/home/hero-sports-icons";
 import { HomeSchemaMarkup } from "@/components/schema-markup";
 import type { PaymentPlan } from "@/components/payment-modal";
 import { BrandLogoImage } from "@/components/brand-logo-image";
@@ -766,28 +771,44 @@ function MobileDrawer({
 const PRODUCT_DISCOVERY_CARDS = [
   {
     title: "Player Auctions",
+    tag: "LIVE BIDDING",
     description: "Live bidding, player selection and team purse management.",
     icon: PUBLIC_PRODUCT_ICONS.playerAuctions,
+    accentBar: "from-amber-500 to-orange-500",
+    iconPlate: "border-amber-200 bg-amber-50 text-amber-700 group-hover:bg-amber-100/80",
+    tagTone: "text-amber-800 bg-amber-50 border-amber-200/80",
     href: "#auction-screens",
     sectionId: "auction-screens",
     surfaceIndex: 0,
   },
   {
     title: "Cricket Scoring",
+    tag: "BALL-BY-BALL",
     description: "Ball-by-ball scoring, box cricket and match statistics.",
-    icon: PUBLIC_PRODUCT_ICONS.cricketScoring,
+    icon: CricketSportIcon,
+    accentBar: "from-emerald-500 to-teal-600",
+    iconPlate: "border-emerald-200 bg-emerald-50 text-emerald-700 group-hover:bg-emerald-100/80",
+    tagTone: "text-emerald-800 bg-emerald-50 border-emerald-200/80",
     href: "/cricket-auction-software",
   },
   {
     title: "Badminton Scoring",
+    tag: "COURT SCORING",
     description: "Court scoring, fixtures and tournament standings.",
-    icon: PUBLIC_PRODUCT_ICONS.badmintonScoring,
+    icon: BadmintonSportIcon,
+    accentBar: "from-blue-600 to-indigo-600",
+    iconPlate: "border-blue-200 bg-blue-50 text-blue-700 group-hover:bg-blue-100/80",
+    tagTone: "text-blue-800 bg-blue-50 border-blue-200/80",
     href: "/badminton-scoring-software",
   },
   {
     title: "Broadcast & OBS",
+    tag: "1080P60 & OBS",
     description: "Live LED screens, OBS overlays and sponsor visibility.",
     icon: PUBLIC_PRODUCT_ICONS.broadcastObs,
+    accentBar: "from-slate-800 to-slate-950",
+    iconPlate: "border-slate-300 bg-slate-100 text-slate-900 group-hover:bg-slate-200/80",
+    tagTone: "text-slate-700 bg-slate-100 border-slate-200",
     href: "#auction-screens",
     sectionId: "auction-screens",
     surfaceIndex: 2,
@@ -796,17 +817,25 @@ const PRODUCT_DISCOVERY_CARDS = [
 
 function Hero({ goSignup }: { goSignup: () => void }) {
   return (
-    <section id="top" className="relative overflow-hidden bg-white border-b border-slate-200">
-      <div className="mx-auto max-w-7xl px-5 pt-7 pb-9 sm:pt-9 sm:pb-11 lg:pt-10 lg:pb-12">
+    <section id="top" className="bw-hero-stadium-bg relative overflow-hidden border-b border-slate-200">
+      <div aria-hidden="true" className="bw-hero-court-grid pointer-events-none absolute inset-0" />
+
+      <div className="relative mx-auto max-w-7xl px-5 pt-7 pb-9 sm:pt-9 sm:pb-11 lg:pt-10 lg:pb-12">
         <div className="grid min-w-0 gap-7 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-10">
-          <div className="flex min-w-0 flex-col justify-center">
-            <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-              SPORTS AUCTION &amp; TOURNAMENT MANAGEMENT PLATFORM
-            </p>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            className="flex min-w-0 flex-col justify-center"
+          >
+            <div className="mb-3.5 inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-amber-200/90 bg-amber-50/90 px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.11em] sm:tracking-[0.16em] text-amber-950 shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse shrink-0" aria-hidden="true" />
+              <span>SPORTS AUCTION &amp; TOURNAMENT MANAGEMENT PLATFORM</span>
+            </div>
 
             <h1 className="text-hero font-display text-slate-950">
               <span className="block">Run Your Tournament.</span>
-              <span className="text-hero-sub mt-1.5 block text-slate-600 lg:whitespace-nowrap">
+              <span className="text-hero-sub bw-hero-accent-text mt-1.5 block lg:whitespace-nowrap">
                 From First Bid to Final Score.
               </span>
             </h1>
@@ -822,43 +851,49 @@ function Hero({ goSignup }: { goSignup: () => void }) {
                   e.preventDefault();
                   goSignup();
                 }}
-                className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+                className="group bw-cta-glamour min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-5.5 py-2.5 text-sm font-semibold"
               >
                 <span>Create a Free Tournament</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
               </a>
               <a
                 href={waMeUrl(DEMO_WA_MESSAGE)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Book a Live Demo on WhatsApp"
-                className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold"
+                className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
-                Book a Live Demo
+                <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
+                <span>Book a Live Demo</span>
               </a>
             </div>
 
-            {/* Restrained Inline Trust Indicators */}
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/80 pt-4 text-xs sm:text-[13px] font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+            {/* Restrained Inline Sports-Proof Indicators */}
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-slate-200/80 pt-4 text-xs font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 px-2.5 py-1 shadow-2xs">
+                <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Free trial for up to 2 teams.
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 px-2.5 py-1 shadow-2xs">
+                <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Virtual points purses.
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 px-2.5 py-1 shadow-2xs">
+                <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 Works in any phone browser.
               </span>
             </div>
-          </div>
+          </motion.div>
 
           {/* Genuine Tournament Photography Showcase */}
-          <div className="relative flex min-w-0 w-full items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: "easeOut" }}
+            className="relative flex min-w-0 w-full items-center justify-center"
+          >
             <HeroTournamentShowcase variant="light" />
-          </div>
+          </motion.div>
         </div>
 
         {/* 4 Connected Product Discovery Cards (Single Authoritative Product Row) */}
@@ -868,12 +903,15 @@ function Hero({ goSignup }: { goSignup: () => void }) {
           <span id="sports" className="sr-only" aria-hidden="true" />
 
           <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {PRODUCT_DISCOVERY_CARDS.map((card) => {
+            {PRODUCT_DISCOVERY_CARDS.map((card, i) => {
               const Icon = card.icon;
               return (
-                <a
+                <motion.a
                   key={card.title}
                   href={card.href}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.12 + i * 0.05, ease: "easeOut" }}
                   onClick={(event) => {
                     if ("sectionId" in card && card.sectionId) {
                       scrollToSection(
@@ -883,18 +921,27 @@ function Hero({ goSignup }: { goSignup: () => void }) {
                       );
                     }
                   }}
-                  className="group flex h-full min-h-[132px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors duration-150 hover:border-slate-400 hover:bg-slate-50/50"
+                  className="group relative flex h-full min-h-[140px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-md"
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${card.accentBar} opacity-75 transition-opacity duration-200 group-hover:opacity-100`}
+                  />
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-900 transition-colors group-hover:border-amber-300/80 group-hover:bg-amber-50/40">
-                        <Icon className="h-[18px] w-[18px]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                      <span className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${card.iconPlate}`}>
+                        <Icon className="h-5 w-5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                       </span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 text-slate-300 transition-colors duration-150 group-hover:text-slate-700"
-                        strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
-                        aria-hidden="true"
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${card.tagTone}`}>
+                          {card.tag}
+                        </span>
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 text-slate-300 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-800"
+                          strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                          aria-hidden="true"
+                        />
+                      </div>
                     </div>
                     <h2 className="font-display text-[15px] font-semibold tracking-tight text-slate-950">
                       {card.title}
@@ -903,7 +950,7 @@ function Hero({ goSignup }: { goSignup: () => void }) {
                       {card.description}
                     </p>
                   </div>
-                </a>
+                </motion.a>
               );
             })}
           </div>
@@ -928,17 +975,16 @@ function VerifiedEventsTicker() {
   const track = [...items, ...items];
   return (
     <div className="max-w-full border-b border-slate-200 bg-slate-50 py-3 overflow-hidden">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 overflow-hidden">
-        <div className="shrink-0 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+      <div className="mx-auto flex max-w-7xl items-center gap-3.5 px-5 overflow-hidden">
+        <div className="shrink-0 inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-white shadow-2xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
           <span>Verified Events</span>
         </div>
-        <span className="h-3.5 w-px shrink-0 bg-slate-300" aria-hidden="true" />
-        <div className="flex max-w-full overflow-hidden">
-          <div className="ticker-track flex shrink-0 gap-8 whitespace-nowrap pr-8 font-mono text-xs text-slate-600">
+        <div className="relative flex flex-1 min-w-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
+          <div className="ticker-track flex shrink-0 gap-8 whitespace-nowrap pr-8 font-mono text-xs font-medium text-slate-700">
             {track.map((t, i) => (
               <span key={i} className="flex items-center gap-3">
-                <span className="h-1 w-1 rounded-full bg-slate-400" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500/80" aria-hidden="true" />
                 {t}
               </span>
             ))}
@@ -1430,8 +1476,8 @@ function HowItWorks() {
                 className="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-sm"
               >
                 <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="font-mono text-xs font-semibold tracking-wider text-slate-400">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-amber-300">
                       STEP {item.step}
                     </span>
                     <span className="text-[11px] font-medium text-slate-500">

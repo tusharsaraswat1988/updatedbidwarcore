@@ -470,6 +470,64 @@
   font-weight: 700;
 }
 
+/* ── Sports-Broadcast Hero Stadium Atmosphere (Light Mode) ── */
+.lovable-home.bw-home-light .bw-hero-stadium-bg {
+  background:
+    radial-gradient(65% 55% at 78% 18%, rgb(245 158 11 / 0.11) 0%, transparent 70%),
+    radial-gradient(50% 45% at 15% 10%, rgb(15 23 42 / 0.045) 0%, transparent 65%),
+    radial-gradient(45% 40% at 88% 78%, rgb(5 150 105 / 0.06) 0%, transparent 65%),
+    #FFFFFF;
+}
+
+.lovable-home.bw-home-light .bw-hero-court-grid {
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.032) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, #000 35%, transparent 100%);
+}
+
+.lovable-home.bw-home-light .bw-hero-accent-text {
+  background: linear-gradient(110deg, #0F172A 0%, #1E293B 42%, #B45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lovable-home.bw-home-light .bw-cta-glamour {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0F172A !important;
+  box-shadow:
+    0 12px 26px -10px rgb(15 23 42 / 0.45),
+    0 0 0 1px rgb(245 158 11 / 0.25) !important;
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.lovable-home.bw-home-light .bw-cta-glamour:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 16px 32px -10px rgb(15 23 42 / 0.55),
+    0 0 0 1.5px rgb(245 158 11 / 0.5) !important;
+}
+
+.lovable-home.bw-home-light .bw-cta-glamour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.16) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.lovable-home.bw-home-light .bw-cta-glamour:hover::after {
+  transform: translateX(120%);
+}
+
 /* ── Light-Mode Forms & Controls ── */
 .lovable-home.bw-home-light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .lovable-home.bw-home-light textarea,
