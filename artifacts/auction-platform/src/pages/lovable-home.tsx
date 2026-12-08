@@ -119,6 +119,34 @@ function LiveBadge({ label = "LIVE" }: { label?: string }) {
   );
 }
 
+function StatTile({ value, label, sub }: { value: string; label: string; sub?: string }) {
+  const isCompact = value.length > 5;
+  const isMini = value.length > 8;
+
+  return (
+    <div className="scoreboard-tile flex min-h-[84px] flex-col justify-between gap-1 rounded-xl border border-white/10 bg-card/60 px-3.5 py-3 transition-colors hover:border-primary/40 sm:px-4 sm:py-3.5">
+      <span className="break-words text-[10px] font-semibold uppercase leading-tight tracking-[0.16em] text-muted-foreground" title={label}>
+        {label}
+      </span>
+      <span
+        className={`break-words font-display font-bold leading-tight text-primary count-flicker ${
+          isMini ? "text-lg sm:text-xl" : isCompact ? "text-2xl sm:text-2xl" : "text-2xl sm:text-3xl"
+        }`}
+        title={value}
+      >
+        {value}
+      </span>
+      {sub ? (
+        <span className="break-words text-[11px] leading-tight text-muted-foreground/80" title={sub}>
+          {sub}
+        </span>
+      ) : (
+        <span className="h-1.5" />
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Interactive Live Bidding Simulation Card                           */
 /* ------------------------------------------------------------------ */
