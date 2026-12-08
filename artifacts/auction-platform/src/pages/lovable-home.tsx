@@ -640,9 +640,7 @@ function Hero({
   onDemo: () => void;
 }) {
   return (
-    <section id="top" className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
-      <BidPulseMotif className="pointer-events-none absolute -right-20 -top-16 h-[520px] w-[520px] opacity-25" />
+    <section id="top" className="relative overflow-hidden bg-white">
 
       <div className="mx-auto grid min-w-0 max-w-7xl gap-10 px-5 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
         <div className="flex min-w-0 flex-col justify-center">
@@ -659,10 +657,10 @@ function Hero({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="/organizer?tab=signup" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+            <a href="/organizer?tab=signup" onClick={(event) => { event.preventDefault(); goSignup(); }} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
               Create a free tournament <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
             </a>
-            <a href={waMeUrl(DEMO_WA_MESSAGE)} target="_blank" rel="noopener noreferrer" aria-label="Book a live demo on WhatsApp" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50">
+            <a href={waMeUrl(DEMO_WA_MESSAGE)} onClick={(event) => { event.preventDefault(); onDemo(); }} target="_blank" rel="noopener noreferrer" aria-label="Book a live demo on WhatsApp" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50">
               Book a live demo
             </a>
             <a href="https://fan.bidwar.in" className="inline-flex min-h-12 items-center justify-center rounded-xl px-3 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 sm:hidden">
