@@ -47,12 +47,12 @@ export function HeroTournamentShowcase() {
   }, [nextSlide]);
 
   return (
-    <div className="relative w-full max-w-xl mx-auto flex items-center justify-center select-none pointer-events-none">
+    <div data-hero-showcase className="relative w-full max-w-xl mx-auto flex items-center justify-center select-none pointer-events-none rounded-2xl bg-white p-2 sm:p-3">
       {/* Subtle soft depth and ambient warmth behind the image */}
-      <div className="absolute -inset-3 rounded-2xl bg-amber-500/10 blur-2xl opacity-60 -z-10" />
+      
 
       {/* Clean borderless photo container with subtle soft floating shadow */}
-      <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden shadow-[0_20px_50px_-10px_rgba(0,0,0,0.65)]">
+      <div className="relative w-full aspect-[3/2] rounded-xl overflow-hidden bg-slate-100 shadow-sm">
         {SLIDES.map((slide, index) => {
           const isActive = index === currentIndex;
           const isLcp = index === 0;
