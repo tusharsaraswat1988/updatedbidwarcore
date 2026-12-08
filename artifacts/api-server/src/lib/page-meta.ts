@@ -317,22 +317,41 @@ const STATIC_PAGES: Record<string, PageMeta> = {
     })],
   },
 
-  "/academy": {
-    title: "BidWar Academy — Sports Auction Tutorials & Platform Guides",
+  "/how-to-use": {
+    title: "How to Use BidWar Software — Step-by-Step Auction Setup Guides",
     description:
-      "Free video tutorials and step-by-step guides for running franchise league player auctions with BidWar. Learn auction setup, live bidding, and organiser workflows.",
-    canonical: `${BASE_URL}/academy`,
-    keywords: "sports auction tutorial, cricket auction guide, BidWar academy, player auction training, franchise league auction video",
-    ogTitle: "BidWar Academy — Sports Auction Tutorials",
+      "Step-by-step guides and walkthroughs for organisers, operators, and team owners using BidWar software. Learn tournament setup, live bidding, and stage LED configuration.",
+    canonical: `${BASE_URL}/how-to-use`,
+    keywords: "how to use bidwar software, sports auction tutorial, cricket auction guide, BidWar setup guide, player auction walkthrough",
+    ogTitle: "How to Use BidWar Software — Step-by-Step Guides",
     ogDescription:
-      "Video tutorials and guides for franchise league organisers using BidWar's live auction platform.",
+      "Step-by-step software guides for franchise league organisers using BidWar's live auction platform.",
     schemas: [graph(ORGANIZATION_SCHEMA, {
       "@type": "CollectionPage",
-      "name": "BidWar Academy",
-      "url": `${BASE_URL}/academy`,
-      "description": "Sports auction tutorials and platform walkthroughs for franchise leagues.",
+      "name": "How to Use BidWar Software",
+      "url": `${BASE_URL}/how-to-use`,
+      "description": "Step-by-step software guides and platform walkthroughs for franchise leagues.",
       "isPartOf": { "@type": "WebSite", "url": BASE_URL },
-      "breadcrumb": breadcrumb("Academy", `${BASE_URL}/academy`),
+      "breadcrumb": breadcrumb("How to Use BidWar", `${BASE_URL}/how-to-use`),
+    })],
+  },
+
+  "/academy": {
+    title: "How to Use BidWar Software — Step-by-Step Auction Setup Guides",
+    description:
+      "Step-by-step guides and walkthroughs for organisers, operators, and team owners using BidWar software. Learn tournament setup, live bidding, and stage LED configuration.",
+    canonical: `${BASE_URL}/how-to-use`,
+    keywords: "how to use bidwar software, sports auction tutorial, cricket auction guide, BidWar setup guide, player auction walkthrough",
+    ogTitle: "How to Use BidWar Software — Step-by-Step Guides",
+    ogDescription:
+      "Step-by-step software guides for franchise league organisers using BidWar's live auction platform.",
+    schemas: [graph(ORGANIZATION_SCHEMA, {
+      "@type": "CollectionPage",
+      "name": "How to Use BidWar Software",
+      "url": `${BASE_URL}/how-to-use`,
+      "description": "Step-by-step software guides and platform walkthroughs for franchise leagues.",
+      "isPartOf": { "@type": "WebSite", "url": BASE_URL },
+      "breadcrumb": breadcrumb("How to Use BidWar", `${BASE_URL}/how-to-use`),
     })],
   },
 

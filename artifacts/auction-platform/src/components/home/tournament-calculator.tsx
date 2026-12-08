@@ -1,7 +1,75 @@
 import { Zap } from "lucide-react";
 import { AuctionExperienceSimulator } from "./auction-experience-simulator";
 
-export function TournamentCalculator({ onStartTrial }: { onStartTrial: () => void }) {
+export function TournamentCalculator({
+  onStartTrial,
+  variant = "dark",
+}: {
+  onStartTrial: () => void;
+  variant?: "dark" | "light";
+}) {
+  const isLight = variant === "light";
+
+  if (isLight) {
+    return (
+      <section id="simulator" className="mx-auto min-w-0 max-w-7xl px-5 py-10 sm:py-14 scroll-mt-24">
+        <span id="calculator" className="sr-only" aria-hidden="true" />
+
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-900 font-mono">
+              <Zap className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+              <span>Interactive Broadcast Preview</span>
+            </div>
+            <h2 className="text-display-lg mt-3 text-slate-900">
+              Test Live Bidding Across All 4 Broadcast Screens
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Click raise-bid or hammer controls below to preview how the venue LED wall, remote viewer, OBS stream overlay, and team-owner mobile screen update together.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs">
+            <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+            <span>Sample Simulation Data (Demo Players &amp; Virtual Purses)</span>
+          </div>
+        </div>
+
+        {/* Selected Navy Broadcast Container — preserves BidWar's arena LED character */}
+        <div className="bw-broadcast-dark relative min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-3 sm:p-5 shadow-xl">
+          <div className="relative flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] font-mono font-bold text-amber-400">
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Live Auction Simulator</span>
+              </div>
+              <span className="h-3 w-px bg-white/20 hidden sm:inline-block" />
+              <span className="text-xs text-slate-300 hidden sm:inline-block">
+                Sample Demo Room · Switch screen tabs or trigger bids
+              </span>
+            </div>
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-mono uppercase font-bold text-emerald-300">
+              Interactive Demo Engine
+            </span>
+          </div>
+
+          <AuctionExperienceSimulator onStartTrial={onStartTrial} />
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 px-1">
+            <div className="text-xs sm:text-sm text-slate-300">
+              <span className="font-semibold text-white">Ready to run your auction?</span> Set up your tournament in under 5 minutes with a free 2-team trial.
+            </div>
+            <a
+              href="/organizer?tab=signup"
+              className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-xs font-bold"
+            >
+              Create a Free Tournament →
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="simulator" className="mx-auto min-w-0 max-w-7xl px-3 py-3 sm:px-4 sm:py-5">
       <span id="calculator" className="sr-only" aria-hidden="true" />
@@ -17,7 +85,7 @@ export function TournamentCalculator({ onStartTrial }: { onStartTrial: () => voi
             </div>
             <span className="h-3 w-px bg-white/20 hidden sm:inline-block" />
             <span className="text-xs text-muted-foreground hidden sm:inline-block">
-              Interactive Organizer Desk & Connected Broadcast Screens
+              Interactive Organizer Desk &amp; Connected Broadcast Screens
             </span>
           </div>
           <div className="flex items-center gap-1.5">

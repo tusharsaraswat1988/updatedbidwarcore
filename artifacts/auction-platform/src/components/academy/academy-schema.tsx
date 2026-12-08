@@ -16,7 +16,7 @@ interface AcademyLessonSchemaProps {
 export function AcademyLessonSchema({ lesson }: AcademyLessonSchemaProps) {
   const { iconVersion } = useBranding();
   const brandLogoUrl = getOrganizationLogoUrl(iconVersion);
-  const canonical = `${BASE}/academy/${lesson.slug}`;
+  const canonical = `${BASE}/how-to-use/${lesson.slug}`;
   const description = getLessonDescription(lesson);
 
   const webPage = {
@@ -27,7 +27,7 @@ export function AcademyLessonSchema({ lesson }: AcademyLessonSchemaProps) {
     description,
     url: canonical,
     inLanguage: "en-IN",
-    isPartOf: { "@type": "CollectionPage", name: "BidWar Academy", url: `${BASE}/academy` },
+    isPartOf: { "@type": "CollectionPage", name: "How to Use BidWar Software", url: `${BASE}/how-to-use` },
   };
 
   const breadcrumb = {
@@ -35,9 +35,9 @@ export function AcademyLessonSchema({ lesson }: AcademyLessonSchemaProps) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: `${BASE}/` },
-      { "@type": "ListItem", position: 2, name: "Academy", item: `${BASE}/academy` },
+      { "@type": "ListItem", position: 2, name: "How to Use BidWar", item: `${BASE}/how-to-use` },
       ...(lesson.categoryName
-        ? [{ "@type": "ListItem", position: 3, name: lesson.categoryName, item: `${BASE}/academy?category=${lesson.categorySlug}` }]
+        ? [{ "@type": "ListItem", position: 3, name: lesson.categoryName, item: `${BASE}/how-to-use?category=${lesson.categorySlug}` }]
         : []),
       {
         "@type": "ListItem",
@@ -82,13 +82,13 @@ export function AcademyListingSchema({ lessons }: { lessons: PublicAcademyLesson
   const schema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "BidWar Academy",
-    url: `${BASE}/academy`,
-    description: "Sports auction video tutorials and platform guides from BidWar.",
+    name: "How to Use BidWar Software",
+    url: `${BASE}/how-to-use`,
+    description: "Step-by-step guides and tutorials for using BidWar sports auction software.",
     hasPart: lessons.map((l) => ({
       "@type": "WebPage",
       name: l.title,
-      url: `${BASE}/academy/${l.slug}`,
+      url: `${BASE}/how-to-use/${l.slug}`,
     })),
   };
 

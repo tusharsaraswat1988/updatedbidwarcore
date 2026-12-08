@@ -18,9 +18,11 @@ vi.mock("../academy-public-service.js", () => ({
 
 vi.mock("../academy-page-meta.js", () => ({
   isAcademyPublicPath: (pathname: string) =>
-    pathname === "/academy" || /^\/academy\/[a-z0-9-]+$/.test(pathname),
+    pathname === "/how-to-use" ||
+    pathname === "/academy" ||
+    /^\/(?:how-to-use|academy)\/[a-z0-9-]+$/.test(pathname),
   parseAcademyLessonSlug: (pathname: string) => {
-    const match = pathname.match(/^\/academy\/([a-z0-9-]+)$/);
+    const match = pathname.match(/^\/(?:how-to-use|academy)\/([a-z0-9-]+)$/);
     return match?.[1] ?? null;
   },
   resolveAcademyPageMeta: async () => null,
@@ -138,10 +140,13 @@ describe("seo-route-policy", () => {
     expect(meta?.robots ?? "index, follow").toBe("index, follow");
   });
 
-  it("getPageMeta includes academy index", () => {
-    const meta = getPageMeta("/academy");
-    expect(meta?.canonical).toBe("https://bidwar.in/academy");
+  it("getPageMeta includes how-to-use guide index and canonical", () => {
+    const meta = getPageMeta("/how-to-use");
+    expect(meta?.canonical).toBe("https://bidwar.in/how-to-use");
     expect(meta?.robots ?? "index, follow").toBe("index, follow");
+
+    const legacyMeta = getPageMeta("/academy");
+    expect(legacyMeta?.canonical).toBe("https://bidwar.in/how-to-use");
   });
 
   it("getPageMeta returns null for invalid blog article slugs", () => {

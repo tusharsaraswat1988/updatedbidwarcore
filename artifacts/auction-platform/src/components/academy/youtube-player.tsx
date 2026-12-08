@@ -9,6 +9,7 @@ interface YoutubePlayerProps {
 
 const YT_THUMB = (id: string) => `https://img.youtube.com/vi/${id}/maxresdefault.jpg`;
 const YT_THUMB_FALLBACK = (id: string) => `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+const PLACEHOLDER_VIDEO_IDS = new Set(["dqw4w9wgxcq"]);
 
 /** Loads YouTube iframe only after user clicks — no autoplay on page load. */
 export const YoutubePlayer = memo(function YoutubePlayer({
@@ -16,15 +17,21 @@ export const YoutubePlayer = memo(function YoutubePlayer({
   title,
   thumbnailUrl,
 }: YoutubePlayerProps) {
+  const cleanId = videoId?.trim();
+  const isPlaceholder = !cleanId || PLACEHOLDER_VIDEO_IDS.has(cleanId.toLowerCase());
+  const cleanThumb =
+    thumbnailUrl && !thumbnailUrl.toLowerCase().includes("dqw4w9wgxcq") ? thumbnailUrl : null;
   const [active, setActive] = useState(false);
-  const [thumbSrc, setThumbSrc] = useState(thumbnailUrl ?? YT_THUMB(videoId));
+  const [thumbSrc, setThumbSrc] = useState(cleanThumb ?? (cleanId ? YT_THUMB(cleanId) : ""));
+
+  if (isPlaceholder) return null;
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl border border-border bg-black aspect-video">
       {active ? (
         <iframe
           title={title}
-          src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
+          src={`https://www.youtube.com/embed/${cleanId}?autoplay=1&rel=0`}
           className="absolute inset-0 h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -46,8 +53,8 @@ export const YoutubePlayer = memo(function YoutubePlayer({
             decoding="async"
             fetchPriority="high"
             onError={() => {
-              if (thumbSrc !== YT_THUMB_FALLBACK(videoId)) {
-                setThumbSrc(YT_THUMB_FALLBACK(videoId));
+              if (thumbSrc !== YT_THUMB_FALLBACK(cleanId)) {
+                setThumbSrc(YT_THUMB_FALLBACK(cleanId));
               }
             }}
           />

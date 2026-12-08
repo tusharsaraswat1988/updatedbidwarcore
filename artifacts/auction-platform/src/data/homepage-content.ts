@@ -352,7 +352,7 @@ export const ACADEMY_VIDEOS: readonly AcademyVideo[] = [
     media: {
       aspectRatio: "video",
       caption: "Set up your first auction",
-      alt: "Academy tutorial — set up your first auction",
+      alt: "BidWar software guide — set up your first auction",
       thumbnail: null,
       fullImage: null,
       videoUrl: null,
@@ -366,7 +366,7 @@ export const ACADEMY_VIDEOS: readonly AcademyVideo[] = [
     media: {
       aspectRatio: "video",
       caption: "Operator masterclass",
-      alt: "Academy tutorial — operator masterclass",
+      alt: "BidWar software guide — operator walkthrough",
       thumbnail: null,
       fullImage: null,
       videoUrl: null,
@@ -380,7 +380,7 @@ export const ACADEMY_VIDEOS: readonly AcademyVideo[] = [
     media: {
       aspectRatio: "video",
       caption: "Team-owner briefing",
-      alt: "Academy tutorial — team-owner briefing",
+      alt: "BidWar software guide — team-owner briefing",
       thumbnail: null,
       fullImage: null,
       videoUrl: null,
@@ -394,7 +394,7 @@ export const ACADEMY_VIDEOS: readonly AcademyVideo[] = [
     media: {
       aspectRatio: "video",
       caption: "LED & OBS wiring",
-      alt: "Academy tutorial — LED and OBS wiring",
+      alt: "BidWar software guide — LED and OBS setup",
       thumbnail: null,
       fullImage: null,
       videoUrl: null,

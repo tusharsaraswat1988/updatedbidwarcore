@@ -34,7 +34,7 @@ const tournamentItems: NavItem[] = [
 ];
 
 const knowledgeCenterItems: NavItem[] = [
-  { label: "Academy", href: "/admin/knowledge-center/academy", icon: GraduationCap },
+  { label: "How-To Guides", href: "/admin/knowledge-center/academy", icon: GraduationCap },
 ];
 
 const communicationItems: NavItem[] = [

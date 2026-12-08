@@ -168,8 +168,8 @@ const SHOWCASE_PILLARS: ShowcasePillar[] = [
       href: "/sports-auction-software",
     },
     secondaryCta: {
-      label: "Explore Academy Overlays",
-      href: "/academy",
+      label: "How to Set Up Stage LED & OBS",
+      href: "/how-to-use",
     },
   },
   {

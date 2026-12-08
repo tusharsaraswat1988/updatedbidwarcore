@@ -1,0 +1,356 @@
+/**
+ * BidWar Public Homepage Light-Mode Design System
+ *
+ * Scoped strictly to `.bw-home-light` (active public homepage `/`).
+ * - Does NOT mutate shared `.lovable-theme` tokens or other marketing/app routes.
+ * - Does NOT apply `.bw-organizer-light` to the public homepage.
+ * - Preserves `.bw-broadcast-dark` for selected navy broadcast sections
+ *   (Interactive Live Auction Simulator, dark device frames, and Footer).
+ */
+
+.lovable-home.bw-home-light {
+  color-scheme: light;
+
+  /* ── Semantic Light Palette Tokens ── */
+  --hp-bg: #F1F5F9;                   /* Slate-100 canvas */
+  --hp-surface: #FFFFFF;              /* Pure white cards & header */
+  --hp-surface-muted: #F8FAFC;        /* Slate-50 inset blocks */
+  --hp-navy: #0F172A;                 /* Deep navy selected sections */
+  --hp-navy-surface: #1E293B;         /* Slate-800 inside navy blocks */
+
+  --hp-text-primary: #0F172A;         /* Slate-900 (15:1+ on white) */
+  --hp-text-secondary: #334155;       /* Slate-700 (9.5:1 on white) */
+  --hp-text-muted: #475569;           /* Slate-600 (5.7:1 WCAG AA) */
+
+  --hp-primary: #EAB308;              /* BidWar brand yellow-500 */
+  --hp-primary-hover: #CA8A04;        /* Yellow-600 */
+  --hp-primary-active: #A16207;       /* Yellow-700 */
+  --hp-primary-foreground: #0F172A;   /* Slate-900 on gold (8.7:1 AAA) */
+
+  --hp-accent-text: #92400E;          /* Amber-800 on light / tint (>= 7:1) */
+  --hp-accent-tint: #FEF3C7;          /* Amber-100 subtle highlight */
+  --hp-accent-border: #FDE68A;        /* Amber-200 subtle border */
+
+  --hp-border: #CBD5E1;               /* Slate-300 default border */
+  --hp-border-subtle: #E2E8F0;        /* Slate-200 subtle dividers */
+  --hp-border-strong: #94A3B8;        /* Slate-400 hover/active border */
+
+  --hp-success: #059669;
+  --hp-success-bg: #ECFDF5;
+  --hp-success-border: #A7F3D0;
+  --hp-success-text: #065F46;
+  --hp-live: #DC2626;
+
+  --hp-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --hp-shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.04);
+  --hp-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+  --hp-shadow-lg: 0 14px 28px -8px rgb(15 23 42 / 0.10), 0 4px 10px -4px rgb(15 23 42 / 0.05);
+
+  /* ── Override Inherited Lovable Surface Variables Under .bw-home-light ── */
+  --background: var(--hp-bg);
+  --foreground: var(--hp-text-primary);
+
+  --stage: var(--hp-bg);
+  --panel: var(--hp-surface);
+  --panel-2: var(--hp-surface-muted);
+  --rail: var(--hp-border-subtle);
+
+  --card: var(--hp-surface);
+  --card-foreground: var(--hp-text-primary);
+  --popover: var(--hp-surface);
+  --popover-foreground: var(--hp-text-primary);
+
+  --primary: var(--hp-primary);
+  --primary-foreground: var(--hp-primary-foreground);
+
+  --secondary: var(--hp-surface-muted);
+  --secondary-foreground: var(--hp-text-primary);
+
+  --muted: var(--hp-bg);
+  --muted-foreground: var(--hp-text-muted);
+
+  --accent: var(--hp-accent-tint);
+  --accent-foreground: var(--hp-accent-text);
+
+  --live: var(--hp-live);
+  --sold: var(--hp-success);
+  --unsold: #64748B;
+
+  --border: var(--hp-border);
+  --input: var(--hp-surface);
+  --ring: var(--hp-primary);
+
+  --color-background: var(--hp-bg);
+  --color-foreground: var(--hp-text-primary);
+  --color-card: var(--hp-surface);
+  --color-card-foreground: var(--hp-text-primary);
+  --color-popover: var(--hp-surface);
+  --color-popover-foreground: var(--hp-text-primary);
+  --color-primary: var(--hp-primary);
+  --color-primary-foreground: var(--hp-primary-foreground);
+  --color-secondary: var(--hp-surface-muted);
+  --color-secondary-foreground: var(--hp-text-primary);
+  --color-muted: var(--hp-bg);
+  --color-muted-foreground: var(--hp-text-muted);
+  --color-accent: var(--hp-accent-tint);
+  --color-accent-foreground: var(--hp-accent-text);
+  --color-border: var(--hp-border);
+  --color-input: var(--hp-border);
+  --color-ring: var(--hp-primary);
+  --color-stage: var(--hp-bg);
+  --color-panel: var(--hp-surface);
+  --color-panel-2: var(--hp-surface-muted);
+  --color-rail: var(--hp-border-subtle);
+
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  background: var(--hp-bg) !important;
+  background-image: none !important;
+  background-attachment: scroll;
+  color: var(--hp-text-primary);
+  font-family: var(--font-sans);
+}
+
+/* ── Authoritative, Readable Light-Mode Typography ── */
+.lovable-home.bw-home-light h1,
+.lovable-home.bw-home-light h2,
+.lovable-home.bw-home-light .text-hero,
+.lovable-home.bw-home-light .text-display-lg,
+.lovable-home.bw-home-light .text-display-md {
+  font-family: var(--font-display) !important;
+  text-transform: none !important;
+  letter-spacing: -0.025em !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+}
+
+.lovable-home.bw-home-light .text-hero {
+  display: block;
+  font-size: clamp(2.125rem, 4.2vw, 3.5rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.lovable-home.bw-home-light .text-display-lg {
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem) !important;
+  line-height: 1.18 !important;
+}
+
+.lovable-home.bw-home-light .text-display-md {
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
+  line-height: 1.26 !important;
+}
+
+.lovable-home.bw-home-light .font-display {
+  font-family: var(--font-display);
+}
+
+/* ── Accessible Focus Visibility (WCAG 2.2 AA) ── */
+.lovable-home.bw-home-light :focus-visible {
+  outline: 2px solid #0F172A !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px #EAB308 !important;
+  border-radius: 6px;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark :focus-visible {
+  outline: 2px solid #FFFFFF !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px #EAB308 !important;
+}
+
+/* ── Light-Mode Surface & Component Primitives ── */
+.lovable-home.bw-home-light .panel {
+  background: var(--hp-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--hp-border) !important;
+  border-radius: 0.875rem;
+  box-shadow: var(--hp-shadow-card) !important;
+  color: var(--hp-text-primary);
+}
+
+.lovable-home.bw-home-light .panel-rail {
+  background: var(--hp-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--hp-border) !important;
+  border-top: 3px solid var(--hp-primary) !important;
+  border-radius: 1rem;
+  box-shadow: var(--hp-shadow-md) !important;
+  color: var(--hp-text-primary);
+}
+
+.lovable-home.bw-home-light .scoreboard-tile {
+  background: var(--hp-surface-muted) !important;
+  background-image: none !important;
+  border: 1px solid var(--hp-border-subtle) !important;
+  border-radius: 0.75rem;
+  box-shadow: none !important;
+  color: var(--hp-text-primary);
+}
+
+.lovable-home.bw-home-light .scan-lines {
+  display: none !important;
+}
+
+.lovable-home.bw-home-light .grid-bg {
+  background-image:
+    linear-gradient(rgb(15 23 42 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(15 23 42 / 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.lovable-home.bw-home-light .gold-text {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #B45309 !important;
+}
+
+/* ── Buttons (WCAG AAA Gold Contrast & Crisp Slate Secondary) ── */
+.lovable-home.bw-home-light .gold-button {
+  background: var(--hp-primary) !important;
+  background-image: none !important;
+  color: var(--hp-primary-foreground) !important;
+  border: 1px solid var(--hp-primary-hover) !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  box-shadow: var(--hp-shadow-sm) !important;
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.lovable-home.bw-home-light .gold-button-hover:hover {
+  background: var(--hp-primary-hover) !important;
+  color: var(--hp-primary-foreground) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgb(202 138 4 / 0.45) !important;
+}
+
+.lovable-home.bw-home-light .gold-button:active {
+  background: var(--hp-primary-active) !important;
+  color: #FFFFFF !important;
+}
+
+.lovable-home.bw-home-light .ghost-button {
+  background: var(--hp-surface) !important;
+  border: 1px solid var(--hp-border) !important;
+  color: var(--hp-text-primary) !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  box-shadow: var(--hp-shadow-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lovable-home.bw-home-light .ghost-button-hover:hover {
+  background: var(--hp-surface-muted) !important;
+  border-color: var(--hp-border-strong) !important;
+  color: var(--hp-text-primary) !important;
+}
+
+/* ── Light-Mode Forms & Controls ── */
+.lovable-home.bw-home-light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.lovable-home.bw-home-light textarea,
+.lovable-home.bw-home-light select {
+  background-color: var(--hp-surface) !important;
+  color: var(--hp-text-primary) !important;
+  border: 1px solid var(--hp-border) !important;
+  box-shadow: var(--hp-shadow-sm);
+}
+
+.lovable-home.bw-home-light input::placeholder,
+.lovable-home.bw-home-light textarea::placeholder {
+  color: #64748B !important;
+  opacity: 1;
+}
+
+/* ── Selected Deep-Navy Broadcast Stage & Footer (Sports Identity) ── */
+.lovable-home.bw-home-light .bw-broadcast-dark {
+  color-scheme: dark;
+  --background: #0F172A;
+  --foreground: #F8FAFC;
+  --stage: #0F172A;
+  --panel: #1E293B;
+  --panel-2: #1E293B;
+  --rail: #334155;
+  --card: #1E293B;
+  --card-foreground: #F8FAFC;
+  --popover: #1E293B;
+  --popover-foreground: #F8FAFC;
+  --primary: #FACC15;
+  --primary-foreground: #0F172A;
+  --secondary: #1E293B;
+  --secondary-foreground: #F8FAFC;
+  --muted: #1E293B;
+  --muted-foreground: #CBD5E1;
+  --border: rgb(255 255 255 / 0.14);
+  --input: #0F172A;
+  --ring: #FACC15;
+
+  --color-background: #0F172A;
+  --color-foreground: #F8FAFC;
+  --color-card: #1E293B;
+  --color-card-foreground: #F8FAFC;
+  --color-muted: #1E293B;
+  --color-muted-foreground: #CBD5E1;
+  --color-primary: #FACC15;
+  --color-primary-foreground: #0F172A;
+  --color-border: rgb(255 255 255 / 0.14);
+  --color-stage: #0F172A;
+  --color-panel: #1E293B;
+
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .panel {
+  background: linear-gradient(180deg, #1E293B, #162033) !important;
+  border: 1px solid rgb(255 255 255 / 0.12) !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 20px 45px -20px rgb(0 0 0 / 0.65) !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .panel-rail {
+  background: linear-gradient(180deg, #162033, #0F172A) !important;
+  border: 1px solid rgb(255 255 255 / 0.14) !important;
+  border-top: 2px solid #FACC15 !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7) !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .scoreboard-tile {
+  background: rgb(15 23 42 / 0.8) !important;
+  border: 1px solid rgb(255 255 255 / 0.1) !important;
+  color: #F8FAFC !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .ghost-button {
+  background: rgb(255 255 255 / 0.08) !important;
+  border: 1px solid rgb(255 255 255 / 0.2) !important;
+  color: #F8FAFC !important;
+  box-shadow: none !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .ghost-button-hover:hover {
+  background: rgb(255 255 255 / 0.16) !important;
+  border-color: rgb(250 204 21 / 0.6) !important;
+  color: #FFFFFF !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .gold-text {
+  color: #FACC15 !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .scan-lines {
+  display: block !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lovable-home.bw-home-light *,
+  .lovable-home.bw-home-light *::before,
+  .lovable-home.bw-home-light *::after {
+    scroll-behavior: auto !important;
+  }
+}

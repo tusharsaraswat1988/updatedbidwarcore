@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { deriveCategoriesFromLessons } from "../academy-lesson-helpers.js";
+import {
+  deriveCategoriesFromLessons,
+  sanitizeAcademyThumbnailUrl,
+  sanitizeAcademyVideoId,
+  sanitizeAcademyYoutubeUrl,
+  youtubeThumbnailUrl,
+} from "../academy-lesson-helpers.js";
 
 describe("deriveCategoriesFromLessons", () => {
   it("returns empty list when no lessons have categories", () => {
@@ -78,5 +84,22 @@ describe("deriveCategoriesFromLessons", () => {
         { categoryId: 1, categoryName: "Solo", categorySlug: null, displayOrder: 0 },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("placeholder video suppression", () => {
+  it("suppresses known placeholder video IDs and URLs (dQw4w9WgXcQ)", () => {
+    expect(sanitizeAcademyVideoId("dQw4w9WgXcQ")).toBeNull();
+    expect(sanitizeAcademyVideoId(" dqw4w9wgxcq ")).toBeNull();
+    expect(sanitizeAcademyVideoId("realVid1234")).toBe("realVid1234");
+
+    expect(sanitizeAcademyYoutubeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBeNull();
+    expect(sanitizeAcademyYoutubeUrl("https://www.youtube.com/watch?v=realVid1234")).toBe(
+      "https://www.youtube.com/watch?v=realVid1234",
+    );
+
+    expect(sanitizeAcademyThumbnailUrl("https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg")).toBeNull();
+    expect(youtubeThumbnailUrl("dQw4w9WgXcQ")).toBeNull();
+    expect(youtubeThumbnailUrl("realVid1234")).toBe("https://img.youtube.com/vi/realVid1234/maxresdefault.jpg");
   });
 });

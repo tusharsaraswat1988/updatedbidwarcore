@@ -66,9 +66,30 @@ interface LessonContentProps {
   headings?: LessonHeading[];
 }
 
+const QUICK_START_CHECKLIST = (
+  <div className="rounded-xl border border-border/70 bg-card/30 p-5 space-y-3 text-sm text-muted-foreground leading-relaxed">
+    <p className="font-semibold text-foreground">Quick Start Steps in BidWar Software:</p>
+    <ol className="list-decimal pl-5 space-y-1.5">
+      <li>Sign in to the Organiser Portal and click <strong>Create Tournament</strong>.</li>
+      <li>Set your sport, number of teams, virtual points purse limit, and bid increment rules.</li>
+      <li>Add player categories and share the QR registration link or upload your Excel/CSV roster.</li>
+      <li>Open the Operator Console, Team Owner links, and full-screen Stage LED view before going live.</li>
+    </ol>
+  </div>
+);
+
 export const LessonContent = memo(function LessonContent({ content, format, headings = [] }: LessonContentProps) {
   if (!content?.trim()) {
-    return <p className="text-muted-foreground">No written notes for this lesson yet.</p>;
+    return QUICK_START_CHECKLIST;
+  }
+
+  if (format === "plain" && content.trim().length < 160) {
+    return (
+      <div className="space-y-5">
+        <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">{content.trim()}</p>
+        {QUICK_START_CHECKLIST}
+      </div>
+    );
   }
 
   if (format === "html") {

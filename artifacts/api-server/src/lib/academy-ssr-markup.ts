@@ -1,4 +1,4 @@
-import { escapeHtml } from "./academy-lesson-helpers.js";
+import { escapeHtml, sanitizeAcademyThumbnailUrl, sanitizeAcademyVideoId } from "./academy-lesson-helpers.js";
 import type {
   PublicAcademyIndexData,
   PublicAcademyLessonDetail,
@@ -17,17 +17,19 @@ function youtubeThumb16x9(lesson: {
   youtubeVideoId?: string | null;
   thumbnailUrl?: string | null;
 }): string | null {
-  if (lesson.youtubeVideoId) {
+  const cleanId = sanitizeAcademyVideoId(lesson.youtubeVideoId);
+  const cleanThumb = sanitizeAcademyThumbnailUrl(lesson.thumbnailUrl);
+  if (cleanId) {
     if (
-      lesson.thumbnailUrl &&
-      !lesson.thumbnailUrl.includes("hqdefault.jpg") &&
-      !lesson.thumbnailUrl.includes("default.jpg")
+      cleanThumb &&
+      !cleanThumb.includes("hqdefault.jpg") &&
+      !cleanThumb.includes("default.jpg")
     ) {
-      return lesson.thumbnailUrl;
+      return cleanThumb;
     }
-    return `https://img.youtube.com/vi/${lesson.youtubeVideoId}/mqdefault.jpg`;
+    return `https://img.youtube.com/vi/${cleanId}/mqdefault.jpg`;
   }
-  return lesson.thumbnailUrl ?? null;
+  return cleanThumb;
 }
 
 function lessonCardHtml(
@@ -41,24 +43,24 @@ function lessonCardHtml(
       : `width="320" height="180" loading="lazy" decoding="async"`;
   const thumb = thumbUrl
     ? `<img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(lesson.title)}" ${imgAttrs} />`
-    : `<div class="academy-ssr-thumb-placeholder">Ep ${lesson.episodeNumber}</div>`;
+    : `<div class="academy-ssr-thumb-placeholder">Step ${lesson.episodeNumber}</div>`;
 
   return `<article class="academy-ssr-card">
-    <a href="/academy/${escapeHtml(lesson.slug)}">
+    <a href="/how-to-use/${escapeHtml(lesson.slug)}">
       ${thumb}
-      <p class="academy-ssr-ep">Episode ${lesson.episodeNumber}</p>
+      <p class="academy-ssr-ep">Step ${lesson.episodeNumber}</p>
       <h3>${escapeHtml(lesson.title)}</h3>
       ${lesson.categoryName ? `<p class="academy-ssr-cat">${escapeHtml(lesson.categoryName)}</p>` : ""}
       <p class="academy-ssr-meta">${lesson.durationMinutes} min · ${formatDate(lesson.publishedAt)}</p>
       ${lesson.shortDescription ? `<p class="academy-ssr-desc">${escapeHtml(lesson.shortDescription)}</p>` : ""}
-      <span>Watch Tutorial</span>
+      <span>${lesson.youtubeVideoId ? "Watch Video Guide" : "Open Setup Guide"}</span>
     </a>
   </article>`;
 }
 
 function featuredHeroHtml(lesson: PublicAcademyLessonSummary): string {
   const card = lessonCardHtml(lesson, "hero");
-  return `<section class="academy-ssr-featured"><h2>Featured Tutorial</h2>${card}</section>`;
+  return `<section class="academy-ssr-featured"><h2>Start Here · Organiser Walkthrough</h2>${card}</section>`;
 }
 
 export function buildAcademyIndexMarkup(data: PublicAcademyIndexData): string {
@@ -68,19 +70,19 @@ export function buildAcademyIndexMarkup(data: PublicAcademyIndexData): string {
   const latest = data.latestLessons.map((l) => lessonCardHtml(l)).join("\n");
   const all = data.lessons.map((l) => lessonCardHtml(l)).join("\n");
   const categories = data.categories
-    .map((c) => `<li><a href="/academy?category=${escapeHtml(c.slug)}">${escapeHtml(c.name)} (${c.lessonCount})</a></li>`)
+    .map((c) => `<li><a href="/how-to-use?category=${escapeHtml(c.slug)}">${escapeHtml(c.name)} (${c.lessonCount})</a></li>`)
     .join("\n");
 
   return `<main class="academy-ssr" id="academy-ssr-content">
   <header>
-    <nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li>Academy</li></ol></nav>
-    <h1>BidWar Academy — Sports Auction Tutorials</h1>
-    <p>Free video tutorials and step-by-step guides for franchise league organisers running live player auctions with BidWar.</p>
+    <nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li>How to Use BidWar</li></ol></nav>
+    <h1>How to Use BidWar Software</h1>
+    <p>Step-by-step guides and walkthroughs for franchise league organisers running live player auctions with BidWar.</p>
   </header>
   ${data.categories.length ? `<section><h2>Categories</h2><ul>${categories}</ul></section>` : ""}
   ${featured ? featured : ""}
-  ${data.latestLessons.length ? `<section><h2>Latest Tutorials</h2><div class="academy-ssr-grid">${latest}</div></section>` : ""}
-  ${data.lessons.length ? `<section><h2>All Tutorials</h2><div class="academy-ssr-grid">${all}</div></section>` : ""}
+  ${data.latestLessons.length ? `<section><h2>Latest Guides</h2><div class="academy-ssr-grid">${latest}</div></section>` : ""}
+  ${data.lessons.length ? `<section><h2>All Software Guides</h2><div class="academy-ssr-grid">${all}</div></section>` : ""}
 </main>`;
 }
 
@@ -94,7 +96,7 @@ function renderPlainContent(content: string): string {
 export function buildAcademyLessonMarkup(lesson: PublicAcademyLessonDetail): string {
   const crumbs = [
     `<li><a href="/">Home</a></li>`,
-    `<li><a href="/academy">Academy</a></li>`,
+    `<li><a href="/how-to-use">How to Use BidWar</a></li>`,
     ...(lesson.categoryName ? [`<li>${escapeHtml(lesson.categoryName)}</li>`] : []),
     `<li>${escapeHtml(lesson.title)}</li>`,
   ].join("");
@@ -113,15 +115,15 @@ export function buildAcademyLessonMarkup(lesson: PublicAcademyLessonDetail): str
           : "";
 
   const prev = lesson.previousLesson
-    ? `<a href="/academy/${escapeHtml(lesson.previousLesson.slug)}">← Ep ${lesson.previousLesson.episodeNumber}: ${escapeHtml(lesson.previousLesson.title)}</a>`
+    ? `<a href="/how-to-use/${escapeHtml(lesson.previousLesson.slug)}">← Step ${lesson.previousLesson.episodeNumber}: ${escapeHtml(lesson.previousLesson.title)}</a>`
     : "";
   const next = lesson.nextLesson
-    ? `<a href="/academy/${escapeHtml(lesson.nextLesson.slug)}">Ep ${lesson.nextLesson.episodeNumber}: ${escapeHtml(lesson.nextLesson.title)} →</a>`
+    ? `<a href="/how-to-use/${escapeHtml(lesson.nextLesson.slug)}">Step ${lesson.nextLesson.episodeNumber}: ${escapeHtml(lesson.nextLesson.title)} →</a>`
     : "";
 
   const related = lesson.relatedLessons.length
-    ? `<section><h2>Related Lessons</h2><ul>${lesson.relatedLessons
-        .map((r) => `<li><a href="/academy/${escapeHtml(r.slug)}">Ep ${r.episodeNumber}: ${escapeHtml(r.title)}</a></li>`)
+    ? `<section><h2>Related Guides</h2><ul>${lesson.relatedLessons
+        .map((r) => `<li><a href="/how-to-use/${escapeHtml(r.slug)}">Step ${r.episodeNumber}: ${escapeHtml(r.title)}</a></li>`)
         .join("")}</ul></section>`
     : "";
 
@@ -132,12 +134,12 @@ export function buildAcademyLessonMarkup(lesson: PublicAcademyLessonDetail): str
 
   return `<main class="academy-ssr" id="academy-ssr-content">
   <nav aria-label="Breadcrumb"><ol>${crumbs}</ol></nav>
-  <p class="academy-ssr-ep">Episode ${lesson.episodeNumber}</p>
+  <p class="academy-ssr-ep">Step ${lesson.episodeNumber}</p>
   <h1>${escapeHtml(lesson.title)}</h1>
   ${lesson.categoryName ? `<p class="academy-ssr-cat">${escapeHtml(lesson.categoryName)}</p>` : ""}
   <p class="academy-ssr-meta">${lesson.durationMinutes} min · Published ${formatDate(lesson.publishedAt)}</p>
   ${heroVideo}
-  <section><h2>Lesson Description</h2>${body}</section>
+  <section><h2>Step-by-Step Guide</h2>${body}</section>
   ${topics}
   <nav class="academy-ssr-nav">${prev} ${next}</nav>
   ${related}

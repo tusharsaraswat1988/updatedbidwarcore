@@ -24,7 +24,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-interface RoadmapModule {
+import type { PublicAcademyLessonSummary } from "@/lib/academy-public";
+
+export interface RoadmapModule {
   episode: number;
   title: string;
   description: string;
@@ -35,7 +37,7 @@ interface RoadmapModule {
   slug?: string;
 }
 
-const ROADMAP_MODULES: RoadmapModule[] = [
+export const ROADMAP_MODULES: RoadmapModule[] = [
   {
     episode: 1,
     title: "Tournament Setup & Basic Settings",
@@ -45,7 +47,7 @@ const ROADMAP_MODULES: RoadmapModule[] = [
     category: "Getting Started",
     icon: Layers,
     status: "available",
-    slug: "how-to-create-your-first-tournament-in-bidwar-bidwar-academy-episode-1",
+    slug: "how-to-run-your-first-auction",
   },
   {
     episode: 2,
@@ -89,7 +91,11 @@ const ROADMAP_MODULES: RoadmapModule[] = [
   },
 ];
 
-export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
+export const CurriculumRoadmap = memo(function CurriculumRoadmap({
+  lessons = [],
+}: {
+  lessons?: PublicAcademyLessonSummary[];
+}) {
   const [topicName, setTopicName] = useState("");
   const [topicDetails, setTopicDetails] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -113,13 +119,13 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary mb-1">
             <Sparkles className="h-4 w-4" />
-            Comprehensive Learning Track
+            Step-by-Step Software Track
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-            BidWar Masterclass Curriculum
+            5-Step BidWar Software Setup Guide
           </h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-            A structured, 5-part video series covering everything from your initial tournament draft to final squad celebrations.
+            Everything a new organiser needs to set up a tournament, run live bidding, and connect stage displays.
           </p>
         </div>
 
@@ -132,9 +138,9 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Suggest an Academy Tutorial</DialogTitle>
+              <DialogTitle>Request a BidWar Software Guide</DialogTitle>
               <DialogDescription>
-                Is there a specific tournament workflow or auction format you want us to cover? We record tutorials weekly.
+                Is there a specific BidWar setup step or auction format you want us to cover? We add new software walkthroughs weekly.
               </DialogDescription>
             </DialogHeader>
             {submitted ? (
@@ -177,8 +183,10 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROADMAP_MODULES.map((mod) => {
           const Icon = mod.icon;
-          const isAvailable = mod.status === "available";
-          const isInProd = mod.status === "in_production";
+          const matchedLesson = lessons.find((l) => l.episodeNumber === mod.episode);
+          const resolvedSlug = matchedLesson?.slug ?? mod.slug;
+          const isAvailable = Boolean(matchedLesson) || mod.status === "available";
+          const isInProd = !isAvailable && mod.status === "in_production";
 
           return (
             <div
@@ -195,16 +203,16 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
                     <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/15 text-primary text-xs font-black">
                       {mod.episode}
                     </span>
-                    Episode {mod.episode}
+                    Step {mod.episode}
                   </span>
 
                   {isAvailable ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
-                      <CheckCircle2 className="h-3 w-3" /> Published
+                      <CheckCircle2 className="h-3 w-3" /> Available
                     </span>
                   ) : isInProd ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-400">
-                      <Clock className="h-3 w-3 animate-spin" /> In Production
+                      <Clock className="h-3 w-3 animate-spin" /> Video In Production
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -235,12 +243,12 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap() {
                   <Clock className="h-3 w-3" /> {mod.duration}
                 </span>
 
-                {isAvailable && mod.slug ? (
+                {isAvailable && resolvedSlug ? (
                   <Link
-                    href={`/academy/${mod.slug}`}
+                    href={`/how-to-use/${resolvedSlug}`}
                     className="font-bold text-primary hover:underline inline-flex items-center gap-1"
                   >
-                    Watch Tutorial →
+                    Open Setup Guide →
                   </Link>
                 ) : (
                   <span className="text-muted-foreground/70 text-[11px] italic">Coming shortly</span>

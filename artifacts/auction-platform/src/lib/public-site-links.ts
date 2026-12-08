@@ -33,6 +33,8 @@ export const SECTION_ID_ALIASES: Record<string, string> = {
   "tournaments": "tournament-galleries",
   "cases": "tournament-galleries",
   "clients": "our-clients",
+  "academy": "how-it-works",
+  "how-to-use": "how-it-works",
 };
 
 export function resolveSectionId(idOrAlias: string): string {

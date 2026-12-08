@@ -5,11 +5,11 @@ const BASE = "https://bidwar.in";
 const SYNC_ID = "academy-jsonld-sync";
 
 function buildLessonGraph(lesson: PublicAcademyLessonDetail, brandLogoUrl: string) {
-  const canonical = `${BASE}/academy/${lesson.slug}`;
+  const canonical = `${BASE}/how-to-use/${lesson.slug}`;
   const description =
     lesson.seoDescription?.trim() ||
     lesson.shortDescription?.trim() ||
-    `Episode ${lesson.episodeNumber} tutorial from BidWar Academy.`;
+    `Step ${lesson.episodeNumber} guide on how to use BidWar software.`;
   const published = lesson.publishedAt.slice(0, 10);
 
   const graph: Record<string, unknown>[] = [
@@ -20,19 +20,19 @@ function buildLessonGraph(lesson: PublicAcademyLessonDetail, brandLogoUrl: strin
       description,
       url: canonical,
       inLanguage: "en-IN",
-      isPartOf: { "@type": "CollectionPage", name: "BidWar Academy", url: `${BASE}/academy` },
+      isPartOf: { "@type": "CollectionPage", name: "How to Use BidWar Software", url: `${BASE}/how-to-use` },
     },
     {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${BASE}/` },
-        { "@type": "ListItem", position: 2, name: "Academy", item: `${BASE}/academy` },
+        { "@type": "ListItem", position: 2, name: "How to Use BidWar", item: `${BASE}/how-to-use` },
         ...(lesson.categoryName
           ? [{
               "@type": "ListItem",
               position: 3,
               name: lesson.categoryName,
-              item: `${BASE}/academy?category=${lesson.categorySlug}`,
+              item: `${BASE}/how-to-use?category=${lesson.categorySlug}`,
             }]
           : []),
         {

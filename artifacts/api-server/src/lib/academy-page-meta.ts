@@ -9,7 +9,7 @@ import {
 } from "./academy-public-service.js";
 import { toIsoDateTime } from "@workspace/blog-data";
 
-const ACADEMY_LESSON_RE = /^\/academy\/([a-z0-9-]+)$/;
+const ACADEMY_LESSON_RE = /^\/(?:how-to-use|academy)\/([a-z0-9-]+)$/;
 
 function withOg(meta: PageMeta): PageMeta {
   if (meta.ogImage) return meta;
@@ -42,16 +42,16 @@ function buildLessonSchemas(lesson: PublicAcademyLessonDetail, canonical: string
     inLanguage: "en-IN",
     isPartOf: {
       "@type": "CollectionPage",
-      name: "BidWar Academy",
-      url: `${BASE_URL}/academy`,
+      name: "How to Use BidWar Software",
+      url: `${BASE_URL}/how-to-use`,
     },
   };
 
   const crumbs = breadcrumbSchema([
     { name: "Home", item: `${BASE_URL}/` },
-    { name: "Academy", item: `${BASE_URL}/academy` },
+    { name: "How to Use BidWar", item: `${BASE_URL}/how-to-use` },
     ...(lesson.categoryName && lesson.categorySlug
-      ? [{ name: lesson.categoryName, item: `${BASE_URL}/academy?category=${lesson.categorySlug}` }]
+      ? [{ name: lesson.categoryName, item: `${BASE_URL}/how-to-use?category=${lesson.categorySlug}` }]
       : []),
     { name: lesson.title, item: canonical },
   ]);
@@ -89,7 +89,7 @@ function buildLessonSchemas(lesson: PublicAcademyLessonDetail, canonical: string
 }
 
 export function isAcademyPublicPath(pathname: string): boolean {
-  return pathname === "/academy" || ACADEMY_LESSON_RE.test(pathname);
+  return pathname === "/how-to-use" || pathname === "/academy" || ACADEMY_LESSON_RE.test(pathname);
 }
 
 export function parseAcademyLessonSlug(pathname: string): string | null {
@@ -98,30 +98,30 @@ export function parseAcademyLessonSlug(pathname: string): string | null {
 }
 
 export async function resolveAcademyPageMeta(pathname: string): Promise<PageMeta | null> {
-  if (pathname === "/academy") {
+  if (pathname === "/how-to-use" || pathname === "/academy") {
     return withOg({
-      title: "BidWar Academy — Sports Auction Tutorials & Platform Guides",
+      title: "How to Use BidWar Software — Step-by-Step Auction Setup Guides",
       description:
-        "Free video tutorials and step-by-step guides for running franchise league player auctions with BidWar. Learn auction setup, live bidding, and organiser workflows.",
-      canonical: `${BASE_URL}/academy`,
-      ogTitle: "BidWar Academy — Sports Auction Tutorials",
+        "Step-by-step guides and walkthroughs for organisers, operators, and team owners using BidWar software. Learn tournament setup, live bidding, and stage LED configuration.",
+      canonical: `${BASE_URL}/how-to-use`,
+      ogTitle: "How to Use BidWar Software — Step-by-Step Guides",
       ogDescription:
-        "Video tutorials and guides for franchise league organisers using BidWar's live auction platform.",
+        "Step-by-step software guides for franchise league organisers using BidWar's live auction platform.",
       schemas: [
         {
           "@context": "https://schema.org",
           "@graph": [
             {
               "@type": "CollectionPage",
-              name: "BidWar Academy",
-              url: `${BASE_URL}/academy`,
+              name: "How to Use BidWar Software",
+              url: `${BASE_URL}/how-to-use`,
               description:
-                "Sports auction tutorials and platform walkthroughs for cricket, football, kabaddi and franchise leagues.",
+                "Step-by-step software guides and platform walkthroughs for cricket, football, kabaddi and franchise leagues.",
               isPartOf: { "@type": "WebSite", name: "BidWar", url: BASE_URL },
             },
             breadcrumbSchema([
               { name: "Home", item: `${BASE_URL}/` },
-              { name: "Academy", item: `${BASE_URL}/academy` },
+              { name: "How to Use BidWar", item: `${BASE_URL}/how-to-use` },
             ]),
           ],
         },
@@ -136,7 +136,7 @@ export async function resolveAcademyPageMeta(pathname: string): Promise<PageMeta
   if (!data) return null;
 
   const lesson = data.lesson;
-  const canonical = `${BASE_URL}/academy/${lesson.slug}`;
+  const canonical = `${BASE_URL}/how-to-use/${lesson.slug}`;
   const title = getLessonMetaTitle(lesson);
   const description = getLessonMetaDescription(lesson);
   const ogImage =

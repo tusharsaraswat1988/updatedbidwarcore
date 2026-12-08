@@ -224,8 +224,8 @@ export default function AdminAcademyLessonFormPage() {
 
   return (
     <AdminShell
-      title={isEdit ? "Edit Lesson" : "New Lesson"}
-      eyebrow="Knowledge Center · Academy"
+      title={isEdit ? "Edit Guide" : "New Guide"}
+      eyebrow="Knowledge Center · How-To Guides"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate("/admin/knowledge-center/academy")}>
@@ -239,7 +239,7 @@ export default function AdminAcademyLessonFormPage() {
           </Button>
           {form.status === "published" && slugPreview && (
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
-              <a href={`/academy/${slugPreview}`} target="_blank" rel="noopener noreferrer">
+              <a href={`/how-to-use/${slugPreview}`} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4" /> View Public Page
               </a>
             </Button>

@@ -6,9 +6,8 @@ import {
   Tv,
   Smartphone,
   Laptop,
-  BarChart3,
   CheckCircle2,
-  GraduationCap,
+  BookOpen,
   Radio,
   MessageSquare,
   FileSpreadsheet,
@@ -18,11 +17,12 @@ import {
   ChevronDown,
   ArrowUp,
   Gavel,
-  CircleDot,
   Trophy,
+  Activity,
   MonitorPlay,
-  ArrowUpRight,
-  Menu,
+  Phone,
+  Mail,
+  MapPin,
 } from "lucide-react";
 import { HomeSchemaMarkup } from "@/components/schema-markup";
 import type { PaymentPlan } from "@/components/payment-modal";
@@ -52,27 +52,27 @@ import {
 } from "@/components/home/organizer-video-reviews";
 import { HeroTournamentShowcase } from "@/components/home/hero-tournament-showcase";
 import { OurClientsSection } from "@/components/home/our-clients-section";
-
 import { PricingSection } from "@/components/home/pricing-section";
 
 const PaymentModal = lazy(() =>
   import("@/components/payment-modal").then((m) => ({ default: m.PaymentModal })),
 );
 
-const landingHeaderPreset = getBrandSurfacePreset("landing-header");
+const lightHeaderPreset = getBrandSurfacePreset("organizer-dashboard-header");
 const landingFooterPreset = getBrandSurfacePreset("landing-footer");
 const BRAND_NAME = "BidWar";
 const DEMO_WA_MESSAGE =
-  "Hi, I want to book a live BidWar demo for my sports auction. Can you help me set up?";
+  "Hi, I want to book a live BidWar demo for my sports tournament. Can you help me set up?";
 
 function scrollToSection(sectionId: string, event?: MouseEvent<HTMLAnchorElement>, surfaceIndex?: number) {
   event?.preventDefault();
   const targetId = resolveSectionId(sectionId);
   const el = document.getElementById(targetId) || document.getElementById(sectionId);
   if (el) {
-    const yOffset = -95; // Account for sticky header + breathing room
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const yOffset = -84;
     const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
-    window.scrollTo({ top: y, behavior: "smooth" });
+    window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
   }
   if (surfaceIndex !== undefined) {
     window.dispatchEvent(
@@ -83,25 +83,25 @@ function scrollToSection(sectionId: string, event?: MouseEvent<HTMLAnchorElement
 
 const brandTextFallback = (className: string) => (
   <span className={className} role="img" aria-label={`${BRAND_NAME} logo`}>
-    BidWar<span className="text-primary">.in</span>
+    BidWar<span className="text-amber-600">.in</span>
   </span>
 );
 
 function BrandMark({ className }: { className?: string }) {
   const { logos, iconVersion, brandName } = usePublicBranding();
-  const adminWordmark = getBrandWordmarkSrc(logos, landingHeaderPreset.logoOrder);
+  const adminWordmark = getBrandWordmarkSrc(logos, lightHeaderPreset.logoOrder);
   const src =
-    adminWordmark || getPublicBrandLogoSrc(landingHeaderPreset.logoOrder, iconVersion);
+    adminWordmark || getPublicBrandLogoSrc(lightHeaderPreset.logoOrder, iconVersion);
 
   return (
     <BrandLogoImage
       src={src}
       alt={getBrandLogoAlt(brandName || BRAND_NAME)}
-      className={className ?? "h-10 w-auto max-w-[168px] object-contain object-left"}
-      width={168}
-      height={40}
+      className={className ?? "h-9 w-auto max-w-[156px] object-contain object-left"}
+      width={156}
+      height={36}
       loading="eager"
-      fallback={brandTextFallback("font-display text-xl tracking-wider font-bold")}
+      fallback={brandTextFallback("font-display text-xl tracking-tight font-bold text-slate-900")}
     />
   );
 }
@@ -110,160 +110,20 @@ function BrandMark({ className }: { className?: string }) {
 /* Reusable Micro-Components                                          */
 /* ------------------------------------------------------------------ */
 
-function LiveBadge({ label = "LIVE" }: { label?: string }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--live)]/40 bg-[color:var(--live)]/10 px-3 py-1 text-[11px] font-bold tracking-[0.2em] text-[color:var(--live)]">
-      <span className="live-dot" />
-      {label}
-    </span>
-  );
-}
-
 function StatTile({ value, label, sub }: { value: string; label: string; sub?: string }) {
-  const isCompact = value.length > 5;
-  const isMini = value.length > 8;
-
   return (
-    <div className="scoreboard-tile flex min-h-[84px] flex-col justify-between gap-1 rounded-xl border border-white/10 bg-card/60 px-3.5 py-3 transition-colors hover:border-primary/40 sm:px-4 sm:py-3.5">
-      <span className="break-words text-[10px] font-semibold uppercase leading-tight tracking-[0.16em] text-muted-foreground" title={label}>
+    <div className="flex flex-col justify-between gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-xs transition-colors hover:border-slate-300 min-h-[82px]">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 leading-tight">
         {label}
       </span>
-      <span
-        className={`break-words font-display font-bold leading-tight text-primary count-flicker ${
-          isMini ? "text-lg sm:text-xl" : isCompact ? "text-2xl sm:text-2xl" : "text-2xl sm:text-3xl"
-        }`}
-        title={value}
-      >
+      <span className="font-display text-lg sm:text-xl font-bold leading-tight text-slate-900">
         {value}
       </span>
       {sub ? (
-        <span className="break-words text-[11px] leading-tight text-muted-foreground/80" title={sub}>
+        <span className="text-xs text-slate-600 leading-tight">
           {sub}
         </span>
-      ) : (
-        <span className="h-1.5" />
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Interactive Live Bidding Simulation Card                           */
-/* ------------------------------------------------------------------ */
-
-function formatPtsShort(n: number): string {
-  return `${n.toLocaleString("en-IN")}k Pts`;
-}
-
-function AuctionCard({
-  player = "ROHIT KAMBLE",
-  role = "All-Rounder · Right-Hand Bat · Off-Spin",
-  base = 50,
-  target = 340,
-  team = "MUMBAI TITANS",
-  sold = false,
-  animate = true,
-  purseLeft = "1.62 Cr Pts",
-}: {
-  player?: string;
-  role?: string;
-  base?: number;
-  target?: number;
-  team?: string;
-  sold?: boolean;
-  animate?: boolean;
-  purseLeft?: string;
-}) {
-  const [bid, setBid] = useState(animate ? base : target);
-  const [showStamp, setShowStamp] = useState(!animate && sold);
-
-  useEffect(() => {
-    if (!animate) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      setBid(target);
-      if (sold) setShowStamp(true);
-      return;
-    }
-
-    let current = base;
-    const step = Math.max(5, Math.round((target - base) / 34));
-    const id = window.setInterval(() => {
-      current += step + Math.round(Math.random() * 8);
-      if (current >= target) {
-        current = target;
-        setBid(current);
-        window.clearInterval(id);
-        if (sold) window.setTimeout(() => setShowStamp(true), 350);
-      } else {
-        setBid(current);
-      }
-    }, 70);
-    return () => window.clearInterval(id);
-  }, [animate, base, target, sold]);
-
-  return (
-    <div className="panel-rail relative overflow-hidden rounded-2xl border border-primary/30 bg-card/70 p-5 shadow-2xl backdrop-blur-md">
-      {/* Broadcast lower-third top strip */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2">
-          <LiveBadge label={sold || showStamp ? "SOLD" : "ON BLOCK"} />
-          <span className="font-mono text-[10px] tracking-widest text-muted-foreground">LOT · 047</span>
-        </div>
-        <span className="font-mono text-[10px] tracking-widest text-primary font-bold">POINTS PURSE · NOT MONEY</span>
-      </div>
-
-      {/* Player + role */}
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div>
-          <div className="font-display text-2xl font-bold leading-none text-foreground tracking-wide">{player}</div>
-          <div className="mt-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{role}</div>
-        </div>
-        <div className="scoreboard-tile flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 border border-primary/25">
-          <span className="font-display text-xl font-bold text-primary">#47</span>
-        </div>
-      </div>
-
-      {/* Bid ticker */}
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <div className="scoreboard-tile px-3 py-2 rounded-lg bg-black/50 border border-white/5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Base Points</div>
-          <div className="font-mono text-base text-foreground font-bold">{formatPtsShort(base)}</div>
-        </div>
-        <div className="scoreboard-tile px-3 py-2 rounded-lg bg-black/50 border border-primary/30">
-          <div className="flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Current Bid</div>
-            <span className="text-[10px] font-mono text-primary animate-pulse">▲ LIVE</span>
-          </div>
-          <div className="font-mono text-base text-primary font-bold count-flicker">{formatPtsShort(bid)}</div>
-        </div>
-      </div>
-
-      {/* Team + purse */}
-      <div className="mt-4 flex items-center justify-between rounded-lg bg-black/50 border border-white/10 px-3.5 py-2.5">
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Leading Bidder</div>
-          <div className="font-display text-sm font-bold text-primary tracking-wide">{team}</div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Purse Remaining</div>
-          <div className="font-mono text-sm text-foreground font-bold">{purseLeft}</div>
-        </div>
-      </div>
-
-      {/* Scan-line texture */}
-      <div className="pointer-events-none absolute inset-0 scan-lines opacity-20" />
-
-      {/* SOLD stamp overlay */}
-      {showStamp && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="sold-stamp stamp-in font-display text-5xl font-black text-emerald-400 border-4 border-emerald-400 rounded-xl px-6 py-2 rotate-[-12deg] bg-black/80 shadow-2xl">
-            SOLD
-          </span>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -276,11 +136,8 @@ export default function LovableHome() {
   const [, navigate] = useLocation();
   const goSignup = () => navigate("/organizer?tab=signup");
   const goBlog = () => navigate("/blog");
-  const goAcademy = () => navigate("/academy");
+  const goAcademy = () => navigate("/how-to-use");
   const goContact = () => navigate("/contact");
-  const openDemoWhatsApp = () => {
-    window.open(waMeUrl(DEMO_WA_MESSAGE), "_blank", "noopener,noreferrer");
-  };
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -324,15 +181,23 @@ export default function LovableHome() {
     setLightboxOpen(true);
   };
 
-  const handlePlayWalkthrough = () => {
+  const handlePlayTournamentVideo = (tour: {
+    name: string;
+    sportTag: string;
+    youtubeId?: string;
+  }) => {
     setVideoModalProps({
       isOpen: true,
       onClose: () => setVideoModalProps(null),
-      title: "BidWar Live Sports Auction: 2-Minute Full Overview",
-      subtitle: "See how operator console, team-owner mobile PWA and 1080p60 LED wall sync in real-time.",
-      tournamentTag: "LIVE DEMO",
-      organizerName: "BidWar Broadcast Team",
-      videoUrl: "https://www.youtube.com/@bidwarofficial",
+      title: `${tour.name} — Event Highlight`,
+      subtitle: `Live league highlight from ${tour.name}`,
+      tournamentTag: tour.sportTag,
+      organizerName: "BidWar Official",
+      youtubeId: tour.youtubeId,
+      videoUrl: tour.youtubeId
+        ? `https://www.youtube.com/watch?v=${tour.youtubeId}`
+        : `https://www.youtube.com/@bidwarofficial`,
+      comingSoon: !tour.youtubeId,
     });
   };
 
@@ -352,25 +217,14 @@ export default function LovableHome() {
     });
   };
 
-  const handlePlayTutorialVideo = (title: string, duration: string, tag: string) => {
-    setVideoModalProps({
-      isOpen: true,
-      onClose: () => setVideoModalProps(null),
-      title: `BidWar Academy: ${title}`,
-      subtitle: `Official step-by-step masterclass tutorial (${duration}) · ${tag}`,
-      tournamentTag: tag,
-      organizerName: "BidWar Academy",
-      videoUrl: "https://www.youtube.com/@bidwarofficial",
-    });
-  };
-
   return (
     <>
       <HomeSchemaMarkup />
       <div className="lovable-home bw-home-light has-mobile-sticky-cta min-h-screen min-w-0 max-w-full overflow-x-clip text-foreground bg-stage">
+        {/* 1. Simplified Navigation */}
         <Header
           onOpenDrawer={() => setDrawerOpen(true)}
-          goBlog={goBlog}
+          drawerOpen={drawerOpen}
           goAcademy={goAcademy}
         />
         {drawerOpen && (
@@ -383,80 +237,82 @@ export default function LovableHome() {
         )}
 
         <main className="min-w-0 max-w-full">
-          {/* 1. Hero Section with Live Tournament Showcase */}
-          <Hero goSignup={goSignup} onDemo={openDemoWhatsApp} />
+          {/* 2. Clear Organiser-First Hero */}
+          <Hero />
 
-          {/* 2. Trust Strip & Live Tournament Ticker */}
+          {/* 3. Tournament Evidence and Trust Indicators */}
           <TrustBadges />
           <Ticker />
+          <OurClientsSection variant="light" />
 
-          <ProductOfferings />
+          {/* 4. Product Capabilities */}
+          <ProductCapabilities />
 
-          {/* 3. The 7 Connected Surfaces (Auction Control, Bidding Web App, LED Screen, OBS, Live View, Communications, Reports) */}
+          {/* 5. Real Product Interface Showcase + Interactive Broadcast Simulator */}
           <ProductShowcase onOpenLightbox={openLightbox} />
+          <TournamentCalculator variant="light" onStartTrial={goSignup} />
 
-          {/* 4. Real Tournaments & Photographic Evidence */}
-          <RealTournaments onOpenLightbox={openLightbox} onPlayReel={handlePlayWalkthrough} />
+          {/* 6. How BidWar Works */}
+          <HowItWorks />
 
-          {/* 5. Verified Organizer Video Reviews */}
-          <OrganizerVideoReviews onPlayVideo={handlePlayReviewVideo} />
+          {/* 7. Tournament Case Studies */}
+          <RealTournaments onOpenLightbox={openLightbox} onPlayVideo={handlePlayTournamentVideo} />
 
-          {/* 6. BidWar Academy Video Masterclass */}
-          <AcademyPromo onPlayLesson={handlePlayTutorialVideo} />
+          {/* 8. Verified Organiser Testimonials */}
+          <OrganizerVideoReviews variant="light" onPlayVideo={handlePlayReviewVideo} />
 
-          {/* 7. Interactive Tournament Setup & Duration Calculator */}
-          <TournamentCalculator onStartTrial={goSignup} />
-
-          {/* 8. Transparent Tournament Pricing */}
+          {/* 9. Transparent Pricing */}
           <Pricing goSignup={goSignup} />
 
-          {/* 9. FAQ Section */}
+          {/* 10. FAQ */}
           <FAQ />
 
-          {/* 10. Contact Desk */}
+          {/* 11. Contact & Final CTA */}
           <ContactSection onOpen={() => setContactOpen(true)} />
-
-          {/* 11. Our Clients (Brands, Firms, and Auction Organisations) */}
-          <OurClientsSection />
+          <FinalCtaBand />
 
           <Footer />
         </main>
 
         {/* Video Player Modal */}
         {videoModalProps && (
-          <VideoModal {...videoModalProps} onClose={() => setVideoModalProps(null)} />
+          <div className="bw-broadcast-dark">
+            <VideoModal {...videoModalProps} onClose={() => setVideoModalProps(null)} />
+          </div>
         )}
 
         {/* Photo Lightbox Viewer */}
-        <PhotoLightbox
-          isOpen={lightboxOpen}
-          onClose={() => setLightboxOpen(false)}
-          items={lightboxItems}
-          currentIndex={lightboxIndex}
-          onIndexChange={setLightboxIndex}
-        />
+        <div className="bw-broadcast-dark">
+          <PhotoLightbox
+            isOpen={lightboxOpen}
+            onClose={() => setLightboxOpen(false)}
+            items={lightboxItems}
+            currentIndex={lightboxIndex}
+            onIndexChange={setLightboxIndex}
+          />
+        </div>
 
         {/* Sticky Desktop & Mobile CTAs */}
         <a
           href={waMeUrl(DEMO_WA_MESSAGE)}
           target="_blank"
           rel="noopener noreferrer"
-          className="gold-button gold-button-hover fixed bottom-6 right-6 z-40 hidden rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-wider shadow-2xl md:inline-flex items-center gap-2"
+          className="gold-button gold-button-hover fixed bottom-6 right-6 z-40 hidden rounded-full px-5 py-3 text-xs font-bold shadow-lg md:inline-flex items-center gap-2"
           aria-label="Book live demo on WhatsApp"
         >
-          <span>Book Live Demo</span>
-          <span>→</span>
+          <span>Book a Live Demo</span>
+          <span aria-hidden="true">→</span>
         </a>
         <ScrollToTopButton placement="desktop-left" />
         <div
           ref={stickyCtaRef}
           data-home-sticky-cta=""
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-stage/95 px-3 pt-3 backdrop-blur-md md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pt-3 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <div className="flex items-center gap-2">
             <a
               href="/organizer?tab=signup"
-              className="gold-button min-h-11 flex-1 inline-flex items-center justify-center rounded-md px-3 py-3 text-xs font-bold uppercase tracking-wider focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="gold-button min-h-11 flex-1 inline-flex items-center justify-center rounded-lg px-3 py-2.5 text-xs font-bold"
             >
               Start Free Trial (2 Teams)
             </a>
@@ -465,7 +321,7 @@ export default function LovableHome() {
                 type="button"
                 onClick={scrollPageToTop}
                 aria-label="Scroll back to top"
-                className="bw-scroll-top flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/50 bg-black/85 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="bw-scroll-top flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-900 text-amber-400 cursor-pointer"
               >
                 <ArrowUp className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -480,54 +336,176 @@ export default function LovableHome() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Header Navigation                                                  */
+/* 1. Simplified Header Navigation                                    */
 /* ------------------------------------------------------------------ */
 
-function Header({ onOpenDrawer, goBlog, goAcademy }: {
+function Header({
+  onOpenDrawer,
+  drawerOpen,
+  goAcademy,
+}: {
   onOpenDrawer: () => void;
-  goBlog: () => void;
+  drawerOpen: boolean;
   goAcademy: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-30 min-w-0 border-b border-white/10 bg-stage/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-        <a href="/" className="flex min-w-0 items-center mr-2 xl:mr-6 2xl:mr-8" aria-label={`${BRAND_NAME} Home`}>
-          <BrandMark className="h-8 sm:h-9 md:h-10 w-auto max-w-[6.25rem] sm:max-w-[7.25rem] md:max-w-[168px] object-contain object-left" />
+    <header className="sticky top-0 z-30 min-w-0 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <a href="/" className="flex min-w-0 items-center mr-2 xl:mr-6" aria-label={`${BRAND_NAME} Home`}>
+          <BrandMark className="h-8 sm:h-9 w-auto max-w-[6.5rem] sm:max-w-[7.5rem] md:max-w-[156px] object-contain object-left" />
         </a>
 
-        <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1 text-sm font-medium text-slate-600">
-          <a href="#offerings" onClick={(e) => scrollToSection("offerings", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Platform</a>
-          <a href="#features" onClick={(e) => scrollToSection("features", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">How it works</a>
-          <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Events</a>
-          <a href="#pricing" onClick={(e) => scrollToSection("pricing", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Pricing</a>
+        <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-1 2xl:gap-2 text-[13px] font-medium text-slate-700">
+          <a
+            href="#capabilities"
+            onClick={(e) => scrollToSection("capabilities", e)}
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            Capabilities
+          </a>
+          <a
+            href="#auction-screens"
+            onClick={(e) => scrollToSection("auction-screens", e)}
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            Product Tour
+          </a>
+          <a
+            href="#how-it-works"
+            onClick={(e) => scrollToSection("how-it-works", e)}
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            How It Works
+          </a>
+          <a
+            href="#tournament-galleries"
+            onClick={(e) => scrollToSection("tournament-galleries", e)}
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            Case Studies
+          </a>
+          <a
+            href="#pricing"
+            onClick={(e) => scrollToSection("pricing", e)}
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            Pricing
+          </a>
+          <a
+            href="/bpl"
+            className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
+            title="BidWar Premier League"
+          >
+            BidWar Premier League
+          </a>
+
+          {/* Solutions & Resources Dropdown */}
           <div className="relative group">
-            <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950" aria-label="Open more navigation links">
-              More <ChevronDown className="h-4 w-4 text-slate-400 transition group-hover:rotate-180" />
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+              aria-label="Open more navigation links"
+            >
+              More <ChevronDown className="w-3.5 h-3.5 text-slate-500 transition-transform group-hover:rotate-180" aria-hidden="true" />
             </button>
-            <div className="invisible absolute right-0 top-full z-40 mt-2 w-[min(90vw,560px)] translate-y-1 rounded-2xl border border-slate-200 bg-white p-5 opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-              <div className="grid grid-cols-2 gap-5">
+            <div className="invisible absolute right-0 top-full z-40 mt-2 w-[620px] rounded-2xl border border-slate-200 bg-white p-5 opacity-0 shadow-xl transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              <div className="grid grid-cols-3 gap-5">
                 <div>
-                  <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Explore by sport</p>
-                  {SOLUTION_SPORT_LINKS.map((link) => <a key={link.href} href={link.href} className="block rounded-lg px-2 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-950">{link.label}</a>)}
+                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+                    By Sport
+                  </div>
+                  <div className="space-y-0.5 mt-1">
+                    {SOLUTION_SPORT_LINKS.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        className="block rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
                 </div>
+
                 <div>
-                  <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Resources</p>
-                  {MORE_NAV_LINKS.map((link) => <a key={link.label} href={link.href} onClick={(e) => { if ("sectionId" in link && link.sectionId) scrollToSection(link.sectionId, e); }} className="block rounded-lg px-2 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-950">{link.label}</a>)}
+                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+                    Platform
+                  </div>
+                  <div className="space-y-0.5 mt-1">
+                    {SOLUTION_PLATFORM_LINKS.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        className="block rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
                 </div>
+
+                <div>
+                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+                    Resources
+                  </div>
+                  <div className="space-y-0.5 mt-1">
+                    <a
+                      href="/how-to-use"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        goAcademy();
+                      }}
+                      className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-amber-800 hover:bg-amber-50 transition-colors"
+                    >
+                      How to Use BidWar Software
+                    </a>
+                    {MORE_NAV_LINKS.map((link) => (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        onClick={(e) => {
+                          if ("sectionId" in link && link.sectionId) {
+                            scrollToSection(link.sectionId, e);
+                          }
+                        }}
+                        className="block rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="pt-3 mt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 px-1">
+                <a
+                  href="#simulator"
+                  onClick={(e) => scrollToSection("simulator", e)}
+                  className="hover:text-slate-900 font-medium transition"
+                >
+                  Try Live Simulator →
+                </a>
+                <a href="/contact" className="hover:text-slate-900 font-medium transition">
+                  Custom tournament setup? Contact us →
+                </a>
               </div>
             </div>
           </div>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2.5 xl:ml-4">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5 xl:ml-4">
           <PublicAuthCta variant="homepage" />
           <button
             type="button"
             onClick={onOpenDrawer}
-            className="ghost-button shrink-0 rounded-md p-1.5 sm:p-2 xl:hidden"
+            aria-expanded={drawerOpen}
+            className="ghost-button inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg xl:hidden cursor-pointer"
             aria-label="Open navigation menu"
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <line x1="3" y1="7" x2="21" y2="7" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="17" x2="21" y2="17" />
+            </svg>
           </button>
         </div>
       </div>
@@ -539,46 +517,69 @@ function Header({ onOpenDrawer, goBlog, goAcademy }: {
 /* Mobile Drawer Navigation                                           */
 /* ------------------------------------------------------------------ */
 
-function MobileDrawer({ onClose, goBlog, goAcademy, goContact }: {
+function MobileDrawer({
+  onClose,
+  goBlog,
+  goAcademy,
+  goContact,
+}: {
   onClose: () => void;
   goBlog: () => void;
   goAcademy: () => void;
   goContact: () => void;
 }) {
   const [solutionsOpen, setSolutionsOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 bg-stage/98 backdrop-blur-lg xl:hidden flex flex-col">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 shrink-0">
-        <span className="font-display text-lg font-bold tracking-wider">MENU</span>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Site navigation"
+      className="fixed inset-0 z-50 bg-white text-slate-900 xl:hidden flex flex-col"
+    >
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 shrink-0">
+        <BrandMark className="h-8 w-auto object-contain" />
         <button
           type="button"
           onClick={onClose}
-          className="ghost-button rounded-md px-3 py-1.5 text-xs font-bold"
-          aria-label="Close menu"
+          className="ghost-button min-h-11 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer"
+          aria-label="Close navigation menu"
         >
           Close ✕
         </button>
       </div>
-      <nav className="flex-1 flex flex-col overflow-y-auto p-5 text-base font-display">
-        {/* Prominent Auth CTAs at top of mobile menu */}
+      <nav aria-label="Mobile navigation" className="flex-1 flex flex-col overflow-y-auto p-5 text-base font-medium">
         <div className="mb-4">
           <PublicAuthCta variant="drawer" onBeforeNavigate={onClose} />
         </div>
 
         {([
+          { label: "Capabilities", href: "#capabilities", sectionId: "capabilities" },
+          { label: "Product Tour (7 Screens)", href: "#auction-screens", sectionId: "auction-screens" },
+          { label: "Live Broadcast Simulator", href: "#simulator", sectionId: "simulator" },
+          { label: "How It Works", href: "#how-it-works", sectionId: "how-it-works" },
+          { label: "Tournament Case Studies", href: "#tournament-galleries", sectionId: "tournament-galleries" },
+          { label: "Organiser Reviews", href: "#reviews", sectionId: "reviews" },
+          { label: "Pricing", href: "#pricing", sectionId: "pricing" },
+          { label: "FAQ", href: "#faq", sectionId: "faq" },
           { label: "BidWar Premier League", href: "/bpl" },
-          { label: "Auction Screens", href: "#auction-screens", sectionId: "auction-screens" },
-          { label: "Experience Bidding", href: "#auction-screens", sectionId: "experience-bidding" },
-          { label: "Tournament Galleries", href: "#tournament-galleries", sectionId: "tournament-galleries" },
-          { label: "Our Clients", href: "#our-clients", sectionId: "our-clients" },
-          { label: "Academy (Video Hub)", href: "/academy", action: goAcademy },
-          { label: "Pricing", href: "/pricing" },
+          { label: "How to Use BidWar Software", href: "/how-to-use", action: goAcademy },
           { label: "Blog", href: "/blog", action: goBlog },
-          { label: "Organizer Reviews", href: "#reviews", sectionId: "reviews" },
-          { label: "Tournament Calculator", href: "#simulator", sectionId: "calculator" },
           { label: "Upcoming Auctions", href: "/upcoming-auctions" },
           { label: "Contact Us", href: "/contact", action: goContact },
-          { label: "FAQ", href: "#faq", sectionId: "faq" },
         ] as const).map((item) => (
           <a
             key={item.label}
@@ -592,119 +593,120 @@ function MobileDrawer({ onClose, goBlog, goAcademy, goContact }: {
               }
               onClose();
             }}
-            className="border-b border-white/5 py-3.5 tracking-wider hover:text-primary transition"
+            className="min-h-11 flex items-center border-b border-slate-100 py-3 text-sm font-semibold text-slate-800 hover:text-amber-800 transition"
           >
             {item.label}
           </a>
         ))}
+
         <button
           type="button"
           onClick={() => setSolutionsOpen((v) => !v)}
-          className="flex w-full items-center justify-between border-b border-white/5 py-3.5 text-left tracking-wider hover:text-primary transition"
+          className="min-h-11 flex w-full items-center justify-between border-b border-slate-100 py-3 text-left text-sm font-semibold text-slate-800 hover:text-amber-800 transition cursor-pointer"
           aria-expanded={solutionsOpen}
         >
-          Solutions by Sport
-          <span className="text-xs text-muted-foreground">{solutionsOpen ? "▲" : "▼"}</span>
+          <span>Solutions by Sport</span>
+          <span className="text-xs text-slate-500">{solutionsOpen ? "▲" : "▼"}</span>
         </button>
         {solutionsOpen ? (
-          <div className="border-b border-white/5 pb-3 text-sm font-sans">
+          <div className="border-b border-slate-100 pb-3 pt-1 text-sm">
             {[...SOLUTION_SPORT_LINKS, ...SOLUTION_PLATFORM_LINKS].map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={onClose}
-                className="block py-2 text-muted-foreground hover:text-primary transition"
+                className="block py-2 pl-2 text-slate-600 hover:text-slate-900 transition"
               >
                 {link.label}
               </a>
             ))}
           </div>
         ) : null}
-        <div className="mt-6">
-          <PublicAuthCta variant="drawer" onBeforeNavigate={onClose} />
-        </div>
       </nav>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero Section                                                       */
+/* 2. Organiser-First Hero Section                                    */
 /* ------------------------------------------------------------------ */
 
-function Hero({
-  goSignup,
-  onDemo,
-}: {
-  goSignup: () => void;
-  onDemo: () => void;
-}) {
+function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden bg-white">
+    <section id="top" className="relative overflow-hidden bg-slate-100 border-b border-slate-200">
+      <div className="pointer-events-none absolute inset-0 grid-bg opacity-80" />
 
-      <div className="mx-auto grid min-w-0 max-w-7xl gap-10 px-5 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
+      <div className="relative mx-auto grid min-w-0 max-w-7xl gap-10 px-5 py-10 sm:py-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:py-16">
         <div className="flex min-w-0 flex-col justify-center">
-          <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
-            Sports auction &amp; tournament management platform
-          </p>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+              <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+              Tournament Auction &amp; Live Scoring Platform
+            </span>
+          </div>
 
-          <h1 className="max-w-3xl font-display text-5xl font-bold leading-[1.04] tracking-[-0.045em] text-slate-950 sm:text-6xl xl:text-[4.35rem]">
-            Run your tournament.
-            <span className="mt-1 block text-slate-500">From first bid to final score.</span>
+          <h1 className="text-hero font-display text-slate-900">
+            Run Your Tournament.{" "}
+            <span className="text-amber-700">From Auction Night to the Final Score.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-700 sm:text-lg">
             Manage player auctions, teams, live cricket and badminton scoring, and broadcast screens from one connected platform.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="/organizer?tab=signup" onClick={(event) => { event.preventDefault(); goSignup(); }} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-              Create a free tournament <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <a
+              href="/organizer?tab=signup"
+              className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-bold"
+            >
+              Create a Free Tournament →
             </a>
-            <a href={waMeUrl(DEMO_WA_MESSAGE)} onClick={(event) => { event.preventDefault(); onDemo(); }} target="_blank" rel="noopener noreferrer" aria-label="Book a live demo on WhatsApp" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50">
-              Book a live demo
+            <a
+              href={waMeUrl(DEMO_WA_MESSAGE)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Book a Live Demo on WhatsApp"
+              className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold"
+            >
+              Book a Live Demo
             </a>
-            <a href="https://fan.bidwar.in" className="inline-flex min-h-12 items-center justify-center rounded-xl px-3 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 sm:hidden">
-              Live fan pages <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
+            <a
+              href="https://fan.bidwar.in"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-900 hover:decoration-amber-500 transition"
+            >
+              View Live Fan Pages →
             </a>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-y border-slate-200 py-3 text-xs font-medium text-slate-600">
-            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Free trial for 2 teams</span>
-            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Virtual points purse</span>
-            <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Works in any phone browser</span>
+          {/* Transparent Free-Trial Conditions */}
+          <div className="mt-5 rounded-xl border border-slate-200 bg-white/90 px-4 py-3 text-xs text-slate-700 shadow-xs">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                Free Trial for up to 2 teams (no card required)
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                Virtual points purses (no cash transactions)
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                Works in any phone browser (zero app install)
+              </span>
+            </div>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <a href="#auction-screens" onClick={(e) => scrollToSection("auction-screens", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Gavel className="h-5 w-5" aria-hidden="true" /></span>
-              <span className="font-semibold text-slate-950">Player auctions</span>
-              <span className="mt-1 text-xs leading-5 text-slate-500">Live bidding &amp; team purses</span>
-              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
-            </a>
-            <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><CircleDot className="h-5 w-5" aria-hidden="true" /></span>
-              <span className="font-semibold text-slate-950">Cricket scoring</span>
-              <span className="mt-1 text-xs leading-5 text-slate-500">Ball-by-ball &amp; box cricket</span>
-              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
-            </a>
-            <a href="/badminton-scoring-software" className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Trophy className="h-5 w-5" aria-hidden="true" /></span>
-              <span className="font-semibold text-slate-950">Badminton scoring</span>
-              <span className="mt-1 text-xs leading-5 text-slate-500">Court scoring &amp; standings</span>
-              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
-            </a>
-            <a href="#auction-screens" onClick={(e) => scrollToSection("auction-screens", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><MonitorPlay className="h-5 w-5" aria-hidden="true" /></span>
-              <span className="font-semibold text-slate-950">Broadcast &amp; OBS</span>
-              <span className="mt-1 text-xs leading-5 text-slate-500">LED, overlays &amp; sponsors</span>
-              <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
-            </a>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile value="Auctions" label="Player draft" sub="Virtual points purse" />
+            <StatTile value="Cricket" label="Live scoring" sub="Including box cricket" />
+            <StatTile value="Badminton" label="Live scoring" sub="Courts &amp; standings" />
+            <StatTile value="Broadcast" label="Stage &amp; OBS" sub="LED &amp; sponsor screens" />
           </div>
         </div>
 
-        {/* Seamless Borderless Tournament Slideshow */}
+        {/* Genuine Tournament Photography Showcase */}
         <div className="relative flex items-center justify-center">
-          <HeroTournamentShowcase />
+          <HeroTournamentShowcase variant="light" />
         </div>
       </div>
     </section>
@@ -712,7 +714,7 @@ function Hero({
 }
 
 /* ------------------------------------------------------------------ */
-/* Trust Badges Strip                                                 */
+/* 3. Trust Badges Strip & Tournament Highlights Ticker               */
 /* ------------------------------------------------------------------ */
 
 function TrustBadges() {
@@ -720,20 +722,21 @@ function TrustBadges() {
     "Multi-Sport Engine",
     "1080p60 LED Ready",
     "OBS Livestream Overlay",
-    "Mobile Phone Bidding",
+    "Mobile Browser Bidding",
     "Cloud-Hosted Rooms",
     "Zero App Install",
     "Virtual Points Purse",
   ];
   return (
-    <section aria-label="Trust badges" className="border-y border-white/5 bg-black/40">
+    <section aria-label="Platform capabilities summary" className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 py-3.5">
         {badges.map((b) => (
           <span
             key={b}
-            className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground font-mono"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700"
           >
-            <span className="text-primary font-bold">✓</span> {b}
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+            {b}
           </span>
         ))}
       </div>
@@ -741,33 +744,27 @@ function TrustBadges() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Live Tournament Ticker                                             */
-/* ------------------------------------------------------------------ */
-
 function Ticker() {
   const items = [
-    "VNCL Premier League 2026 · Mumbai & Varanasi Live Bidding Complete",
-    "VNBL 3.0 · Mumbai Titans bid 4.80L Pts for Rohit Kamble",
-    "BPL 2026 · Badminton Premier League Player Draft Open",
-    "Bangalore Corporate Cup · 12 Teams Allotted on BidWar",
-    "Accelerated Player Recycle · Round 2 System Automation",
-    "Pune Sports Guild · 4th Consecutive Season powered by BidWar",
-    "LED Screen & Broadcast · 1080p60 Realtime OBS Overlays",
+    "VNBL 3.0 · 78 Players Auctioned Across 6 Franchises at Hotel Bliss, Banaras",
+    "Alumni Premier League 2026 · 65 Alumni Players Allotted at Benaras Club, Varanasi",
+    "BidWar Premier League 2026 · 8 Teams & 96 Players at Pitch and Paddle, Sigra",
+    "Awadh Corporate Cricket League S2 · 350 Players & 15 Corporate Teams in Lucknow",
+    "1080p60 LED Stage Wall + OBS Livestream Lower-Third Overlays",
   ];
   const track = [...items, ...items];
   return (
-    <div className="max-w-full border-b border-white/5 bg-black/60 py-2.5 overflow-hidden">
+    <div className="max-w-full border-b border-slate-200 bg-slate-50 py-2.5 overflow-hidden">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 overflow-hidden">
-        <div className="shrink-0 flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-          <span>Tournament Highlights</span>
+        <div className="shrink-0 flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-700" aria-hidden="true" />
+          <span>Verified Events</span>
         </div>
         <div className="flex max-w-full overflow-hidden">
-          <div className="ticker-track flex shrink-0 gap-8 whitespace-nowrap pr-8 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="ticker-track flex shrink-0 gap-8 whitespace-nowrap pr-8 font-mono text-xs text-slate-700">
             {track.map((t, i) => (
               <span key={i} className="flex items-center gap-2.5">
-                <span className="text-primary/60 font-sans">◆</span>
+                <span className="text-amber-700 font-sans" aria-hidden="true">◆</span>
                 {t}
               </span>
             ))}
@@ -779,70 +776,114 @@ function Ticker() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Product discovery — auctions, scoring, sponsor screens             */
+/* 4. Product Capabilities                                            */
 /* ------------------------------------------------------------------ */
 
-const PRODUCT_OFFERINGS = [
+const PRODUCT_CAPABILITIES = [
   {
-    title: "Player auctions",
-    body: "Team owners bid a virtual points purse from any phone. The operator runs the room and the LED.",
+    title: "Player Auctions",
+    badge: "Auction Module",
+    icon: Gavel,
+    body: "Run IPL-style live player drafts with virtual points purses, categories, retentions, RTM, and instant operator undo. Team owners bid from any phone.",
+    cta: "Explore Auction Screens →",
     href: "#auction-screens",
     sectionId: "auction-screens",
+    surfaceIndex: 0,
   },
   {
-    title: "Cricket scoring",
-    body: "Ball-by-ball cricket scoring, including box-cricket rule profiles, live LED overlays, and a points table.",
-    href: "#tournament-galleries",
-    sectionId: "tournament-galleries",
+    title: "Cricket & Box Cricket Scoring",
+    badge: "Sports Scoring",
+    icon: Activity,
+    body: "Ball-by-ball live scoring with box-cricket rule profiles, automatic points tables, Net Run Rate calculations, and synced venue scoreboards.",
+    cta: "View Cricket Solutions →",
+    href: "/cricket-auction-software",
   },
   {
-    title: "Badminton scoring",
-    body: "Live court scoring, standings, and match overlays for badminton tournaments.",
+    title: "Badminton Scoring",
+    badge: "Sports Scoring",
+    icon: Trophy,
+    body: "Court-by-court live match scoring, bracket progression, standings, and real-time match overlays for club and corporate badminton leagues.",
+    cta: "Explore Badminton Scoring →",
     href: "/badminton-scoring-software",
   },
   {
-    title: "Sponsor screens",
-    body: "Sponsor logos on the auction LED, the stream overlay, and the cricket and badminton scoreboard rails.",
+    title: "Sponsor & Broadcast Screens",
+    badge: "LED & Livestream",
+    icon: MonitorPlay,
+    body: "Showcase league and team sponsors across the 1080p60 venue LED wall, OBS livestream lower-thirds, and public match scoreboard rails.",
+    cta: "Preview LED Screen →",
     href: "#auction-screens",
     sectionId: "auction-screens",
     surfaceIndex: 2,
   },
 ] as const;
 
-function ProductOfferings() {
+function ProductCapabilities() {
   return (
-    <section id="offerings" className="mx-auto min-w-0 max-w-7xl px-5 py-14">
+    <section id="capabilities" className="mx-auto min-w-0 max-w-7xl px-5 py-16 scroll-mt-20">
+      <span id="offerings" className="sr-only" aria-hidden="true" />
       <span id="solutions" className="sr-only" aria-hidden="true" />
       <span id="sports" className="sr-only" aria-hidden="true" />
-      <div className="mb-6 max-w-2xl">
-        <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">
-          What BidWar runs
+
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+            Product Capabilities
+          </div>
+          <h2 className="text-display-lg mt-3 text-slate-900">
+            Independent Modules Built to Work Together.
+          </h2>
         </div>
-        <h2 className="text-display-lg mt-2 font-display">Auctions, scoring, and the screens sponsors sit on.</h2>
+        <p className="max-w-md text-sm text-slate-600 leading-relaxed">
+          Run auctions alone, run live sports scoring alone, or connect both with sponsor-ready broadcast screens inside one organiser workspace.
+        </p>
       </div>
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {PRODUCT_OFFERINGS.map((item) => (
-          <a
-            key={item.title}
-            href={item.href}
-            onClick={(event) => {
-              if ("sectionId" in item && item.sectionId) {
-                scrollToSection(item.sectionId, event, "surfaceIndex" in item ? item.surfaceIndex : undefined);
-              }
-            }}
-            className="flex min-h-11 min-w-0 flex-col rounded-xl border border-white/10 bg-card/60 p-4 transition hover:border-primary/40"
-          >
-            <span className="font-display text-lg tracking-wide text-foreground">{item.title}</span>
-            <span className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</span>
-          </a>
-        ))}
+
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {PRODUCT_CAPABILITIES.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a
+              key={item.title}
+              href={item.href}
+              onClick={(event) => {
+                if ("sectionId" in item && item.sectionId) {
+                  scrollToSection(
+                    item.sectionId,
+                    event,
+                    "surfaceIndex" in item ? item.surfaceIndex : undefined,
+                  );
+                }
+              }}
+              className="group flex min-h-11 min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/70 hover:shadow-md"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-amber-400">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+                    {item.badge}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.body}</p>
+              </div>
+              <span className="mt-4 inline-flex items-center text-xs font-bold text-slate-900 group-hover:text-amber-800">
+                {item.cta}
+              </span>
+            </a>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Interactive 4-Surface Product Showcase                             */
+/* 5. Real Product Interface Showcase (7 Connected Surfaces)          */
 /* ------------------------------------------------------------------ */
 
 function ProductShowcase({
@@ -858,11 +899,11 @@ function ProductShowcase({
       title: "Auction Control",
       tag: "CONTROL ROOM",
       icon: Laptop,
-      desc: "Total auctioneer command: 1-click bid increments, timer countdown buzzer, category pool selector, RTM, retentions, and instant emergency undo.",
+      desc: "Total auctioneer command: 1-click bid increments, countdown timer buzzer, category pool selector, RTM, retentions, and instant emergency undo.",
       img: "/assets/evidence/auction-control-live-operator.webp",
       alt: "BidWar Auction Control console interface showing player queue, timer, quick bid increments and team purses",
       features: [
-        "1-Click Quick Bid Increments (₹10k, ₹25k, ₹50k, ₹1L pts)",
+        "1-Click Quick Bid Increments (10k, 25k, 50k, 1L pts)",
         "30s/45s/60s Countdown Timer with Buzzer Audio",
         "Category Pool Filtering (Marquee, Batsmen, Bowlers, All-Rounders)",
         "Instant 1-Click Undo Button for misclicks or disputed bids",
@@ -893,7 +934,7 @@ function ProductShowcase({
       alt: "BidWar Live LED Stage Screen interface showing tournament status, real-time player card, live bid amount, team purse limits, and sponsor branding",
       features: [
         "Crisp 1080p60 full-screen graphics optimized for giant stage screens",
-        "Dramatic animated SOLD / UNSOLD reveal stamps",
+        "Animated SOLD / UNSOLD reveal stamps",
         "Simultaneous Live Team Purse & squad balance display",
         "Rotating Sponsor Banners & tournament logo hoardings",
       ],
@@ -916,39 +957,39 @@ function ProductShowcase({
     {
       id: "live-view",
       title: "Live Auction View",
-      tag: "DISTANCE CONNECT",
+      tag: "REMOTE SPECTATOR",
       isPortrait: true,
       icon: Globe,
-      desc: "Real-time spectator portal for team members, players, fans, and remote stakeholders who want to stay connected and follow the auction live from distance.",
+      desc: "Real-time spectator portal for team members, players, fans, and remote stakeholders who want to follow the auction live from any location.",
       img: "/assets/evidence/live-auction-view.webp",
       alt: "BidWar Live Auction Remote Spectator View showing live player card, real-time bid, team purse balances, and cheer button",
       features: [
-        "Zero-delay live spectator room accessible from anywhere on any phone or PC",
+        "Live spectator room accessible from anywhere on any phone or PC",
         "Live Lot Tracking showing current player on hammer and live bids",
         "Real-time squad allotment updates & remaining team purse display",
-        "Easily shareable link for WhatsApp groups, remote sponsors & players at home",
+        "Shareable link for WhatsApp groups, remote sponsors & players at home",
       ],
     },
     {
       id: "alerts",
       title: "Communications",
-      tag: "EFFECTIVE REACH",
+      tag: "INSTANT ALERTS",
       isPortrait: true,
       icon: MessageSquare,
-      desc: "Instant automated WhatsApp, SMS, and email notifications dispatched to players, franchise owners, and captains for maximum effective reach.",
+      desc: "Automated WhatsApp, SMS, and email notifications dispatched to players, franchise owners, and captains as soon as allotments happen.",
       img: "/assets/evidence/automated-communications-sms.webp",
       alt: "BidWar instant player allotment SMS alert with congratulations message and winning team details",
       features: [
         "Instant WhatsApp & SMS sent to sold players with winning team & points",
-        "Official Team Owner Confirmation Emails with signed allotment slips",
-        "Unsold Player Alerts with instant invite to accelerated Round 2",
+        "Official Team Owner Confirmation Emails with allotment slips",
+        "Unsold Player Alerts with invite to accelerated Round 2",
         "Automated Squad WhatsApp group invites & roster announcements",
       ],
     },
     {
       id: "reports",
-      title: "Reports",
-      tag: "REPORTS & SQUAD",
+      title: "Reports & Exports",
+      tag: "POST-AUCTION",
       icon: FileSpreadsheet,
       desc: "Comprehensive post-auction reporting and data export. Generate clean rosters, category expenditure breakdowns, and captain sheets in seconds.",
       img: "/assets/evidence/reports-catalogue-dashboard.webp",
@@ -957,7 +998,7 @@ function ProductShowcase({
         "1-Click Excel / CSV Full Squad Export ready before the crowd leaves",
         "Purse Spend Analysis & category allocation breakdowns per franchise",
         "Printable High-Res PDF Player Allotment Cards for team managers",
-        "Complete Immutable Audit Log of every bid transaction and timestamp",
+        "Complete Audit Log of every bid transaction and timestamp",
       ],
     },
   ];
@@ -1015,28 +1056,34 @@ function ProductShowcase({
   };
 
   return (
-    <section id="auction-screens" data-alias="surfaces" className="mx-auto max-w-7xl px-5 py-16 scroll-mt-24">
+    <section id="auction-screens" data-alias="surfaces" className="mx-auto max-w-7xl px-5 py-14 scroll-mt-24">
       <span id="experience-bidding" className="sr-only" aria-hidden="true" />
       <span id="surfaces" className="sr-only" aria-hidden="true" />
       <span id="features" className="sr-only" aria-hidden="true" />
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">The 7 Connected Auction Screens</div>
-          <h2 className="text-display-lg mt-2 max-w-2xl font-display">One Live Auction. Every Screen & Channel in Real Time.</h2>
+          <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+            Real Product Interface Showcase
+          </div>
+          <h2 className="text-display-lg mt-3 max-w-2xl text-slate-900">
+            One Live Room. 7 Connected Product Screens.
+          </h2>
         </div>
-        <p className="max-w-md text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          Auctioneer control, team bidding web app, venue LED, OBS stream overlays, remote live auction viewer, automated communications, and post-auction reports stay perfectly synchronized in sub-50ms.
+        <p className="max-w-md text-sm text-slate-600 leading-relaxed">
+          Every screen below is captured directly from BidWar&rsquo;s live platform — operator console, mobile owner bidding, stage LED, OBS overlay, remote viewer, alerts, and reports.
         </p>
       </div>
 
-      <div className="relative mb-6 flex min-w-0 items-center gap-2">
+      {/* Scrollable Screen Tabs */}
+      <div className="relative mb-5 flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={() => scrollTabs("left")}
-          aria-label="Scroll surfaces left"
-          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition shadow-md sm:flex"
+          aria-label="Scroll product screens left"
+          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition shadow-xs sm:flex cursor-pointer"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <div
@@ -1052,71 +1099,79 @@ function ProductShowcase({
               : Math.max(0, activeTab - 1);
             setActiveTab(next);
           }}
-          className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory"
         >
           <div className="flex w-max gap-2.5">
-          {surfaces.map((s, idx) => {
-            const Icon = s.icon;
-            const selected = activeTab === idx;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                data-surface-tab=""
-                data-surface-index={idx}
-                aria-selected={selected}
-                onClick={() => setActiveTab(idx)}
-                className={`panel flex min-h-11 max-w-[15rem] items-center gap-2.5 px-4 py-2.5 rounded-xl border text-left transition shrink-0 snap-start ${
-                  selected
-                    ? "border-primary bg-primary/20 text-foreground shadow-lg shadow-primary/10 ring-1 ring-primary/40"
-                    : "border-white/10 bg-card/50 text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                }`}
-              >
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-primary text-primary-foreground" : "bg-white/5 text-primary"}`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 whitespace-normal">
-                  <div className="font-display text-xs font-bold tracking-wide">{s.title}</div>
-                  <div className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{s.tag}</div>
-                </div>
-              </button>
-            );
-          })}
+            {surfaces.map((s, idx) => {
+              const Icon = s.icon;
+              const selected = activeTab === idx;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  data-surface-tab=""
+                  data-surface-index={idx}
+                  aria-selected={selected}
+                  onClick={() => setActiveTab(idx)}
+                  className={`flex min-h-11 max-w-[15rem] items-center gap-2.5 px-4 py-2.5 rounded-xl border text-left transition shrink-0 snap-start cursor-pointer ${
+                    selected
+                      ? "border-slate-900 bg-slate-900 text-white shadow-sm"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      selected ? "bg-amber-400 text-slate-950" : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 whitespace-normal">
+                    <div className={`text-xs font-bold leading-snug ${selected ? "text-white" : "text-slate-900"}`}>
+                      {s.title}
+                    </div>
+                    <div className={`font-mono text-[9px] uppercase tracking-wider ${selected ? "text-amber-300" : "text-slate-500"}`}>
+                      {s.tag}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <button
           type="button"
           onClick={() => scrollTabs("right")}
-          aria-label="Scroll surfaces right"
-          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition shadow-md sm:flex"
+          aria-label="Scroll product screens right"
+          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition shadow-xs sm:flex cursor-pointer"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Surface Interactive Display Panel */}
-      <div className="panel-rail relative min-w-0 overflow-hidden rounded-2xl border border-primary/30 bg-card/60 p-4 sm:p-6 lg:p-8">
-        <div className="pointer-events-none absolute inset-0 scan-lines opacity-20" />
-        <div className="relative mb-5 flex flex-wrap items-center gap-2">
-          <span className="rounded bg-primary/20 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-primary font-bold">
-            {current.tag}
-          </span>
-          <span className="font-mono text-[11px] text-muted-foreground">Surface 0{activeTab + 1} of 0{surfaces.length}</span>
-          <h3 className="w-full font-display text-2xl font-bold tracking-wide text-foreground lg:text-3xl">
+      {/* White Product Display Card */}
+      <div className="panel-rail relative min-w-0 overflow-hidden p-5 sm:p-7 lg:p-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-amber-900 font-bold">
+              {current.tag}
+            </span>
+            <span className="font-mono text-xs text-slate-500">
+              Screen 0{activeTab + 1} of 0{surfaces.length}
+            </span>
+          </div>
+          <h3 className="w-full font-display text-2xl font-bold text-slate-900 lg:text-3xl">
             {current.title}
           </h3>
         </div>
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-          {/* Media Preview: Conditional Portrait Smartphone Mockup or Landscape Monitor */}
-          {current.isPortrait ? (
-            <div className="relative group flex items-center justify-center p-4 sm:p-6 rounded-2xl border-2 border-primary/30 bg-black/70 shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_35px_rgba(245,158,11,0.18)] ring-1 ring-white/10 min-h-[380px] sm:min-h-[440px] overflow-hidden">
-              <div className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-primary/15 blur-3xl" />
 
-              {/* Smartphone Chassis */}
-              <div className="relative w-[210px] sm:w-[235px] aspect-[9/18.5] rounded-[36px] border-[3px] border-neutral-700 bg-black shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(245,158,11,0.25)] ring-1 ring-primary/40 overflow-hidden flex flex-col z-10">
-                {/* Dynamic Island / Notch */}
+        <div className="grid min-w-0 gap-7 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          {/* Device Frame Preview */}
+          {current.isPortrait ? (
+            <div className="relative group flex items-center justify-center p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-900 shadow-inner min-h-[380px] sm:min-h-[440px] overflow-hidden">
+              <div className="relative w-[210px] sm:w-[235px] aspect-[9/18.5] rounded-[36px] border-[3px] border-slate-700 bg-black shadow-2xl overflow-hidden flex flex-col z-10">
                 <div className="absolute top-2.5 inset-x-0 z-20 flex justify-center pointer-events-none">
                   <div className="h-3.5 w-20 bg-black rounded-full border border-white/10 flex items-center justify-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-neutral-900 border border-neutral-700" />
@@ -1124,10 +1179,9 @@ function ProductShowcase({
                   </div>
                 </div>
 
-                {/* Portrait Image */}
                 <div className="relative flex-1 overflow-hidden bg-neutral-950">
                   <picture>
-                    <source type="image/webp" srcSet={current.img.endsWith('.webp') ? current.img : current.img.replace(/\.(png|jpg)$/, '.webp')} />
+                    <source type="image/webp" srcSet={current.img.endsWith(".webp") ? current.img : current.img.replace(/\.(png|jpg)$/, ".webp")} />
                     <img
                       src={current.img}
                       alt={current.alt}
@@ -1138,11 +1192,8 @@ function ProductShowcase({
                       className="h-full w-full object-contain object-top"
                     />
                   </picture>
-                  <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent" />
                 </div>
 
-                {/* Home Indicator Bar */}
                 <div className="absolute bottom-1.5 inset-x-0 z-20 flex justify-center pointer-events-none">
                   <div className="h-1 w-20 bg-white/40 rounded-full" />
                 </div>
@@ -1152,30 +1203,28 @@ function ProductShowcase({
                 type="button"
                 onClick={handleInspect}
                 aria-label={`Open fullscreen view of ${current.title}`}
-                className="absolute right-3 bottom-3 flex min-h-11 items-center gap-1.5 rounded-lg bg-black/85 px-3 py-2 font-mono text-xs text-primary border border-primary/30 backdrop-blur-md hover:bg-black hover:border-primary transition shadow-lg z-20"
+                className="absolute right-3 bottom-3 flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-300 shadow-md hover:bg-amber-50 transition z-20 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Fullscreen View
               </button>
             </div>
           ) : (
-            <div className="relative group overflow-hidden rounded-xl border-2 border-primary/40 bg-black/95 shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_30px_rgba(245,158,11,0.2)] ring-1 ring-white/20 aspect-video flex flex-col">
-              {/* Monitor Header Bezel */}
-              <div className="flex items-center justify-between border-b border-white/10 bg-black/80 px-3.5 py-1.5 backdrop-blur-sm z-10 shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose-500/80" />
-                  <span className="h-2 w-2 rounded-full bg-amber-500/80" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-500/80" />
+            <div className="relative group overflow-hidden rounded-2xl border border-slate-300 bg-slate-950 shadow-lg aspect-video flex flex-col">
+              <div className="flex items-center justify-between border-b border-white/10 bg-slate-900 px-3.5 py-2 shrink-0">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
                 </div>
-                <span className="font-mono text-[10px] tracking-wider text-white/70 uppercase truncate px-2 font-medium">
-                  {current.title} — Live Interface
+                <span className="font-mono text-[11px] tracking-wider text-slate-300 uppercase truncate px-2 font-medium">
+                  {current.title} — Product Capture
                 </span>
                 <div className="w-8" />
               </div>
 
-              {/* Image Preview */}
               <div className="relative flex-1 overflow-hidden bg-black">
                 <picture>
-                  <source type="image/webp" srcSet={current.img.endsWith('.webp') ? current.img : current.img.replace(/\.(png|jpg)$/, '.webp')} />
+                  <source type="image/webp" srcSet={current.img.endsWith(".webp") ? current.img : current.img.replace(/\.(png|jpg)$/, ".webp")} />
                   <img
                     src={current.img}
                     alt={current.alt}
@@ -1186,13 +1235,12 @@ function ProductShowcase({
                     className="h-full w-full object-contain object-center"
                   />
                 </picture>
-                <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
                 <button
                   type="button"
                   onClick={handleInspect}
                   aria-label={`Open fullscreen view of ${current.title}`}
-                  className="absolute right-3 bottom-3 flex min-h-11 items-center gap-1.5 rounded-lg bg-black/85 px-3 py-2 font-mono text-xs text-primary border border-primary/30 backdrop-blur-md hover:bg-black hover:border-primary transition shadow-lg"
+                  className="absolute right-3 bottom-3 flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 font-mono text-xs font-bold text-slate-900 border border-slate-300 shadow-md hover:bg-amber-50 transition cursor-pointer"
                 >
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Fullscreen View
                 </button>
@@ -1202,14 +1250,14 @@ function ProductShowcase({
 
           {/* Details & Features List */}
           <div className="min-w-0">
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm sm:text-base leading-relaxed text-slate-700">
               {current.desc}
             </p>
 
-            <div className="mt-5 space-y-2.5">
+            <div className="mt-5 space-y-3">
               {current.features.map((f, i) => (
-                <div key={i} className="flex items-start gap-2.5 text-xs text-foreground/90">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                <div key={i} className="flex items-start gap-2.5 text-sm text-slate-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-1" aria-hidden="true" />
                   <span>{f}</span>
                 </div>
               ))}
@@ -1218,9 +1266,9 @@ function ProductShowcase({
             <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href="/organizer?tab=signup"
-                className="gold-button gold-button-hover rounded-md px-6 py-2.5 text-xs font-bold uppercase tracking-wider shadow-lg"
+                className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-xs font-bold"
               >
-                Test in Free Trial →
+                Try This Screen in Free Trial →
               </a>
             </div>
           </div>
@@ -1231,7 +1279,129 @@ function ProductShowcase({
 }
 
 /* ------------------------------------------------------------------ */
-/* Real Tournaments & Featured Case Studies                           */
+/* 6. How BidWar Works (4-Step Organiser Workflow)                    */
+/* ------------------------------------------------------------------ */
+
+function HowItWorks() {
+  const [, navigate] = useLocation();
+
+  const steps = [
+    {
+      step: "STEP 01",
+      tag: "Setup · ~5 mins",
+      title: "Create Tournament, Teams & Points Purse",
+      desc: "Set your franchise count, virtual points purse, squad size rules, player categories, and shareable QR player registration link.",
+      href: "/how-to-use/how-to-run-your-first-auction",
+      cta: "Read Step 1 Guide →",
+    },
+    {
+      step: "STEP 02",
+      tag: "Onboarding",
+      title: "Approve Players & Share Owner Links",
+      desc: "Import rosters or verify QR sign-ups, then send each team owner a browser link and PIN — no Play Store or App Store download needed.",
+      href: "/how-to-use",
+      cta: "Open Setup Checklist →",
+    },
+    {
+      step: "STEP 03",
+      tag: "Auction Night",
+      title: "Run Live Bids on LED, Phones & OBS",
+      desc: "Operate the live auction console with quick increments, countdown timers, instant undo, 1080p60 venue LED walls, and OBS overlays.",
+      href: "/how-to-use",
+      cta: "See Operator Guide →",
+    },
+    {
+      step: "STEP 04",
+      tag: "Match Day & Reports",
+      title: "Score Matches & Export Official Squads",
+      desc: "Download Excel/PDF squad lists immediately after the hammer drops, then run live cricket or badminton scoring with automatic standings.",
+      href: "/how-to-use",
+      cta: "Explore Scoring & Reports →",
+    },
+  ];
+
+  return (
+    <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-14 scroll-mt-24">
+      <span id="academy" className="sr-only" aria-hidden="true" />
+      <span id="how-to-use" className="sr-only" aria-hidden="true" />
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 md:p-10 shadow-sm">
+        <div className="grid gap-8 lg:grid-cols-[1.05fr_1.95fr] lg:items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> How to Use BidWar Software
+            </div>
+            <h2 className="text-display-lg mt-3 text-slate-900">
+              How to Use BidWar Software — From Setup to Final Score.
+            </h2>
+            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+              Designed for first-time tournament committees and experienced league producers. Set purses, test with 2 free teams, connect your stage LED, and manage match-day scoring without spreadsheets.
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate("/how-to-use")}
+                className="gold-button gold-button-hover min-h-11 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"
+              >
+                <span>Open Full Software Guide</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <a
+                href="#simulator"
+                onClick={(e) => scrollToSection("simulator", e)}
+                className="ghost-button ghost-button-hover min-h-11 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold cursor-pointer"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Try Live Simulator</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {steps.map((item) => (
+              <div
+                key={item.step}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4.5 transition hover:bg-white hover:border-amber-500/60 hover:shadow-xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2.5">
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-amber-800 font-bold">
+                      {item.step}
+                    </span>
+                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                      {item.tag}
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-slate-200 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate(item.href)}
+                    className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-slate-900 hover:text-amber-800 hover:underline cursor-pointer"
+                  >
+                    {item.cta}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Tournament Case Studies                                         */
 /* ------------------------------------------------------------------ */
 
 type Tournament = {
@@ -1245,14 +1415,15 @@ type Tournament = {
   stats: Array<{ v: string; l: string; sub?: string }>;
   image: string;
   reelLabel: string;
+  youtubeId?: string;
 };
 
 function RealTournaments({
   onOpenLightbox,
-  onPlayReel,
+  onPlayVideo,
 }: {
   onOpenLightbox: (items: LightboxItem[], index: number) => void;
-  onPlayReel: () => void;
+  onPlayVideo: (tour: Tournament) => void;
 }) {
   const tournaments: Tournament[] = [
     {
@@ -1263,7 +1434,7 @@ function RealTournaments({
       sportTag: "Badminton Auction",
       location: "Hotel Bliss, Banaras",
       blurb:
-        "Vyapari Network Badminton League 3.0 conducted live at Hotel Bliss, Banaras. Over 78 players auctioned across 6 franchise teams with real-time stage LED projection, mobile purse guard, and instant squad exports.",
+        "Vyapari Network Badminton League 3.0 conducted live at Hotel Bliss, Banaras. 78 players auctioned across 6 franchise teams with real-time stage LED projection, mobile purse guard, and instant squad exports.",
       stats: [
         { v: "6", l: "Teams", sub: "Franchises" },
         { v: "78", l: "Players", sub: "Auctioned" },
@@ -1271,7 +1442,8 @@ function RealTournaments({
         { v: "0", l: "Disputed Bids", sub: "Stage LED Sync" },
       ],
       image: "/assets/evidence/vnbl-chhavi-gera-bidding.webp",
-      reelLabel: "VNBL 3.0 · Stage Highlight Reel",
+      reelLabel: "VNBL 3.0 · Stage Highlight",
+      youtubeId: "491ZSvhuxVg",
     },
     {
       id: "apl2026",
@@ -1281,7 +1453,7 @@ function RealTournaments({
       sportTag: "Cricket Auction",
       location: "Benaras Club, Varanasi",
       blurb:
-        "St. John's Marhauli Alumni Association (SJMAA) Alumni Premier League 2026 hosted live at the prestigious Benaras Club. 5 franchise teams auctioning 65 alumni players with zero lag, instant squad exports, and big-screen auctioneer console.",
+        "St. John's Marhauli Alumni Association (SJMAA) Alumni Premier League 2026 hosted live at Benaras Club. 5 franchise teams auctioned 65 alumni players with instant squad exports and big-screen auctioneer console.",
       stats: [
         { v: "5", l: "Teams", sub: "Franchises" },
         { v: "65", l: "Players", sub: "Auctioned" },
@@ -1289,13 +1461,13 @@ function RealTournaments({
         { v: "0", l: "Disputed Bids", sub: "Console Sync" },
       ],
       image: "/assets/evidence/real-auction-laptop-vncl.webp",
-      reelLabel: "APL 2026 · Benaras Club Auction Tape",
+      reelLabel: "APL 2026 · Benaras Club Photo",
     },
     {
       id: "bpl2026",
       tabLabel: "BidWar Premier League",
       name: "BidWar Premier League 2026",
-      seasonTag: "ACTIVE · 2026 LIVE TOURNAMENT",
+      seasonTag: "VERIFIED · 2026 TOURNAMENT",
       sportTag: "Box Cricket Scoring",
       location: "Pitch and Paddle, Sigra",
       blurb:
@@ -1303,11 +1475,12 @@ function RealTournaments({
       stats: [
         { v: "8", l: "Teams", sub: "Franchises" },
         { v: "96", l: "Players", sub: "Squad Pool" },
-        { v: "100%", l: "Live Overlay", sub: "Stage LED Sync" },
-        { v: "0s", l: "Scoring Delay", sub: "Ball-by-Ball" },
+        { v: "Live", l: "Stage Overlay", sub: "LED Screen Sync" },
+        { v: "Ball-by-Ball", l: "Scoring", sub: "NRR & Standings" },
       ],
       image: "/assets/evidence/bpl-2026-poster.webp",
-      reelLabel: "BPL 2026 · Box Cricket Reel",
+      reelLabel: "BPL 2026 · Box Cricket Highlight",
+      youtubeId: "nJOcC2Ed-Rs",
     },
   ];
 
@@ -1342,24 +1515,26 @@ function RealTournaments({
   };
 
   return (
-    <section id="tournament-galleries" data-alias="tournaments" className="mx-auto max-w-7xl px-5 py-16 scroll-mt-28">
-      <div className="mb-10">
-        <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">Proven Evidence · Tournament Galleries</div>
-        <h2 className="text-display-lg mt-2 max-w-2xl font-display">Real Tournaments. Real Evidence. Zero Bidding Chaos.</h2>
-        <p className="mt-3 max-w-2xl text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          Live leagues run end-to-end on BidWar — venue LED reveal, team-owner mobile bidding, livestream overlays, and exported squad lists before the crowd leaves.
+    <section id="tournament-galleries" data-alias="tournaments" className="mx-auto max-w-7xl px-5 py-14 scroll-mt-28">
+      <div className="mb-8">
+        <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+          Tournament Case Studies
+        </div>
+        <h2 className="text-display-lg mt-3 max-w-2xl text-slate-900">
+          Real Tournaments Run End-to-End on BidWar.
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600 leading-relaxed">
+          Verified leagues operated on venue LED walls, team-owner phones, and live scoring tables across cricket and badminton.
         </p>
       </div>
 
-      <div className="panel-rail relative min-w-0 overflow-hidden rounded-2xl border border-primary/30 bg-card/60 p-4 sm:p-6 md:p-8">
-        <div className="pointer-events-none absolute inset-0 scan-lines opacity-20" />
-
+      <div className="panel-rail relative min-w-0 overflow-hidden p-5 sm:p-7 md:p-8">
         <div className="relative mb-6 min-w-0">
           <div
             ref={tournamentTabsRef}
             role="tablist"
-            aria-label="Tournament evidence"
-            className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1"
+            aria-label="Tournament case studies"
+            className="flex gap-2.5 overflow-x-auto overscroll-x-contain pb-1"
           >
             {tournaments.map((tour, i) => (
               <button
@@ -1369,10 +1544,10 @@ function RealTournaments({
                 data-tournament-index={i}
                 aria-selected={i === idx}
                 onClick={() => setIdx(i)}
-                className={`min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-md px-4 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                className={`min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition ${
                   i === idx
-                    ? "gold-button"
-                    : "ghost-button ghost-button-hover"
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 {tour.tabLabel || tour.name}
@@ -1381,36 +1556,49 @@ function RealTournaments({
           </div>
         </div>
 
-        <div className="relative grid min-w-0 gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div className="relative grid min-w-0 gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="max-w-full break-words rounded-full border border-[color:var(--live)]/40 bg-[color:var(--live)]/10 px-3 py-1 text-[10px] font-bold tracking-[0.12em] text-[color:var(--live)] sm:tracking-[0.2em]">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--live)] mr-1.5 align-middle" />{t.seasonTag}
+              <span className="max-w-full break-words rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold tracking-[0.12em] text-emerald-800">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600 mr-1.5 align-middle" aria-hidden="true" />
+                {t.seasonTag}
               </span>
-              <span className="max-w-full break-words rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground font-mono sm:tracking-[0.2em]">
+              <span className="max-w-full break-words rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-slate-700 font-mono font-semibold">
                 {t.sportTag}
               </span>
-              <span className="max-w-full break-words rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground font-mono sm:tracking-[0.2em]">
+              <span className="max-w-full break-words rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-slate-700 font-mono font-semibold">
                 {t.location}
               </span>
             </div>
-            <h3 className="text-display-md mt-4 max-w-full break-words font-display font-bold tracking-wide text-foreground">{t.name}</h3>
-            <p className="mt-3 max-w-lg text-sm text-muted-foreground leading-relaxed">{t.blurb}</p>
+            <h3 className="text-display-md mt-4 max-w-full break-words font-display font-bold text-slate-900">
+              {t.name}
+            </h3>
+            <p className="mt-3 max-w-lg text-sm text-slate-600 leading-relaxed">{t.blurb}</p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {t.stats.map((s) => (
-                <StatTile key={s.l} value={s.v} label={s.l} sub={s.sub} />
+                <div key={s.l} className="scoreboard-tile flex flex-col justify-between gap-1 px-3.5 py-3 min-h-[82px]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-600 leading-tight">
+                    {s.l}
+                  </span>
+                  <span className="font-display text-lg sm:text-xl font-bold leading-tight text-slate-900 tabular-nums">
+                    {s.v}
+                  </span>
+                  {s.sub ? (
+                    <span className="text-[11px] text-slate-600 leading-tight">{s.sub}</span>
+                  ) : null}
+                </div>
               ))}
             </div>
           </div>
 
           {/* Photo & Video Reel Frame */}
-          <div className="panel relative overflow-hidden p-3 rounded-xl border border-white/15 bg-black/60 shadow-xl">
-            <div className="group relative aspect-video overflow-hidden rounded-lg bg-black">
+          <div className="relative overflow-hidden p-2.5 rounded-2xl border border-slate-200 bg-slate-900 shadow-lg">
+            <div className="group relative aspect-video overflow-hidden rounded-xl bg-black">
               <picture>
                 <source type="image/webp" srcSet={t.image.replace(/\.(png|jpg)(\?.*)?$/, ".webp")} />
                 <img
                   src={t.image}
-                  alt={`Live auction photo: ${t.name} - ${t.sportTag}`}
+                  alt={`Live event photo: ${t.name} - ${t.sportTag}`}
                   width={640}
                   height={360}
                   loading="lazy"
@@ -1420,25 +1608,36 @@ function RealTournaments({
               </picture>
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-              <div className="absolute inset-0 flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={onPlayReel}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[image:var(--gradient-gold)] text-lg text-[color:var(--primary-foreground)] shadow-[var(--shadow-broadcast)]"
-                  aria-label="Play highlight video"
-                >
-                  ▶
-                </button>
+              <div className="absolute inset-0 flex items-center justify-center">
+                {t.youtubeId ? (
+                  <button
+                    type="button"
+                    onClick={() => onPlayVideo(t)}
+                    className="gold-button gold-button-hover flex h-12 w-12 items-center justify-center rounded-full text-lg shadow-lg cursor-pointer"
+                    aria-label={`Play highlight video for ${t.name}`}
+                  >
+                    <Play className="h-5 w-5 fill-current ml-0.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleInspectPhoto}
+                    className="gold-button gold-button-hover flex h-12 w-12 items-center justify-center rounded-full text-lg shadow-lg cursor-pointer"
+                    aria-label={`Zoom event photo for ${t.name}`}
+                  >
+                    <Maximize2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
-              <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-white/90 font-mono">
-                <span className="min-w-0 break-words">{t.reelLabel}</span>
+              <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-white font-mono">
+                <span className="min-w-0 break-words font-semibold">{t.reelLabel}</span>
                 <button
                   type="button"
                   onClick={handleInspectPhoto}
-                  className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-md bg-black/65 px-2.5 py-1 text-amber-300 hover:text-amber-200 hover:bg-black/80 cursor-pointer"
                 >
-                  <Maximize2 className="h-3 w-3" /> Zoom Photo
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Zoom Photo
                 </button>
               </div>
             </div>
@@ -1450,123 +1649,7 @@ function RealTournaments({
 }
 
 /* ------------------------------------------------------------------ */
-/* Academy Video Masterclass Promo                                    */
-/* ------------------------------------------------------------------ */
-
-function AcademyPromo({
-  onPlayLesson,
-}: {
-  onPlayLesson: (title: string, duration: string, tag: string) => void;
-}) {
-  const [, navigate] = useLocation();
-
-  const coreLessons = [
-    {
-      id: "ep1-setup",
-      title: "Set Up Teams, Purses & Player Pools in 5 Minutes",
-      status: "Curriculum · Coming Soon",
-      tag: "Beginner",
-      ep: "EPISODE 01",
-      desc: "Configure team slots, virtual points purse limits, category pools (A/B/C) and QR player registration.",
-    },
-    {
-      id: "ep2-operator",
-      title: "Operator Masterclass: Running Bids, Timers & Undos",
-      status: "Curriculum · Coming Soon",
-      tag: "Operator",
-      ep: "EPISODE 02",
-      desc: "Auctioneer control techniques: quick increments, countdown buzzer management, unsold recycling, and emergency undo.",
-    },
-    {
-      id: "ep3-owners",
-      title: "Team-Owner Mobile Guide: Bidding & Purse Guard",
-      status: "Curriculum · Coming Soon",
-      tag: "Team Owners",
-      ep: "EPISODE 03",
-      desc: "How team owners log in on any phone browser, track remaining budget, and place real-time bids with purse protection.",
-    },
-    {
-      id: "ep4-broadcast",
-      title: "LED Wall & OBS Livestream Setup for YouTube/Facebook",
-      status: "Curriculum · Coming Soon",
-      tag: "Broadcast",
-      ep: "EPISODE 04",
-      desc: "Wiring your laptop to 1080p60 LED stage walls, lower-thirds overlays in OBS Studio, and rotating sponsor banners.",
-    },
-  ];
-
-  return (
-    <section id="academy" className="mx-auto max-w-7xl px-5 py-16">
-      <div className="panel-rail relative overflow-hidden rounded-2xl border border-primary/30 bg-card/50 p-6 md:p-10">
-        <div className="pointer-events-none absolute inset-0 scan-lines opacity-20" />
-        <div className="relative grid gap-8 lg:grid-cols-[1.1fr_1.9fr] lg:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">
-              <GraduationCap className="h-4 w-4" /> BidWar Academy
-            </div>
-            <h2 className="text-display-lg mt-2 font-display">Video Tutorials for Organizers & Operators.</h2>
-            <p className="mt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Step-by-step masterclass videos for organizers, auctioneers, operators and team owners — set purses, run RTM, handle unsold rounds, wire your LED, and go live.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => navigate("/academy")}
-              className="gold-button gold-button-hover mt-6 inline-flex items-center gap-2 rounded-md px-5 py-3 text-xs font-bold uppercase tracking-wider"
-            >
-              <span>Explore All Academy Lessons</span>
-              <span>→</span>
-            </button>
-          </div>
-
-          {/* 4 Video Cards Grid */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {coreLessons.map((lesson) => (
-              <div
-                key={lesson.id}
-                className="panel group relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-black/40 p-4 transition hover:border-primary/40 hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-primary font-bold">
-                      {lesson.ep}
-                    </span>
-                    <span className="rounded border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[9px] font-semibold text-primary">
-                      {lesson.status}
-                    </span>
-                  </div>
-
-                  <h3 className="font-display text-sm font-bold text-foreground leading-snug line-clamp-2 tracking-wide">
-                    {lesson.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                    {lesson.desc}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3">
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                    {lesson.tag}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/academy")}
-                    className="inline-flex min-h-11 items-center gap-1 px-1 text-primary text-xs font-bold uppercase tracking-wider hover:underline font-mono"
-                  >
-                    View Academy Syllabus →
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Transparent Pricing Section                                        */
+/* 9. Transparent Pricing Section                                     */
 /* ------------------------------------------------------------------ */
 
 function Pricing({ goSignup }: { goSignup: () => void }) {
@@ -1575,6 +1658,7 @@ function Pricing({ goSignup }: { goSignup: () => void }) {
   return (
     <>
       <PricingSection
+        variant="light"
         onSelectPlan={(plan) => {
           if (!plan.discountedPrice) {
             goSignup();
@@ -1585,16 +1669,18 @@ function Pricing({ goSignup }: { goSignup: () => void }) {
       />
 
       {payingPlan ? (
-        <Suspense fallback={null}>
-          <PaymentModal plan={payingPlan} onClose={() => setPayingPlan(null)} />
-        </Suspense>
+        <div className="bw-broadcast-dark">
+          <Suspense fallback={null}>
+            <PaymentModal plan={payingPlan} onClose={() => setPayingPlan(null)} />
+          </Suspense>
+        </div>
       ) : null}
     </>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Crisp FAQ Section                                                  */
+/* 10. Crisp FAQ Section                                              */
 /* ------------------------------------------------------------------ */
 
 function FAQ() {
@@ -1609,7 +1695,7 @@ function FAQ() {
     },
     {
       q: "Do team owners need to install an app from App Store or Play Store?",
-      a: "No. Team owners simply open a direct web link on any phone browser (Safari, Chrome) and log in. It works seamlessly across Android, iOS, tablets, and laptops with zero downloads.",
+      a: "No. Team owners simply open a direct web link on any phone browser (Safari, Chrome) and log in. It works across Android, iOS, tablets, and laptops with zero downloads.",
     },
     {
       q: "How does the big-screen LED display work at the venue?",
@@ -1617,7 +1703,7 @@ function FAQ() {
     },
     {
       q: "How much does a BidWar tournament license cost?",
-      a: "BidWar uses transparent one-time per-tournament software licensing with zero recurring charges. Free Trial is available (2 teams). Paid tiers: Starter ₹4,500 (4 teams), Pro ₹5,400 (8 teams), Advanced ₹7,200 (12 teams), Elite ₹8,100 (16 teams), Premium ₹9,900 (22 teams), Champion ₹10,800 (30 teams).",
+      a: "BidWar uses one-time per-tournament software licensing with zero recurring charges. Free Trial is available for up to 2 teams. Paid Auction License tiers (with current 25% discount): Starter ₹3,750 (4 teams), Pro ₹4,500 (8 teams), Advanced ₹6,000 (12 teams), Elite ₹6,750 (16 teams), Premium ₹8,250 (22 teams), Champion ₹9,000 (30 teams).",
     },
     {
       q: "What if the operator makes a mistake during live bidding?",
@@ -1626,19 +1712,29 @@ function FAQ() {
   ];
 
   return (
-    <section id="faq" className="mx-auto max-w-7xl px-5 py-16">
-      <div className="mb-10">
-        <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">FAQ</div>
-        <h2 className="text-display-lg mt-2 font-display">Frequently Asked Questions.</h2>
+    <section id="faq" className="mx-auto max-w-7xl px-5 py-14 scroll-mt-24">
+      <div className="mb-8">
+        <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+          FAQ
+        </div>
+        <h2 className="text-display-lg mt-3 text-slate-900">Frequently Asked Questions</h2>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3.5 md:grid-cols-2">
         {qas.map((f) => (
-          <details key={f.q} className="panel group p-5 rounded-xl border border-white/10 bg-card/40 [&_summary::-webkit-details-marker]:hidden">
-            <summary className="flex cursor-pointer items-start justify-between gap-4">
-              <h3 className="font-display text-base font-bold leading-tight text-foreground tracking-wide">{f.q}</h3>
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/10 font-mono text-xs text-primary transition group-open:rotate-45">+</span>
+          <details
+            key={f.q}
+            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs open:border-amber-400 open:shadow-sm [&_summary::-webkit-details-marker]:hidden"
+          >
+            <summary className="flex min-h-10 cursor-pointer items-start justify-between gap-4 list-none">
+              <h3 className="text-base font-bold leading-snug text-slate-900">{f.q}</h3>
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 font-mono text-sm font-bold text-slate-700 transition group-open:rotate-45 group-open:bg-slate-900 group-open:text-white group-open:border-slate-900"
+              >
+                +
+              </span>
             </summary>
-            <p className="mt-3 text-xs sm:text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">{f.a}</p>
           </details>
         ))}
       </div>
@@ -1647,40 +1743,109 @@ function FAQ() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Contact Section & Consultation Form                                */
+/* 11. Contact Section, Final CTA Band & Navy Footer                  */
 /* ------------------------------------------------------------------ */
 
 function ContactSection({ onOpen }: { onOpen: () => void }) {
   return (
-    <section id="contact" className="mx-auto max-w-7xl px-5 py-16">
-      <div className="panel-rail relative overflow-hidden p-8 md:p-12 rounded-2xl border border-white/10 bg-card/50">
-        <div className="pointer-events-none absolute inset-0 scan-lines opacity-20" />
-        <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
+    <section id="contact" className="mx-auto max-w-7xl px-5 py-14 scroll-mt-24">
+      <div className="panel-rail relative overflow-hidden p-6 sm:p-8 md:p-12">
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr]">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">Book Your Auction</div>
-            <h2 className="text-display-lg mt-2 font-display">Talk to an Auction Specialist.</h2>
-            <p className="mt-4 max-w-md text-sm text-muted-foreground leading-relaxed">
-              Share your tournament details — we will walk you through the platform, set up your free trial, and get your auction room ready within minutes.
+            <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono">
+              Book Your Auction or Demo
+            </div>
+            <h2 className="text-display-lg mt-3 text-slate-900">Talk to a Tournament Specialist.</h2>
+            <p className="mt-4 max-w-md text-sm sm:text-base text-slate-600 leading-relaxed">
+              Share your tournament details — we will walk you through the platform, help configure your free 2-team trial, and get your auction or scoring room ready.
             </p>
-            <div className="mt-8 space-y-3 text-sm">
-              <a href={waMeUrl()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-muted-foreground hover:text-foreground transition">
-                <span className="font-mono text-primary font-bold">CALL / WA</span> {SITE_CONTACT.phoneDisplay}
+            <div className="mt-8 space-y-4 text-sm">
+              <a
+                href={waMeUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 text-slate-700 hover:text-slate-900 transition"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Call / WhatsApp</span>
+                  <span className="font-semibold text-slate-900">{SITE_CONTACT.phoneDisplay}</span>
+                </span>
               </a>
-              <a href={`mailto:${SITE_CONTACT.email}`} className="flex items-center gap-3 text-muted-foreground hover:text-foreground transition">
-                <span className="font-mono text-primary font-bold">EMAIL&nbsp;&nbsp;&nbsp;</span> {SITE_CONTACT.email}
+              <a
+                href={`mailto:${SITE_CONTACT.email}`}
+                className="flex items-center gap-3 text-slate-700 hover:text-slate-900 transition"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Email</span>
+                  <span className="font-semibold text-slate-900">{SITE_CONTACT.email}</span>
+                </span>
               </a>
-              <div className="flex items-center gap-3 text-muted-foreground">
-                <span className="font-mono text-primary font-bold">HQ&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> {SITE_CONTACT.addressLine}
+              <div className="flex items-center gap-3 text-slate-700">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">HQ Address</span>
+                  <span className="font-medium text-slate-800">{SITE_CONTACT.addressLine}</span>
+                </span>
               </div>
             </div>
           </div>
           <ContactForm />
         </div>
       </div>
-      <div className="mt-6 text-center">
-        <button onClick={onOpen} className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition font-mono">
+      <div className="mt-5 text-center">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 hover:text-slate-900 hover:underline transition font-mono cursor-pointer"
+        >
           Prefer a quick popup? Open contact drawer →
         </button>
+      </div>
+    </section>
+  );
+}
+
+function FinalCtaBand() {
+  return (
+    <section aria-label="Get started with BidWar" className="mx-auto max-w-7xl px-5 pb-14">
+      <div className="bw-broadcast-dark rounded-2xl border border-slate-800 bg-[#0F172A] px-6 py-10 sm:px-10 sm:py-12 shadow-xl">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Free 2-Team Trial · No Credit Card Required
+            </span>
+            <h2 className="text-display-lg mt-3 text-white">
+              Ready to Run Your Next Tournament Without Auction Chaos?
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Create your organiser room in minutes, test live mobile bidding with 2 teams for free, or book a guided demo with our Varanasi team.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="/organizer?tab=signup"
+              className="gold-button gold-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-bold"
+            >
+              Create a Free Tournament →
+            </a>
+            <a
+              href={waMeUrl(DEMO_WA_MESSAGE)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ghost-button ghost-button-hover min-h-11 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold"
+            >
+              Book a Live Demo
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -1689,6 +1854,7 @@ function ContactSection({ onOpen }: { onOpen: () => void }) {
 function ContactForm({ compact = false }: { compact?: boolean }) {
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -1720,6 +1886,7 @@ function ContactForm({ compact = false }: { compact?: boolean }) {
     const whatsapp = window.open("", "_blank");
     setSending(true);
     setFormError(null);
+    setFormSuccess(null);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
@@ -1743,6 +1910,7 @@ function ContactForm({ compact = false }: { compact?: boolean }) {
       if (!response.ok || data?.emailDelivered === false) {
         setFormError("The request email could not be sent. WhatsApp is opening with the same details.");
       } else {
+        setFormSuccess("Consultation request sent. WhatsApp is also opening for immediate follow-up.");
         form.reset();
       }
     } catch {
@@ -1759,17 +1927,20 @@ function ContactForm({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className={`panel space-y-3 p-6 rounded-xl border border-white/10 bg-black/40 ${compact ? "text-sm" : ""}`}>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      className={`space-y-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 ${compact ? "text-sm" : ""}`}
+    >
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <Field label="Your Name" name="name" required />
         <Field label="Mobile" name="mobile" type="tel" required />
       </div>
       <Field label="Email" name="email" type="email" required />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <Field label="City" name="city" />
         <Select label="Primary Sport" name="sport" options={["Cricket", "Football", "Kabaddi", "Badminton", "Basketball", "Volleyball", "Esports", "Corporate League"]} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <Field label="Number of Teams" name="teams" type="number" placeholder="e.g. 8" />
         <Select label="Preferred Contact" name="contact" options={["WhatsApp", "Phone Call", "Email"]} />
       </div>
@@ -1777,12 +1948,21 @@ function ContactForm({ compact = false }: { compact?: boolean }) {
       <button
         type="submit"
         disabled={sending}
-        className="gold-button gold-button-hover w-full rounded-md py-3 text-xs font-bold uppercase tracking-wider disabled:cursor-wait disabled:opacity-70"
+        className="gold-button gold-button-hover min-h-11 w-full rounded-xl py-3 text-xs font-bold disabled:cursor-wait disabled:opacity-70 cursor-pointer"
       >
         {sending ? "Sending…" : "Request Live Consultation →"}
       </button>
-      {formError ? <p className="text-center text-xs text-amber-200">{formError}</p> : null}
-      <p className="text-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-mono">
+      {formError ? (
+        <p role="alert" className="text-center text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {formError}
+        </p>
+      ) : null}
+      {formSuccess ? (
+        <p role="status" className="text-center text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+          {formSuccess}
+        </p>
+      ) : null}
+      <p className="text-center text-[11px] text-slate-600 font-mono">
         We respond within 24 hours · Verified sports auction support
       </p>
     </form>
@@ -1792,10 +1972,13 @@ function ContactForm({ compact = false }: { compact?: boolean }) {
 function Field({ label, name, type = "text", as, required, placeholder }: {
   label: string; name: string; type?: string; as?: "textarea"; required?: boolean; placeholder?: string;
 }) {
-  const cls = "w-full rounded-md border border-white/10 bg-black/50 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none";
+  const cls =
+    "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none";
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground font-mono">{label}{required && " *"}</span>
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-700 font-mono">
+        {label}{required && " *"}
+      </span>
       {as === "textarea"
         ? <textarea name={name} rows={3} className={cls} placeholder={placeholder} />
         : <input name={name} type={type} required={required} placeholder={placeholder} className={cls} />}
@@ -1806,8 +1989,13 @@ function Field({ label, name, type = "text", as, required, placeholder }: {
 function Select({ label, name, options }: { label: string; name: string; options: string[] }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground font-mono">{label}</span>
-      <select name={name} className="w-full rounded-md border border-white/10 bg-black/50 px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-700 font-mono">
+        {label}
+      </span>
+      <select
+        name={name}
+        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
+      >
         <option value="">Select…</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
@@ -1816,16 +2004,33 @@ function Select({ label, name, options }: { label: string; name: string; options
 }
 
 function ContactDrawer({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-      <div className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-white/10 bg-stage p-6">
-        <div className="mb-4 flex items-center justify-between">
+    <div role="dialog" aria-modal="true" aria-label="Book a demo form" className="fixed inset-0 z-50 flex justify-end">
+      <button type="button" aria-label="Close contact drawer" onClick={onClose} className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs" />
+      <div className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">Live Line</div>
-            <h3 className="font-display text-2xl font-bold tracking-wide">Book a Demo</h3>
+            <div className="text-[11px] uppercase tracking-[0.18em] text-amber-800 font-semibold font-mono">
+              Live Line
+            </div>
+            <h3 className="font-display text-2xl font-bold text-slate-900">Book a Demo</h3>
           </div>
-          <button onClick={onClose} className="ghost-button rounded-md px-3 py-2 text-xs font-bold" aria-label="Close">Close ✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="ghost-button min-h-11 rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer"
+            aria-label="Close"
+          >
+            Close ✕
+          </button>
         </div>
         <ContactForm compact />
       </div>
@@ -1834,7 +2039,7 @@ function ContactDrawer({ onClose }: { onClose: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Footer                                                             */
+/* Deep Navy Footer                                                   */
 /* ------------------------------------------------------------------ */
 
 function SocialMark({ label }: { label: "IN" | "FB" | "YT" | "TW" }) {
@@ -1883,7 +2088,7 @@ function FooterBrandMark() {
       width={168}
       height={40}
       loading="lazy"
-      fallback={brandTextFallback("font-display text-2xl tracking-wider font-bold")}
+      fallback={brandTextFallback("font-display text-2xl tracking-wider font-bold text-white")}
     />
   );
 }
@@ -1909,6 +2114,7 @@ function Footer() {
         { label: "Cricket Auctions", href: "/cricket-auction-software" },
         { label: "Football Draft", href: "/football-player-auction" },
         { label: "Badminton Draft", href: "/badminton-auction-platform" },
+        { label: "Badminton Scoring", href: "/badminton-scoring-software" },
         { label: "Kabaddi Platform", href: "/kabaddi-auction-platform" },
         { label: "Corporate T20", href: "/business-league-auction" },
       ],
@@ -1916,10 +2122,10 @@ function Footer() {
     {
       h: "Resources & Media",
       items: [
-        { label: "BidWar Academy", href: "/academy" },
+        { label: "How to Use BidWar Software", href: "/how-to-use" },
         { label: "Blog & Guides", href: "/blog" },
-        { label: "Our Clients", href: "#our-clients" },
-        { label: "Tournament Galleries", href: "#tournament-galleries" },
+        { label: "Organisations & Partners", href: "#our-clients" },
+        { label: "Case Studies", href: "#tournament-galleries" },
         { label: "Organizer Reviews", href: "#reviews" },
         { label: "Upcoming Auctions", href: "/upcoming-auctions" },
       ],
@@ -1940,18 +2146,17 @@ function Footer() {
   const placeholderSocial = new Set<string>(SITE_SOCIAL_PLACEHOLDERS);
 
   return (
-    <footer className="border-t border-white/10 bg-black/60 pt-16">
+    <footer className="bw-broadcast-dark border-t border-slate-800 bg-[#0F172A] pt-16 text-slate-300">
       <div className="mx-auto max-w-7xl px-5 pb-10">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
           <div>
             <a href="/" className="flex items-center gap-2" aria-label={`${BRAND_NAME} Home`}>
               <FooterBrandMark />
             </a>
-            <p className="mt-4 max-w-sm text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              India&rsquo;s platform for player auctions, live scoring, and sponsor screens. Team owners bid in
-              virtual points — not money. From local leagues to state championship finals — from auction to champions.
+            <p className="mt-4 max-w-sm text-sm text-slate-300 leading-relaxed">
+              India&rsquo;s platform for player auctions, live cricket and badminton scoring, and sponsor screens. Team owners bid in virtual points — not money.
             </p>
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex gap-2.5">
               {socialLabels.map((label) => {
                 const social = socialByLabel[label];
                 if (social) {
@@ -1962,7 +2167,7 @@ function Footer() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`BidWar on ${social.name}`}
-                      className="ghost-button ghost-button-hover flex h-9 w-9 items-center justify-center rounded-md"
+                      className="ghost-button ghost-button-hover flex h-10 w-10 items-center justify-center rounded-lg"
                     >
                       <SocialMark label={label} />
                     </a>
@@ -1972,7 +2177,7 @@ function Footer() {
                   <span
                     key={label}
                     title={placeholderSocial.has(label) ? "Coming soon" : undefined}
-                    className="ghost-button flex h-9 w-9 cursor-default items-center justify-center rounded-md opacity-40"
+                    className="ghost-button flex h-10 w-10 cursor-default items-center justify-center rounded-lg opacity-45"
                     aria-disabled="true"
                     aria-label={label === "TW" ? "X, coming soon" : undefined}
                   >
@@ -1981,18 +2186,24 @@ function Footer() {
                 );
               })}
             </div>
-            <div className="mt-6 space-y-1 text-xs text-muted-foreground">
-              <a href={`mailto:${SITE_CONTACT.email}`} className="block hover:text-foreground transition">{SITE_CONTACT.email}</a>
-              <a href={waMeUrl()} target="_blank" rel="noopener noreferrer" className="block hover:text-foreground transition">{SITE_CONTACT.phoneDisplay}</a>
-              <p>{SITE_CONTACT.addressLine}</p>
+            <div className="mt-6 space-y-1.5 text-xs text-slate-300">
+              <a href={`mailto:${SITE_CONTACT.email}`} className="block hover:text-white transition">
+                {SITE_CONTACT.email}
+              </a>
+              <a href={waMeUrl()} target="_blank" rel="noopener noreferrer" className="block hover:text-white transition">
+                {SITE_CONTACT.phoneDisplay}
+              </a>
+              <p className="text-slate-400">{SITE_CONTACT.addressLine}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
             {cols.map((c) => (
               <div key={c.h}>
-                <div className="mb-3 break-words text-[10px] font-semibold uppercase leading-snug tracking-[0.14em] text-primary font-mono sm:tracking-[0.24em]">{c.h}</div>
-                <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground break-words">
+                <div className="mb-3 break-words text-[11px] font-semibold uppercase leading-snug tracking-[0.14em] text-amber-400 font-mono">
+                  {c.h}
+                </div>
+                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300 break-words">
                   {c.items.map((i) => (
                     <li key={i.label}>
                       {i.label === "auth-cta" ? (
@@ -2005,7 +2216,7 @@ function Footer() {
                               scrollToSection(i.href.slice(1), e, i.surfaceIndex);
                             }
                           }}
-                          className="hover:text-foreground transition"
+                          className="hover:text-white transition"
                         >
                           {i.label}
                         </a>
@@ -2021,19 +2232,19 @@ function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/5">
-        <div className="mx-auto max-w-7xl px-5 py-4 text-xs leading-relaxed text-muted-foreground">
-          Bidding on BidWar uses a virtual <strong className="text-foreground/80">points purse</strong> only.
-          Players are not bought or sold for money through the platform. BidWar provides sports auction software
+      <div className="border-t border-slate-800">
+        <div className="mx-auto max-w-7xl px-5 py-4 text-xs leading-relaxed text-slate-300">
+          Bidding on BidWar uses a virtual <strong className="text-white">points purse</strong> only.
+          Players are not bought or sold for money through the platform. BidWar provides sports auction and scoring software
           and is not responsible for how organizers run tournament fees or internal arrangements outside BidWar.
         </div>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/5 px-5 py-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground font-mono">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-5 py-4 text-[11px] uppercase tracking-[0.14em] text-slate-400 font-mono">
           <div>© {new Date().getFullYear()} BidWar Technologies · Made in India · Operated by {SITE_CONTACT.billingEntity}</div>
-          <div className="flex gap-4">
-            <a href="/legal/privacy" className="hover:text-foreground transition">Privacy Policy</a>
-            <a href="/legal/terms" className="hover:text-foreground transition">Terms & Conditions</a>
-            <a href="/legal/refund" className="hover:text-foreground transition">Refund Policy</a>
-            <a href="/legal" className="hover:text-foreground transition" title={`GSTIN ${SITE_CONTACT.gstin}`}>GST Info</a>
+          <div className="flex flex-wrap gap-4">
+            <a href="/legal/privacy" className="hover:text-white transition">Privacy Policy</a>
+            <a href="/legal/terms" className="hover:text-white transition">Terms &amp; Conditions</a>
+            <a href="/legal/refund" className="hover:text-white transition">Refund Policy</a>
+            <a href="/legal" className="hover:text-white transition" title={`GSTIN ${SITE_CONTACT.gstin}`}>GST Info</a>
           </div>
         </div>
       </div>

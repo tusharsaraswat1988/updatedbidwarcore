@@ -19,9 +19,9 @@ export const AcademySearch = memo(function AcademySearch({ value, onChange }: Ac
       <Input
         value={value}
         onChange={handleChange}
-        placeholder="Search by title, episode, category, or description…"
+        placeholder="Search setup steps, purse rules, LED display, or guides…"
         className="pl-9 h-11"
-        aria-label="Search academy lessons"
+        aria-label="Search BidWar software guides"
       />
     </div>
   );
