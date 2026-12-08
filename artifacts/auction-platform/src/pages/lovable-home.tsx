@@ -361,7 +361,7 @@ export default function LovableHome() {
   return (
     <>
       <HomeSchemaMarkup />
-      <div className="lovable-home has-mobile-sticky-cta min-h-screen min-w-0 max-w-full overflow-x-clip text-foreground bg-stage">
+      <div className="lovable-home bw-home-light has-mobile-sticky-cta min-h-screen" min-w-0 max-w-full overflow-x-clip text-foreground bg-stage">
         <Header
           onOpenDrawer={() => setDrawerOpen(true)}
           goBlog={goBlog}
