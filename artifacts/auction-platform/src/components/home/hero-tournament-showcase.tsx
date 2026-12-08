@@ -64,8 +64,8 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
 
   if (variant === "light") {
     return (
-      <div className="relative w-full max-w-xl mx-auto">
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.16)]">
+      <div className="relative w-full min-w-0 max-w-xl mx-auto">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_20px_48px_-24px_rgba(15,23,42,0.18)]">
           <div className="relative w-full aspect-[3/2] rounded-xl overflow-hidden bg-slate-900">
             {SLIDES.map((slide, index) => {
               const isActive = index === currentIndex;
@@ -91,21 +91,21 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
                 </picture>
               );
             })}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-4 pb-3 pt-8">
-              <div className="flex items-center justify-between gap-2 text-xs text-white">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent px-4 pb-3 pt-10">
+              <div className="flex items-center justify-between gap-3 text-xs text-white">
                 <span className="font-medium truncate">{activeSlide.caption}</span>
-                <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-amber-300">
-                  REAL EVENT
+                <span className="shrink-0 font-mono text-[11px] font-medium text-slate-300 tabular-nums">
+                  {String(currentIndex + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between px-1.5 pb-0.5">
-            <span className="text-xs font-medium text-slate-600">
+          <div className="mt-2.5 flex min-w-0 items-center justify-between gap-3 px-1.5 pb-0.5">
+            <span className="min-w-0 flex-1 text-xs font-medium text-slate-600 truncate">
               Live stage LED, mobile team bidding &amp; instant squad reports
             </span>
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Hero event photos">
+            <div className="flex shrink-0 items-center gap-1.5" role="tablist" aria-label="Hero event photos">
               {SLIDES.map((slide, index) => (
                 <button
                   key={slide.id}
@@ -114,10 +114,10 @@ export function HeroTournamentShowcase({ variant = "dark" }: { variant?: "dark" 
                   aria-selected={index === currentIndex}
                   aria-label={`View event photo ${index + 1}: ${slide.caption}`}
                   onClick={() => setCurrentIndex(index)}
-                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
                     index === currentIndex
                       ? "w-6 bg-slate-900"
-                      : "w-2.5 bg-slate-300 hover:bg-slate-400"
+                      : "w-2 bg-slate-300 hover:bg-slate-400"
                   }`}
                 />
               ))}

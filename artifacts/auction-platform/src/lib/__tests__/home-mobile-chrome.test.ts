@@ -46,7 +46,7 @@ describe("homepage mobile layout contracts", () => {
   const css = source("styles/lovable-homepage.css");
 
   it("keeps one mobile trial bar with safe-area clearance and a measured offset", () => {
-    expect(home.match(/Start Free Trial \(2 Teams\)/g)).toHaveLength(1);
+    expect(home.match(/data-home-sticky-cta/g)).toHaveLength(1);
     expect(home).toContain("has-mobile-sticky-cta");
     expect(home).toContain("env(safe-area-inset-bottom)");
     expect(home).toContain("data-home-sticky-cta");

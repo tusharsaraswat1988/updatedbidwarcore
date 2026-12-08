@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useLocation } from "wouter";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Radio, X } from "lucide-react";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import { usePublicBranding } from "@/lib/initial-data/use-public-branding";
+import { useLiveFanPagesUrl } from "@/lib/initial-data/use-live-fan-pages-url";
 import { getBrandLogoAlt, getBrandWordmarkSrc, getPublicBrandLogoSrc } from "@/lib/brand-assets";
 import { getBrandSurfacePreset } from "@/lib/brand-usage";
 import { BrandLogoImage } from "@/components/brand-logo-image";
@@ -10,10 +12,11 @@ import {
   MORE_NAV_LINKS,
   SOLUTION_PLATFORM_LINKS,
   SOLUTION_SPORT_LINKS,
+  isExternalFanPlatformUrl,
   resolveSectionId,
 } from "@/lib/public-site-links";
 
-const landingHeaderPreset = getBrandSurfacePreset("landing-header");
+const lightHeaderPreset = getBrandSurfacePreset("organizer-dashboard-header");
 
 type NavBlogPost = { slug: string; title: string; publishedAt: string };
 
@@ -23,18 +26,22 @@ const ALL_SOLUTION_HREFS = new Set<string>([
 ]);
 
 /**
- * Shared public-site header. Renders inside the `.lovable-home` design
- * scope (see PublicWebsiteLayout) so it inherits the same dark/gold tokens
- * and utility classes (panel, gold-button, ghost-button) as the homepage.
+ * Shared public-site header. Renders inside `.lovable-home.bw-home-light`
+ * so every marketing route shares the unified light-mode navigation,
+ * dark-text primary logo, crisp mega-menu, and accessible mobile drawer.
  */
 export function PublicNavbar() {
-  const [path, navigate] = useLocation();
+  const [path] = useLocation();
   const { colors, brandName, iconVersion, logos } = usePublicBranding();
+  const liveFanPagesUrl = useLiveFanPagesUrl();
+  const isExternalFanLink = isExternalFanPlatformUrl(liveFanPagesUrl);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const headerLogoSrc = useMemo(() => {
-    const adminWordmark = getBrandWordmarkSrc(logos, landingHeaderPreset.logoOrder);
-    return adminWordmark || getPublicBrandLogoSrc(landingHeaderPreset.logoOrder, iconVersion);
+    const adminWordmark = getBrandWordmarkSrc(logos, lightHeaderPreset.logoOrder);
+    return adminWordmark || getPublicBrandLogoSrc(lightHeaderPreset.logoOrder, iconVersion);
   }, [logos, iconVersion]);
   const logoAlt = getBrandLogoAlt(brandName);
 
@@ -45,11 +52,7 @@ export function PublicNavbar() {
   const isContactPath = useMemo(() => path === "/contact", [path]);
   const isAuctionTipsPath = useMemo(() => path === "/auction-tips", [path]);
   const isAcademyPath = useMemo(
-    () =>
-      path === "/how-to-use" ||
-      path.startsWith("/how-to-use/") ||
-      path === "/academy" ||
-      path.startsWith("/academy/"),
+    () => path === "/academy" || path.startsWith("/academy/") || path === "/how-to-use" || path.startsWith("/how-to-use/"),
     [path],
   );
   const isSolutionsPath = useMemo(() => ALL_SOLUTION_HREFS.has(path), [path]);
@@ -75,7 +78,7 @@ export function PublicNavbar() {
       event?.preventDefault();
       const el = document.getElementById(targetId) || document.getElementById(sectionId);
       if (el) {
-        const yOffset = -95;
+        const yOffset = -84;
         const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
         window.scrollTo({ top: y, behavior: "smooth" });
       }
@@ -116,87 +119,122 @@ export function PublicNavbar() {
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const handleOutsideOrEscape = (event: globalThis.MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent) {
+        if (event.key === "Escape") {
+          setMoreMenuOpen(false);
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        }
+        return;
+      }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleOutsideOrEscape);
+    window.addEventListener("mousedown", handleOutsideOrEscape);
+    return () => {
+      window.removeEventListener("keydown", handleOutsideOrEscape);
+      window.removeEventListener("mousedown", handleOutsideOrEscape);
+    };
+  }, [moreMenuOpen]);
+
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-stage/90 backdrop-blur-md">
-        <div className="h-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <a href="/" className="flex items-center shrink-0 mr-4 xl:mr-6 2xl:mr-8" aria-label="BidWar Home">
+      <nav aria-label="Primary navigation" className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="h-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+          <a href="/" className="flex items-center shrink-0 mr-2 xl:mr-6" aria-label="BidWar Home">
             <BrandLogoImage
               src={headerLogoSrc}
               alt={logoAlt}
-              className={`block max-w-none translate-y-[2px] ${landingHeaderPreset.sizeClass}`}
-              width={168}
-              height={40}
+              className="block h-8 sm:h-9 w-auto max-w-[156px] object-contain object-left"
+              width={156}
+              height={36}
               loading="eager"
             />
           </a>
 
-          <div className="hidden xl:flex items-center gap-1 xl:gap-2 2xl:gap-3.5 text-[13px] font-medium text-muted-foreground">
+          <div className="hidden xl:flex items-center gap-1 2xl:gap-2 text-[13px] font-medium text-slate-600">
             <a
-              href="/#auction-screens"
-              onClick={(e) => onSectionClick("auction-screens", e)}
-              className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
+              href="/#offerings"
+              onClick={(e) => onSectionClick("offerings", e)}
+              className="px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
             >
-              Auction Screens
+              Platform
             </a>
             <a
-              href="/#auction-screens"
-              onClick={(e) => onSectionClick("experience-bidding", e)}
-              className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
+              href="/how-to-use"
+              className={`px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap ${
+                isAcademyPath ? "text-slate-900 bg-slate-100 font-semibold" : ""
+              }`}
             >
-              Experience Bidding
+              How It Works
             </a>
             <a
               href="/#tournament-galleries"
               onClick={(e) => onSectionClick("tournament-galleries", e)}
-              className="px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap"
+              className="px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap"
             >
-              Tournament Galleries
+              Events
             </a>
-
-            <a
-              href="/how-to-use"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap ${isAcademyPath ? "text-foreground bg-white/5" : ""}`}
-            >
-              <span>How to Use</span>
-              <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono text-[9px] text-primary font-bold">
-                GUIDE
-              </span>
-            </a>
-
             <a
               href="/pricing"
               onClick={(e) => { if (isHome) onSectionClick("pricing", e); }}
-              className={`px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap ${isPricingPath ? "text-foreground bg-white/5" : ""}`}
+              className={`px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap ${
+                isPricingPath ? "text-slate-900 bg-slate-100 font-semibold" : ""
+              }`}
             >
               Pricing
             </a>
 
             {/* More / Solutions Mega Dropdown */}
-            <div className="relative group">
+            <div
+              ref={moreMenuRef}
+              className="relative"
+            >
               <button
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap ${
-                  isMorePath || isSolutionsPath ? "text-foreground bg-white/5" : ""
+                className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer ${
+                  isMorePath || isSolutionsPath || isBlogPath || moreMenuOpen ? "text-slate-900 bg-slate-100 font-semibold" : ""
                 }`}
                 type="button"
+                aria-expanded={moreMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
                 aria-label="Open more and solutions navigation menu"
               >
-                More <ChevronDown className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+                <span>More</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-500 transition-transform ${moreMenuOpen ? "rotate-180" : ""}`}
+                  strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                  aria-hidden="true"
+                />
               </button>
-              <div className="invisible absolute right-0 top-full z-40 mt-2 w-[620px] rounded-xl border border-white/10 bg-stage/95 backdrop-blur-xl p-4 opacity-0 shadow-2xl transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-                <div className="grid grid-cols-3 gap-4">
-                  {/* Column 1: By Sport */}
+              <div
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("a")) {
+                    setMoreMenuOpen(false);
+                  }
+                }}
+                className={`absolute right-0 top-full z-40 mt-2 w-[620px] rounded-xl border border-slate-200 bg-white p-5 shadow-lg transition ${
+                  moreMenuOpen ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
+                }`}
+              >
+                <div className="grid grid-cols-3 gap-5">
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">By Sport</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">By Sport</div>
                     <div className="space-y-0.5 mt-1">
                       {SOLUTION_SPORT_LINKS.map((link) => (
                         <a
                           key={link.href}
                           href={link.href}
-                          className={`block rounded-md px-2 py-1.5 text-[13px] transition-colors ${
+                          className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
                             path === link.href
-                              ? "bg-white/5 text-foreground font-medium"
-                              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                              ? "bg-slate-100 text-slate-900 font-semibold"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
                           {link.label}
@@ -205,18 +243,17 @@ export function PublicNavbar() {
                     </div>
                   </div>
 
-                  {/* Column 2: Platform */}
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Platform</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">Platform</div>
                     <div className="space-y-0.5 mt-1">
                       {SOLUTION_PLATFORM_LINKS.map((link) => (
                         <a
                           key={link.href}
                           href={link.href}
-                          className={`block rounded-md px-2 py-1.5 text-[13px] transition-colors ${
+                          className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
                             path === link.href
-                              ? "bg-white/5 text-foreground font-medium"
-                              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                              ? "bg-slate-100 text-slate-900 font-semibold"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
                           {link.label}
@@ -225,10 +262,19 @@ export function PublicNavbar() {
                     </div>
                   </div>
 
-                  {/* Column 3: Resources */}
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Resources</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">Resources</div>
                     <div className="space-y-0.5 mt-1">
+                      <a
+                        href="/bpl"
+                        className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
+                          path === "/bpl" || path.startsWith("/bpl/")
+                            ? "bg-slate-100 text-slate-900 font-semibold"
+                            : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                      >
+                        BidWar Premier League
+                      </a>
                       {MORE_NAV_LINKS.map((link) => (
                         <a
                           key={link.label}
@@ -238,10 +284,10 @@ export function PublicNavbar() {
                               onSectionClick(link.sectionId, e);
                             }
                           }}
-                          className={`block rounded-md px-2 py-1.5 text-[13px] transition-colors ${
+                          className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
                             path === link.href
-                              ? "bg-white/5 text-foreground font-medium"
-                              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                              ? "bg-slate-100 text-slate-900 font-semibold"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
                           {link.label}
@@ -250,16 +296,18 @@ export function PublicNavbar() {
                     </div>
                   </div>
                 </div>
-                <div className="pt-3 mt-3 border-t border-white/10 flex items-center justify-between text-xs text-muted-foreground px-1">
+                <div className="pt-3 mt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 px-1">
                   <a
-                    href="/#solutions"
-                    onClick={(e) => onSectionClick("solutions", e)}
-                    className="hover:text-primary transition font-medium"
+                    href="/#offerings"
+                    onClick={(e) => onSectionClick("offerings", e)}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 transition font-medium"
                   >
-                    View all solutions →
+                    <span>Explore all modules</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   </a>
-                  <a href="/contact" className="hover:text-primary transition">
-                    Custom tournament setup? Contact us →
+                  <a href="/contact" className="inline-flex items-center gap-1 hover:text-slate-900 transition font-medium">
+                    <span>Custom tournament setup? Contact us</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   </a>
                 </div>
               </div>
@@ -268,178 +316,202 @@ export function PublicNavbar() {
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto xl:ml-4">
             <a
-              href="/bpl"
-              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-amber-400/40 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/20 px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 shadow-sm transition hover:border-amber-400 hover:bg-amber-400/25 hover:text-white whitespace-nowrap"
+              href={liveFanPagesUrl}
+              target={isExternalFanLink ? "_blank" : undefined}
+              rel={isExternalFanLink ? "noopener noreferrer" : undefined}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2.5 sm:px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              aria-label="Live Fan Pages — open live scores and auction results"
             >
-              <span className="text-amber-400">🏆</span>
-              <span className="hidden 2xl:inline">BidWar Premier League</span>
-              <span className="hidden sm:inline 2xl:hidden">BPL</span>
-              <span className="inline sm:hidden">BPL</span>
+              <Radio className="h-3.5 w-3.5 text-emerald-600 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              <span className="hidden sm:inline">LIVE FAN PAGES</span>
+              <span className="inline sm:hidden">LIVE FANS</span>
+              <ArrowUpRight className="hidden sm:inline h-3.5 w-3.5 text-emerald-700 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             </a>
             <PublicAuthCta
               variant="navbar"
               primaryColor={colors.primary || undefined}
             />
             <button
+              type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="ghost-button xl:hidden rounded-md p-2"
+              className="ghost-button xl:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg cursor-pointer"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
       </nav>
 
       {mobileMenuOpen ? (
-          <>
-            <button
-              type="button"
-              onClick={closeMobileMenu}
-              className="xl:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-200"
-              aria-label="Close mobile navigation"
-            />
-            <div className="xl:hidden fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm bg-stage shadow-2xl border-l border-white/10 p-6 pt-20 overflow-y-auto animate-in slide-in-from-right duration-200 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="mb-4">
-                  <PublicAuthCta
-                    variant="drawer"
-                    onBeforeNavigate={closeMobileMenu}
-                    primaryColor={colors.primary || undefined}
-                  />
-                </div>
-
-                <a
-                  href="/bpl"
-                  onClick={closeMobileMenu}
-                  className="mb-3 flex items-center justify-center gap-2 rounded-lg border border-amber-400/50 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 px-4 py-3 text-sm font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-400/30 hover:text-white"
-                >
-                  <span>🏆</span>
-                  <span>BidWar Premier League</span>
-                </a>
-
-                {[
-                  { label: "Auction Screens", href: "/#auction-screens", sectionId: "auction-screens" },
-                  { label: "Experience Bidding", href: "/#auction-screens", sectionId: "experience-bidding" },
-                  { label: "Tournament Galleries", href: "/#tournament-galleries", sectionId: "tournament-galleries" },
-                ].map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    onClick={(e) => {
-                      onSectionClick(item.sectionId, e);
-                    }}
-                    className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-white/5"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-
-                <div className="rounded-lg overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setMobileSolutionsOpen((prev) => !prev)}
-                    className={`flex w-full items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      isSolutionsPath ? "bg-white/5 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-                    }`}
-                    aria-expanded={mobileSolutionsOpen}
-                  >
-                    Solutions by Sport
-                    <ChevronDown className={`w-4 h-4 transition-transform ${mobileSolutionsOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {mobileSolutionsOpen ? (
-                    <div className="px-2 pb-2 space-y-3">
-                      <div>
-                        <p className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">By Sport</p>
-                        {SOLUTION_SPORT_LINKS.map((link) => (
-                          <a
-                            key={link.href}
-                            href={link.href}
-                            onClick={closeMobileMenu}
-                            className={`block rounded-md px-2 py-2 text-sm transition-colors ${
-                              path === link.href
-                                ? "bg-white/5 text-foreground"
-                                : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                            }`}
-                          >
-                            {link.label}
-                          </a>
-                        ))}
-                      </div>
-                      <div>
-                        <p className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">Platform</p>
-                        {SOLUTION_PLATFORM_LINKS.map((link) => (
-                          <a
-                            key={link.href}
-                            href={link.href}
-                            onClick={closeMobileMenu}
-                            className={`block rounded-md px-2 py-2 text-sm transition-colors ${
-                              path === link.href
-                                ? "bg-white/5 text-foreground"
-                                : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                            }`}
-                          >
-                            {link.label}
-                          </a>
-                        ))}
-                      </div>
-                      <a
-                        href="/#solutions"
-                        onClick={(e) => onSectionClick("solutions", e)}
-                        className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                      >
-                        View all solutions →
-                      </a>
-                    </div>
-                  ) : null}
-                </div>
-
-                {[
-                  { label: "How to Use BidWar Software", href: "/how-to-use" },
-                  { label: "Pricing", href: "/pricing" },
-                  { label: "Blog", href: "/blog" },
-                  { label: "Organizer Reviews", href: "/#reviews", sectionId: "reviews" },
-                  { label: "Tournament Calculator", href: "/#calculator", sectionId: "calculator" },
-                  { label: "Upcoming Auctions", href: "/upcoming-auctions" },
-                  { label: "Auction Tips", href: "/auction-tips" },
-                  { label: "Contact Us", href: "/contact" },
-                  { label: "FAQs", href: "/#faq", sectionId: "faq" },
-                ].map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    onClick={(e) => {
-                      if ("sectionId" in item && item.sectionId) {
-                        onSectionClick(item.sectionId, e);
-                      } else {
-                        closeMobileMenu();
-                      }
-                    }}
-                    className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      (item.label === "Blog" && isBlogPath)
-                      || (item.label === "Pricing" && isPricingPath)
-                      || (item.href === "/how-to-use" && isAcademyPath)
-                      || (item.label === "Upcoming Auctions" && isUpcomingPath)
-                      || (item.label === "Contact Us" && isContactPath)
-                      || (item.label === "Auction Tips" && isAuctionTipsPath)
-                        ? "bg-white/5 text-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                ))}
-              </div>
-              <div className="mt-6 pt-6 border-t border-white/10">
+        <>
+          <button
+            type="button"
+            onClick={closeMobileMenu}
+            className="xl:hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[2px]"
+            aria-label="Close mobile navigation"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="xl:hidden fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm bg-white text-slate-900 shadow-2xl border-l border-slate-200 p-6 pt-20 overflow-y-auto flex flex-col justify-between"
+          >
+            <div className="space-y-1">
+              <div className="mb-4">
                 <PublicAuthCta
                   variant="drawer"
                   onBeforeNavigate={closeMobileMenu}
                   primaryColor={colors.primary || undefined}
                 />
               </div>
+
+              <a
+                href={liveFanPagesUrl}
+                target={isExternalFanLink ? "_blank" : undefined}
+                rel={isExternalFanLink ? "noopener noreferrer" : undefined}
+                onClick={closeMobileMenu}
+                className="mb-3 min-h-11 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-emerald-900 transition hover:bg-emerald-100"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Radio className="h-4 w-4 text-emerald-600" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                  <span>LIVE FAN PAGES</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-emerald-700" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+              </a>
+
+              {[
+                { label: "Platform", href: "/#offerings", sectionId: "offerings" },
+                { label: "Product Tour (7 Screens)", href: "/#auction-screens", sectionId: "auction-screens" },
+                { label: "Events & Case Studies", href: "/#tournament-galleries", sectionId: "tournament-galleries" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={(e) => {
+                    onSectionClick(item.sectionId, e);
+                  }}
+                  className="flex min-h-11 items-center w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-800 hover:text-slate-950 hover:bg-slate-100 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+
+              <div className="rounded-lg overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileSolutionsOpen((prev) => !prev)}
+                  className={`flex min-h-11 w-full items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                    isSolutionsPath ? "bg-slate-100 text-slate-900" : "text-slate-800 hover:text-slate-950 hover:bg-slate-100"
+                  }`}
+                  aria-expanded={mobileSolutionsOpen}
+                >
+                  <span>Solutions by Sport</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${mobileSolutionsOpen ? "rotate-180" : ""}`}
+                    strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                    aria-hidden="true"
+                  />
+                </button>
+                {mobileSolutionsOpen ? (
+                  <div className="px-2 pb-2 space-y-3 border-b border-slate-100">
+                    <div>
+                      <p className="px-2 py-1 text-[11px] uppercase tracking-wider text-slate-500 font-mono font-semibold">By Sport</p>
+                      {SOLUTION_SPORT_LINKS.map((link) => (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          onClick={closeMobileMenu}
+                          className={`block rounded-md px-2 py-2 text-sm transition-colors ${
+                            path === link.href
+                              ? "bg-slate-100 text-slate-900 font-semibold"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                          }`}
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                    <div>
+                      <p className="px-2 py-1 text-[11px] uppercase tracking-wider text-slate-500 font-mono font-semibold">Platform</p>
+                      {SOLUTION_PLATFORM_LINKS.map((link) => (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          onClick={closeMobileMenu}
+                          className={`block rounded-md px-2 py-2 text-sm transition-colors ${
+                            path === link.href
+                              ? "bg-slate-100 text-slate-900 font-semibold"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                          }`}
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                    <a
+                      href="/#offerings"
+                      onClick={(e) => onSectionClick("offerings", e)}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+                    >
+                      <span>Explore all modules</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+
+              {[
+                { label: "How It Works & Academy", href: "/how-to-use" },
+                { label: "Pricing", href: "/pricing" },
+                { label: "BidWar Premier League (BPL)", href: "/bpl" },
+                { label: "Blog", href: "/blog" },
+                { label: "Organizer Reviews", href: "/#reviews", sectionId: "reviews" },
+                { label: "Live Simulator", href: "/#simulator", sectionId: "simulator" },
+                { label: "Upcoming Auctions", href: "/upcoming-auctions" },
+                { label: "Auction Tips", href: "/auction-tips" },
+                { label: "Contact Us", href: "/contact" },
+                { label: "FAQs", href: "/#faq", sectionId: "faq" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={(e) => {
+                    if ("sectionId" in item && item.sectionId) {
+                      onSectionClick(item.sectionId, e);
+                    } else {
+                      closeMobileMenu();
+                    }
+                  }}
+                  className={`flex min-h-11 items-center w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                    (item.label === "Blog" && isBlogPath)
+                    || (item.label === "Pricing" && isPricingPath)
+                    || (item.href === "/how-to-use" && isAcademyPath)
+                    || (item.label === "Upcoming Auctions" && isUpcomingPath)
+                    || (item.label === "Contact Us" && isContactPath)
+                    || (item.label === "Auction Tips" && isAuctionTipsPath)
+                      ? "bg-slate-100 text-slate-900"
+                      : "text-slate-800 hover:text-slate-950 hover:bg-slate-100"
+                  }`}
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
-          </>
+            <div className="mt-6 pt-6 border-t border-slate-200">
+              <PublicAuthCta
+                variant="drawer"
+                onBeforeNavigate={closeMobileMenu}
+                primaryColor={colors.primary || undefined}
+              />
+            </div>
+          </div>
+        </>
       ) : null}
     </>
   );

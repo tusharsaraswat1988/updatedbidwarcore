@@ -1,5 +1,7 @@
 import { useLocation } from "wouter";
+import { ArrowRight } from "lucide-react";
 import { useOrganizerAccountAuth } from "@/hooks/use-auth";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 
 type PublicAuthCtaVariant = "navbar" | "homepage" | "drawer" | "footer-link";
 
@@ -62,10 +64,11 @@ export function PublicAuthCta({
         <button
           type="button"
           onClick={() => go("/organizer")}
-          className="gold-button gold-button-hover w-full rounded-lg px-4 py-3 text-sm font-bold flex items-center justify-center gap-2"
+          className="gold-button gold-button-hover w-full rounded-lg px-4 py-3 text-sm font-semibold flex items-center justify-center gap-2"
           style={primaryColor ? { background: primaryColor } : undefined}
         >
-          Dashboard →
+          <span>Dashboard</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
         </button>
       );
     }
@@ -114,7 +117,7 @@ export function PublicAuthCta({
         <button
           type="button"
           onClick={() => go("/organizer")}
-          className="ghost-button ghost-button-hover border border-white/20 hover:border-white/40 hover:bg-white/10 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-center transition-colors"
+          className="ghost-button ghost-button-hover w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-center transition-colors"
         >
           Sign In
         </button>

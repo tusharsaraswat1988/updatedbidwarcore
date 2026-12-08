@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Trophy, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import { clientKeys } from "@/lib/initial-data/query-keys";
 import { useHomeInitialData } from "@/lib/initial-data/initial-data-provider";
 import type { ClientRecord } from "@/lib/initial-data/types";
@@ -155,27 +156,33 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
-            <div
-              className={
-                isLight
-                  ? "inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-900 font-mono mb-3"
-                  : "inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-primary font-mono mb-3"
-              }
-            >
-              <Sparkles className={isLight ? "w-3.5 h-3.5 text-amber-700" : "w-3 h-3 text-amber-400"} aria-hidden="true" />
-              <span>Organisations &amp; Partners</span>
-            </div>
+            {isLight ? (
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                Organisations &amp; Partners
+              </p>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-primary font-mono mb-3">
+                <Sparkles className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                <span>Organisations &amp; Partners</span>
+              </div>
+            )}
 
             <h2
               id="our-clients-heading"
               className={
                 isLight
-                  ? "text-display-lg font-display font-bold tracking-tight text-slate-900"
+                  ? "mt-2.5 text-display-lg font-display font-bold tracking-tight text-slate-900"
                   : "font-display text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white"
               }
             >
-              Trusted by League Organisers &amp;{" "}
-              <span className={isLight ? "text-amber-700" : "gold-text"}>Regional Brands</span>
+              {isLight ? (
+                "Trusted by League Organisers & Regional Brands"
+              ) : (
+                <>
+                  Trusted by League Organisers &amp;{" "}
+                  <span className="gold-text">Regional Brands</span>
+                </>
+              )}
             </h2>
 
             <p className={isLight ? "mt-2 text-sm text-slate-600 leading-relaxed" : "mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed"}>
@@ -189,26 +196,26 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               onClick={() => handleScroll(-1)}
               className={
                 isLight
-                  ? "h-11 w-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition shadow-xs cursor-pointer"
+                  ? "h-10 w-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition cursor-pointer"
                   : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
               }
               title="Scroll organisations left"
               aria-label="Scroll organisations left"
             >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              <ChevronLeft className="w-4 h-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => handleScroll(1)}
               className={
                 isLight
-                  ? "h-11 w-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition shadow-xs cursor-pointer"
+                  ? "h-10 w-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition cursor-pointer"
                   : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
               }
               title="Scroll organisations right"
               aria-label="Scroll organisations right"
             >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -251,7 +258,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                   {...wrapperProps}
                   className={
                     isLight
-                      ? `group relative flex flex-col justify-between w-[220px] sm:w-[240px] flex-shrink-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:border-amber-500/60 hover:shadow-md ${
+                      ? `group relative flex flex-col justify-between w-[216px] sm:w-[232px] flex-shrink-0 rounded-xl border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-slate-300 hover:shadow-sm ${
                           hasWebsite ? "cursor-pointer" : ""
                         }`
                       : `group relative flex flex-col justify-between w-[220px] sm:w-[250px] md:w-[270px] flex-shrink-0 rounded-2xl border border-white/10 bg-gradient-to-b from-card/70 to-card/40 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/5 ${
@@ -259,35 +266,29 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                         }`
                   }
                 >
-                  <div className="flex items-center justify-start w-full mb-2">
-                    <span
-                      className={
-                        isLight
-                          ? `inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider font-mono border ${
-                              isOrg
-                                ? "bg-sky-50 text-sky-900 border-sky-200"
-                                : "bg-amber-50 text-amber-900 border-amber-200"
-                            }`
-                          : `inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-mono ${
-                              isOrg
-                                ? "bg-sky-500/10 text-sky-400 border border-sky-500/30"
-                                : "bg-amber-500/10 text-amber-300 border border-amber-500/30"
-                            }`
-                      }
-                    >
-                      {isOrg ? <Trophy className="w-2.5 h-2.5" aria-hidden="true" /> : <Building2 className="w-2.5 h-2.5" aria-hidden="true" />}
-                      {isOrg ? "Organisation" : "Brand"}
-                    </span>
-                  </div>
+                  {!isLight && (
+                    <div className="flex items-center justify-start w-full mb-2">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-mono ${
+                          isOrg
+                            ? "bg-sky-500/10 text-sky-400 border border-sky-500/30"
+                            : "bg-amber-500/10 text-amber-300 border border-amber-500/30"
+                        }`}
+                      >
+                        {isOrg ? <Trophy className="w-2.5 h-2.5" aria-hidden="true" /> : <Building2 className="w-2.5 h-2.5" aria-hidden="true" />}
+                        {isOrg ? "Organisation" : "Brand"}
+                      </span>
+                    </div>
+                  )}
 
-                  <div className="my-auto py-3 flex items-center justify-center w-full min-h-[84px]">
+                  <div className={isLight ? "py-2 flex items-center justify-center w-full h-[84px]" : "my-auto py-3 flex items-center justify-center w-full min-h-[84px]"}>
                     {client.logoUrl ? (
                       <img
                         src={client.logoUrl}
                         alt={`${client.name} logo`}
                         width={160}
                         height={85}
-                        className="max-h-[75px] sm:max-h-[85px] w-auto max-w-[90%] object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                        className="max-h-[72px] sm:max-h-[78px] w-auto max-w-[90%] object-contain transition-transform duration-200 group-hover:scale-[1.03] pointer-events-none"
                         loading="lazy"
                         decoding="async"
                         draggable={false}
@@ -296,14 +297,14 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                       <div
                         className={
                           isLight
-                            ? "h-16 w-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-sm group-hover:border-amber-500 group-hover:scale-105 transition-all duration-200"
+                            ? "h-14 w-14 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center transition-colors duration-150 group-hover:bg-slate-800"
                             : "h-16 w-16 sm:h-18 sm:w-18 rounded-2xl bg-gradient-to-br from-amber-500/20 via-black to-zinc-900 border border-amber-400/30 flex items-center justify-center shadow-inner group-hover:border-amber-400 group-hover:scale-105 transition-all duration-300"
                         }
                       >
                         <span
                           className={
                             isLight
-                              ? "font-display font-bold text-lg tracking-wider text-amber-400"
+                              ? "font-display font-bold text-base tracking-wider text-white"
                               : "font-display font-black text-lg sm:text-xl tracking-wider text-amber-300"
                           }
                         >
@@ -313,16 +314,21 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                     )}
                   </div>
 
-                  <div className={isLight ? "mt-3 pt-3 border-t border-slate-200 w-full text-center" : "mt-3 pt-3 border-t border-white/5 w-full text-center"}>
+                  <div className={isLight ? "mt-3 pt-3 border-t border-slate-100 w-full text-center" : "mt-3 pt-3 border-t border-white/5 w-full text-center"}>
                     <div
                       className={
                         isLight
-                          ? "font-semibold text-sm text-slate-900 group-hover:text-amber-800 transition-colors line-clamp-2 leading-snug"
+                          ? "min-h-[2.5rem] flex items-center justify-center font-semibold text-sm text-slate-900 line-clamp-2 leading-snug"
                           : "font-display font-semibold text-xs sm:text-sm text-foreground group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug"
                       }
                     >
                       {client.name}
                     </div>
+                    {isLight && (
+                      <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                        {isOrg ? "Organisation" : "Partner"}
+                      </div>
+                    )}
                   </div>
                 </CardWrapper>
               );

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Trophy, Shield, Check, Clock, ChevronDown } from "lucide-react";
+import { ArrowRight, Trophy, Shield, Check, Clock, ChevronDown } from "lucide-react";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import type { PaymentPlan } from "@/components/payment-modal";
 import { waMeUrl } from "@/lib/public-site-links";
 import { CANONICAL_PRICING_TIERS } from "@workspace/api-base";
@@ -57,16 +58,16 @@ export function PricingSection({
     <section id="pricing" className="py-14 md:py-18 px-5 scroll-mt-24">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-7 space-y-2.5">
-          <div
-            className={
-              isLight
-                ? "inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-amber-900 font-semibold font-mono"
-                : "text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono"
-            }
-          >
-            One-Time Tournament License
-          </div>
+        <div className="text-center mb-8 space-y-2.5">
+          {isLight ? (
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+              One-Time Tournament License
+            </p>
+          ) : (
+            <div className="text-[10px] uppercase tracking-[0.24em] text-primary font-semibold font-mono">
+              One-Time Tournament License
+            </div>
+          )}
           <h2
             className={
               isLight
@@ -76,40 +77,38 @@ export function PricingSection({
           >
             Transparent Per-Tournament Pricing. No Monthly Subscriptions.
           </h2>
-          <div
-            className={
-              isLight
-                ? "flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm text-slate-600"
-                : "flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground"
-            }
-          >
-            <span
-              className={
-                isLight
-                  ? "inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-0.5 font-mono text-[11px] font-bold text-amber-900 border border-amber-300"
-                  : "inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary border border-primary/30"
-              }
-            >
-              <Clock className="w-3 h-3" aria-hidden="true" /> 25% LIMITED DISCOUNT INCLUDED
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Pay once per tournament · All auction screens included</span>
-          </div>
+          {isLight ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">25% launch discount included</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span>Pay once per tournament</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span>All auction screens included</span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary border border-primary/30">
+                <Clock className="w-3 h-3" aria-hidden="true" /> 25% LIMITED DISCOUNT INCLUDED
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Pay once per tournament · All auction screens included</span>
+            </div>
+          )}
           {isLight && (
-            <p className="mx-auto max-w-2xl text-xs text-slate-600">
+            <p className="mx-auto max-w-2xl text-xs text-slate-500">
               Free Trial covers up to 2 teams using virtual points purses with no credit card required. Auction Licenses cover the Auction Module; Sports Scoring is licensed separately.
             </p>
           )}
         </div>
 
         {/* Category Switcher Tabs */}
-        <div className="flex justify-center mb-7">
+        <div className="flex justify-center mb-8">
           <div
             role="tablist"
             aria-label="Tournament size pricing tiers"
             className={
               isLight
-                ? "inline-flex flex-wrap justify-center rounded-full border border-slate-300 bg-white p-1 shadow-xs"
+                ? "inline-flex flex-wrap justify-center rounded-xl border border-slate-200 bg-slate-100/90 p-1"
                 : "inline-flex rounded-full border border-white/10 bg-black/40 p-1 backdrop-blur-md"
             }
           >
@@ -120,10 +119,10 @@ export function PricingSection({
               onClick={() => setActiveCategory("club")}
               className={
                 isLight
-                  ? `min-h-10 rounded-full px-5 py-2 text-xs font-bold transition cursor-pointer ${
+                  ? `min-h-10 rounded-lg px-5 py-2 text-xs font-semibold transition cursor-pointer ${
                       activeCategory === "club"
-                        ? "bg-slate-900 text-white shadow-sm"
-                        : "text-slate-700 hover:text-slate-900"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`
                   : `rounded-full px-5 py-2 text-xs font-bold transition ${
                       activeCategory === "club"
@@ -141,10 +140,10 @@ export function PricingSection({
               onClick={() => setActiveCategory("franchise")}
               className={
                 isLight
-                  ? `min-h-10 rounded-full px-5 py-2 text-xs font-bold transition cursor-pointer ${
+                  ? `min-h-10 rounded-lg px-5 py-2 text-xs font-semibold transition cursor-pointer ${
                       activeCategory === "franchise"
-                        ? "bg-slate-900 text-white shadow-sm"
-                        : "text-slate-700 hover:text-slate-900"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`
                   : `rounded-full px-5 py-2 text-xs font-bold transition ${
                       activeCategory === "franchise"
@@ -173,28 +172,29 @@ export function PricingSection({
                 : onSelectPlan({ label: p.label, price: p.price, discountedPrice: 0 });
 
             if (isLight) {
+              const ctaText = (p.cta ?? "Get Started").replace(/\s*[→➜]\s*$/, "").trim();
               return (
                 <article
                   key={p.label}
-                  className={`relative flex flex-col justify-between p-6 rounded-2xl bg-white transition-all duration-200 hover:-translate-y-0.5 ${
+                  className={`relative flex flex-col justify-between p-6 rounded-xl bg-white transition-all duration-150 ${
                     p.highlight
-                      ? "border-2 border-amber-500 shadow-md ring-1 ring-amber-400/30"
-                      : "border border-slate-300 shadow-sm hover:border-slate-400"
+                      ? "border-2 border-slate-900 shadow-md"
+                      : "border border-slate-200 shadow-xs hover:border-slate-300"
                   }`}
                 >
                   {p.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-amber-400 border border-amber-500 text-slate-950 text-[10px] font-mono font-bold uppercase tracking-wider shadow-xs whitespace-nowrap">
-                      ★ {p.badge}
+                    <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap">
+                      {p.badge}
                     </div>
                   )}
 
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs uppercase tracking-widest text-amber-900 font-bold">
+                      <span className="font-mono text-xs uppercase tracking-widest text-slate-900 font-bold">
                         {p.label}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[11px] text-slate-800 font-semibold">
-                        <Trophy className="w-3 h-3 text-amber-700" aria-hidden="true" /> {p.teams}
+                      <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[11px] text-slate-700 font-medium">
+                        {p.teams}
                       </span>
                     </div>
 
@@ -204,14 +204,14 @@ export function PricingSection({
                           <span className="text-3xl font-display font-bold text-slate-900 tabular-nums">
                             ₹{p.discountedPrice.toLocaleString("en-IN")}
                           </span>
-                          <span className="text-xs text-slate-500 line-through font-mono tabular-nums">
+                          <span className="text-xs text-slate-400 line-through font-mono tabular-nums">
                             {p.price}
                           </span>
                         </div>
                       ) : (
                         <div className="text-3xl font-display font-bold text-slate-900">Free</div>
                       )}
-                      <div className="text-[11px] text-slate-600 font-mono mt-1">
+                      <div className="text-[11px] text-slate-500 font-mono mt-1">
                         {p.discountedPrice ? "per tournament · all taxes included" : "2 teams max · no card required"}
                       </div>
                     </div>
@@ -220,17 +220,17 @@ export function PricingSection({
                       {p.desc}
                     </p>
 
-                    <div className="mt-4 space-y-2 border-t border-slate-200 pt-3.5 text-xs text-slate-700">
+                    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3.5 text-xs text-slate-700">
                       <div className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <Check className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                         <span>Operator Console + Instant Undo</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <Check className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                         <span>Mobile Bidding Web App (Any Phone)</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <Check className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                         <span>1080p60 LED Display &amp; OBS Overlay</span>
                       </div>
                     </div>
@@ -240,13 +240,14 @@ export function PricingSection({
                     <button
                       type="button"
                       onClick={handlePlanSelect}
-                      className={`min-h-11 w-full py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      className={`min-h-11 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg text-xs font-semibold transition cursor-pointer ${
                         p.highlight
                           ? "gold-button gold-button-hover"
                           : "ghost-button ghost-button-hover"
                       }`}
                     >
-                      {p.cta ?? "Get Started →"}
+                      <span>{ctaText}</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -347,7 +348,11 @@ export function PricingSection({
           }
         >
           <div className="flex items-center gap-2">
-            <Shield className={isLight ? "w-4 h-4 text-emerald-700" : "w-4 h-4 text-emerald-400"} aria-hidden="true" />
+            <Shield
+              className={isLight ? "w-4 h-4 text-emerald-700" : "w-4 h-4 text-emerald-400"}
+              strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+              aria-hidden="true"
+            />
             <span>Instant license activation on WhatsApp:</span>
             <a
               href={waMeUrl("Hi, I want to activate a BidWar tournament license.")}
@@ -355,7 +360,7 @@ export function PricingSection({
               rel="noopener noreferrer"
               className={
                 isLight
-                  ? "text-slate-900 font-mono font-bold underline decoration-amber-500 underline-offset-2 hover:text-amber-800"
+                  ? "text-slate-900 font-mono font-semibold underline decoration-slate-300 underline-offset-4 hover:decoration-slate-900"
                   : "text-primary font-mono font-bold hover:underline"
               }
             >
@@ -369,12 +374,16 @@ export function PricingSection({
             onClick={() => setShowBankDetails((v) => !v)}
             className={
               isLight
-                ? "flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-mono font-medium text-slate-700 hover:bg-white hover:text-slate-900 transition cursor-pointer"
+                ? "flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-mono font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer"
                 : "flex items-center gap-1 text-[11px] font-mono text-muted-foreground hover:text-foreground transition"
             }
           >
             <span>Direct Bank Transfer / NEFT / RTGS Details</span>
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showBankDetails ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${showBankDetails ? "rotate-180" : ""}`}
+              strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+              aria-hidden="true"
+            />
           </button>
         </div>
 

@@ -1,50 +1,60 @@
 /**
- * BidWar Public Homepage Light-Mode Design System
+ * BidWar Unified Public Website Light-Mode Design System
  *
- * Scoped strictly to `.bw-home-light` (active public homepage `/`).
- * - Does NOT mutate shared `.lovable-theme` tokens or other marketing/app routes.
- * - Does NOT apply `.bw-organizer-light` to the public homepage.
+ * Scoped strictly to `.bw-home-light` (active public homepage `/` and all
+ * public marketing routes wrapped in `PublicWebsiteLayout` or `.bw-home-light`).
+ * - Does NOT mutate global root tokens, shared `.lovable-theme` tokens, or operational/broadcast routes.
+ * - Does NOT apply `.bw-organizer-light` to public marketing pages.
  * - Preserves `.bw-broadcast-dark` for selected navy broadcast sections
- *   (Interactive Live Auction Simulator, dark device frames, and Footer).
+ *   (Interactive Live Auction Simulator, dark modals, Final CTA band, and Footer).
  */
 
-.lovable-home.bw-home-light {
+.lovable-home.bw-home-light,
+.bw-home-light[data-state],
+.bw-home-light[role="dialog"],
+.bw-home-light[role="alertdialog"],
+.bw-home-light[role="menu"],
+.bw-home-light[role="listbox"] {
   color-scheme: light;
 
-  /* ── Semantic Light Palette Tokens ── */
-  --hp-bg: #F1F5F9;                   /* Slate-100 canvas */
+  /* ── Restrained Sports-Tech Light Palette Tokens ── */
+  --hp-bg: #FFFFFF;                   /* Crisp white primary canvas */
   --hp-surface: #FFFFFF;              /* Pure white cards & header */
-  --hp-surface-muted: #F8FAFC;        /* Slate-50 inset blocks */
-  --hp-navy: #0F172A;                 /* Deep navy selected sections */
+  --hp-surface-muted: #F8FAFC;        /* Cool slate-50 alternating section surface */
+  --hp-surface-subtle: #F1F5F9;       /* Slate-100 icon plates & secondary tints */
+  --hp-navy: #0F172A;                 /* Deep navy primary ink & primary CTA */
+  --hp-navy-hover: #1E293B;           /* Deep navy hover state */
   --hp-navy-surface: #1E293B;         /* Slate-800 inside navy blocks */
 
   --hp-text-primary: #0F172A;         /* Slate-900 (15:1+ on white) */
   --hp-text-secondary: #334155;       /* Slate-700 (9.5:1 on white) */
   --hp-text-muted: #475569;           /* Slate-600 (5.7:1 WCAG AA) */
 
-  --hp-primary: #EAB308;              /* BidWar brand yellow-500 */
-  --hp-primary-hover: #CA8A04;        /* Yellow-600 */
-  --hp-primary-active: #A16207;       /* Yellow-700 */
-  --hp-primary-foreground: #0F172A;   /* Slate-900 on gold (8.7:1 AAA) */
+  /* Restrained accent: muted amber, never overpowering primary actions */
+  --hp-primary: #0F172A;              /* Primary CTA is deep navy */
+  --hp-primary-hover: #1E293B;        /* Deep navy hover */
+  --hp-primary-active: #020617;       /* Slate-950 active */
+  --hp-primary-foreground: #FFFFFF;   /* Crisp white on deep navy (15:1+ AAA) */
 
-  --hp-accent-text: #92400E;          /* Amber-800 on light / tint (>= 7:1) */
-  --hp-accent-tint: #FEF3C7;          /* Amber-100 subtle highlight */
-  --hp-accent-border: #FDE68A;        /* Amber-200 subtle border */
+  --hp-accent: #B45309;               /* Muted amber editorial accent */
+  --hp-accent-text: #92400E;          /* Amber-800 on light (>= 7:1) */
+  --hp-accent-tint: #FEF9EC;          /* Restrained warm cream tint */
+  --hp-accent-border: #FDE68A;        /* Subtle amber border */
 
-  --hp-border: #CBD5E1;               /* Slate-300 default border */
-  --hp-border-subtle: #E2E8F0;        /* Slate-200 subtle dividers */
-  --hp-border-strong: #94A3B8;        /* Slate-400 hover/active border */
+  --hp-border: #CBD5E1;               /* Slate-300 control/input border */
+  --hp-border-subtle: #E2E8F0;        /* Slate-200 card & section border */
+  --hp-border-strong: #94A3B8;        /* Slate-400 hover border */
 
-  --hp-success: #059669;
+  --hp-success: #059669;              /* Controlled emerald live status */
   --hp-success-bg: #ECFDF5;
   --hp-success-border: #A7F3D0;
-  --hp-success-text: #065F46;
-  --hp-live: #DC2626;
+  --hp-success-text: #047857;
+  --hp-live: #059669;
 
-  --hp-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-  --hp-shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.04);
-  --hp-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
-  --hp-shadow-lg: 0 14px 28px -8px rgb(15 23 42 / 0.10), 0 4px 10px -4px rgb(15 23 42 / 0.05);
+  --hp-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --hp-shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.03);
+  --hp-shadow-md: 0 6px 20px -8px rgb(15 23 42 / 0.09), 0 2px 6px -2px rgb(15 23 42 / 0.04);
+  --hp-shadow-lg: 0 18px 38px -16px rgb(15 23 42 / 0.14), 0 4px 12px -4px rgb(15 23 42 / 0.05);
 
   /* ── Override Inherited Lovable Surface Variables Under .bw-home-light ── */
   --background: var(--hp-bg);
@@ -66,19 +76,19 @@
   --secondary: var(--hp-surface-muted);
   --secondary-foreground: var(--hp-text-primary);
 
-  --muted: var(--hp-bg);
+  --muted: var(--hp-surface-muted);
   --muted-foreground: var(--hp-text-muted);
 
-  --accent: var(--hp-accent-tint);
-  --accent-foreground: var(--hp-accent-text);
+  --accent: var(--hp-surface-subtle);
+  --accent-foreground: var(--hp-text-primary);
 
   --live: var(--hp-live);
   --sold: var(--hp-success);
   --unsold: #64748B;
 
-  --border: var(--hp-border);
+  --border: var(--hp-border-subtle);
   --input: var(--hp-surface);
-  --ring: var(--hp-primary);
+  --ring: var(--hp-navy);
 
   --color-background: var(--hp-bg);
   --color-foreground: var(--hp-text-primary);
@@ -90,13 +100,13 @@
   --color-primary-foreground: var(--hp-primary-foreground);
   --color-secondary: var(--hp-surface-muted);
   --color-secondary-foreground: var(--hp-text-primary);
-  --color-muted: var(--hp-bg);
+  --color-muted: var(--hp-surface-muted);
   --color-muted-foreground: var(--hp-text-muted);
-  --color-accent: var(--hp-accent-tint);
-  --color-accent-foreground: var(--hp-accent-text);
-  --color-border: var(--hp-border);
+  --color-accent: var(--hp-surface-subtle);
+  --color-accent-foreground: var(--hp-text-primary);
+  --color-border: var(--hp-border-subtle);
   --color-input: var(--hp-border);
-  --color-ring: var(--hp-primary);
+  --color-ring: var(--hp-navy);
   --color-stage: var(--hp-bg);
   --color-panel: var(--hp-surface);
   --color-panel-2: var(--hp-surface-muted);
@@ -105,7 +115,9 @@
   --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
 
+.lovable-home.bw-home-light {
   background: var(--hp-bg) !important;
   background-image: none !important;
   background-attachment: scroll;
@@ -113,7 +125,34 @@
   font-family: var(--font-sans);
 }
 
-/* ── Authoritative, Readable Light-Mode Typography ── */
+/* ── Global Icon Discipline Across Public Light Surfaces ── */
+.bw-home-light .lucide {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ── Portaled Radix Overlays (Academy Dialogs, Selects, Menus) ── */
+.bw-home-light[data-state],
+.bw-home-light[role="dialog"],
+.bw-home-light[role="alertdialog"],
+.bw-home-light[role="menu"],
+.bw-home-light[role="listbox"],
+.bw-home-light [data-slot="dialog-content"],
+.bw-home-light [data-slot="alert-dialog-content"],
+.bw-home-light [data-slot="popover-content"],
+.bw-home-light [data-slot="select-content"],
+.bw-home-light [data-slot="dropdown-menu-content"] {
+  min-height: 0;
+  background-image: none;
+  background-attachment: scroll;
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+/* ── Editorial Light-Mode Typography ── */
 .lovable-home.bw-home-light h1,
 .lovable-home.bw-home-light h2,
 .lovable-home.bw-home-light .text-hero,
@@ -121,26 +160,36 @@
 .lovable-home.bw-home-light .text-display-md {
   font-family: var(--font-display) !important;
   text-transform: none !important;
-  letter-spacing: -0.025em !important;
+  letter-spacing: -0.028em !important;
   font-weight: 700 !important;
-  line-height: 1.15 !important;
+  line-height: 1.12 !important;
+}
+
+.lovable-home.bw-home-light .content-readable h1,
+.lovable-home.bw-home-light .content-readable h2,
+.lovable-home.bw-home-light .content-readable h3,
+.lovable-home.bw-home-light .content-readable h4,
+.lovable-home.bw-home-light .content-readable h5,
+.lovable-home.bw-home-light .content-readable h6 {
+  font-family: var(--font-display) !important;
+  color: var(--hp-text-primary);
 }
 
 .lovable-home.bw-home-light .text-hero {
   display: block;
-  font-size: clamp(2.125rem, 4.2vw, 3.5rem) !important;
-  line-height: 1.08 !important;
-  letter-spacing: -0.03em !important;
+  font-size: clamp(2.25rem, 4.4vw, 3.85rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.035em !important;
 }
 
 .lovable-home.bw-home-light .text-display-lg {
-  font-size: clamp(1.625rem, 2.8vw, 2.25rem) !important;
-  line-height: 1.18 !important;
+  font-size: clamp(1.625rem, 2.8vw, 2.35rem) !important;
+  line-height: 1.15 !important;
 }
 
 .lovable-home.bw-home-light .text-display-md {
   font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
-  line-height: 1.26 !important;
+  line-height: 1.25 !important;
 }
 
 .lovable-home.bw-home-light .font-display {
@@ -148,24 +197,93 @@
 }
 
 /* ── Accessible Focus Visibility (WCAG 2.2 AA) ── */
-.lovable-home.bw-home-light :focus-visible {
+.lovable-home.bw-home-light :focus-visible,
+.bw-home-light[role="dialog"] :focus-visible {
   outline: 2px solid #0F172A !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px #EAB308 !important;
+  box-shadow: 0 0 0 4px rgb(15 23 42 / 0.14) !important;
   border-radius: 6px;
 }
 
 .lovable-home.bw-home-light .bw-broadcast-dark :focus-visible {
   outline: 2px solid #FFFFFF !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px #EAB308 !important;
+  box-shadow: 0 0 0 4px rgb(250 204 21 / 0.45) !important;
+}
+
+/* ── Accessible Text & Surface Overrides Across Shared Public Pages ── */
+.lovable-home.bw-home-light .text-primary {
+  color: #92400E !important;
+}
+
+.lovable-home.bw-home-light .text-emerald-400,
+.lovable-home.bw-home-light .text-emerald-300,
+.lovable-home.bw-home-light .text-green-400,
+.lovable-home.bw-home-light .text-green-200 {
+  color: #047857 !important;
+}
+
+.lovable-home.bw-home-light .text-amber-400,
+.lovable-home.bw-home-light .text-amber-300,
+.lovable-home.bw-home-light .text-yellow-400,
+.lovable-home.bw-home-light .text-yellow-300 {
+  color: #92400E !important;
+}
+
+.lovable-home.bw-home-light .text-orange-400,
+.lovable-home.bw-home-light .text-orange-300 {
+  color: #9A3412 !important;
+}
+
+.lovable-home.bw-home-light .text-blue-400,
+.lovable-home.bw-home-light .text-sky-400 {
+  color: #1D4ED8 !important;
+}
+
+.lovable-home.bw-home-light .text-violet-400,
+.lovable-home.bw-home-light .text-purple-400 {
+  color: #6D28D9 !important;
+}
+
+.lovable-home.bw-home-light .text-red-400,
+.lovable-home.bw-home-light .text-red-300,
+.lovable-home.bw-home-light .text-rose-400 {
+  color: #B91C1C !important;
+}
+
+.lovable-home.bw-home-light .bg-card\/20,
+.lovable-home.bw-home-light .bg-card\/30,
+.lovable-home.bw-home-light .bg-card\/40,
+.lovable-home.bw-home-light .bg-card\/50,
+.lovable-home.bw-home-light .bg-card\/70,
+.lovable-home.bw-home-light .bg-card\/80,
+.lovable-home.bw-home-light .bg-card\/90 {
+  background-color: #FFFFFF !important;
+}
+
+.lovable-home.bw-home-light .bg-muted\/20,
+.lovable-home.bw-home-light .bg-muted\/30,
+.lovable-home.bw-home-light .bg-muted\/40,
+.lovable-home.bw-home-light .bg-muted\/50,
+.lovable-home.bw-home-light .bg-muted\/60 {
+  background-color: #F8FAFC !important;
+}
+
+.lovable-home.bw-home-light .border-border,
+.lovable-home.bw-home-light .border-border\/30,
+.lovable-home.bw-home-light .border-border\/40,
+.lovable-home.bw-home-light .border-border\/50,
+.lovable-home.bw-home-light .border-border\/60,
+.lovable-home.bw-home-light .border-border\/70,
+.lovable-home.bw-home-light .border-border\/80 {
+  border-color: #E2E8F0 !important;
 }
 
 /* ── Light-Mode Surface & Component Primitives ── */
 .lovable-home.bw-home-light .panel {
   background: var(--hp-surface) !important;
   background-image: none !important;
-  border: 1px solid var(--hp-border) !important;
+  border: 1px solid var(--hp-border-subtle) !important;
   border-radius: 0.875rem;
   box-shadow: var(--hp-shadow-card) !important;
   color: var(--hp-text-primary);
@@ -174,8 +292,7 @@
 .lovable-home.bw-home-light .panel-rail {
   background: var(--hp-surface) !important;
   background-image: none !important;
-  border: 1px solid var(--hp-border) !important;
-  border-top: 3px solid var(--hp-primary) !important;
+  border: 1px solid var(--hp-border-subtle) !important;
   border-radius: 1rem;
   box-shadow: var(--hp-shadow-md) !important;
   color: var(--hp-text-primary);
@@ -195,48 +312,47 @@
 }
 
 .lovable-home.bw-home-light .grid-bg {
-  background-image:
-    linear-gradient(rgb(15 23 42 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(15 23 42 / 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
+  background-image: none !important;
 }
 
 .lovable-home.bw-home-light .gold-text {
   background: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
-  color: #B45309 !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--hp-accent-text) !important;
 }
 
-/* ── Buttons (WCAG AAA Gold Contrast & Crisp Slate Secondary) ── */
+/* ── Restrained Primary (Deep Navy) & Secondary (Crisp Outlined) Buttons ── */
 .lovable-home.bw-home-light .gold-button {
-  background: var(--hp-primary) !important;
+  background: #0F172A !important;
   background-image: none !important;
-  color: var(--hp-primary-foreground) !important;
-  border: 1px solid var(--hp-primary-hover) !important;
-  font-weight: 700 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0F172A !important;
+  font-weight: 600 !important;
   text-transform: none !important;
   letter-spacing: -0.01em !important;
   box-shadow: var(--hp-shadow-sm) !important;
-  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
 .lovable-home.bw-home-light .gold-button-hover:hover {
-  background: var(--hp-primary-hover) !important;
-  color: var(--hp-primary-foreground) !important;
+  background: #1E293B !important;
+  border-color: #1E293B !important;
+  color: #FFFFFF !important;
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px -6px rgb(202 138 4 / 0.45) !important;
+  box-shadow: 0 8px 18px -8px rgb(15 23 42 / 0.35) !important;
 }
 
 .lovable-home.bw-home-light .gold-button:active {
-  background: var(--hp-primary-active) !important;
+  background: #020617 !important;
   color: #FFFFFF !important;
 }
 
 .lovable-home.bw-home-light .ghost-button {
-  background: var(--hp-surface) !important;
-  border: 1px solid var(--hp-border) !important;
-  color: var(--hp-text-primary) !important;
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
   font-weight: 600 !important;
   text-transform: none !important;
   letter-spacing: -0.01em !important;
@@ -245,15 +361,31 @@
 }
 
 .lovable-home.bw-home-light .ghost-button-hover:hover {
-  background: var(--hp-surface-muted) !important;
-  border-color: var(--hp-border-strong) !important;
-  color: var(--hp-text-primary) !important;
+  background: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
+}
+
+.lovable-home.bw-home-light .bw-scroll-top {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 6px 18px -6px rgb(15 23 42 / 0.18) !important;
+}
+
+.lovable-home.bw-home-light .bw-scroll-top:hover {
+  background-color: #0F172A !important;
+  color: #FFFFFF !important;
+  border-color: #0F172A !important;
 }
 
 /* ── Light-Mode Forms & Controls ── */
 .lovable-home.bw-home-light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .lovable-home.bw-home-light textarea,
-.lovable-home.bw-home-light select {
+.lovable-home.bw-home-light select,
+.bw-home-light[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.bw-home-light[role="dialog"] textarea,
+.bw-home-light[role="dialog"] select {
   background-color: var(--hp-surface) !important;
   color: var(--hp-text-primary) !important;
   border: 1px solid var(--hp-border) !important;
@@ -261,12 +393,14 @@
 }
 
 .lovable-home.bw-home-light input::placeholder,
-.lovable-home.bw-home-light textarea::placeholder {
+.lovable-home.bw-home-light textarea::placeholder,
+.bw-home-light[role="dialog"] input::placeholder,
+.bw-home-light[role="dialog"] textarea::placeholder {
   color: #64748B !important;
   opacity: 1;
 }
 
-/* ── Selected Deep-Navy Broadcast Stage & Footer (Sports Identity) ── */
+/* ── Selected Deep-Navy Broadcast Stage, Final CTA & Footer (Sports Identity) ── */
 .lovable-home.bw-home-light .bw-broadcast-dark {
   color-scheme: dark;
   --background: #0F172A;
@@ -305,6 +439,20 @@
   color: #F8FAFC;
 }
 
+.lovable-home.bw-home-light .bw-broadcast-dark .text-primary {
+  color: #FACC15 !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .text-amber-300,
+.lovable-home.bw-home-light .bw-broadcast-dark .text-amber-400 {
+  color: #FCD34D !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .text-emerald-300,
+.lovable-home.bw-home-light .bw-broadcast-dark .text-emerald-400 {
+  color: #34D399 !important;
+}
+
 .lovable-home.bw-home-light .bw-broadcast-dark .panel {
   background: linear-gradient(180deg, #1E293B, #162033) !important;
   border: 1px solid rgb(255 255 255 / 0.12) !important;
@@ -317,25 +465,37 @@
   border: 1px solid rgb(255 255 255 / 0.14) !important;
   border-top: 2px solid #FACC15 !important;
   color: #F8FAFC !important;
-  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7) !important;
 }
 
 .lovable-home.bw-home-light .bw-broadcast-dark .scoreboard-tile {
   background: rgb(15 23 42 / 0.8) !important;
-  border: 1px solid rgb(255 255 255 / 0.1) !important;
+  border: 1px solid rgb(255 255 255 / 0.12) !important;
   color: #F8FAFC !important;
 }
 
+/* Inside dark broadcast containers, primary buttons are crisp white for high contrast */
+.lovable-home.bw-home-light .bw-broadcast-dark .gold-button {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #FFFFFF !important;
+}
+
+.lovable-home.bw-home-light .bw-broadcast-dark .gold-button-hover:hover {
+  background: #F1F5F9 !important;
+  border-color: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
 .lovable-home.bw-home-light .bw-broadcast-dark .ghost-button {
-  background: rgb(255 255 255 / 0.08) !important;
+  background: rgb(255 255 255 / 0.06) !important;
   border: 1px solid rgb(255 255 255 / 0.2) !important;
   color: #F8FAFC !important;
   box-shadow: none !important;
 }
 
 .lovable-home.bw-home-light .bw-broadcast-dark .ghost-button-hover:hover {
-  background: rgb(255 255 255 / 0.16) !important;
-  border-color: rgb(250 204 21 / 0.6) !important;
+  background: rgb(255 255 255 / 0.14) !important;
+  border-color: rgb(255 255 255 / 0.35) !important;
   color: #FFFFFF !important;
 }
 
@@ -352,5 +512,8 @@
   .lovable-home.bw-home-light *::before,
   .lovable-home.bw-home-light *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

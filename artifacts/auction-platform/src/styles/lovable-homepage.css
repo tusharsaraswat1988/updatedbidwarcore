@@ -311,7 +311,7 @@
 
 @media (min-width: 768px) {
   .lovable-home.has-mobile-sticky-cta {
-    padding-bottom: 5.5rem;
+    padding-bottom: 0;
   }
 }
 
