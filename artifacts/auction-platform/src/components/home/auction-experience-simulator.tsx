@@ -396,6 +396,7 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
                       ledSubView={engine.ledSubView}
                       soldRecords={engine.soldRecords}
                       bidLadder={engine.bidLadder}
+                      randomPlayerReveal={engine.randomPlayerReveal}
                     />
                   )}
 
@@ -407,6 +408,8 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
                       teams={engine.teams}
                       hasTeamBid={engine.hasTeamBid}
                       status={engine.status}
+                      timer={engine.timerSeconds}
+                      bidLadder={engine.bidLadder}
                     />
                   )}
 

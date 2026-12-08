@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Gavel, ShieldCheck, Users, Wallet } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Gavel, ShieldCheck, Sparkles, Trophy, Users, Wallet } from "lucide-react";
 import { ActualBidwarLogo } from "../auction-experience-simulator";
 import {
   formatPoints,
@@ -41,11 +42,11 @@ export function SimulatorTeamBidView({
 
   return (
     <div className="h-full w-full flex items-center justify-center bg-[#09081b] rounded-xl border border-indigo-500/25 p-2 sm:p-3">
-      {/* Mirrors artifacts/owner-app/src/screens/LiveBid.tsx (#1e1845 deep indigo surface) */}
+      {/* Mirrors artifacts/owner-app/src/screens/LiveBid.tsx (#1e1845 deep indigo surface + framer-motion transitions) */}
       <div
         className="relative w-full max-w-sm h-full rounded-2xl border border-[#4a4478] p-3 flex flex-col justify-between select-none shadow-2xl overflow-hidden"
         style={{
-          background: `radial-gradient(ellipse at top left, ${userTeam.color}22 0%, transparent 55%), #1e1845`,
+          background: `radial-gradient(ellipse at top left, ${userTeam.color}24 0%, transparent 55%), #1e1845`,
           fontFamily: "'Space Grotesk', system-ui, sans-serif",
         }}
       >
@@ -58,7 +59,8 @@ export function SimulatorTeamBidView({
                 {TOURNAMENT_NAME}
               </span>
             </div>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-[9px] font-mono font-bold text-emerald-300">
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-[9px] font-mono font-bold text-emerald-300 flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               SYNCED
             </span>
           </div>
@@ -80,7 +82,7 @@ export function SimulatorTeamBidView({
               <button
                 type="button"
                 onClick={() => setSubTab("bid")}
-                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors ${
+                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors cursor-pointer ${
                   subTab === "bid"
                     ? "bg-amber-400 text-black"
                     : "bg-white/5 text-slate-300 hover:bg-white/10"
@@ -91,7 +93,7 @@ export function SimulatorTeamBidView({
               <button
                 type="button"
                 onClick={() => setSubTab("squad")}
-                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors ${
+                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors cursor-pointer ${
                   subTab === "squad"
                     ? "bg-amber-400 text-black"
                     : "bg-white/5 text-slate-300 hover:bg-white/10"
@@ -102,7 +104,7 @@ export function SimulatorTeamBidView({
               <button
                 type="button"
                 onClick={() => setSubTab("rivals")}
-                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors ${
+                className={`px-2 py-1 rounded text-[9px] font-mono font-bold uppercase transition-colors cursor-pointer ${
                   subTab === "rivals"
                     ? "bg-amber-400 text-black"
                     : "bg-white/5 text-slate-300 hover:bg-white/10"
@@ -116,22 +118,27 @@ export function SimulatorTeamBidView({
           {/* TimerBar */}
           <div className="mt-2.5 flex items-center gap-2">
             <div className="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
+              <motion.div
+                className={`h-full rounded-full ${
                   status !== "active"
-                    ? "bg-slate-600 w-full"
+                    ? "bg-slate-600"
                     : timer <= 4
-                    ? "bg-red-500 animate-pulse"
+                    ? "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]"
                     : timer <= 7
                     ? "bg-amber-400"
                     : "bg-emerald-400"
                 }`}
-                style={{
+                animate={{
                   width: status === "active" ? `${Math.min(100, (timer / 15) * 100)}%` : "100%",
                 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
               />
             </div>
-            <span className="font-mono font-black text-xs text-amber-300 tabular-nums">
+            <span
+              className={`font-mono font-black text-xs tabular-nums ${
+                status === "active" && timer <= 4 ? "text-red-400 animate-pulse" : "text-amber-300"
+              }`}
+            >
               {status === "active" ? `${timer}s` : "0s"}
             </span>
           </div>
@@ -186,71 +193,112 @@ export function SimulatorTeamBidView({
           </div>
         ) : (
           <div className="relative flex-1 my-2.5 rounded-xl bg-[#2a2458] border border-[#4a4478] p-3 flex flex-col justify-between overflow-hidden">
-            {/* Outcome Overlay */}
-            {status !== "active" && (
-              <div
-                className={`absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-sm ${
-                  status === "sold" && isLeading
-                    ? "bg-emerald-950/95 border-2 border-emerald-400"
-                    : status === "sold"
-                    ? "bg-red-950/95 border-2 border-red-400"
-                    : "bg-purple-950/95 border-2 border-purple-400"
-                } rounded-xl`}
-              >
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase ${
+            {/* Animated Outcome Overlay (matches LiveBid.tsx) */}
+            <AnimatePresence>
+              {status !== "active" && (
+                <motion.div
+                  key={`outcome-${status}-${player.id}`}
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                  className={`absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-sm ${
                     status === "sold" && isLeading
-                      ? "bg-emerald-400 text-black"
+                      ? "bg-gradient-to-b from-emerald-950/95 via-[#052e23]/95 to-black/95 border-2 border-emerald-400"
                       : status === "sold"
-                      ? "bg-red-500 text-white"
-                      : "bg-purple-500 text-white"
-                  }`}
+                      ? "bg-gradient-to-b from-red-950/95 via-[#2a070f]/95 to-black/95 border-2 border-red-400"
+                      : "bg-gradient-to-b from-purple-950/95 via-[#1d0b33]/95 to-black/95 border-2 border-purple-400"
+                  } rounded-xl`}
                 >
-                  {status === "sold" ? (isLeading ? "LOT WON!" : "LOT SOLD") : "UNSOLD"}
-                </span>
-                <div className="text-lg font-black uppercase text-white mt-2">
-                  {status === "sold"
-                    ? isLeading
-                      ? "CONGRATULATIONS!"
-                      : `SOLD TO ${leadingTeam.name}`
-                    : player.name}
-                </div>
-                <div className="text-xs font-mono text-amber-300 mt-1">
-                  {status === "sold"
-                    ? `${player.name} · ${formatPoints(bid)}`
-                    : "Returned to recall pool"}
-                </div>
-              </div>
-            )}
+                  <motion.div
+                    initial={{ scale: 0.5, rotate: -12 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 16 }}
+                    className={`w-11 h-11 rounded-full flex items-center justify-center mb-2 border-2 ${
+                      status === "sold" && isLeading
+                        ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.55)]"
+                        : status === "sold"
+                        ? "bg-red-500/20 border-red-400 text-red-300"
+                        : "bg-purple-500/20 border-purple-400 text-purple-300"
+                    }`}
+                  >
+                    {status === "sold" && isLeading ? (
+                      <Trophy className="h-5 w-5" />
+                    ) : (
+                      <Gavel className="h-5 w-5" />
+                    )}
+                  </motion.div>
 
-            <div className="flex items-start gap-3">
-              <img
-                src={player.photoUrl}
-                alt={player.name}
-                className="w-16 h-20 rounded-lg object-cover object-top border border-amber-400/50 shrink-0 bg-black"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/30 text-[9px] font-mono font-bold text-amber-300">
-                    #{player.serialNo} · {player.category}
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase ${
+                      status === "sold" && isLeading
+                        ? "bg-emerald-400 text-black"
+                        : status === "sold"
+                        ? "bg-red-500 text-white"
+                        : "bg-purple-500 text-white"
+                    }`}
+                  >
+                    {status === "sold" ? (isLeading ? "LOT WON!" : "LOT SOLD") : "UNSOLD"}
                   </span>
-                </div>
-                <div className="text-base font-black uppercase text-white leading-tight mt-1 truncate">
-                  {player.name}
-                </div>
-                <div className="text-[10px] font-mono text-indigo-200 uppercase">
-                  {player.role} · {player.city}
-                </div>
-                <div className="text-[10px] font-mono text-cyan-300 mt-1">
-                  {player.specs.matches} M
-                  {player.specs.runs ? ` · ${player.specs.runs} R` : ""}
-                  {player.specs.wickets ? ` · ${player.specs.wickets} W` : ""}
-                </div>
-              </div>
-            </div>
+                  <div className="text-lg font-black uppercase text-white mt-2">
+                    {status === "sold"
+                      ? isLeading
+                        ? "CONGRATULATIONS!"
+                        : `SOLD TO ${leadingTeam.name}`
+                      : player.name}
+                  </div>
+                  <div className="text-xs font-mono text-amber-300 mt-1">
+                    {status === "sold"
+                      ? `${player.name} · ${formatPoints(bid)}`
+                      : "Returned to recall pool"}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            {/* BidAmount */}
-            <div className="rounded-xl bg-black/35 border border-white/10 p-2.5 text-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={player.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="flex items-start gap-3"
+              >
+                <img
+                  src={player.photoUrl}
+                  alt={player.name}
+                  className="w-16 h-20 rounded-lg object-cover object-top border border-amber-400/50 shrink-0 bg-black"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/30 text-[9px] font-mono font-bold text-amber-300 inline-flex items-center gap-1">
+                      <Sparkles className="h-2.5 w-2.5" /> #{player.serialNo} · {player.category}
+                    </span>
+                  </div>
+                  <div className="text-base font-black uppercase text-white leading-tight mt-1 truncate">
+                    {player.name}
+                  </div>
+                  <div className="text-[10px] font-mono text-indigo-200 uppercase">
+                    {player.role} · {player.city}
+                  </div>
+                  <div className="text-[10px] font-mono text-cyan-300 mt-1">
+                    {player.specs.matches} M
+                    {player.specs.runs ? ` · ${player.specs.runs} R` : ""}
+                    {player.specs.wickets ? ` · ${player.specs.wickets} W` : ""}
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* BidAmount with scale-pop flash on every bid */}
+            <motion.div
+              key={`${bid}-${leadingTeam.id}`}
+              initial={{ scale: 0.96, borderColor: "rgba(245,158,11,0.75)" }}
+              animate={{ scale: 1, borderColor: "rgba(255,255,255,0.12)" }}
+              transition={{ duration: 0.3 }}
+              className="rounded-xl bg-black/35 border p-2.5 text-center"
+            >
               <span className="text-[9px] font-mono uppercase tracking-widest text-slate-300 block">
                 {hasTeamBid ? "Current Bid" : "Opening Base"}
               </span>
@@ -259,20 +307,14 @@ export function SimulatorTeamBidView({
               </div>
               <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] font-mono">
                 {hasTeamBid ? (
-                  <span
-                    className={`font-bold ${
-                      isLeading ? "text-emerald-300" : "text-amber-300"
-                    }`}
-                  >
-                    {isLeading
-                      ? "★ YOU ARE LEADING"
-                      : `Leading: ${leadingTeam.name}`}
+                  <span className={`font-bold ${isLeading ? "text-emerald-300" : "text-amber-300"}`}>
+                    {isLeading ? "★ YOU ARE LEADING" : `Leading: ${leadingTeam.name}`}
                   </span>
                 ) : (
                   <span className="text-slate-400">No bids yet</span>
                 )}
               </div>
-            </div>
+            </motion.div>
 
             {/* Purse Protection Strip (Unified PT.) */}
             <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
@@ -297,18 +339,19 @@ export function SimulatorTeamBidView({
         )}
 
         {/* Primary Action Button */}
-        <button
+        <motion.button
           type="button"
+          whileTap={status === "active" && !isLeading && canAfford ? { scale: 0.96 } : undefined}
           disabled={status !== "active" || isLeading || !canAfford}
           onClick={onQuickBid}
-          className={`w-full min-h-11 rounded-xl font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 ${
+          className={`w-full min-h-11 rounded-xl font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer ${
             status !== "active"
               ? "bg-slate-700/60 text-slate-400 cursor-not-allowed"
               : isLeading
               ? "bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 cursor-default"
               : !canAfford
               ? "bg-red-500/20 border border-red-400/40 text-red-300 cursor-not-allowed"
-              : "bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/25 active:scale-[0.98]"
+              : "bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/25"
           }`}
         >
           <Gavel className="h-4 w-4" />
@@ -319,7 +362,7 @@ export function SimulatorTeamBidView({
             : !canAfford
             ? "Max Bid Limit Reached"
             : `Bid ${formatPoints(nextBidAmount)}`}
-        </button>
+        </motion.button>
       </div>
     </div>
   );

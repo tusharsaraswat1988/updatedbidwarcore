@@ -46,6 +46,10 @@ export function useAuctionSimulatorEngine(options: {
   ]);
   const [sfxMuted, setSfxMuted] = useState(false);
   const [rivalAutoBidNote, setRivalAutoBidNote] = useState<string | null>(null);
+  const [randomPlayerReveal, setRandomPlayerReveal] = useState<{
+    playerId: number;
+    startedAt: number;
+  } | null>(null);
 
   const rivalCounteredLotRef = useRef<Set<string>>(new Set());
   const rivalTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -249,12 +253,14 @@ export function useAuctionSimulatorEngine(options: {
     setStatus("active");
     setTimerSeconds(15);
     setBidLadder([]);
+    setRandomPlayerReveal({ playerId: nextPlayer.serialNo, startedAt: Date.now() });
   }, [clearRivalTimer, playerIdx]);
 
   const handleReset = useCallback(() => {
     clearRivalTimer();
     rivalCounteredLotRef.current.clear();
     setRivalAutoBidNote(null);
+    setRandomPlayerReveal(null);
     setTeams(INITIAL_TEAMS);
     setPlayerIdx(0);
     setCurrentBid(PLAYERS_QUEUE[0].basePrice);
@@ -306,6 +312,7 @@ export function useAuctionSimulatorEngine(options: {
     sfxMuted,
     setSfxMuted,
     rivalAutoBidNote,
+    randomPlayerReveal,
     handleRaiseBid,
     handleTeamBid,
     handleSold,
