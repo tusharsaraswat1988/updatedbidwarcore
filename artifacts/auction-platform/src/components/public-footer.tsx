@@ -32,7 +32,7 @@ const FOOTER_COLUMNS: Array<{ h: string; items: FooterItem[] }> = [
   {
     h: "Resources",
     items: [
-      { label: "Academy", href: "/academy" },
+      { label: "How to Use BidWar Software", href: "/how-to-use" },
       { label: "Blog", href: "/blog" },
       { label: "Organizer Reviews", href: "/#reviews" },
       { label: "Upcoming Auctions", href: "/upcoming-auctions" },

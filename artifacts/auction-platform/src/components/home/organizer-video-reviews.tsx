@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from "react";
-import { Play, Star, ShieldCheck, Quote, ChevronLeft, ChevronRight } from "lucide-react";
+import { Play, ShieldCheck, Quote, ChevronLeft, ChevronRight } from "lucide-react";
 import { scrollBehavior } from "../../lib/home-mobile-chrome";
 
 export type OrganizerReview = {
@@ -112,9 +112,12 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
 
 export function OrganizerVideoReviews({
   onPlayVideo,
+  variant = "dark",
 }: {
   onPlayVideo: (review: OrganizerReview) => void;
+  variant?: "dark" | "light";
 }) {
+  const isLight = variant === "light";
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: "left" | "right") => {
@@ -144,31 +147,50 @@ export function OrganizerVideoReviews({
     <section id="reviews" className="mx-auto min-w-0 max-w-7xl px-5 py-16 scroll-mt-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-primary">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span>Verified Organizer Evidence & Video Feedback</span>
+          <div
+            className={
+              isLight
+                ? "inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-800 font-mono"
+                : "flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-primary"
+            }
+          >
+            <ShieldCheck className={isLight ? "h-4 w-4 text-emerald-700" : "h-4 w-4 text-emerald-400"} aria-hidden="true" />
+            <span>Verified Organiser Feedback</span>
           </div>
-          <h2 className="text-display-lg mt-2 max-w-3xl">
-            Real Organizers. Real Auction Nights. Zero Hiccups.
+          <h2 className={isLight ? "text-display-lg mt-3 max-w-3xl text-slate-900" : "text-display-lg mt-2 max-w-3xl"}>
+            What League Organisers Say After Auction Night
           </h2>
+          {isLight && (
+            <p className="mt-2 max-w-2xl text-sm text-slate-600 leading-relaxed">
+              Direct quotes and video stories from tournament founders, club presidents, and league conveners across India.
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => scroll("left")}
-            aria-label="Previous review"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+            aria-label="Previous organiser review"
+            className={
+              isLight
+                ? "flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition shadow-xs cursor-pointer"
+                : "flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+            }
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => scroll("right")}
-            aria-label="Next review"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+            aria-label="Next organiser review"
+            className={
+              isLight
+                ? "flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition shadow-xs cursor-pointer"
+                : "flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+            }
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -183,97 +205,137 @@ export function OrganizerVideoReviews({
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {ORGANIZER_REVIEWS.map((r) => (
-          <div
+          <article
             key={r.id}
             data-review-card=""
-            className="panel group relative flex w-full max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-card/40 p-5 shadow-lg sm:w-[min(22rem,85%)] md:w-[380px]"
+            className={
+              isLight
+                ? "group relative flex w-full max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:w-[min(22rem,85%)] md:w-[380px]"
+                : "panel group relative flex w-full max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-card/40 p-5 shadow-lg sm:w-[min(22rem,85%)] md:w-[380px]"
+            }
           >
-            <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-primary/10 opacity-30 blur-2xl group-hover:opacity-60 transition" />
+            {!isLight && (
+              <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-primary/10 opacity-30 blur-2xl group-hover:opacity-60 transition" />
+            )}
 
             <div>
-              {/* Header: Avatar, Name, Location and Ratings */}
-              <div className="border-b border-white/10 pb-3.5">
+              {/* Header: Avatar, Name, Location and Verified Badge */}
+              <div className={isLight ? "border-b border-slate-200 pb-4" : "border-b border-white/10 pb-3.5"}>
                 <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${r.avatarGradient} font-display text-sm font-bold text-white shadow-md`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${r.avatarGradient} font-display text-sm font-bold text-white shadow-sm`}
                     >
                       {r.avatarText}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-display text-sm font-bold text-foreground break-words">{r.name}</h3>
-                      <p className="font-mono text-[10px] text-primary">{r.location}</p>
+                      <h3 className={isLight ? "text-sm font-bold text-slate-900 break-words" : "font-display text-sm font-bold text-foreground break-words"}>
+                        {r.name}
+                      </h3>
+                      <p className={isLight ? "font-mono text-[11px] font-medium text-slate-600" : "font-mono text-[10px] text-primary"}>
+                        {r.location}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end shrink-0">
-                    <div className="flex items-center text-amber-400">
-                      {Array.from({ length: r.rating }).map((_, i) => (
-                        <Star key={i} className="h-3 w-3 fill-current" />
-                      ))}
-                    </div>
-                    <span className="mt-1 inline-flex items-center rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-400 border border-emerald-500/20">
-                      {r.verifiedYear}
-                    </span>
-                  </div>
+                  <span
+                    className={
+                      isLight
+                        ? "inline-flex shrink-0 items-center rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-emerald-800 border border-emerald-200"
+                        : "inline-flex shrink-0 items-center rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-400 border border-emerald-500/20"
+                    }
+                  >
+                    {r.verifiedYear}
+                  </span>
                 </div>
 
-                {/* Role full line */}
-                <p className="mt-2 text-[11px] leading-snug text-muted-foreground break-words">
+                <p className={isLight ? "mt-2 text-xs leading-snug text-slate-600 break-words" : "mt-2 text-[11px] leading-snug text-muted-foreground break-words"}>
                   {r.role}
                 </p>
               </div>
 
               {/* Tournament tag & Sport */}
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[10px] font-medium text-amber-300/90 border border-white/10">
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                <span
+                  className={
+                    isLight
+                      ? "inline-flex items-center rounded-md bg-amber-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-900 border border-amber-200"
+                      : "inline-flex items-center rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[10px] font-medium text-amber-300/90 border border-white/10"
+                  }
+                >
                   {r.tournament}
                 </span>
-                <span className="inline-flex items-center rounded-md bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-muted-foreground border border-white/5">
+                <span
+                  className={
+                    isLight
+                      ? "inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-slate-700 border border-slate-200"
+                      : "inline-flex items-center rounded-md bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-muted-foreground border border-white/5"
+                  }
+                >
                   {r.sport}
                 </span>
               </div>
 
-              {/* Quote without double collision */}
-              <div className="mt-3.5 flex items-start gap-2">
-                <Quote className="h-4 w-4 shrink-0 text-primary/40 mt-0.5" />
-                <p className="min-w-0 break-words text-xs font-normal italic leading-relaxed text-foreground/85">
+              {/* Quote */}
+              <div className="mt-4 flex items-start gap-2.5">
+                <Quote className={isLight ? "h-4 w-4 shrink-0 text-amber-600 mt-0.5" : "h-4 w-4 shrink-0 text-primary/40 mt-0.5"} aria-hidden="true" />
+                <p className={isLight ? "min-w-0 break-words text-sm leading-relaxed text-slate-700" : "min-w-0 break-words text-xs font-normal italic leading-relaxed text-foreground/85"}>
                   {r.quote}
                 </p>
               </div>
 
               {/* Stats pill */}
-              <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-black/40 p-2.5 text-center border border-white/5">
+              <div
+                className={
+                  isLight
+                    ? "mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center border border-slate-200"
+                    : "mt-4 grid grid-cols-2 gap-2 rounded-lg bg-black/40 p-2.5 text-center border border-white/5"
+                }
+              >
                 <div>
-                  <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Teams</div>
-                  <div className="font-mono text-sm text-foreground font-bold">{r.teamsCount}</div>
+                  <div className={isLight ? "text-[10px] font-semibold uppercase tracking-wider text-slate-600" : "text-[9px] uppercase tracking-wider text-muted-foreground"}>
+                    Teams
+                  </div>
+                  <div className={isLight ? "font-mono text-sm text-slate-900 font-bold tabular-nums" : "font-mono text-sm text-foreground font-bold"}>
+                    {r.teamsCount}
+                  </div>
                 </div>
-                <div className="border-l border-white/10">
-                  <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Allotted</div>
-                  <div className="font-mono text-sm text-primary font-bold">{r.playersCount} Players</div>
+                <div className={isLight ? "border-l border-slate-200" : "border-l border-white/10"}>
+                  <div className={isLight ? "text-[10px] font-semibold uppercase tracking-wider text-slate-600" : "text-[9px] uppercase tracking-wider text-muted-foreground"}>
+                    Allotted
+                  </div>
+                  <div className={isLight ? "font-mono text-sm text-amber-800 font-bold tabular-nums" : "font-mono text-sm text-primary font-bold"}>
+                    {r.playersCount} Players
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Video Action Button or Verified Testimonial Badge */}
-            <div className="mt-5 border-t border-white/10 pt-3">
+            <div className={isLight ? "mt-5 border-t border-slate-200 pt-4" : "mt-5 border-t border-white/10 pt-3"}>
               {r.youtubeId ? (
                 <button
                   type="button"
                   onClick={() => onPlayVideo(r)}
-                  className="gold-button gold-button-hover flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-bold uppercase tracking-wider"
+                  className="gold-button gold-button-hover flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold cursor-pointer"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>{`Watch Video (${r.duration})`}</span>
                 </button>
               ) : (
-                <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400 font-mono">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                <div
+                  className={
+                    isLight
+                      ? "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 font-mono"
+                      : "flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400 font-mono"
+                  }
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Verified Tournament Review</span>
                 </div>
               )}
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </section>

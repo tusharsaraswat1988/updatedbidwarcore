@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useLocation } from "wouter";
-import { BookOpen, ChevronDown, GraduationCap, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { usePublicBranding } from "@/lib/initial-data/use-public-branding";
 import { getBrandLogoAlt, getBrandWordmarkSrc, getPublicBrandLogoSrc } from "@/lib/brand-assets";
 import { getBrandSurfacePreset } from "@/lib/brand-usage";
@@ -44,7 +44,14 @@ export function PublicNavbar() {
   const isUpcomingPath = useMemo(() => path === "/upcoming-auctions", [path]);
   const isContactPath = useMemo(() => path === "/contact", [path]);
   const isAuctionTipsPath = useMemo(() => path === "/auction-tips", [path]);
-  const isAcademyPath = useMemo(() => path === "/academy" || path.startsWith("/academy/"), [path]);
+  const isAcademyPath = useMemo(
+    () =>
+      path === "/how-to-use" ||
+      path.startsWith("/how-to-use/") ||
+      path === "/academy" ||
+      path.startsWith("/academy/"),
+    [path],
+  );
   const isSolutionsPath = useMemo(() => ALL_SOLUTION_HREFS.has(path), [path]);
   const [navBlogPosts, setNavBlogPosts] = useState<NavBlogPost[]>([]);
   const isMorePath = useMemo(
@@ -148,12 +155,12 @@ export function PublicNavbar() {
             </a>
 
             <a
-              href="/academy"
+              href="/how-to-use"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:text-foreground hover:bg-white/5 transition-colors whitespace-nowrap ${isAcademyPath ? "text-foreground bg-white/5" : ""}`}
             >
-              <span>Academy</span>
+              <span>How to Use</span>
               <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono text-[9px] text-primary font-bold">
-                VIDEOS
+                GUIDE
               </span>
             </a>
 
@@ -389,7 +396,7 @@ export function PublicNavbar() {
                 </div>
 
                 {[
-                  { label: "Academy (Video Hub)", href: "/academy" },
+                  { label: "How to Use BidWar Software", href: "/how-to-use" },
                   { label: "Pricing", href: "/pricing" },
                   { label: "Blog", href: "/blog" },
                   { label: "Organizer Reviews", href: "/#reviews", sectionId: "reviews" },
@@ -412,7 +419,7 @@ export function PublicNavbar() {
                     className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                       (item.label === "Blog" && isBlogPath)
                       || (item.label === "Pricing" && isPricingPath)
-                      || (item.label.startsWith("Academy") && isAcademyPath)
+                      || (item.href === "/how-to-use" && isAcademyPath)
                       || (item.label === "Upcoming Auctions" && isUpcomingPath)
                       || (item.label === "Contact Us" && isContactPath)
                       || (item.label === "Auction Tips" && isAuctionTipsPath)

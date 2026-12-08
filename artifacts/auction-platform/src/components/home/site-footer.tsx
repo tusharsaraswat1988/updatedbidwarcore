@@ -11,7 +11,7 @@ const PLATFORM_LINKS = [
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
   { label: "Auction Gallery", href: "#gallery" },
-  { label: "BidWar Academy", href: "/academy" },
+  { label: "How to Use BidWar Software", href: "/how-to-use" },
   { label: "Blog & Guides", href: "/blog" },
   { label: "Contact Us", href: "/contact" },
 ] as const;

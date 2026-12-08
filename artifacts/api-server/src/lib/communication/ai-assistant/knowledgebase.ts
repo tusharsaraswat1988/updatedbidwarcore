@@ -28,7 +28,7 @@ export const SUPPORT_CONTACT = {
 } as const;
 
 export const APPROVED_TUTORIAL_LINKS = {
-  academy: "https://bidwar.in/academy",
+  academy: "https://bidwar.in/how-to-use",
   youtubeChannel: "https://www.youtube.com/@bidwarofficial",
   blog: "https://bidwar.in/blog",
 } as const;
@@ -48,6 +48,7 @@ export const WHITELISTED_URLS = [
   "https://bidwar.in/organizer?tab=signup",
   "https://bidwar.in/pricing",
   "https://bidwar.in/contact",
+  "https://bidwar.in/how-to-use",
   "https://bidwar.in/academy",
   "https://bidwar.in/blog",
   "https://bidwar.in/assets/",

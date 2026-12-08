@@ -178,7 +178,7 @@ export default function AdminAcademyLessonsListPage() {
 
   return (
     <AdminShell
-      title="Academy"
+      title="How-To Guides"
       eyebrow="Knowledge Center"
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -186,7 +186,7 @@ export default function AdminAcademyLessonsListPage() {
             <FolderOpen className="h-4 w-4" /> Categories
           </Button>
           <Button size="sm" className="gap-1.5" onClick={() => navigate("/admin/knowledge-center/academy/new")}>
-            <Plus className="h-4 w-4" /> New Lesson
+            <Plus className="h-4 w-4" /> New Guide
           </Button>
         </div>
       }
@@ -293,7 +293,7 @@ export default function AdminAcademyLessonsListPage() {
                   <div className="mt-2 flex flex-wrap justify-end gap-1 md:mt-0">
                     {lesson.status === "published" && (
                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0" title="View public page" aria-label="View public page" asChild>
-                        <a href={`/academy/${lesson.slug}`} target="_blank" rel="noopener noreferrer">
+                        <a href={`/how-to-use/${lesson.slug}`} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="h-4 w-4" />
                         </a>
                       </Button>

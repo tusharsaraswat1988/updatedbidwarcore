@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { Link } from "wouter";
-import { Calendar, Clock, Play } from "lucide-react";
+import { BookOpen, Calendar, Clock, Play } from "lucide-react";
 import {
   formatAcademyDate,
   formatDuration,
@@ -13,10 +13,16 @@ interface LessonCardProps {
   priority?: boolean;
 }
 
+function hasRealVideo(lesson: PublicAcademyLessonSummary): boolean {
+  const id = lesson.youtubeVideoId?.trim().toLowerCase();
+  return Boolean(id && id !== "dqw4w9wgxcq");
+}
+
 function resolveCardThumb(lesson: PublicAcademyLessonSummary): string | null {
-  if (lesson.thumbnailUrl?.trim()) return lesson.thumbnailUrl.trim();
-  if (lesson.youtubeVideoId?.trim()) {
-    return `https://img.youtube.com/vi/${lesson.youtubeVideoId.trim()}/maxresdefault.jpg`;
+  const thumb = lesson.thumbnailUrl?.trim();
+  if (thumb && !thumb.toLowerCase().includes("dqw4w9wgxcq")) return thumb;
+  if (hasRealVideo(lesson)) {
+    return `https://img.youtube.com/vi/${lesson.youtubeVideoId!.trim()}/maxresdefault.jpg`;
   }
   return null;
 }
@@ -26,9 +32,10 @@ export const LessonCard = memo(function LessonCard({
   featured = false,
   priority = false,
 }: LessonCardProps) {
+  const realVideo = hasRealVideo(lesson);
   const [thumbSrc, setThumbSrc] = useState<string | null>(() => resolveCardThumb(lesson));
 
-  const fallbackThumb = lesson.youtubeVideoId
+  const fallbackThumb = realVideo
     ? `https://img.youtube.com/vi/${lesson.youtubeVideoId}/hqdefault.jpg`
     : null;
 
@@ -37,7 +44,7 @@ export const LessonCard = memo(function LessonCard({
     : "group block rounded-xl border border-border bg-card/20 hover:bg-card/40 hover:border-primary/30 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-md";
 
   return (
-    <Link href={`/academy/${lesson.slug}`} className={shellClass}>
+    <Link href={`/how-to-use/${lesson.slug}`} className={shellClass}>
       <div className="relative aspect-video bg-black/40 overflow-hidden">
         {thumbSrc ? (
           <img
@@ -57,17 +64,19 @@ export const LessonCard = memo(function LessonCard({
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/10 to-transparent">
-            <span className="text-4xl font-black text-primary/40">Ep {lesson.episodeNumber}</span>
+            <span className="text-3xl font-black text-primary/40">Step {lesson.episodeNumber}</span>
           </div>
         )}
         <div className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 border border-amber-500/20 backdrop-blur-sm">
-          Episode {lesson.episodeNumber}
+          Step {lesson.episodeNumber}
         </div>
-        <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform group-hover:scale-110">
-            <Play className="h-4 w-4 ml-0.5" fill="currentColor" />
-          </span>
-        </div>
+        {realVideo ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform group-hover:scale-110">
+              <Play className="h-4 w-4 ml-0.5" fill="currentColor" />
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="p-5 flex flex-col h-full">
@@ -101,7 +110,8 @@ export const LessonCard = memo(function LessonCard({
         </div>
 
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-          <Play className="h-4 w-4" /> Watch Tutorial
+          {realVideo ? <Play className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+          {realVideo ? "Watch Video Guide" : "Open Setup Guide"}
         </span>
       </div>
     </Link>

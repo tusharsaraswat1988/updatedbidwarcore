@@ -130,6 +130,9 @@ export function PaymentModal({ plan, onClose }: PaymentModalProps) {
           <div className="lovable-home fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
             <motion.div
               key="pay-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${plan.label} Tournament License Payment`}
               initial={{ opacity: 0, y: 40, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.97 }}

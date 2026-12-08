@@ -178,6 +178,15 @@ function HomeRoute() {
   );
 }
 
+function AcademyIndexRedirect() {
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  return <Redirect to={`/how-to-use${search}`} />;
+}
+
+function AcademyLessonRedirect({ slug }: { slug: string }) {
+  return <Redirect to={`/how-to-use/${slug}`} />;
+}
+
 function Router() {
   const [location] = useLocation();
 
@@ -216,10 +225,14 @@ function Router() {
           {(params) => <BlogArticle slug={params?.slug ?? ""} />}
         </Route>
 
-        {/* Academy */}
-        <Route path="/academy" component={AcademyIndex} />
-        <Route path="/academy/:slug">
+        {/* How to Use BidWar Software (with legacy /academy redirects) */}
+        <Route path="/how-to-use" component={AcademyIndex} />
+        <Route path="/how-to-use/:slug">
           {(params) => <AcademyLesson slug={params?.slug ?? ""} />}
+        </Route>
+        <Route path="/academy" component={AcademyIndexRedirect} />
+        <Route path="/academy/:slug">
+          {(params) => <AcademyLessonRedirect slug={params?.slug ?? ""} />}
         </Route>
 
         {/* SEO landing pages */}

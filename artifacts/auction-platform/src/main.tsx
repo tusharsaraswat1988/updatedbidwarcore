@@ -38,11 +38,16 @@ function isDisplayRoute(pathname: string): boolean {
 
 async function prefetchAcademyRoute(pathname: string): Promise<void> {
   if (!readWindowAcademyData()) return;
-  if (pathname === "/academy" || pathname === "/academy/") {
+  if (
+    pathname === "/how-to-use" ||
+    pathname === "/how-to-use/" ||
+    pathname === "/academy" ||
+    pathname === "/academy/"
+  ) {
     await import("@/pages/academy/index");
     return;
   }
-  if (/^\/academy\/[^/]+$/.test(pathname)) {
+  if (/^\/(?:how-to-use|academy)\/[^/]+$/.test(pathname)) {
     await import("@/pages/academy/lesson");
   }
 }

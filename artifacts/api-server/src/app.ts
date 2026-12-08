@@ -81,23 +81,34 @@ let academyHtmlRoutesRegistered = false;
 function registerAcademyHtmlRoutes(target: Express): void {
   if (academyHtmlRoutesRegistered) return;
   if (!isIndexHtmlLoaded()) {
-    logger.warn("Academy HTML routes skipped — SPA index shell not loaded");
+    logger.warn("How-To-Use HTML routes skipped — SPA index shell not loaded");
     return;
   }
 
   academyHtmlRoutesRegistered = true;
 
-  target.get("/academy", async (_req: express.Request, res: express.Response) => {
-    if (await trySendAcademyPage(res, "/academy")) return;
-    res.status(500).send("Academy page unavailable");
+  target.get("/how-to-use", async (_req: express.Request, res: express.Response) => {
+    if (await trySendAcademyPage(res, "/how-to-use")) return;
+    res.status(500).send("Guide page unavailable");
   });
 
-  target.get("/academy/:slug", async (req: express.Request, res: express.Response) => {
+  target.get("/how-to-use/:slug", async (req: express.Request, res: express.Response) => {
     if (await trySendAcademyPage(res, req.path)) return;
     res.status(404).send("Not Found");
   });
 
-  logger.info("Academy HTML routes registered (/academy, /academy/:slug)");
+  // Permanent 301 redirects from legacy /academy URLs to /how-to-use
+  target.get("/academy", (req: express.Request, res: express.Response) => {
+    const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+    res.redirect(301, `/how-to-use${qs}`);
+  });
+
+  target.get("/academy/:slug", (req: express.Request, res: express.Response) => {
+    const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+    res.redirect(301, `/how-to-use/${encodeURIComponent(req.params.slug)}${qs}`);
+  });
+
+  logger.info("How-To-Use HTML routes registered (/how-to-use, /how-to-use/:slug, 301 /academy*)");
 }
 
 // Most production setups run behind a reverse proxy.

@@ -1,13 +1,15 @@
-import { escapeHtml } from "./academy-lesson-helpers.js";
+import { escapeHtml, sanitizeAcademyThumbnailUrl, sanitizeAcademyVideoId } from "./academy-lesson-helpers.js";
 import type { PublicAcademyPageData } from "./academy-public-service.js";
 
 function heroImageUrl(lesson: {
   youtubeVideoId?: string | null;
   thumbnailUrl?: string | null;
 }): string | null {
-  if (lesson.thumbnailUrl) return lesson.thumbnailUrl;
-  if (lesson.youtubeVideoId) {
-    return `https://img.youtube.com/vi/${lesson.youtubeVideoId}/mqdefault.jpg`;
+  const cleanThumb = sanitizeAcademyThumbnailUrl(lesson.thumbnailUrl);
+  if (cleanThumb) return cleanThumb;
+  const cleanId = sanitizeAcademyVideoId(lesson.youtubeVideoId);
+  if (cleanId) {
+    return `https://img.youtube.com/vi/${cleanId}/mqdefault.jpg`;
   }
   return null;
 }

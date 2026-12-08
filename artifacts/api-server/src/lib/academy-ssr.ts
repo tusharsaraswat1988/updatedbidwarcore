@@ -34,9 +34,9 @@ export async function trySendAcademyPage(
     let meta: PageMeta | null = null;
     let markup = "";
 
-    if (pathname === "/academy") {
+    if (pathname === "/how-to-use" || pathname === "/academy") {
       pageData = await fetchAcademyIndexPageData();
-      meta = await resolveAcademyPageMeta("/academy");
+      meta = await resolveAcademyPageMeta("/how-to-use");
       markup = buildAcademyIndexMarkup(pageData);
     } else {
       const slug = parseAcademyLessonSlug(pathname);
@@ -68,9 +68,9 @@ export async function trySendAcademyPage(
     res.send(html);
     return true;
   } catch (err) {
-    logger.warn({ err, pathname }, "Academy SSR failed — falling back to meta-only shell");
-    const meta = getPageMeta("/academy") ?? (await resolveAcademyPageMeta(pathname));
-    if (meta && sendInjectedHtml(res, meta, pathname === "/academy" ? 200 : 404)) return true;
+    logger.warn({ err, pathname }, "Guide SSR failed — falling back to meta-only shell");
+    const meta = getPageMeta("/how-to-use") ?? (await resolveAcademyPageMeta(pathname));
+    if (meta && sendInjectedHtml(res, meta, pathname === "/how-to-use" || pathname === "/academy" ? 200 : 404)) return true;
     return false;
   }
 }

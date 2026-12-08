@@ -4,6 +4,9 @@ import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import {
   estimateLessonDurationMinutes,
   extractTopicsFromContent,
+  sanitizeAcademyThumbnailUrl,
+  sanitizeAcademyVideoId,
+  sanitizeAcademyYoutubeUrl,
   stripContentForDescription,
   youtubeThumbnailUrl,
   deriveCategoriesFromLessons,
@@ -111,6 +114,9 @@ function mapSummary(row: {
   publishedAt: Date;
 }): PublicAcademyLessonSummary {
   const contentFormat = (row.contentFormat ?? "plain") as AcademyContentFormat;
+  const cleanVideoId = sanitizeAcademyVideoId(row.youtubeVideoId);
+  const cleanYoutubeUrl = sanitizeAcademyYoutubeUrl(row.youtubeUrl);
+  const cleanThumb = sanitizeAcademyThumbnailUrl(row.thumbnailUrl);
   return {
     id: row.id,
     episodeNumber: row.episodeNumber,
@@ -118,16 +124,16 @@ function mapSummary(row: {
     slug: row.slug,
     shortDescription: row.shortDescription,
     contentFormat,
-    youtubeUrl: row.youtubeUrl,
-    youtubeVideoId: row.youtubeVideoId,
-    thumbnailUrl: row.thumbnailUrl?.trim() || youtubeThumbnailUrl(row.youtubeVideoId),
+    youtubeUrl: cleanYoutubeUrl,
+    youtubeVideoId: cleanVideoId,
+    thumbnailUrl: cleanThumb || youtubeThumbnailUrl(cleanVideoId),
     categoryId: row.categoryId,
     categoryName: row.categoryName,
     categorySlug: row.categorySlug,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     displayOrder: row.displayOrder,
-    durationMinutes: estimateLessonDurationMinutes(row.content, !!row.youtubeVideoId),
+    durationMinutes: estimateLessonDurationMinutes(row.content, !!cleanVideoId),
     publishedAt: row.publishedAt.toISOString(),
   };
 }
@@ -266,7 +272,7 @@ export async function listPublishedAcademySitemapEntries(): Promise<Array<{ loc:
 
   const BASE = "https://bidwar.in";
   return rows.map((r) => ({
-    loc: `${BASE}/academy/${r.slug}`,
+    loc: `${BASE}/how-to-use/${r.slug}`,
     lastmod: r.updatedAt.toISOString().slice(0, 10),
   }));
 }
@@ -280,5 +286,5 @@ export function getLessonMetaDescription(lesson: PublicAcademyLessonSummary & { 
 }
 
 export function getLessonMetaTitle(lesson: PublicAcademyLessonSummary): string {
-  return lesson.seoTitle?.trim() || `${lesson.title} — BidWar Academy`;
+  return lesson.seoTitle?.trim() || `${lesson.title} — How to Use BidWar Software`;
 }

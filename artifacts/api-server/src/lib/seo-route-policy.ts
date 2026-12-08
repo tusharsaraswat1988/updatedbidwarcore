@@ -45,6 +45,8 @@ export const ROBOTS_ALLOW_PATHS = [
   "/legal/disclaimer",
   "/blog",
   "/blog/",
+  "/how-to-use",
+  "/how-to-use/",
   "/academy",
   "/academy/",
   "/sports-auction-software",
@@ -99,6 +101,7 @@ function isPublicContentPath(pathname: string): boolean {
   if (pathname === "/legal") return true;
   if (/^\/legal\/[a-z-]+$/.test(pathname)) return true;
   if (/^\/blog(?:\/|$)/.test(pathname)) return true;
+  if (pathname === "/how-to-use" || /^\/how-to-use\/[a-z0-9-]+$/.test(pathname)) return true;
   if (pathname === "/academy" || /^\/academy\/[a-z0-9-]+$/.test(pathname)) return true;
   return false;
 }
@@ -392,7 +395,7 @@ export async function buildSitemapAcademy(): Promise<string> {
     // DB unavailable or academy tables not migrated — still emit /academy index URL.
   }
   const urls: SitemapEntry[] = [
-    entry(`${getBaseUrl()}/academy`, "weekly", "0.85", today),
+    entry(`${getBaseUrl()}/how-to-use`, "weekly", "0.85", today),
     ...lessonEntries.map((e) => entry(e.loc, "monthly", "0.75", e.lastmod)),
   ];
   return renderUrlset(urls);

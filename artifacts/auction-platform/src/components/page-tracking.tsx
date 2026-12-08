@@ -15,6 +15,7 @@ const BLOCKED_PREFIXES = [
   "/organizer",
   "/wa-consent/",
   "/complete-profile",
+  "/how-to-use",
   "/academy",
 ];
 

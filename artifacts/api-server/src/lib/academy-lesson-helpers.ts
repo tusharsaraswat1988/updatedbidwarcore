@@ -1,10 +1,40 @@
-/** Shared helpers for public academy lesson presentation (server + SSR markup). */
+/** Shared helpers for public guide/lesson presentation (server + SSR markup). */
 
 export type AcademyContentFormat = "plain" | "markdown" | "html";
 
+const PLACEHOLDER_VIDEO_IDS = new Set(["dqw4w9wgxcq"]);
+
+export function sanitizeAcademyVideoId(videoId: string | null | undefined): string | null {
+  const trimmed = videoId?.trim();
+  if (!trimmed) return null;
+  if (PLACEHOLDER_VIDEO_IDS.has(trimmed.toLowerCase())) return null;
+  return trimmed;
+}
+
+export function sanitizeAcademyYoutubeUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  for (const id of PLACEHOLDER_VIDEO_IDS) {
+    if (lower.includes(id)) return null;
+  }
+  return trimmed;
+}
+
+export function sanitizeAcademyThumbnailUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  for (const id of PLACEHOLDER_VIDEO_IDS) {
+    if (lower.includes(id)) return null;
+  }
+  return trimmed;
+}
+
 export function youtubeThumbnailUrl(videoId: string | null | undefined): string | null {
-  if (!videoId) return null;
-  return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+  const cleanId = sanitizeAcademyVideoId(videoId);
+  if (!cleanId) return null;
+  return `https://img.youtube.com/vi/${cleanId}/maxresdefault.jpg`;
 }
 
 export function estimateLessonDurationMinutes(content: string | null, hasVideo: boolean): number {

@@ -20,7 +20,7 @@ export const CategoryChips = memo(function CategoryChips({
       </h2>
       <div className="flex flex-wrap gap-2">
         <Link
-          href="/academy"
+          href="/how-to-use"
           className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
             !activeSlug
               ? "border-primary text-primary bg-primary/10"
@@ -32,7 +32,7 @@ export const CategoryChips = memo(function CategoryChips({
         {categories.map((cat) => (
           <Link
             key={cat.id}
-            href={`/academy?category=${cat.slug}`}
+            href={`/how-to-use?category=${cat.slug}`}
             className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
               activeSlug === cat.slug
                 ? "border-primary text-primary bg-primary/10"
