@@ -18,9 +18,9 @@ import {
   ChevronDown,
   ArrowUp,
   Gavel,
-  Activity,
+  CircleDot,
   Trophy,
-  RadioTower,
+  MonitorPlay,
   ArrowUpRight,
   Menu,
 } from "lucide-react";
@@ -654,7 +654,7 @@ function Hero({
               <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
             </a>
             <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><Activity className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><CircleDot className="h-5 w-5" aria-hidden="true" /></span>
               <span className="font-semibold text-slate-950">Cricket scoring</span>
               <span className="mt-1 text-xs leading-5 text-slate-500">Ball-by-ball &amp; box cricket</span>
               <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
@@ -666,7 +666,7 @@ function Hero({
               <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
             </a>
             <a href="#auction-screens" onClick={(e) => scrollToSection("auction-screens", e)} className="group flex min-h-[132px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-md">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><RadioTower className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800"><MonitorPlay className="h-5 w-5" aria-hidden="true" /></span>
               <span className="font-semibold text-slate-950">Broadcast &amp; OBS</span>
               <span className="mt-1 text-xs leading-5 text-slate-500">LED, overlays &amp; sponsors</span>
               <ArrowUpRight className="mt-auto ml-auto h-4 w-4 text-slate-400 transition group-hover:text-slate-900" aria-hidden="true" />
