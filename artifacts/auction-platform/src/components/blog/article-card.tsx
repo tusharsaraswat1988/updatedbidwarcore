@@ -37,7 +37,7 @@ export function ArticleCard({ post, featured = false }: ArticleCardProps) {
                 {category.name}
               </span>
             )}
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-yellow-400 bg-yellow-400/10">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900">
               Featured
             </span>
           </div>

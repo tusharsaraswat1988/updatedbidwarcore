@@ -87,11 +87,23 @@ export { parseOptionalEmail } from "./email.ts";
 export * from "./mobile-app-urls.ts";
 
 export {
+  FAN_PLATFORM_PATH_BASE,
+  PRODUCTION_FAN_PLATFORM_ORIGIN,
+  extractFanHost,
+  isFanSubdomainHost,
+  isProductionBidwarMainHost,
+  isExternalFanPlatformUrl,
+  resolveFanPlatformUrl,
+  type FanPlatformUrlOptions,
+} from "./fan-urls.ts";
+
+export {
   DEFAULT_API_DEV_PORT,
   DEFAULT_AUCTION_DEV_PORT,
   DEFAULT_OWNER_DEV_PORT,
   DEFAULT_SCORING_DEV_PORT,
   DEFAULT_MOBILE_DEV_PORT,
+  DEFAULT_FAN_DEV_PORT,
 } from "./ports.ts";
 
 export {

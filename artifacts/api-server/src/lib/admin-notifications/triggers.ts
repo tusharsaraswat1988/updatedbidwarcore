@@ -59,3 +59,27 @@ export function notifyAdminLicenseRequested(params: {
   });
 }
 
+export function notifyAdminWebChatLead(
+  params: {
+    sessionId: number;
+    visitorName: string | null;
+    visitorCity: string | null;
+    visitorPhone: string | null;
+    language: string;
+    leadTemperature: string;
+    exploredTopics: string[];
+    summary: string;
+    submittedAt?: string;
+  },
+  options?: { skipEmail?: boolean },
+): void {
+  sendAdminNotificationAsync(
+    "WEB_CHAT_LEAD",
+    {
+      ...params,
+      submittedAt: params.submittedAt ?? new Date().toISOString(),
+    },
+    options,
+  );
+}
+

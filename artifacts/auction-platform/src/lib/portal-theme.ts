@@ -151,6 +151,10 @@ export function getPortalThemeClass(pathname?: string): string {
   if (isAdminRoute(pathname)) return "bw-admin-dark dark";
 
   if (typeof document !== "undefined") {
+    if (document.querySelector("#root .bw-home-light")) {
+      return "lovable-home bw-home-light";
+    }
+
     const isExplicitLight =
       document.documentElement.classList.contains("light") ||
       document.documentElement.className === "light" ||

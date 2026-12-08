@@ -19,6 +19,7 @@ export const ADMIN_NOTIFICATION_EVENT_TYPES = [
   "NEW_ORGANISER_REGISTERED",
   "NEW_TOURNAMENT_CREATED",
   "CONTACT_FORM_SUBMISSION",
+  "WEB_CHAT_LEAD",
   "EMAIL_SEND_FAILED",
   "MISSING_CONFIGURATION",
   "DATABASE_FAILURE",
@@ -72,6 +73,18 @@ export type ContactFormSubmissionPayload = {
   submittedAt: string;
 };
 
+export type WebChatLeadPayload = {
+  sessionId: number;
+  visitorName: string | null;
+  visitorCity: string | null;
+  visitorPhone: string | null;
+  language: string;
+  leadTemperature: string;
+  exploredTopics: string[];
+  summary: string;
+  submittedAt: string;
+};
+
 export type EmailSendFailedPayload = {
   context: string;
   recipient?: string | null;
@@ -95,6 +108,7 @@ export type AdminNotificationPayloadMap = {
   NEW_ORGANISER_REGISTERED: NewOrganiserRegisteredPayload;
   NEW_TOURNAMENT_CREATED: NewTournamentCreatedPayload;
   CONTACT_FORM_SUBMISSION: ContactFormSubmissionPayload;
+  WEB_CHAT_LEAD: WebChatLeadPayload;
   EMAIL_SEND_FAILED: EmailSendFailedPayload;
   MISSING_CONFIGURATION: MissingConfigurationPayload;
   DATABASE_FAILURE: SystemFailurePayload;
@@ -110,6 +124,7 @@ export type AdminNotificationSettingsDto = {
   inAppNotificationsEnabled: boolean;
   liveNotificationsEnabled: boolean;
   notificationSoundEnabled: boolean;
+  whatsappLeadSummaryEnabled: boolean;
   updatedAt: string | null;
 };
 

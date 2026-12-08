@@ -31,6 +31,7 @@ export type HomeInitialDataWire = {
   showcaseEvents: ShowcaseEventRecord[];
   clients?: ClientRecord[];
   branding: Record<string, unknown>;
+  fanPlatformUrl?: string;
   generatedAt: string;
 };
 
@@ -40,6 +41,7 @@ export type HomeInitialData = {
   showcaseEvents: ShowcaseEventRecord[];
   clients: ClientRecord[];
   branding: BrandingSettings;
+  fanPlatformUrl?: string;
   generatedAt: string;
 };
 
@@ -67,6 +69,7 @@ export function normalizeHomeInitialData(wire: HomeInitialDataWire): HomeInitial
     showcaseEvents: wire.showcaseEvents,
     clients: wire.clients || [],
     branding: brandingPayloadToSettings(wire.branding),
+    fanPlatformUrl: wire.fanPlatformUrl,
     generatedAt: wire.generatedAt,
   };
 }

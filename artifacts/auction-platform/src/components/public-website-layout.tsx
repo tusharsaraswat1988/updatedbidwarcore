@@ -43,7 +43,7 @@ export function PublicWebsiteLayout({
   return (
     <>
       {seo ? <SeoHead {...seo} /> : null}
-      <div className="lovable-home bw-home-light min-h-screen text-foreground overflow-x-hidden">
+      <div className="lovable-home bw-home-light min-h-screen text-foreground overflow-x-clip">
         <PublicNavbar />
         <main className={`pt-16 ${readableContent ? "content-readable" : ""} ${mainClassName}`}>
           {children}

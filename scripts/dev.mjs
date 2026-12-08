@@ -103,6 +103,9 @@ function devEnv(overrides) {
     MOBILE_APP_DEV_PROXY_TARGET:
       process.env.MOBILE_APP_DEV_PROXY_TARGET?.trim() ||
       `http://127.0.0.1:${MOBILE_APP_PORT}`,
+    FAN_PLATFORM_DEV_PROXY_TARGET:
+      process.env.FAN_PLATFORM_DEV_PROXY_TARGET?.trim() ||
+      `http://127.0.0.1:${FAN_PLATFORM_PORT}`,
     ...overrides,
   };
 }
@@ -283,7 +286,10 @@ if (startServers) {
     `             (direct) http://127.0.0.1:${MOBILE_APP_PORT}/mobile/`,
   );
   console.log(
-    `  Fan:       http://127.0.0.1:${FAN_PLATFORM_PORT}/fan/\n`,
+    `  Fan:       http://127.0.0.1:${FRONTEND_PORT}/fan/`,
+  );
+  console.log(
+    `             (direct) http://127.0.0.1:${FAN_PLATFORM_PORT}/fan/\n`,
   );
 
   console.log("Building API (one-time)…\n");

@@ -140,7 +140,7 @@ export const OrganiserToolkit = memo(function OrganiserToolkit() {
                         )}
                       </div>
                       <div>
-                        <p className={`text-xs font-bold ${isDone ? "text-emerald-300 line-through" : "text-foreground"}`}>
+                        <p className={`text-xs font-bold ${isDone ? "text-emerald-700 line-through" : "text-foreground"}`}>
                           {item.title}
                         </p>
                         <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{item.desc}</p>
@@ -180,10 +180,10 @@ export const OrganiserToolkit = memo(function OrganiserToolkit() {
               </DialogHeader>
 
               <div className="space-y-4 pt-2">
-                <div className="overflow-x-auto rounded-lg border border-border bg-black/40 p-3 font-mono text-[11px] text-muted-foreground">
-                  <div className="text-amber-400 font-bold pb-2">{CSV_SAMPLE_HEADER}</div>
+                <div className="overflow-x-auto rounded-lg border border-slate-700 bg-slate-900 p-3 font-mono text-[11px] text-slate-200">
+                  <div className="text-amber-300 font-bold pb-2">{CSV_SAMPLE_HEADER}</div>
                   {CSV_SAMPLE_ROWS.map((row, idx) => (
-                    <div key={`csv-row-${idx}`} className="py-0.5 border-t border-border/20">
+                    <div key={`csv-row-${idx}`} className="py-0.5 border-t border-slate-700/60">
                       {row}
                     </div>
                   ))}
@@ -230,17 +230,17 @@ export const OrganiserToolkit = memo(function OrganiserToolkit() {
               </DialogHeader>
 
               <div className="space-y-3 pt-2 text-xs">
-                <div className="rounded-lg border border-border p-3 bg-card/40 space-y-1">
-                  <div className="font-bold text-amber-300">Small Budget Leagues (Purse &lt; 5 Lakhs)</div>
-                  <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
+                <div className="rounded-lg border border-amber-200 p-3 bg-amber-50/70 space-y-1">
+                  <div className="font-bold text-amber-900">Small Budget Leagues (Purse &lt; 5 Lakhs)</div>
+                  <ul className="list-disc pl-4 text-slate-700 space-y-0.5">
                     <li>Base price to 50k: +2,000 increments</li>
                     <li>50k to 1.5 Lakhs: +5,000 increments</li>
                     <li>Above 1.5 Lakhs: +10,000 increments</li>
                   </ul>
                 </div>
 
-                <div className="rounded-lg border border-border p-3 bg-card/40 space-y-1">
-                  <div className="font-bold text-emerald-300">Medium & Franchise Leagues (Purse 10L - 50L)</div>
+                <div className="rounded-lg border border-emerald-200 p-3 bg-emerald-50/70 space-y-1">
+                  <div className="font-bold text-emerald-900">Medium & Franchise Leagues (Purse 10L - 50L)</div>
                   <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
                     <li>Base price to 1 Lakh: +5,000 increments</li>
                     <li>1 Lakh to 5 Lakhs: +10,000 increments</li>

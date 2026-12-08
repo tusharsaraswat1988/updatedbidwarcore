@@ -29,22 +29,27 @@ export default function PricingPage() {
       }}
     >
       <section className="mx-auto max-w-7xl px-5 pt-10 text-center">
-        <div className="text-[11px] uppercase tracking-[0.24em] text-primary">Auction License</div>
-        <h1 className="text-display-lg mt-2">One tournament. One license. No monthly fees.</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground md:text-base">
+        <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-900 font-mono">
+          Auction License
+        </div>
+        <h1 className="text-display-lg mt-3 text-slate-900">One tournament. One license. No monthly fees.</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-600 md:text-base">
           Buy for the event, run the night, keep your final squads and analytics. Pick the plan
           that matches your team count — upgrade any time for your next tournament.
         </p>
       </section>
 
       <PricingSection
+        variant="light"
         onSelectPlan={(plan) => (plan.discountedPrice ? setPayingPlan(plan) : navigate("/organizer?tab=signup"))}
       />
 
       {payingPlan ? (
-        <Suspense fallback={null}>
-          <PaymentModal plan={payingPlan} onClose={() => setPayingPlan(null)} />
-        </Suspense>
+        <div className="bw-broadcast-dark">
+          <Suspense fallback={null}>
+            <PaymentModal plan={payingPlan} onClose={() => setPayingPlan(null)} />
+          </Suspense>
+        </div>
       ) : null}
     </PublicWebsiteLayout>
   );

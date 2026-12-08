@@ -3,7 +3,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { useAdminPageGuard } from "@/components/admin/use-admin-page-guard";
 import { useAdminAuth } from "@/hooks/use-auth";
 import { useAdminNotificationsOptional } from "@/contexts/admin-notification-context";
-import { Bell, Mail, Radio, Save, Smartphone, User, Volume2 } from "lucide-react";
+import { Bell, Mail, MessageCircle, Radio, Save, Smartphone, User, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ function settingsPayload(settings: AdminNotificationSettings) {
     inAppNotificationsEnabled: settings.inAppNotificationsEnabled,
     liveNotificationsEnabled: settings.liveNotificationsEnabled,
     notificationSoundEnabled: settings.notificationSoundEnabled,
+    whatsappLeadSummaryEnabled: settings.whatsappLeadSummaryEnabled,
   };
 }
 
@@ -226,6 +227,24 @@ export default function AdminAdminNotificationSettings() {
                   disabled={!isMaster}
                   onCheckedChange={(checked) =>
                     setSettings((s) => s && { ...s, notificationSoundEnabled: checked })
+                  }
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <MessageCircle className="h-4 w-4 text-emerald-500" />
+                    Push &lsquo;Talk to us !&rsquo; Lead Summaries to Admin WhatsApp
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Automatically send visitor Name, City, Phone, and chat summary to the Admin Mobile Number above.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.whatsappLeadSummaryEnabled}
+                  disabled={!isMaster}
+                  onCheckedChange={(checked) =>
+                    setSettings((s) => s && { ...s, whatsappLeadSummaryEnabled: checked })
                   }
                 />
               </div>

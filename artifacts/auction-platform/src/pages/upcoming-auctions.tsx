@@ -10,7 +10,7 @@ import {
   type UpcomingTournament,
 } from "@/data/upcoming-auctions";
 import type { DisplayAuction } from "@/lib/auth";
-import { PublicNavbar } from "@/components/public-navbar";
+import { PublicWebsiteLayout } from "@/components/public-website-layout";
 
 // ─── Adapter ──────────────────────────────────────────────────────────────────
 
@@ -123,51 +123,51 @@ function TournamentCard({ t }: { t: UpcomingTournament }) {
         >
           {t.code}
         </div>
-        <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-white/50 border border-white/10">
+        <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-900/75 text-white border border-white/15 backdrop-blur-sm">
           {SPORT_LABEL[t.sport as Sport] ?? t.sport}
         </div>
-        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30">
+        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 border border-emerald-400/40 backdrop-blur-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse inline-block" />
-          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">Upcoming</span>
+          <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wide">Upcoming</span>
         </div>
       </div>
 
       {/* Content */}
       <div className="flex flex-col gap-3 p-4 flex-1">
-        <h3 className="font-bold text-sm leading-snug text-white line-clamp-2" style={{ minHeight: "2.5rem" }}>
+        <h3 className="font-bold text-sm leading-snug text-foreground line-clamp-2" style={{ minHeight: "2.5rem" }}>
           {t.name}
         </h3>
-        <div className="border-t border-white/5" />
+        <div className="border-t border-border" />
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 text-xs text-white/50">
-            <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={{ color: t.accent, opacity: 0.8 }} />
-            <span className="font-medium text-white/70">{t.city}</span>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <MapPin className="w-3.5 h-3.5 flex-shrink-0 text-amber-700" />
+            <span className="font-medium text-foreground">{t.city}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-white/50">
-            <IndianRupee className="w-3.5 h-3.5 flex-shrink-0" style={{ color: t.accent, opacity: 0.8 }} />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <IndianRupee className="w-3.5 h-3.5 flex-shrink-0 text-amber-700" />
             <span>
-              <span className="font-bold text-white/80">{formatPurse(t.purse)}</span>
+              <span className="font-bold text-foreground">{formatPurse(t.purse)}</span>
               <span className="ml-1">per team purse</span>
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-white/50">
-              <Users className="w-3.5 h-3.5 flex-shrink-0" style={{ color: t.accent, opacity: 0.8 }} />
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Users className="w-3.5 h-3.5 flex-shrink-0 text-amber-700" />
               <span>
-                <span className="font-bold text-white/80">{t.playersPerTeam}</span>
+                <span className="font-bold text-foreground">{t.playersPerTeam}</span>
                 <span className="ml-1">Players / Team</span>
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-white/40">
-              <span className="w-1 h-1 rounded-full bg-white/20 inline-block" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="w-1 h-1 rounded-full bg-slate-400 inline-block" />
               <span>+ {t.teams} Teams</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-white/50 pt-1 border-t border-white/5">
-            <Calendar className="w-3.5 h-3.5 flex-shrink-0" style={{ color: t.accent, opacity: 0.8 }} />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border">
+            <Calendar className="w-3.5 h-3.5 flex-shrink-0 text-amber-700" />
             <span>
-              <span className="font-bold text-white/80">{t.date ? formatDate(t.date) : "TBD"}</span>
-              {t.time && <span className="ml-2 text-white/40">{t.time} IST</span>}
+              <span className="font-bold text-foreground">{t.date ? formatDate(t.date) : "TBD"}</span>
+              {t.time && <span className="ml-2 text-muted-foreground">{t.time} IST</span>}
             </span>
           </div>
         </div>
@@ -195,39 +195,33 @@ export default function UpcomingAuctions() {
   }, []);
 
   return (
-    <div className="lovable-theme bw-home-light min-h-screen bg-background text-foreground pt-16 dark">
+    <PublicWebsiteLayout>
       <title>Upcoming Auctions | {brandName}</title>
 
-      {/* Nav */}
-      <PublicNavbar />
-
       {/* Header */}
-      <section className="relative py-14 px-6 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-primary/8 rounded-full blur-[80px]" />
-        </div>
+      <section className="relative py-12 md:py-14 px-6 overflow-hidden">
         <div className="relative max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <Trophy className="w-5 h-5 text-primary" />
-                <span className="text-xs font-semibold text-primary uppercase tracking-widest">BidWar Platform</span>
+              <div className="inline-flex items-center gap-2 mb-3 rounded-full border border-amber-300 bg-amber-50 px-3 py-1">
+                <Trophy className="w-4 h-4 text-amber-800" />
+                <span className="text-xs font-semibold text-amber-900 uppercase tracking-widest">BidWar Platform</span>
               </div>
-              <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight">
+              <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight text-foreground">
                 Upcoming{" "}
-                <span className="text-primary" style={{ textShadow: "0 0 40px rgba(234,179,8,0.3)" }}>
+                <span className="text-primary">
                   Auctions
                 </span>
               </h1>
-              <p className="text-white/50 mt-2 text-sm max-w-md">
-                Live franchise auctions happening across India. Powered by BidWar's real-time auction platform.
+              <p className="text-muted-foreground mt-2 text-sm max-w-md">
+                Live franchise auctions happening across India. Powered by BidWar&apos;s real-time auction platform.
               </p>
             </div>
             {!loading && items.length > 0 && (
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/8">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />
-                  <span className="text-xs font-semibold text-white/70">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-card border border-border shadow-xs">
+                  <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse inline-block" />
+                  <span className="text-xs font-semibold text-foreground">
                     {items.length} Auction{items.length !== 1 ? "s" : ""} Scheduled
                   </span>
                 </div>
@@ -238,18 +232,18 @@ export default function UpcomingAuctions() {
       </section>
 
       {/* Grid */}
-      <section className="px-6 pb-20">
+      <section className="px-6 pb-16">
         <div className="max-w-6xl mx-auto">
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="h-72 rounded-2xl bg-white/5 animate-pulse" />
+                <div key={i} className="h-72 rounded-2xl bg-slate-200/70 animate-pulse" />
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
-              <Trophy className="w-12 h-12 text-white/10" />
-              <p className="text-white/40 text-sm">No upcoming auctions at the moment. Check back soon.</p>
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center rounded-2xl border border-border bg-card">
+              <Trophy className="w-12 h-12 text-slate-300" />
+              <p className="text-muted-foreground text-sm">No upcoming auctions at the moment. Check back soon.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -262,18 +256,18 @@ export default function UpcomingAuctions() {
       </section>
 
       {/* CTA */}
-      <section className="px-6 pb-16">
+      <section className="px-6 pb-14">
         <div className="max-w-6xl mx-auto">
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-8 md:p-10 text-center">
+          <div className="rounded-2xl border border-slate-800 bg-[#0F172A] p-8 md:p-10 text-center bw-broadcast-dark shadow-lg">
             <h2 className="text-2xl md:text-3xl font-display font-black text-white mb-2">
               Want to run your own auction?
             </h2>
-            <p className="text-white/50 text-sm mb-6 max-w-sm mx-auto">
+            <p className="text-slate-300 text-sm mb-6 max-w-sm mx-auto">
               Set up a professional franchise auction in under 15 minutes. Free trial available.
             </p>
             <button
               onClick={() => navigate("/organizer?tab=signup")}
-              className="px-8 py-3.5 rounded-xl bg-primary text-black font-display font-black text-base hover:bg-primary/90 transition-all hover:shadow-[0_0_30px_rgba(234,179,8,0.35)]"
+              className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-display font-black text-base hover:bg-primary/90 transition-all"
             >
               Start Free on BidWar
             </button>
@@ -281,11 +275,11 @@ export default function UpcomingAuctions() {
         </div>
       </section>
 
-      <div className="pb-10 text-center">
-        <p className="text-xs text-white/20">
+      <div className="pb-10 text-center px-6">
+        <p className="text-xs text-muted-foreground">
           Tournament dates and details are subject to change. Contact respective organizers for confirmation.
         </p>
       </div>
-    </div>
+    </PublicWebsiteLayout>
   );
 }

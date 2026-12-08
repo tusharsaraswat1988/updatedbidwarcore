@@ -16,7 +16,7 @@ export interface GuestChatMessage {
   timestamp: string;
 }
 
-export type LanguagePreference = "hindi" | "english" | "hinglish";
+export type LanguagePreference = "hindi" | "english" | "hinglish" | "bengali" | "nepali";
 
 export interface DeliveredTopicSummary {
   pricingDelivered?: boolean;

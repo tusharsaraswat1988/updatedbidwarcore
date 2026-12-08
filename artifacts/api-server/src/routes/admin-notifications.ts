@@ -41,6 +41,7 @@ const updateSettingsSchema = z.object({
   inAppNotificationsEnabled: z.boolean().optional(),
   liveNotificationsEnabled: z.boolean().optional(),
   notificationSoundEnabled: z.boolean().optional(),
+  whatsappLeadSummaryEnabled: z.boolean().optional(),
 });
 
 router.get("/auth/admin/settings/admin-notifications", requireAdmin, async (_req, res) => {
@@ -89,6 +90,9 @@ router.patch("/auth/admin/settings/admin-notifications", requireMasterAdmin, asy
       : {}),
     ...(data.notificationSoundEnabled !== undefined
       ? { notificationSoundEnabled: data.notificationSoundEnabled }
+      : {}),
+    ...(data.whatsappLeadSummaryEnabled !== undefined
+      ? { whatsappLeadSummaryEnabled: data.whatsappLeadSummaryEnabled }
       : {}),
   });
 
@@ -184,6 +188,7 @@ router.get("/auth/admin/admin-notifications", requireAdmin, async (req, res) => 
       or(
         eq(adminNotificationsTable.type, "LICENSE_REQUESTED"),
         eq(adminNotificationsTable.type, "CONTACT_FORM_SUBMISSION"),
+        eq(adminNotificationsTable.type, "WEB_CHAT_LEAD"),
         eq(adminNotificationsTable.priority, "warning"),
         eq(adminNotificationsTable.priority, "critical"),
       ),

@@ -36,6 +36,8 @@ import masterSportsRouter from "./master-sports";
 import cricketMasterSportsRouter from "./cricket-master-sports";
 import scoringFoundationRouter from "./scoring-foundation";
 import contactRouter from "./contact";
+import webChatRouter from "./web-chat";
+import adminWebChatRouter from "./admin-web-chat";
 import communicationCenterRouter from "./communication-center";
 import adminNotificationsRouter from "./admin-notifications";
 import googleSheetsRouter from "./google-sheets";
@@ -113,6 +115,8 @@ router.use(auditRouter);
 router.use(purseBoostersRouter);
 router.use(scoringRouter);
 router.use(contactRouter);
+router.use(webChatRouter);
+router.use(adminWebChatRouter);
 // Organizer/live sports routes MUST stay above Super-Admin-only modules.
 // A mis-mounted requireMasterAdmin on an admin router must never shadow these.
 router.use("/tournaments/:id/badminton/latency-probe", badmintonLatencyProbeRouter);

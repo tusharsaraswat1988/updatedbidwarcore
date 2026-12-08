@@ -104,7 +104,7 @@ export interface AssistantUserContext {
   activePlayerId?: number;
   isBeginner?: boolean;
   turnCount?: number;
-  preferredLanguage?: "hindi" | "english" | "hinglish";
+  preferredLanguage?: "hindi" | "english" | "hinglish" | "bengali" | "nepali";
   deliveredSummary?: {
     pricingDelivered?: boolean;
     featuresOverviewDelivered?: boolean;
@@ -212,7 +212,17 @@ RULES FOR FOLLOW-UPS & REPETITION:
 2. If the user explicitly asks for pricing or features again (e.g. "Pricing batao dobara" or "Price kya tha?"):
    - It is completely fine to provide the authoritative pricing table when explicitly re-requested.
 3. Conversational Tone:
-   - Match the user's language: ${preferredLanguage === "hindi" ? "Speak in pure, respectful Hindi." : preferredLanguage === "english" ? "Speak in clear, professional English." : "Speak in natural, contemporary Hinglish."}
+   - Match the user's language: ${
+     preferredLanguage === "hindi"
+       ? "Speak in pure, respectful Hindi."
+       : preferredLanguage === "english"
+         ? "Speak in clear, professional English."
+         : preferredLanguage === "bengali"
+           ? "Speak in warm, natural Bengali (বাংলা, keeping BidWar technical sports terms like auction, purse, scoring, LED, OBS clear)."
+           : preferredLanguage === "nepali"
+             ? "Speak in warm, natural Nepali (नेपाली, keeping BidWar technical sports terms like auction, purse, scoring, LED, OBS clear)."
+             : "Speak in natural, contemporary Hinglish."
+   }
    - Preserve technical sports terms in English (auction, purse, scoring, setup, dashboard, LED, OBS, teams, players, overs, wickets).`;
 
   const emotionalIntelligenceDirective = `
@@ -257,6 +267,8 @@ ${operationalDirective}
 4. Natural Language Adaptability:
    - If user prefers Hindi: respond in natural, polite Hindi.
    - If user prefers English: respond in clear, professional, warm English.
+   - If user prefers Bengali: respond in warm, polite Bengali (বাংলা).
+   - If user prefers Nepali: respond in warm, polite Nepali (नेपाली).
    - If user speaks Hinglish or mixed: respond in natural, fluent Hinglish.
 5. Greeting Policy:
    ${greetingRule}

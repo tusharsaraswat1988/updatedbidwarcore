@@ -2,6 +2,32 @@
  * Shared public marketing routes and contact/social constants.
  * Single source for navbar, footer, and Lovable homepage wiring.
  */
+import {
+  isExternalFanPlatformUrl,
+  resolveFanPlatformUrl,
+  type FanPlatformUrlOptions,
+} from "@workspace/platform-core/fan-urls";
+
+export { isExternalFanPlatformUrl };
+
+/**
+ * Resolve the Live Fan Pages entry URL dynamically for the active environment:
+ * - Honors `VITE_FAN_PLATFORM_URL` when configured.
+ * - Uses `https://fan.bidwar.in` on production BidWar hosts.
+ * - Uses same-origin `/fan/` on local dev, LAN, and staging/preview hosts.
+ */
+export function getLiveFanPagesUrl(options: FanPlatformUrlOptions = {}): string {
+  const envUrl =
+    options.envUrl !== undefined
+      ? options.envUrl
+      : (typeof import.meta !== "undefined"
+          ? (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_FAN_PLATFORM_URL
+          : undefined);
+  return resolveFanPlatformUrl({
+    ...options,
+    envUrl,
+  });
+}
 
 export const SOLUTION_SPORT_LINKS = [
   { label: "Cricket Auction", href: "/cricket-auction-software" },

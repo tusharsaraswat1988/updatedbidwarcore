@@ -138,7 +138,11 @@ export function AdminNotificationProvider({
 
   const isActionRequiredItem = useCallback((item: AdminNotificationItem): boolean => {
     if (item.resolutionStatus === "resolved" || item.resolutionStatus === "dismissed") return false;
-    if (item.type === "LICENSE_REQUESTED" || item.type === "CONTACT_FORM_SUBMISSION") return true;
+    if (
+      item.type === "LICENSE_REQUESTED" ||
+      item.type === "CONTACT_FORM_SUBMISSION" ||
+      item.type === "WEB_CHAT_LEAD"
+    ) return true;
     if (item.priority === "warning" || item.priority === "critical") return true;
     return false;
   }, []);

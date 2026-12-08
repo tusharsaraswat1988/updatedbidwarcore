@@ -114,6 +114,31 @@ const EVENT_DEFINITIONS: {
       submittedAt: p.submittedAt,
     }),
   },
+  WEB_CHAT_LEAD: {
+    priority: "warning",
+    category: "Contact",
+    title: "New 'Talk to us !' Chat Lead",
+    buildMessage: (p) => {
+      const name = p.visitorName || "Visitor";
+      const city = p.visitorCity ? ` (${p.visitorCity})` : "";
+      const phone = p.visitorPhone ? ` · ${p.visitorPhone}` : "";
+      return `${name}${city}${phone} — ${p.summary}`;
+    },
+    entityType: "web_chat_session",
+    entityId: (p) => p.sessionId,
+    actionUrl: (p, appUrl) => `${appUrl}/admin/leads?lead=${p.sessionId}`,
+    metadata: (p) => ({
+      sessionId: p.sessionId,
+      name: p.visitorName,
+      city: p.visitorCity,
+      mobile: p.visitorPhone,
+      language: p.language,
+      leadTemperature: p.leadTemperature,
+      exploredTopics: p.exploredTopics,
+      summary: p.summary,
+      submittedAt: p.submittedAt,
+    }),
+  },
   EMAIL_SEND_FAILED: {
     priority: "warning",
     category: "System",

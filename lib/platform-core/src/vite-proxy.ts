@@ -7,6 +7,7 @@ import {
   DEFAULT_OWNER_DEV_PORT,
   DEFAULT_SCORING_DEV_PORT,
   DEFAULT_MOBILE_DEV_PORT,
+  DEFAULT_FAN_DEV_PORT,
 } from "./ports.ts";
 
 export type ViteApiProxyOptions = {
@@ -140,6 +141,18 @@ export function getDevMobileAppProxyTarget(): string {
 
   const port =
     process.env.MOBILE_APP_PORT?.trim() || String(DEFAULT_MOBILE_DEV_PORT);
+  return `http://127.0.0.1:${port}`;
+}
+
+/** Target for fan-platform Vite dev server. */
+export function getDevFanPlatformProxyTarget(): string {
+  const raw =
+    process.env.FAN_PLATFORM_DEV_PROXY_TARGET?.trim() ||
+    process.env.VITE_DEV_FAN_PLATFORM_TARGET?.trim();
+  if (raw) return raw.replace(/\/+$/, "");
+
+  const port =
+    process.env.FAN_PLATFORM_PORT?.trim() || String(DEFAULT_FAN_DEV_PORT);
   return `http://127.0.0.1:${port}`;
 }
 
@@ -489,6 +502,65 @@ function mobileAppProxyUnavailableHtml(target: string): string {
 </html>`;
 }
 
+function fanPlatformProxyUnavailableHtml(target: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fan platform unavailable</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #09090b; color: #fafafa; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    main { max-width: 32rem; text-align: center; }
+    h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
+    p { color: #a1a1aa; line-height: 1.6; margin: 0 0 1rem; }
+    code { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Fan platform is not running</h1>
+    <p>
+      This page is proxied to the fan-platform dev server at
+      <code>${target}</code>, but nothing is listening there.
+    </p>
+    <p>
+      From the repo root, run <code>pnpm dev</code> or
+      <code>pnpm dev:restart</code> to start the full stack including fan-platform.
+    </p>
+  </main>
+</body>
+</html>`;
+}
+
+/** Vite proxy: forwards `/fan/*` to the fan-platform dev server. */
+export function createViteFanPlatformProxy(): Record<string, ViteApiProxyOptions> {
+  const target = getDevFanPlatformProxyTarget();
+  return {
+    "/fan": {
+      target,
+      changeOrigin: true,
+      secure: false,
+      ws: true,
+      configure: (proxy) => {
+        (proxy as any).on("error", (err: unknown, _req: unknown, res: any) => {
+          if (res && !res.headersSent && typeof res.writeHead === "function") {
+            const body = fanPlatformProxyUnavailableHtml(target);
+            res.writeHead(502, {
+              "Content-Type": "text/html; charset=utf-8",
+              "Content-Length": String(Buffer.byteLength(body)),
+              "Cache-Control": "no-store",
+            });
+            res.end(body);
+            return;
+          }
+          console.error("[fan-platform proxy]", err);
+        });
+      },
+    },
+  };
+}
+
 /** Combined dev proxies for apps that host owner-app behind the same origin. */
 export function createViteDevProxies(): Record<string, ViteApiProxyOptions> {
   const target = getDevApiProxyTarget();
@@ -504,6 +576,7 @@ export function createViteDevProxies(): Record<string, ViteApiProxyOptions> {
     ...createViteOwnerAppProxy(),
     ...createViteScoringAppProxy(),
     ...createViteMobileAppProxy(),
+    ...createViteFanPlatformProxy(),
     "/robots.txt": apiProxy,
     "/sitemap.xml": apiProxy,
     "/sitemap-index.xml": apiProxy,
@@ -627,6 +700,8 @@ function isAuctionHtmlNavigation(
     pathname.startsWith("/owner-app") ||
     pathname.startsWith("/scoring-app") ||
     pathname.startsWith("/mobile") ||
+    pathname === "/fan" ||
+    pathname.startsWith("/fan/") ||
     pathname.startsWith("/api")
   ) {
     return false;
@@ -860,6 +935,32 @@ export function mobileAppDevProxyPlugin(): Plugin {
         }
 
         forwardHttp(req, res, target, next, "/mobile");
+      });
+    },
+  };
+}
+
+/**
+ * Ensures exact `/fan` redirects cleanly to `/fan/` in Vite dev so fan-platform's
+ * `VITE_BASE_PATH="/fan/"` resolves without redirect loops.
+ */
+export function fanPlatformDevProxyPlugin(): Plugin {
+  return {
+    name: "bidwar-fan-platform-dev-redirect",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const raw = req.url ?? "/";
+        const q = raw.includes("?") ? raw.slice(raw.indexOf("?")) : "";
+        const pathname = raw.split("?")[0] ?? "/";
+        if (pathname === "/fan") {
+          res.statusCode = 302;
+          res.setHeader("Location", `/fan/${q}`);
+          res.setHeader("Cache-Control", "no-store");
+          res.end();
+          return;
+        }
+        next();
       });
     },
   };

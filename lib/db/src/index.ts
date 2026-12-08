@@ -1140,6 +1140,7 @@ void systemCQuery(`
 
     ALTER TABLE admin_notification_settings ADD COLUMN IF NOT EXISTS live_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE;
     ALTER TABLE admin_notification_settings ADD COLUMN IF NOT EXISTS notification_sound_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE admin_notification_settings ADD COLUMN IF NOT EXISTS whatsapp_lead_summary_enabled BOOLEAN NOT NULL DEFAULT TRUE;
     ALTER TABLE admin_notifications ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'System';
   `)
   .catch((err) => {

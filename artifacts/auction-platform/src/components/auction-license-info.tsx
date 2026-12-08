@@ -50,13 +50,13 @@ export function AuctionLicenseInfo({ variant = "full", className = "" }: Auction
 
   if (variant === "compact") {
     return (
-      <div className={`rounded-xl border border-border/60 bg-card/20 px-4 py-3 ${className}`}>
+      <div className={`rounded-xl border border-border bg-card px-4 py-3 ${className}`}>
         <div className="flex items-start gap-2.5">
           <Info className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-white">Auction License only</p>
+            <p className="text-xs font-semibold text-foreground">Auction License only</p>
             <p className="text-xs text-muted-foreground leading-relaxed">{AUCTION_LICENSE_PRICING_NOTE}</p>
-            <a href="/legal/licensing" className="text-xs text-primary hover:underline">
+            <a href="/legal/licensing" className="text-xs font-semibold text-primary hover:underline">
               Full licensing policy
             </a>
           </div>

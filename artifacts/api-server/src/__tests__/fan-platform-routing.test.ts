@@ -102,6 +102,33 @@ describe("Fan Platform Host-Based Routing & SPA Fallback", () => {
     expect(res.headers["content-type"]).toContain("text/html");
     expect(res.text).not.toContain("<title>BidWar Fan Platform</title>");
   });
+
+  it("serves Fan Platform on /fan/ for staging/local hosts with /fan/ asset rewrite", async () => {
+    const request = (await import("supertest")).default;
+    const res = await request(app)
+      .get("/fan/")
+      .set("Host", "stagingbidwar.up.railway.app");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.text).toContain("<title>BidWar Fan Platform</title>");
+    expect(res.text).toContain("/fan/assets/");
+  });
+
+  it("redirects /fan to /fan/ on staging/local hosts and to https://fan.bidwar.in on production", async () => {
+    const request = (await import("supertest")).default;
+    const stagingRes = await request(app)
+      .get("/fan")
+      .set("Host", "stagingbidwar.up.railway.app");
+    expect(stagingRes.status).toBe(302);
+    expect(stagingRes.headers.location).toBe("/fan/");
+
+    const prodRes = await request(app)
+      .get("/fan/")
+      .set("Host", "bidwar.in");
+    expect(prodRes.status).toBe(302);
+    expect(prodRes.headers.location).toBe("https://fan.bidwar.in/");
+  });
 });
 
 describe("assertFanPlatformBuild runtime assertion", () => {

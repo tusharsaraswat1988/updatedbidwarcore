@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useLiveFanPagesUrl } from "@/lib/initial-data/use-live-fan-pages-url";
+import { isExternalFanPlatformUrl } from "@/lib/public-site-links";
 import {
   Gavel,
   Trophy,
@@ -222,15 +224,19 @@ export function ProductExperienceShowcase({
   onViewAllAuctions?: () => void;
 }) {
   const [, navigate] = useLocation();
+  const liveFanPagesUrl = useLiveFanPagesUrl();
   const [activeTab, setActiveTab] = useState<ShowcasePillarId>("auctions");
 
   const current = SHOWCASE_PILLARS.find((p) => p.id === activeTab) || SHOWCASE_PILLARS[0];
 
   const handleCtaClick = (cta: { label: string; href: string; isExternal?: boolean }) => {
-    if (cta.isExternal || cta.href.startsWith("http")) {
-      window.open(cta.href, "_blank", "noopener,noreferrer");
+    const resolvedHref = cta.href === "/fan/" ? liveFanPagesUrl : cta.href;
+    if (cta.isExternal || isExternalFanPlatformUrl(resolvedHref)) {
+      window.open(resolvedHref, "_blank", "noopener,noreferrer");
+    } else if (resolvedHref.startsWith("/fan")) {
+      window.location.assign(resolvedHref);
     } else {
-      navigate(cta.href);
+      navigate(resolvedHref);
     }
   };
 
@@ -266,7 +272,7 @@ export function ProductExperienceShowcase({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href="/fan/"
+              href={liveFanPagesUrl}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/40 bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition-colors shadow-xs"
             >
               <Eye className="w-4 h-4" aria-hidden />

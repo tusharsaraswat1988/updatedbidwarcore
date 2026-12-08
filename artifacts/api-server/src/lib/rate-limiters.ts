@@ -235,3 +235,20 @@ export const contactFormLimiter = rateLimit({
     res.status(options.statusCode).json(options.message);
   },
 });
+
+/**
+ * Public "Talk to us !" live chat widget limiter (60 req / min per IP).
+ * Generous for interactive multi-turn chatting while blocking automated floods.
+ */
+export const webChatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_WEB_CHAT_MAX ?? 60),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many chat messages, please slow down for a moment." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "web-chat");
+    res.status(options.statusCode).json(options.message);
+  },
+});

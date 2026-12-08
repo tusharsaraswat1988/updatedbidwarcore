@@ -374,21 +374,22 @@ export default function LegalPage() {
         canonical: `https://bidwar.in/legal/${slug}`,
       }}
     >
-      <div className="max-w-6xl mx-auto px-6 py-10 flex gap-10">
+      <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col lg:flex-row gap-6 lg:gap-10">
         {/* Sidebar nav */}
-        <aside className="hidden lg:block w-52 flex-shrink-0">
-          <div className="sticky top-24 space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-3">
+        <aside className="hidden lg:block w-56 flex-shrink-0">
+          <div className="sticky top-24 space-y-1 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2 px-3 pt-1">
               Legal Documents
             </p>
             {NAV_LINKS.map(link => (
               <button
                 key={link.slug}
+                type="button"
                 onClick={() => navigate(`/legal/${link.slug}`)}
-                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                className={`min-h-10 w-full text-left px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                   slug === link.slug
-                    ? "bg-white/8 text-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                    ? "bg-amber-50 text-amber-900 font-semibold border border-amber-200"
+                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 {link.label}
@@ -398,59 +399,63 @@ export default function LegalPage() {
         </aside>
 
         {/* Mobile policy picker */}
-        <div className="lg:hidden w-full mb-6">
-          <select
-            value={slug}
-            onChange={e => navigate(`/legal/${e.target.value}`)}
-            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground"
-          >
-            {NAV_LINKS.map(link => (
-              <option key={link.slug} value={link.slug}>{link.label}</option>
-            ))}
-          </select>
+        <div className="lg:hidden w-full">
+          <label className="block">
+            <span className="sr-only">Select legal policy document</span>
+            <select
+              value={slug}
+              onChange={e => navigate(`/legal/${e.target.value}`)}
+              className="min-h-11 w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2 text-sm text-slate-900 font-medium"
+            >
+              {NAV_LINKS.map(link => (
+                <option key={link.slug} value={link.slug}>{link.label}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {/* Content */}
-        <motion.main
+        <motion.article
           key={slug}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="flex-1 min-w-0 max-w-3xl"
+          className="flex-1 min-w-0 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs"
         >
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl leading-tight">
+            <h1 className="text-3xl md:text-4xl leading-tight text-slate-900">
               {policy.title}
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm">{policy.subtitle}</p>
-            <div className="mt-3 h-px bg-white/8" />
+            <p className="text-slate-600 mt-2 text-sm">{policy.subtitle}</p>
+            <div className="mt-4 h-px bg-slate-200" />
           </div>
 
           <div className="space-y-8">
             {policy.sections.map((section, i) => (
               <section key={i}>
-                <h2 className="text-base text-foreground mb-2">
+                <h2 className="text-lg font-bold text-slate-900 mb-2">
                   {section.heading}
                 </h2>
-                <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                   {section.body}
                 </p>
               </section>
             ))}
           </div>
 
-          <div className="mt-12 pt-6 border-t border-white/8 flex flex-wrap gap-3">
+          <div className="mt-12 pt-6 border-t border-slate-200 flex flex-wrap gap-4">
             {NAV_LINKS.filter(l => l.slug !== slug).map(link => (
               <button
                 key={link.slug}
+                type="button"
                 onClick={() => navigate(`/legal/${link.slug}`)}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
+                className="min-h-10 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors underline underline-offset-2 cursor-pointer"
               >
                 {link.label}
               </button>
             ))}
           </div>
-        </motion.main>
+        </motion.article>
       </div>
     </PublicWebsiteLayout>
   );

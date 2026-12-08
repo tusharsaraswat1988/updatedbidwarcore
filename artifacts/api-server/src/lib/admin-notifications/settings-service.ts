@@ -10,6 +10,7 @@ const DEFAULT_SETTINGS: AdminNotificationSettingsDto = {
   inAppNotificationsEnabled: true,
   liveNotificationsEnabled: true,
   notificationSoundEnabled: false,
+  whatsappLeadSummaryEnabled: true,
   updatedAt: null,
 };
 
@@ -22,6 +23,7 @@ function rowToDto(row: typeof adminNotificationSettingsTable.$inferSelect): Admi
     inAppNotificationsEnabled: row.inAppNotificationsEnabled ?? true,
     liveNotificationsEnabled: row.liveNotificationsEnabled ?? true,
     notificationSoundEnabled: row.notificationSoundEnabled ?? false,
+    whatsappLeadSummaryEnabled: row.whatsappLeadSummaryEnabled ?? true,
     updatedAt: row.updatedAt?.toISOString() ?? null,
   };
 }
@@ -48,6 +50,7 @@ export async function upsertAdminNotificationSettings(
         inAppNotificationsEnabled: input.inAppNotificationsEnabled ?? true,
         liveNotificationsEnabled: input.liveNotificationsEnabled ?? true,
         notificationSoundEnabled: input.notificationSoundEnabled ?? false,
+        whatsappLeadSummaryEnabled: input.whatsappLeadSummaryEnabled ?? true,
       })
       .returning();
     return rowToDto(created);
@@ -70,6 +73,9 @@ export async function upsertAdminNotificationSettings(
         : {}),
       ...(input.notificationSoundEnabled !== undefined
         ? { notificationSoundEnabled: input.notificationSoundEnabled }
+        : {}),
+      ...(input.whatsappLeadSummaryEnabled !== undefined
+        ? { whatsappLeadSummaryEnabled: input.whatsappLeadSummaryEnabled }
         : {}),
     })
     .where(eq(adminNotificationSettingsTable.id, existing.id))

@@ -191,9 +191,9 @@ export function BplEditionView({
       {edition.liveMatch ? <LiveScoreDock match={edition.liveMatch} /> : null}
 
       {/* ─────────────────────────────────────────────────────────────────
-          1. BPL HERO (P1.1, P1.2) - Championship Stadium Navy Theme
+          1. BPL HERO (P1.1, P1.2) - Championship Stadium Navy Showcase
          ───────────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#0e224e]/95 via-[#0a1838]/95 to-[#06122c]/98 p-6 sm:p-10 md:p-14 shadow-2xl shadow-blue-950/80 backdrop-blur-md">
+      <section className="bw-broadcast-dark relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-[#0e224e] via-[#0a1838] to-[#06122c] p-6 sm:p-10 md:p-14 shadow-xl text-white">
         {/* Subtle decorative stadium glow & ambient gradients */}
         <div
           className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-amber-500/15 blur-[100px] pointer-events-none"
@@ -353,56 +353,56 @@ export function BplEditionView({
           3. TOURNAMENT SNAPSHOT (P1.3)
          ───────────────────────────────────────────────────────────────── */}
       <section className="space-y-4">
-        <h2 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-amber-400" />
+        <h2 className="text-xs font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-amber-700" />
           Tournament Snapshot
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <Card className="bg-gradient-to-b from-[#0e2249]/70 to-[#091733]/70 border-blue-500/20 shadow-md backdrop-blur-sm">
+          <Card className="bg-white border-slate-200 shadow-xs">
             <CardContent className="p-4 sm:p-5 flex flex-col items-center sm:items-start">
-              <Users className="w-5 h-5 text-amber-400 mb-2" />
-              <div className="text-2xl sm:text-3xl font-black text-white font-mono">
+              <Users className="w-5 h-5 text-amber-700 mb-2" />
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
                 {edition.tournamentSnapshot?.teamsCount ?? (edition.teams?.length || 0)}
               </div>
-              <div className="text-xs font-medium text-blue-200/80 mt-0.5">
+              <div className="text-xs font-medium text-slate-600 mt-0.5">
                 Participating Teams
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-b from-[#0e2249]/70 to-[#091733]/70 border-blue-500/20 shadow-md backdrop-blur-sm">
+          <Card className="bg-white border-slate-200 shadow-xs">
             <CardContent className="p-4 sm:p-5 flex flex-col items-center sm:items-start">
-              <Calendar className="w-5 h-5 text-amber-400 mb-2" />
-              <div className="text-2xl sm:text-3xl font-black text-white font-mono">
+              <Calendar className="w-5 h-5 text-amber-700 mb-2" />
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
                 {matchStats.total}
               </div>
-              <div className="text-xs font-medium text-blue-200/80 mt-0.5">
+              <div className="text-xs font-medium text-slate-600 mt-0.5">
                 {matchStats.label}
               </div>
-              <div className="text-[11px] text-emerald-300/90 mt-1">{matchStats.detail}</div>
+              <div className="text-[11px] font-medium text-emerald-700 mt-1">{matchStats.detail}</div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-b from-[#0e2249]/70 to-[#091733]/70 border-blue-500/20 shadow-md backdrop-blur-sm">
+          <Card className="bg-white border-slate-200 shadow-xs">
             <CardContent className="p-4 sm:p-5 flex flex-col items-center sm:items-start">
-              <Shield className="w-5 h-5 text-blue-400 mb-2" />
-              <div className="text-base sm:text-lg font-black text-white">
+              <Shield className="w-5 h-5 text-blue-700 mb-2" />
+              <div className="text-base sm:text-lg font-black text-slate-900">
                 {titleCaseSport(edition.linkedTournament?.sport)}
               </div>
-              <div className="text-xs font-medium text-blue-200/80 mt-0.5">
+              <div className="text-xs font-medium text-slate-600 mt-0.5">
                 Competition Sport
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-b from-[#0e2249]/70 to-[#091733]/70 border-blue-500/20 shadow-md backdrop-blur-sm">
+          <Card className="bg-white border-slate-200 shadow-xs">
             <CardContent className="p-4 sm:p-5 flex flex-col items-center sm:items-start">
-              <Trophy className="w-5 h-5 text-emerald-400 mb-2" />
-              <div className="text-base sm:text-lg font-black text-white">
+              <Trophy className="w-5 h-5 text-emerald-700 mb-2" />
+              <div className="text-base sm:text-lg font-black text-slate-900">
                 {edition.liveMatch ? "Live" : formatStage(edition.linkedTournament?.status || edition.status)}
               </div>
-              <div className="text-xs font-medium text-blue-200/80 mt-0.5">
+              <div className="text-xs font-medium text-slate-600 mt-0.5">
                 Tournament Stage
               </div>
             </CardContent>
@@ -418,22 +418,16 @@ export function BplEditionView({
           6. SPONSORS SHOWCASE & INTERACTIVE SLIDESHOW (Issue 2 & Issue 4)
          ───────────────────────────────────────────────────────────────── */}
       {sponsorsByCategory.total > 0 && (
-        <section className="relative rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#0c1f44]/80 via-[#081738]/85 to-[#05112a]/90 p-6 sm:p-10 shadow-2xl backdrop-blur-md space-y-8 overflow-hidden">
-          {/* Subtle background glow */}
-          <div
-            className="absolute top-0 right-1/4 w-80 h-80 bg-amber-500/10 blur-[100px] pointer-events-none"
-            aria-hidden="true"
-          />
-
+        <section className="relative rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs space-y-8 overflow-hidden">
           <div className="text-center space-y-1.5 relative z-10">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-amber-50 text-amber-900 border border-amber-300">
+              <Sparkles className="w-3.5 h-3.5 text-amber-700" />
               Official Partners & Sponsors
             </div>
-            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white">
+            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900">
               Proud Tournament Partners
             </h2>
-            <p className="text-xs text-blue-200/80">
+            <p className="text-xs text-slate-600">
               Supporting BidWar Premier League Edition {String(edition.editionNumber).padStart(2, "0")}
             </p>
           </div>
@@ -441,7 +435,7 @@ export function BplEditionView({
           {/* Title Sponsor Spotlight (Prestigious top billing) */}
           {sponsorsByCategory.title.length > 0 && (
             <div className="flex flex-col items-center gap-3 relative z-10">
-              <span className="text-[11px] font-black uppercase tracking-widest text-amber-200 bg-amber-500/20 px-4 py-1 rounded-full border border-amber-300/50 shadow-[0_0_18px_rgba(251,191,36,0.45)]">
+              <span className="text-[11px] font-black uppercase tracking-widest text-amber-900 bg-amber-100 px-4 py-1 rounded-full border border-amber-300 shadow-xs">
                 👑 Title Sponsor
               </span>
               <div className="flex flex-wrap justify-center gap-4">
@@ -455,7 +449,7 @@ export function BplEditionView({
           {/* Powered By Sponsors Spotlight */}
           {sponsorsByCategory.poweredBy.length > 0 && (
             <div className="flex flex-col items-center gap-3 relative z-10">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-sky-100 bg-sky-500/20 px-3.5 py-0.5 rounded-full border border-sky-300/40 shadow-[0_0_18px_rgba(56,189,248,0.35)]">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-sky-900 bg-sky-50 px-3.5 py-0.5 rounded-full border border-sky-200">
                 Co Sponsor
               </span>
               <div className="flex flex-wrap justify-center gap-4">
@@ -514,10 +508,10 @@ export function BplEditionView({
           8. BPL EDITIONS NAVIGATION (P1.11)
          ───────────────────────────────────────────────────────────────── */}
       {otherEditions.length > 0 && (
-        <section className="space-y-4 pt-4 border-t border-blue-500/20">
+        <section className="space-y-4 pt-6 border-t border-slate-200">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-amber-400" />
+            <h2 className="text-xs font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-700" />
               All BidWar Premier League Editions
             </h2>
           </div>
@@ -530,10 +524,10 @@ export function BplEditionView({
                   key={ed.id}
                   href={`/bpl/${ed.slug || ed.editionNumber}`}
                   className={cn(
-                    "flex items-center justify-between p-4 rounded-xl border transition-all shadow-sm",
+                    "flex items-center justify-between p-4 rounded-xl border transition-all shadow-xs",
                     isCurrent
-                      ? "border-amber-500/50 bg-amber-500/15 text-white shadow-lg"
-                      : "border-blue-500/20 bg-[#0c1f44]/60 hover:bg-[#122855] hover:border-blue-400/40 text-slate-200",
+                      ? "border-amber-400 bg-amber-50/70 text-slate-900 shadow-sm"
+                      : "border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-900",
                   )}
                 >
                   <div className="space-y-1 min-w-0 pr-2">
@@ -542,16 +536,16 @@ export function BplEditionView({
                         {ed.name}
                       </span>
                       {isCurrent && (
-                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-400/30">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
                           Active
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-blue-200/70 font-mono">
+                    <p className="text-xs text-slate-600 font-mono">
                       {ed.year} · {formatStage(ed.status)}
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-blue-300 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
                 </Link>
               );
             })}
@@ -641,7 +635,7 @@ function BplMatchActivity({ edition }: { edition: BplEdition }) {
     return (
       <section
         aria-live="polite"
-        className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/50 via-[#0d2248]/95 to-[#091836]/95 p-4 sm:p-6 shadow-xl"
+        className="bw-broadcast-dark relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-[#0d2248] via-[#0a1838] to-[#091836] p-4 sm:p-6 shadow-xl text-white"
       >
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
           <div className="space-y-2 lg:max-w-xs">
@@ -682,18 +676,18 @@ function BplMatchActivity({ edition }: { edition: BplEdition }) {
 
   if (edition.nextMatch) {
     return (
-      <section className="rounded-2xl border border-blue-500/25 bg-gradient-to-r from-[#0d2249]/85 via-[#0a1a3b]/85 to-[#07142d]/85 p-6 sm:p-8 shadow-xl backdrop-blur-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
               Next Scheduled Match
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-white">
+            <h2 className="text-lg sm:text-xl font-black text-slate-900">
               {publicRoundName(edition.nextMatch.roundName, edition.nextMatch.matchLabel)}
             </h2>
             {edition.nextMatch.scheduledAt && (
-              <p className="text-xs text-blue-200/80 flex items-center justify-center md:justify-start gap-1">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <p className="text-xs text-slate-600 flex items-center justify-center md:justify-start gap-1">
+                <Clock className="w-3.5 h-3.5 text-amber-700" />
                 {new Date(edition.nextMatch.scheduledAt).toLocaleString("en-IN", {
                   dateStyle: "medium",
                   timeStyle: "short",
@@ -701,14 +695,14 @@ function BplMatchActivity({ edition }: { edition: BplEdition }) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 bg-[#08152e]/90 px-5 py-3 rounded-xl border border-blue-400/20 shadow-sm text-center">
-            <span className="text-sm font-bold text-white max-w-[10rem] line-clamp-2">{edition.nextMatch.homeTeam.name}</span>
-            <span className="text-xs font-mono font-bold text-amber-400/80">VS</span>
-            <span className="text-sm font-bold text-white max-w-[10rem] line-clamp-2">{edition.nextMatch.awayTeam.name}</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 bg-slate-50 px-5 py-3 rounded-xl border border-slate-200 text-center">
+            <span className="text-sm font-bold text-slate-900 max-w-[10rem] line-clamp-2">{edition.nextMatch.homeTeam.name}</span>
+            <span className="text-xs font-mono font-bold text-amber-800">VS</span>
+            <span className="text-sm font-bold text-slate-900 max-w-[10rem] line-clamp-2">{edition.nextMatch.awayTeam.name}</span>
           </div>
           {edition.linkedTournament && (
             <Link href={`/tournament/${edition.linkedTournament.id}/cricket/matches`}>
-              <Button variant="outline" size="sm" className="gap-1.5 border-blue-400/30 bg-[#0f2452]/60 hover:bg-[#16336e] text-blue-100 shadow-sm">
+              <Button variant="outline" size="sm" className="gap-1.5 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 shadow-xs">
                 Tournament Schedule
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
@@ -721,27 +715,27 @@ function BplMatchActivity({ edition }: { edition: BplEdition }) {
 
   if (edition.recentMatch) {
     return (
-      <section className="rounded-2xl border border-blue-500/25 bg-gradient-to-r from-[#0d2249]/85 via-[#0a1a3b]/85 to-[#07142d]/85 p-6 sm:p-8 shadow-xl backdrop-blur-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-300">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-800">
               Recent Result
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-white">
+            <h2 className="text-lg sm:text-xl font-black text-slate-900">
               {publicRoundName(edition.recentMatch.roundName, "Match Result")}
             </h2>
             {edition.recentMatch.resultSummary && (
-              <p className="text-xs text-emerald-400 font-semibold">{edition.recentMatch.resultSummary}</p>
+              <p className="text-xs text-emerald-700 font-semibold">{edition.recentMatch.resultSummary}</p>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 bg-[#08152e]/90 px-5 py-3 rounded-xl border border-blue-400/20 shadow-sm text-center">
-            <span className="text-sm font-bold text-white max-w-[10rem] line-clamp-2">{edition.recentMatch.homeTeam.name}</span>
-            <span className="text-xs font-mono font-bold text-blue-400">VS</span>
-            <span className="text-sm font-bold text-white max-w-[10rem] line-clamp-2">{edition.recentMatch.awayTeam.name}</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 bg-slate-50 px-5 py-3 rounded-xl border border-slate-200 text-center">
+            <span className="text-sm font-bold text-slate-900 max-w-[10rem] line-clamp-2">{edition.recentMatch.homeTeam.name}</span>
+            <span className="text-xs font-mono font-bold text-blue-700">VS</span>
+            <span className="text-sm font-bold text-slate-900 max-w-[10rem] line-clamp-2">{edition.recentMatch.awayTeam.name}</span>
           </div>
           {edition.linkedTournament && (
             <Link href={`/tournament/${edition.linkedTournament.id}/cricket/matches`}>
-              <Button variant="outline" size="sm" className="gap-1.5 border-blue-400/30 bg-[#0f2452]/60 hover:bg-[#16336e] text-blue-100 shadow-sm">
+              <Button variant="outline" size="sm" className="gap-1.5 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 shadow-xs">
                 Full Scorecard
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
@@ -761,7 +755,7 @@ function LiveScoreDock({ match }: { match: BplPublicMatch }) {
   const homeScore = home.length > 0 ? `${home[home.length - 1].runs}/${home[home.length - 1].wickets}` : "–";
   const awayScore = away.length > 0 ? `${away[away.length - 1].runs}/${away[away.length - 1].wickets}` : "–";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-400/30 bg-[#06101f]/95 backdrop-blur-md px-3 py-2 md:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="bw-broadcast-dark fixed inset-x-0 bottom-0 z-40 border-t border-emerald-400/30 bg-[#06101f]/95 backdrop-blur-md px-3 py-2 md:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <Link
         href={match.liveScoreRoute || `/score-display/${match.tournamentId ?? ""}`}
         className="flex items-center justify-between gap-3"
@@ -786,8 +780,8 @@ function BplStandings({ edition }: { edition: BplEdition }) {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-          <Medal className="w-4 h-4 text-amber-400" />
+        <h2 className="text-xs font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+          <Medal className="w-4 h-4 text-amber-700" />
           Points Table Preview
         </h2>
         {edition.linkedTournament && (
@@ -795,7 +789,7 @@ function BplStandings({ edition }: { edition: BplEdition }) {
             <Button
               variant="ghost"
               size="sm"
-              className="text-xs text-amber-400 hover:text-amber-300 gap-1 p-0 h-auto font-bold"
+              className="text-xs text-amber-800 hover:text-amber-900 gap-1 p-0 h-auto font-bold"
             >
               View Full Standings
               <ChevronRight className="w-3.5 h-3.5" />
@@ -805,10 +799,10 @@ function BplStandings({ edition }: { edition: BplEdition }) {
       </div>
 
       {edition.standings && edition.standings.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-blue-500/20 bg-[#0b1a3a]/70 shadow-lg backdrop-blur-sm">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-blue-500/25 bg-[#0f2450]/80 text-left uppercase text-[11px] font-bold text-blue-200">
+              <tr className="border-b border-slate-200 bg-slate-50 text-left uppercase text-[11px] font-bold text-slate-700">
                 <th className="px-4 py-3">#</th>
                 <th className="px-4 py-3">Team</th>
                 <th className="px-4 py-3 text-center">P</th>
@@ -819,14 +813,14 @@ function BplStandings({ edition }: { edition: BplEdition }) {
                 <th className="px-4 py-3 text-right">NRR</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-500/15 font-medium">
+            <tbody className="divide-y divide-slate-200 font-medium">
               {edition.standings.slice(0, 8).map((row, idx) => (
                 <tr
                   key={`${row.drawId ?? "d"}-${row.teamId}`}
-                  className={cn("hover:bg-blue-500/10 transition-colors", idx === 0 && "bg-amber-500/10")}
+                  className={cn("hover:bg-slate-50 transition-colors", idx === 0 && "bg-amber-50/70")}
                 >
-                  <td className="px-4 py-2.5 text-blue-300 font-mono">{idx + 1}</td>
-                  <td className="px-4 py-2.5 text-white font-bold">
+                  <td className="px-4 py-2.5 text-slate-600 font-mono">{idx + 1}</td>
+                  <td className="px-4 py-2.5 text-slate-900 font-bold">
                     <div className="flex items-center gap-2 min-w-[8rem]">
                       {row.color && (
                         <span className="w-2 h-4 rounded-sm shrink-0" style={{ backgroundColor: row.color }} />
@@ -834,14 +828,14 @@ function BplStandings({ edition }: { edition: BplEdition }) {
                       <span className="line-clamp-2">{row.teamName}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-center font-mono text-slate-200">{row.played}</td>
-                  <td className="px-4 py-2.5 text-center font-mono text-emerald-400">{row.won}</td>
-                  <td className="px-4 py-2.5 text-center font-mono text-rose-400">{row.lost}</td>
-                  <td className="px-4 py-2.5 text-center font-mono font-black text-amber-400">{row.points}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-blue-100">
+                  <td className="px-4 py-2.5 text-center font-mono text-slate-700">{row.played}</td>
+                  <td className="px-4 py-2.5 text-center font-mono text-emerald-700 font-semibold">{row.won}</td>
+                  <td className="px-4 py-2.5 text-center font-mono text-rose-700 font-semibold">{row.lost}</td>
+                  <td className="px-4 py-2.5 text-center font-mono font-black text-amber-800">{row.points}</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-slate-700">
                     {formatPointsPercentage(row.pointsPercentage)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-blue-200">
+                  <td className="px-4 py-2.5 text-right font-mono text-slate-600">
                     {formatNetRunRate(row.netRunRate)}
                   </td>
                 </tr>
@@ -850,8 +844,8 @@ function BplStandings({ edition }: { edition: BplEdition }) {
           </table>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-blue-500/20 bg-[#0a1838]/40 p-6 text-center">
-          <p className="text-sm text-slate-300">The points table updates when a match is completed.</p>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+          <p className="text-sm text-slate-600">The points table updates when a match is completed.</p>
         </div>
       )}
     </section>
@@ -870,12 +864,12 @@ function BplTeams({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-          <Users className="w-4 h-4 text-amber-400" />
+        <h2 className="text-xs font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+          <Users className="w-4 h-4 text-amber-700" />
           Participating Teams
         </h2>
         {edition.teams && edition.teams.length > 0 && (
-          <span className="text-xs text-amber-300 font-mono font-semibold">{edition.teams.length} Teams</span>
+          <span className="text-xs text-amber-800 font-mono font-semibold">{edition.teams.length} Teams</span>
         )}
       </div>
 
@@ -884,7 +878,7 @@ function BplTeams({
           {groups.map((group) => (
             <div key={group.label ?? "all"} className="space-y-3">
               {group.label && (
-                <h3 className="text-[11px] font-black uppercase tracking-widest text-amber-300">{group.label}</h3>
+                <h3 className="text-[11px] font-black uppercase tracking-widest text-amber-800">{group.label}</h3>
               )}
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {group.teams.map((team) => {
@@ -892,17 +886,17 @@ function BplTeams({
                     <>
                       <TeamMark team={team} />
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-white leading-snug line-clamp-2 group-hover:text-amber-300 transition-colors">
+                        <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-amber-800 transition-colors">
                           {team.name}
                         </h3>
-                        <p className="text-[11px] font-mono font-medium text-blue-200/70 uppercase">
+                        <p className="text-[11px] font-mono font-medium text-slate-500 uppercase">
                           {team.shortCode || "TEAM"}
                         </p>
                       </div>
                     </>
                   );
                   const className =
-                    "group relative flex items-center gap-3 p-3.5 rounded-xl border border-blue-500/20 bg-gradient-to-b from-[#0e2249]/70 to-[#091733]/70 hover:bg-[#132854]/80 hover:border-amber-400/40 transition-all shadow-md";
+                    "group relative flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-amber-400 transition-all shadow-xs";
                   if (!tournamentId) {
                     return (
                       <div key={team.id} className={className}>
@@ -921,9 +915,9 @@ function BplTeams({
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-blue-500/20 bg-[#0a1838]/40 p-8 text-center">
-          <Users className="w-8 h-8 text-blue-400/50 mx-auto mb-2" />
-          <p className="text-sm text-slate-300 font-medium">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+          <p className="text-sm text-slate-600 font-medium">
             Participating teams will appear once confirmed in the tournament engine.
           </p>
         </div>
@@ -963,11 +957,11 @@ function StaticSponsorRow({
   return (
     <div className="space-y-3.5">
       <div className="space-y-0.5 px-1">
-        <h3 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+        <h3 className="text-xs font-black uppercase tracking-widest text-slate-800 flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 text-amber-700" />
           {title}
         </h3>
-        <p className="text-[11px] text-blue-200/70">{subtitle}</p>
+        <p className="text-[11px] text-slate-600">{subtitle}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
         {sponsors.map((sponsor) => (
@@ -1015,12 +1009,12 @@ function SponsorSlideshow({
       <div className="flex items-center justify-between px-1">
         <div className="space-y-0.5">
           {title && (
-            <h3 className="text-xs font-black uppercase tracking-widest text-blue-200 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <h3 className="text-xs font-black uppercase tracking-widest text-slate-800 flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-amber-700" />
               {title}
             </h3>
           )}
-          {subtitle && <p className="text-[11px] text-blue-200/70">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] text-slate-600">{subtitle}</p>}
         </div>
 
         {/* Scroll navigation controls */}
@@ -1029,7 +1023,7 @@ function SponsorSlideshow({
             type="button"
             onClick={() => handleScroll(-1)}
             aria-label="Previous sponsors"
-            className="w-8 h-8 rounded-lg border border-blue-400/25 bg-[#0f2452]/70 hover:bg-[#16336e] hover:border-amber-400/40 text-blue-100 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
+            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-amber-400 text-slate-700 hover:text-slate-900 flex items-center justify-center transition shadow-xs active:scale-95"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -1037,7 +1031,7 @@ function SponsorSlideshow({
             type="button"
             onClick={() => handleScroll(1)}
             aria-label="Next sponsors"
-            className="w-8 h-8 rounded-lg border border-blue-400/25 bg-[#0f2452]/70 hover:bg-[#16336e] hover:border-amber-400/40 text-blue-100 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
+            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-amber-400 text-slate-700 hover:text-slate-900 flex items-center justify-center transition shadow-xs active:scale-95"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -1046,17 +1040,17 @@ function SponsorSlideshow({
 
       {/* Marquee Slideshow Container with edge fades */}
       <div
-        className="group relative overflow-hidden rounded-2xl border border-blue-500/20 bg-[#081738]/60 p-4 sm:p-5 backdrop-blur-sm"
+        className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
         {/* Soft edge fade masks */}
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 bg-gradient-to-r from-[#081738] to-transparent z-10"
+          className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 bg-gradient-to-r from-slate-50 to-transparent z-10"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 bg-gradient-to-l from-[#081738] to-transparent z-10"
+          className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 bg-gradient-to-l from-slate-50 to-transparent z-10"
           aria-hidden="true"
         />
 
@@ -1173,7 +1167,7 @@ function SponsorLogoCard({
           />
         ) : (
           <span
-            className="text-lg font-black text-white"
+            className="text-lg font-black text-slate-900"
             style={{ color: mark?.color || "#0f172a" }}
           >
             {mark?.shortCode || sponsor.name.slice(0, 2).toUpperCase()}
@@ -1181,13 +1175,13 @@ function SponsorLogoCard({
         )}
       </div>
       <div className={cn("text-center px-1", size === "large" ? "max-w-[280px]" : "max-w-[196px]")}>
-        <p className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">{sponsor.name}</p>
+        <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug line-clamp-2">{sponsor.name}</p>
         <p
           className={cn(
             "mt-0.5 text-[10px] font-black uppercase tracking-widest",
-            glow === "title" && "text-amber-300",
-            glow === "co" && "text-sky-300",
-            !glow && "text-blue-200/80",
+            glow === "title" && "text-amber-800",
+            glow === "co" && "text-sky-800",
+            !glow && "text-slate-500",
           )}
         >
           {label}

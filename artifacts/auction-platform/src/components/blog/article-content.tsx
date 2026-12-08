@@ -22,7 +22,7 @@ function InlineText({ text }: { text: string }) {
     {
       re: /`([^`]+)`/,
       render: (_, inner) => (
-        <code key={key++} className="text-xs font-mono bg-card/80 border border-border rounded px-1 py-0.5 text-yellow-300">
+        <code key={key++} className="text-xs font-mono bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-slate-900">
           {inner}
         </code>
       ),
@@ -142,13 +142,13 @@ function BlockRenderer({ block }: { block: Block }) {
 
     case "tip":
       return (
-        <div className="my-5 flex gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-          <Lightbulb className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div className="my-5 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <Lightbulb className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
           <div>
             {block.heading && (
-              <p className="text-sm font-semibold text-emerald-400 mb-1">{block.heading}</p>
+              <p className="text-sm font-semibold text-emerald-800 mb-1">{block.heading}</p>
             )}
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-slate-700 leading-relaxed">
               <InlineText text={block.text ?? ""} />
             </p>
           </div>
@@ -157,13 +157,13 @@ function BlockRenderer({ block }: { block: Block }) {
 
     case "warning":
       return (
-        <div className="my-5 flex gap-3 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
-          <AlertTriangle className="h-4 w-4 text-orange-400 shrink-0 mt-0.5" />
+        <div className="my-5 flex gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
+          <AlertTriangle className="h-4 w-4 text-orange-700 shrink-0 mt-0.5" />
           <div>
             {block.heading && (
-              <p className="text-sm font-semibold text-orange-400 mb-1">{block.heading}</p>
+              <p className="text-sm font-semibold text-orange-800 mb-1">{block.heading}</p>
             )}
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-slate-700 leading-relaxed">
               <InlineText text={block.text ?? ""} />
             </p>
           </div>
@@ -172,13 +172,13 @@ function BlockRenderer({ block }: { block: Block }) {
 
     case "callout":
       return (
-        <div className="my-5 flex gap-3 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
-          <Info className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+        <div className="my-5 flex gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+          <Info className="h-4 w-4 text-blue-700 shrink-0 mt-0.5" />
           <div>
             {block.heading && (
-              <p className="text-sm font-semibold text-blue-400 mb-1">{block.heading}</p>
+              <p className="text-sm font-semibold text-blue-800 mb-1">{block.heading}</p>
             )}
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-slate-700 leading-relaxed">
               <InlineText text={block.text ?? ""} />
             </p>
           </div>

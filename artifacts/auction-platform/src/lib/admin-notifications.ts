@@ -56,6 +56,7 @@ export type AdminNotificationSettings = {
   inAppNotificationsEnabled: boolean;
   liveNotificationsEnabled: boolean;
   notificationSoundEnabled: boolean;
+  whatsappLeadSummaryEnabled: boolean;
   updatedAt: string | null;
 };
 
@@ -70,6 +71,7 @@ export function normalizeAdminNotificationSettings(
     inAppNotificationsEnabled: raw.inAppNotificationsEnabled ?? true,
     liveNotificationsEnabled: raw.liveNotificationsEnabled ?? true,
     notificationSoundEnabled: raw.notificationSoundEnabled ?? false,
+    whatsappLeadSummaryEnabled: raw.whatsappLeadSummaryEnabled ?? true,
     updatedAt: raw.updatedAt ?? null,
   };
 }

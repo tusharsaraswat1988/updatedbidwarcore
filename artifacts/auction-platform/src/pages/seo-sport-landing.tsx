@@ -917,15 +917,16 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
       className="border border-border rounded-2xl overflow-hidden"
     >
       <button
+        type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-card/50 transition-colors"
+        className="w-full min-h-11 flex items-center justify-between gap-4 p-5 text-left bg-white hover:bg-slate-50 transition-colors cursor-pointer"
         aria-expanded={open}
       >
-        <span className="font-semibold text-sm text-white leading-snug">{q}</span>
+        <span className="font-semibold text-sm sm:text-base text-slate-900 leading-snug">{q}</span>
         <span className="flex-shrink-0">
           {open
-            ? <ChevronDown className="w-4 h-4 text-primary rotate-180 transition-transform duration-200" />
-            : <Plus className="w-4 h-4 text-primary" />}
+            ? <ChevronDown className="w-4 h-4 text-amber-800 rotate-180 transition-transform duration-200" />
+            : <Plus className="w-4 h-4 text-amber-800" />}
         </span>
       </button>
       <AnimatePresence initial={false}>
@@ -936,9 +937,9 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden"
+            className="overflow-hidden bg-white"
           >
-            <p className="px-5 pb-5 text-muted-foreground text-sm leading-relaxed border-t border-border/50 pt-4">{a}</p>
+            <p className="px-5 pb-5 text-slate-600 text-sm leading-relaxed border-t border-slate-200 pt-4">{a}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -978,48 +979,46 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         {/* ── Breadcrumb ───────────────────────────────────── */}
         <div className="pt-4 pb-0 px-6">
           <div className="max-w-6xl mx-auto">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground py-4">
-              <a href="/" className="hover:text-white transition-colors">Home</a>
-              <ChevronRight className="w-3 h-3" />
-              <span className="text-white">{config.breadcrumbLabel}</span>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-600 py-4">
+              <a href="/" className="hover:text-slate-900 transition-colors">Home</a>
+              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+              <span className="text-slate-900 font-semibold">{config.breadcrumbLabel}</span>
             </nav>
           </div>
         </div>
 
         {/* ── Hero ─────────────────────────────────────────── */}
         <section className="relative pt-6 pb-16 px-6 overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-primary/8 rounded-full blur-[100px]" />
-          </div>
           <div className="relative max-w-4xl mx-auto text-center space-y-7">
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest mb-5">
-                <Star className="w-3 h-3" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold uppercase tracking-widest mb-5">
+                <Star className="w-3 h-3" aria-hidden="true" />
                 {config.eyebrow}
               </div>
-              <h1 className="text-4xl md:text-6xl font-black leading-none tracking-tight mb-5">
+              <h1 className="text-4xl md:text-5xl font-black leading-tight tracking-tight mb-5 text-slate-900">
                 {config.h1}
               </h1>
-              <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+              <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
                 {config.subheading}
               </p>
             </motion.div>
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.12 }} className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
+                type="button"
                 onClick={() => navigate("/organizer?tab=signup")}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary text-black font-black text-base hover:bg-primary/90 transition-all hover:shadow-[0_0_30px_rgba(234,179,8,0.35)] flex items-center justify-center gap-2"
+                className="gold-button gold-button-hover min-h-11 w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer"
               >
-                Start Free <ArrowRight className="w-4 h-4" />
+                Start Free <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
-              <a href={`https://wa.me/918707488250?text=${config.whatsappText}`} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto px-7 py-3.5 rounded-xl border border-border text-foreground font-semibold text-base hover:bg-card/50 transition-all flex items-center justify-center gap-2">
-                <MessageCircle className="w-4 h-4 text-green-400" /> WhatsApp Us
+              <a href={`https://wa.me/918707488250?text=${config.whatsappText}`} target="_blank" rel="noopener noreferrer" className="ghost-button ghost-button-hover min-h-11 w-full sm:w-auto px-7 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2">
+                <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" /> WhatsApp Us
               </a>
             </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-green-400" /> Free trial — 2 teams</span>
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-green-400" /> No credit card needed</span>
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-green-400" /> Works on any device</span>
-              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-green-400" /> Setup in under 15 minutes</span>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="flex flex-wrap items-center justify-center gap-5 text-xs text-slate-700 font-medium">
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> Free trial — 2 teams</span>
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> No credit card needed</span>
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> Works on any device</span>
+              <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> Setup in under 15 minutes</span>
             </motion.div>
           </div>
 
@@ -1031,16 +1030,16 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
             className="max-w-3xl mx-auto mt-12 grid grid-cols-2 md:grid-cols-4 gap-3"
           >
             {config.heroStats.map((s, i) => (
-              <div key={i} className="bg-card/30 border border-border rounded-xl p-4 text-center">
-                <p className="text-primary font-black text-lg">{s.value}</p>
-                <p className="text-muted-foreground text-xs mt-1">{s.label}</p>
+              <div key={i} className="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-xs">
+                <p className="text-amber-800 font-black text-lg">{s.value}</p>
+                <p className="text-slate-600 text-xs mt-1 font-medium">{s.label}</p>
               </div>
             ))}
           </motion.div>
         </section>
 
         {/* ── Editorial Body ────────────────────────────────── */}
-        <section className="py-16 px-6 border-t border-border/30 bg-white/[0.012]">
+        <section className="py-16 px-6 border-t border-slate-200 bg-white">
           <div className="max-w-3xl mx-auto space-y-5">
             {config.bodyParagraphs.map((para, i) => (
               <motion.p
@@ -1049,7 +1048,7 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className="text-base text-muted-foreground leading-[1.85] tracking-wide"
+                className="text-base text-slate-700 leading-[1.85]"
               >
                 {para}
               </motion.p>
@@ -1058,13 +1057,13 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── How It Works ──────────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30">
+        <section className="py-20 px-6 border-t border-slate-200">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-14 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Step by Step</div>
-              <h2 className="text-3xl md:text-4xl font-black">How it works — start to finish</h2>
-              <p className="text-muted-foreground text-sm max-w-lg mx-auto">
-                From tournament setup to sharing your post-auction report — here's exactly how a BidWar auction runs.
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Step by Step</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">How it works — start to finish</h2>
+              <p className="text-slate-600 text-sm max-w-lg mx-auto">
+                From tournament setup to sharing your post-auction report — here&apos;s exactly how a BidWar auction runs.
               </p>
             </div>
             <div className="space-y-4">
@@ -1075,14 +1074,14 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.08 }}
-                  className="flex gap-5 p-5 rounded-2xl border border-border bg-card/20 hover:border-primary/20 hover:bg-card/30 transition-all"
+                  className="flex gap-5 p-5 rounded-2xl border border-slate-200 bg-white shadow-xs hover:border-amber-400 transition-all"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="font-black text-primary text-sm">{step.n}</span>
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="font-black text-amber-900 text-sm">{step.n}</span>
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base mb-1">{step.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
+                    <h3 className="font-bold text-slate-900 text-base mb-1">{step.title}</h3>
+                    <p className="text-slate-600 text-sm leading-relaxed">{step.desc}</p>
                   </div>
                 </motion.div>
               ))}
@@ -1091,12 +1090,12 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── Features (Deep) ───────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30">
+        <section className="py-20 px-6 border-t border-slate-200 bg-white">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-14 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Platform Features</div>
-              <h2 className="text-3xl md:text-4xl font-black">Every tool your auction day needs</h2>
-              <p className="text-muted-foreground text-base max-w-xl mx-auto">
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Platform Features</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">Every tool your auction day needs</h2>
+              <p className="text-slate-600 text-base max-w-xl mx-auto">
                 BidWar handles every part of your auction — player registration, live bidding, broadcast display, and post-event reports.
               </p>
             </div>
@@ -1108,36 +1107,36 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.05 }}
-                  className={`grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-5 p-6 rounded-2xl border border-border bg-card/20 hover:border-primary/20 hover:bg-card/30 transition-all ${i % 2 !== 0 ? "md:grid-cols-[2fr_1fr]" : ""}`}
+                  className={`grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-5 p-6 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-amber-400 hover:bg-white transition-all ${i % 2 !== 0 ? "md:grid-cols-[2fr_1fr]" : ""}`}
                 >
                   {i % 2 !== 0 ? (
                     <>
                       <div>
-                        <h3 className="font-bold text-white text-base mb-2 leading-snug">{f.long}</h3>
+                        <p className="text-slate-700 text-sm leading-relaxed">{f.long}</p>
                       </div>
                       <div>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-                            <f.icon className="w-5 h-5 text-primary" />
+                          <div className="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center flex-shrink-0">
+                            <f.icon className="w-5 h-5" aria-hidden="true" />
                           </div>
-                          <h3 className="font-bold text-white text-base">{f.title}</h3>
+                          <h3 className="font-bold text-slate-900 text-base">{f.title}</h3>
                         </div>
-                        <p className="text-primary text-sm font-medium">{f.short}</p>
+                        <p className="text-amber-800 text-sm font-semibold">{f.short}</p>
                       </div>
                     </>
                   ) : (
                     <>
                       <div>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-                            <f.icon className="w-5 h-5 text-primary" />
+                          <div className="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center flex-shrink-0">
+                            <f.icon className="w-5 h-5" aria-hidden="true" />
                           </div>
-                          <h3 className="font-bold text-white text-base">{f.title}</h3>
+                          <h3 className="font-bold text-slate-900 text-base">{f.title}</h3>
                         </div>
-                        <p className="text-primary text-sm font-medium">{f.short}</p>
+                        <p className="text-amber-800 text-sm font-semibold">{f.short}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground text-sm leading-relaxed">{f.long}</p>
+                        <p className="text-slate-700 text-sm leading-relaxed">{f.long}</p>
                       </div>
                     </>
                   )}
@@ -1148,11 +1147,11 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── Social Proof Quotes ───────────────────────────── */}
-        <section className="py-16 px-6 border-t border-border/30 bg-white/[0.012]">
+        <section className="py-16 px-6 border-t border-slate-200">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-10 space-y-2">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">What Organisers Say</div>
-              <h2 className="text-2xl md:text-3xl font-black">From people who've run it live</h2>
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">What Organisers Say</div>
+              <h2 className="text-2xl md:text-3xl font-black text-slate-900">From people who&apos;ve run it live</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {config.quotes.map((q, i) => (
@@ -1162,16 +1161,13 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
-                  className="p-6 rounded-2xl border border-border bg-card/20 space-y-4"
+                  className="p-6 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-4"
                 >
-                  <div className="flex gap-0.5">
-                    {[1,2,3,4,5].map(n => <Star key={n} className="w-3.5 h-3.5 text-primary fill-primary" />)}
-                  </div>
-                  <p className="text-sm text-foreground leading-relaxed">"{q.text}"</p>
-                  <div className="pt-3 border-t border-border/40">
-                    <p className="text-sm font-bold text-white">{q.name}</p>
-                    <p className="text-xs text-muted-foreground">{q.role}</p>
-                    <p className="text-xs text-muted-foreground/70">{q.city}</p>
+                  <p className="text-sm text-slate-700 leading-relaxed">&ldquo;{q.text}&rdquo;</p>
+                  <div className="pt-3 border-t border-slate-200">
+                    <p className="text-sm font-bold text-slate-900">{q.name}</p>
+                    <p className="text-xs text-slate-600">{q.role}</p>
+                    <p className="text-xs text-slate-500">{q.city}</p>
                   </div>
                 </motion.div>
               ))}
@@ -1180,45 +1176,47 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── BidWar vs Manual ─────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30">
+        <section className="py-20 px-6 border-t border-slate-200 bg-white">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Comparison</div>
-              <h2 className="text-3xl md:text-4xl font-black">BidWar vs manual auction methods</h2>
-              <p className="text-muted-foreground text-sm max-w-lg mx-auto">
-                Every organiser who has switched to BidWar from a manual system reports the same thing: they wish they'd done it sooner.
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Comparison</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">BidWar vs manual auction methods</h2>
+              <p className="text-slate-600 text-sm max-w-lg mx-auto">
+                Every organiser who has switched to BidWar from a manual system reports the same thing: they wish they&apos;d done it sooner.
               </p>
             </div>
-            <div className="rounded-2xl border border-border overflow-hidden">
-              <div className="grid grid-cols-[1.5fr_1fr_1fr] bg-card/40 border-b border-border">
-                <div className="p-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">What's being compared</div>
-                <div className="p-3 text-xs font-bold text-muted-foreground uppercase tracking-wider border-l border-border text-center flex items-center justify-center gap-1.5">
-                  <X className="w-3.5 h-3.5 text-red-400" /> Manual / Whiteboard
+            <div className="overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-xs">
+              <div className="min-w-[540px]">
+                <div className="grid grid-cols-[1.5fr_1fr_1fr] bg-slate-50 border-b border-slate-300">
+                  <div className="p-3.5 text-xs font-bold text-slate-700 uppercase tracking-wider">What&apos;s being compared</div>
+                  <div className="p-3.5 text-xs font-bold text-slate-700 uppercase tracking-wider border-l border-slate-200 text-center flex items-center justify-center gap-1.5">
+                    <X className="w-3.5 h-3.5 text-red-700" aria-hidden="true" /> Manual / Whiteboard
+                  </div>
+                  <div className="p-3.5 text-xs font-bold text-amber-900 uppercase tracking-wider border-l border-slate-200 text-center flex items-center justify-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> BidWar
+                  </div>
                 </div>
-                <div className="p-3 text-xs font-bold text-primary uppercase tracking-wider border-l border-border text-center flex items-center justify-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-green-400" /> BidWar
-                </div>
+                {config.comparison.map((row, i) => (
+                  <div
+                    key={i}
+                    className={`grid grid-cols-[1.5fr_1fr_1fr] border-b border-slate-200 last:border-0 ${i % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}
+                  >
+                    <div className="p-4 text-sm font-semibold text-slate-900">{row.point}</div>
+                    <div className="p-4 text-sm text-slate-600 border-l border-slate-200">{row.manual}</div>
+                    <div className="p-4 text-sm text-emerald-800 border-l border-slate-200 font-medium">{row.bidwar}</div>
+                  </div>
+                ))}
               </div>
-              {config.comparison.map((row, i) => (
-                <div
-                  key={i}
-                  className={`grid grid-cols-[1.5fr_1fr_1fr] border-b border-border/50 last:border-0 ${i % 2 === 0 ? "bg-transparent" : "bg-white/[0.015]"}`}
-                >
-                  <div className="p-4 text-sm font-semibold text-white">{row.point}</div>
-                  <div className="p-4 text-sm text-muted-foreground border-l border-border/50">{row.manual}</div>
-                  <div className="p-4 text-sm text-green-400/90 border-l border-border/50 font-medium">{row.bidwar}</div>
-                </div>
-              ))}
             </div>
           </div>
         </section>
 
         {/* ── Who It's For ─────────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30 bg-white/[0.012]">
+        <section className="py-20 px-6 border-t border-slate-200">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Who Uses This</div>
-              <h2 className="text-3xl md:text-4xl font-black">Built for tournament organisers at every level</h2>
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Who Uses This</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">Built for tournament organisers at every level</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {config.targetAudience.map((item, i) => (
@@ -1228,13 +1226,13 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.07 }}
-                  className="p-5 rounded-2xl border border-border bg-card/20 hover:border-primary/20 hover:bg-card/30 transition-all"
+                  className="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs hover:border-amber-400 transition-all"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-2" />
+                    <div className="w-2 h-2 rounded-full bg-amber-600 flex-shrink-0 mt-2" />
                     <div>
-                      <h3 className="font-bold text-white text-sm mb-1.5">{item.title}</h3>
-                      <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
+                      <h3 className="font-bold text-slate-900 text-sm mb-1.5">{item.title}</h3>
+                      <p className="text-slate-600 text-sm leading-relaxed">{item.desc}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -1244,64 +1242,65 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── Pricing Mini ─────────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30">
+        <section className="py-20 px-6 border-t border-slate-200 bg-white">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Pricing</div>
-              <h2 className="text-3xl md:text-4xl font-black">One-time per-tournament fee</h2>
-              <p className="text-muted-foreground text-sm">No monthly subscription. No recurring charges. Pay once, run your auction.</p>
-              <p className="text-xs text-muted-foreground/90 max-w-xl mx-auto">{AUCTION_LICENSE_PRICING_NOTE}</p>
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Pricing</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">One-time per-tournament fee</h2>
+              <p className="text-slate-600 text-sm">No monthly subscription. No recurring charges. Pay once, run your auction.</p>
+              <p className="text-xs text-slate-600 max-w-xl mx-auto">{AUCTION_LICENSE_PRICING_NOTE}</p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {PRICING_TIERS.filter((p) => p.label !== "Premium").map((p) => (
                 <div
                   key={p.label}
-                  className={`panel relative p-4 text-center transition-all ${p.highlight ? "border-primary/50" : ""}`}
+                  className={`panel relative p-4 text-center transition-all ${p.highlight ? "border-2 border-amber-500 ring-1 ring-amber-400/30" : ""}`}
                 >
                   {p.badge && (
-                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-primary-foreground whitespace-nowrap">
+                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950 whitespace-nowrap">
                       {p.badge}
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{p.label}</p>
-                  <p className="text-xl text-foreground">{p.discountedPrice ? `₹${p.discountedPrice.toLocaleString("en-IN")}` : p.price}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{p.teams}</p>
-                  <p className="text-[10px] text-muted-foreground/70 mt-1">
+                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">{p.label}</p>
+                  <p className="text-xl font-bold text-slate-900 tabular-nums">{p.discountedPrice ? `₹${p.discountedPrice.toLocaleString("en-IN")}` : p.price}</p>
+                  <p className="text-xs text-slate-600 mt-1">{p.teams}</p>
+                  <p className="text-[11px] text-slate-600 mt-1">
                     {p.label === "Trial" ? "Trial Auction License" : "Auction License"}
                   </p>
-                  {p.label !== "Trial" && <p className="text-[10px] text-muted-foreground/60 mt-0.5">+ GST per auction</p>}
+                  {p.label !== "Trial" && <p className="text-[11px] text-slate-500 mt-0.5">All taxes included</p>}
                 </div>
               ))}
             </div>
             <AuctionLicenseInfo variant="compact" className="mt-6 max-w-2xl mx-auto" />
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
+                type="button"
                 onClick={() => navigate("/organizer?tab=signup")}
-                className="gold-button gold-button-hover inline-flex items-center gap-2 rounded-md px-6 py-3 text-sm"
+                className="gold-button gold-button-hover min-h-11 inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm cursor-pointer"
               >
-                Start Free <ArrowRight className="w-4 h-4" />
+                Start Free <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
               <a
                 href="/pricing"
-                className="ghost-button ghost-button-hover inline-flex items-center gap-2 rounded-md px-6 py-3 text-sm"
+                className="ghost-button ghost-button-hover min-h-11 inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm"
               >
                 See Full Pricing
               </a>
-              <p className="text-xs text-muted-foreground mt-3">
-                Payment via bank transfer · License activated on WhatsApp ·{" "}
-                <a href="https://wa.me/918707488250" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">+91 8707488250</a>
+              <p className="w-full text-center text-xs text-slate-600 mt-2">
+                Payment via UPI or bank transfer · License activated on WhatsApp ·{" "}
+                <a href="https://wa.me/918707488250" target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-800 hover:underline">+91 8707488250</a>
               </p>
             </div>
           </div>
         </section>
 
         {/* ── FAQ ──────────────────────────────────────────── */}
-        <section className="py-20 px-6 border-t border-border/30 bg-white/[0.012]">
+        <section className="py-20 px-6 border-t border-slate-200">
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12 space-y-3">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">FAQ</div>
-              <h2 className="text-3xl md:text-4xl font-black">Common questions answered</h2>
-              <p className="text-muted-foreground text-sm">Everything you need to know before running your first auction with BidWar.</p>
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">FAQ</div>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900">Common questions answered</h2>
+              <p className="text-slate-600 text-sm">Everything you need to know before running your first auction with BidWar.</p>
             </div>
             <div className="space-y-3">
               {[...config.faqs, AUCTION_LICENSE_FAQ].map((f, i) => (
@@ -1312,23 +1311,23 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── Related Pages (Internal Links) ───────────────── */}
-        <section className="py-16 px-6 border-t border-border/30">
+        <section className="py-16 px-6 border-t border-slate-200 bg-white">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10 space-y-2">
-              <div className="text-primary text-xs font-bold uppercase tracking-widest">Also Explore</div>
-              <h2 className="text-2xl font-black">BidWar for other sports</h2>
+              <div className="text-amber-800 text-xs font-bold uppercase tracking-widest">Also Explore</div>
+              <h2 className="text-2xl font-black text-slate-900">BidWar for other sports</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {config.relatedPages.map((page) => (
                 <a
                   key={page.href}
                   href={page.href}
-                  className="group p-4 rounded-xl border border-border hover:border-primary/30 bg-card/20 hover:bg-card/30 transition-all"
+                  className="group p-4 rounded-xl border border-slate-200 hover:border-amber-500 bg-slate-50/70 hover:bg-white transition-all shadow-xs"
                 >
-                  <p className="font-bold text-sm text-white group-hover:text-primary transition-colors">{page.label}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{page.desc}</p>
-                  <div className="flex items-center gap-1 text-primary text-xs mt-2 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    Explore <ChevronRight className="w-3 h-3" />
+                  <p className="font-bold text-sm text-slate-900 group-hover:text-amber-800 transition-colors">{page.label}</p>
+                  <p className="text-xs text-slate-600 mt-1">{page.desc}</p>
+                  <div className="flex items-center gap-1 text-amber-800 text-xs mt-2 font-semibold">
+                    Explore <ChevronRight className="w-3 h-3" aria-hidden="true" />
                   </div>
                 </a>
               ))}
@@ -1337,32 +1336,32 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
         </section>
 
         {/* ── CTA ──────────────────────────────────────────── */}
-        <section className="py-24 px-6 border-t border-border/30">
+        <section className="py-20 px-6 border-t border-slate-200">
           <div className="max-w-2xl mx-auto text-center space-y-6">
-            <div className="relative p-10 rounded-3xl border border-primary/20 bg-primary/5 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent pointer-events-none" />
+            <div className="bw-broadcast-dark relative p-8 sm:p-10 rounded-3xl border border-slate-800 bg-[#0F172A] shadow-xl overflow-hidden">
               <div className="relative space-y-5">
-                <h2 className="text-3xl md:text-4xl font-black">Ready to run your auction?</h2>
-                <p className="text-muted-foreground text-base max-w-md mx-auto">
+                <h2 className="text-3xl md:text-4xl font-black text-white">Ready to run your auction?</h2>
+                <p className="text-slate-300 text-base max-w-md mx-auto">
                   Start with a free 2-team trial. No credit card, no setup fee. Your first professional auction in under 15 minutes.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
+                    type="button"
                     onClick={() => navigate("/organizer?tab=signup")}
-                    className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary text-black font-black text-base hover:bg-primary/90 transition-all hover:shadow-[0_0_30px_rgba(234,179,8,0.4)] inline-flex items-center justify-center gap-2"
+                    className="gold-button gold-button-hover min-h-11 w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-base inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    Start Free <ArrowRight className="w-4 h-4" />
+                    Start Free <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <a
                     href={`https://wa.me/918707488250?text=${config.whatsappText}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full sm:w-auto px-7 py-3.5 rounded-xl border border-border font-semibold text-base hover:bg-card/50 transition-all inline-flex items-center justify-center gap-2"
+                    className="ghost-button ghost-button-hover min-h-11 w-full sm:w-auto px-7 py-3 rounded-xl font-semibold text-base inline-flex items-center justify-center gap-2"
                   >
-                    <Phone className="w-4 h-4 text-green-400" /> WhatsApp Us
+                    <Phone className="w-4 h-4 text-emerald-400" aria-hidden="true" /> WhatsApp Us
                   </a>
                 </div>
-                <p className="text-xs text-muted-foreground">Free trial · 2 teams · No card required</p>
+                <p className="text-xs text-slate-300">Free trial · 2 teams · No card required</p>
               </div>
             </div>
           </div>
@@ -1374,13 +1373,13 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
-          className="fixed bottom-6 right-6 z-50 group flex items-center gap-3"
+          className="fixed bottom-6 right-6 z-40 group flex items-center gap-3"
         >
           <motion.span
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 2, duration: 0.4 }}
-            className="hidden sm:block bg-[#111113] border border-border text-xs font-semibold text-white px-3 py-1.5 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap"
+            className="hidden sm:block bg-slate-900 border border-slate-700 text-xs font-semibold text-white px-3 py-1.5 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap"
           >
             Chat with us on WhatsApp
           </motion.span>
@@ -1388,10 +1387,10 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 1.5, type: "spring", stiffness: 260, damping: 20 }}
-            className="w-14 h-14 rounded-full flex items-center justify-center shadow-[0_4px_24px_rgba(37,211,102,0.4)] hover:shadow-[0_4px_32px_rgba(37,211,102,0.6)] transition-all hover:scale-110"
-            style={{ background: "linear-gradient(135deg, #25D366, #128C7E)" }}
+            className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105"
+            style={{ background: "linear-gradient(135deg, #16A34A, #15803D)" }}
           >
-            <MessageCircle className="w-6 h-6 text-white fill-white" />
+            <MessageCircle className="w-6 h-6 text-white" aria-hidden="true" />
           </motion.div>
         </a>
 

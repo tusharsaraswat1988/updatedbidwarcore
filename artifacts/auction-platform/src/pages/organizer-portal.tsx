@@ -52,7 +52,7 @@ import {
   Phone, Lock, User, Gavel, Plus, AlertTriangle, CheckCircle2,
   Eye, EyeOff, ArrowLeft, KeyRound, CheckCheck, RotateCcw, Settings, Clock, Mail, Info,
   Download, Loader2, Radio, MoreVertical, Calendar, MapPin, SlidersHorizontal, Share2, Tv, Zap, X,
-  MessageCircle, MessageSquare, Copy, Check, Headphones,
+  MessageCircle, MessageSquare, Copy, Check, Headphones, BookOpen,
 } from "lucide-react";
 import { SITE_CONTACT } from "@/lib/public-site-links";
 import { useToast } from "@/hooks/use-toast";
@@ -1718,6 +1718,18 @@ function OrganizerAvatarMenu({ organizer, onLogout }: { organizer: OrganizerInfo
             >
               <Settings className="w-4 h-4 text-muted-foreground" /> Account Settings
             </button>
+            <a
+              href="/how-to-use"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <BookOpen className="w-4 h-4 text-amber-600" /> How to Use BidWar
+              </span>
+              <ExternalLink className="w-3 h-3 text-muted-foreground" aria-hidden />
+            </a>
             <button
               onClick={() => { setOpen(false); onLogout(); }}
               className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors text-left"
@@ -2286,10 +2298,12 @@ function OrganizerDashboard({
                       <Plus className="w-4 h-4" /> Start Tournament Setup
                     </Button>
                     <a
-                      href="/"
+                      href="/how-to-use"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" /> See how it works
+                      <BookOpen className="w-3.5 h-3.5" /> How to Use BidWar Software
                     </a>
                   </div>
                 </div>

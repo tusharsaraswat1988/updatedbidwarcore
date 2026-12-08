@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { CheckCircle2, Lightbulb } from "lucide-react";
 import { useBranding } from "@/hooks/use-branding";
-import { PublicNavbar } from "@/components/public-navbar";
+import { PublicWebsiteLayout } from "@/components/public-website-layout";
 
 const AUCTION_TIPS = [
   {
@@ -61,26 +61,24 @@ export default function AuctionTipsPage() {
   const { brandName } = useBranding();
 
   return (
-    <div className="lovable-theme bw-home-light min-h-screen bg-background text-foreground pt-16 dark">
+    <PublicWebsiteLayout>
       <title>Auction Tips for Organizers | {brandName}</title>
       <meta
         name="description"
         content="Practical sports auction tips for organizers using BidWar. Learn how to set base prices, manage owner bidding, run clean live sessions, and close with professional reports."
       />
 
-      <PublicNavbar />
-
-      <section className="py-14 px-6 border-b border-white/5">
+      <section className="py-12 md:py-14 px-6 border-b border-border">
         <div className="max-w-4xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold uppercase tracking-widest">
             <Lightbulb className="w-3.5 h-3.5" />
             Organizer Guide
           </div>
-          <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight text-foreground">
             Auction Tips for Better
             <span className="text-primary"> Live Sessions</span>
           </h1>
-          <p className="text-white/60 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+          <p className="text-muted-foreground max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
             These practical tips are based on how BidWar auctions run in real events. Use them as a pre-auction checklist so teams, owners, and viewers get a professional experience.
           </p>
         </div>
@@ -91,36 +89,36 @@ export default function AuctionTipsPage() {
           {AUCTION_TIPS.map((tip, index) => (
             <details
               key={tip.title}
-              className="group rounded-2xl border border-white/10 bg-white/[0.03] open:border-primary/40 open:bg-primary/[0.07] transition-colors"
+              className="group rounded-2xl border border-border bg-card shadow-xs open:border-amber-400 open:bg-amber-50/40 transition-colors"
             >
               <summary className="list-none cursor-pointer p-5 flex items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-primary text-xs font-bold mt-1 min-w-8">Tip {String(index + 1).padStart(2, "0")}</span>
-                  <span className="font-semibold text-sm sm:text-base text-white">{tip.title}</span>
+                  <span className="text-amber-800 text-xs font-bold mt-1 min-w-8">Tip {String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-semibold text-sm sm:text-base text-foreground">{tip.title}</span>
                 </div>
-                <span className="text-primary/80 text-xs group-open:rotate-45 transition-transform">+</span>
+                <span className="text-amber-800 text-sm font-bold group-open:rotate-45 transition-transform">+</span>
               </summary>
-              <div className="px-5 pb-5 border-t border-white/10">
-                <p className="text-sm text-white/65 leading-relaxed pt-4">{tip.detail}</p>
+              <div className="px-5 pb-5 border-t border-border">
+                <p className="text-sm text-muted-foreground leading-relaxed pt-4">{tip.detail}</p>
               </div>
             </details>
           ))}
         </div>
       </section>
 
-      <section className="px-6 pb-14">
-        <div className="max-w-4xl mx-auto rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+      <section className="px-6 pb-16">
+        <div className="max-w-4xl mx-auto rounded-2xl border border-slate-800 bg-[#0F172A] p-6 sm:p-8 bw-broadcast-dark shadow-lg">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
             <div>
               <h2 className="text-xl font-display font-bold text-white">Quick Action Plan</h2>
-              <p className="text-sm text-white/60 mt-2 leading-relaxed">
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed">
                 If you are running an auction this week: finalize player categories and base prices first, test owner panels on mobile, and run one full mock round on your LED display.
               </p>
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </PublicWebsiteLayout>
   );
 }

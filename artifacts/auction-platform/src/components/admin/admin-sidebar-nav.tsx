@@ -11,6 +11,7 @@ import {
   Image,
   LifeBuoy,
   Mail,
+  MessageSquare,
   Monitor,
   Radio,
   Settings,
@@ -141,6 +142,11 @@ export function AdminSidebarNav({
       />
       <NavLink
         item={{ label: "Events & Activities", href: "/admin/events-activities", icon: Activity }}
+        location={location}
+        onNavigate={onNavigate}
+      />
+      <NavLink
+        item={{ label: "Talk to Us Leads", href: "/admin/leads", icon: MessageSquare }}
         location={location}
         onNavigate={onNavigate}
       />

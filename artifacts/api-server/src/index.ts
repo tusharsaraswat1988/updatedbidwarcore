@@ -16,6 +16,7 @@ import { startMemoryDiagnostics } from "./lib/memory-diagnostics.js";
 import { cleanupOrphanScorerAccounts, ensureBootstrapScorerAccount } from "./lib/scorer-auth.js";
 import { startScorerLockCleanupJob } from "./lib/scorer-match-locks.js";
 import { validateWhatsAppProviderAtStartup } from "./lib/communication/providers/index.js";
+import { startWebChatIdleLeadSweep } from "./lib/communication/web-chat-summary-service.js";
 
 const { port } = getRuntimeConfig();
 
@@ -68,6 +69,7 @@ async function start() {
     startCommunicationWorker();
     startMemoryDiagnostics();
     startScorerLockCleanupJob();
+    startWebChatIdleLeadSweep();
   });
 }
 

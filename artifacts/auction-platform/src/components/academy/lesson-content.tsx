@@ -95,7 +95,7 @@ export const LessonContent = memo(function LessonContent({ content, format, head
   if (format === "html") {
     return (
       <div
-        className="prose prose-invert max-w-none prose-headings:scroll-mt-24 prose-headings:text-foreground prose-p:text-muted-foreground"
+        className="prose max-w-none prose-headings:scroll-mt-24 prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-li:text-muted-foreground prose-a:text-amber-800"
         dangerouslySetInnerHTML={{ __html: content }}
       />
     );

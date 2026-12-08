@@ -98,6 +98,7 @@ export function normalizeHomepageBundle(bundle: {
   showcaseEvents: ShowcaseEventRecord[];
   clients?: ClientRecord[];
   branding: Record<string, unknown>;
+  fanPlatformUrl?: string;
   generatedAt: string;
 }): HomeInitialData {
   return {
@@ -105,6 +106,7 @@ export function normalizeHomepageBundle(bundle: {
     showcaseEvents: bundle.showcaseEvents,
     clients: bundle.clients || [],
     branding: brandingPayloadToSettings(bundle.branding),
+    fanPlatformUrl: bundle.fanPlatformUrl,
     generatedAt: bundle.generatedAt,
   };
 }

@@ -144,9 +144,9 @@ export const CurriculumRoadmap = memo(function CurriculumRoadmap({
               </DialogDescription>
             </DialogHeader>
             {submitted ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center space-y-2">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400" />
-                <p className="text-sm font-bold text-emerald-300">Thank you for your suggestion!</p>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center space-y-2">
+                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-700" />
+                <p className="text-sm font-bold text-emerald-900">Thank you for your suggestion!</p>
                 <p className="text-xs text-muted-foreground">Our production team will review this for upcoming episodes.</p>
               </div>
             ) : (

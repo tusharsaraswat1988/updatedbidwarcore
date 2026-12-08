@@ -8,6 +8,8 @@ import { compression } from "vite-plugin-compression2";
 import { visualizer } from "rollup-plugin-visualizer";
 import {
   createViteDevProxies,
+  getDevFanPlatformProxyTarget,
+  fanPlatformDevProxyPlugin,
   ownerAppDevProxyPlugin,
   scoringAppDevProxyPlugin,
   mobileAppDevProxyPlugin,
@@ -73,10 +75,11 @@ export default defineConfig({
     {
       name: 'subdomain-proxy',
       configureServer(server) {
+        const fanTarget = getDevFanPlatformProxyTarget();
         server.middlewares.use((req, res, next) => {
           const host = req.headers.host ?? '';
           if (host.startsWith('fan.localhost')) {
-            return proxy.web(req, res, { target: 'http://localhost:5180', changeOrigin: true });
+            return proxy.web(req, res, { target: fanTarget, changeOrigin: true });
           }
           next();
         });
@@ -87,6 +90,7 @@ export default defineConfig({
     brandingIconsDevPlugin(),
     react(),
     tailwindcss(),
+    fanPlatformDevProxyPlugin(),
     scoringAppDevProxyPlugin(),
     ownerAppDevProxyPlugin(),
     mobileAppDevProxyPlugin(),

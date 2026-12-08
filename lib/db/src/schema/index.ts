@@ -61,6 +61,7 @@ export * from "./cricket-broadcast-message-templates";
 export * from "./cricket-sponsor-media";
 
 export * from "./contact_inquiries";
+export * from "./web_chat";
 export * from "./intelligence_archive";
 export * from "./tournament_license_requests";
 export * from "./communication";

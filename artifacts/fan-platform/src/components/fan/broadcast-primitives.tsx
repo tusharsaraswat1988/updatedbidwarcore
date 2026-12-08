@@ -3,10 +3,23 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Clock, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const NORMALIZED_BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+function resolveFanAssetBase(): string {
+  const envBase = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+  if (envBase !== "/") return envBase;
+  if (
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/fan" || window.location.pathname.startsWith("/fan/"))
+  ) {
+    return "/fan/";
+  }
+  return "/";
+}
+
+const NORMALIZED_BASE = resolveFanAssetBase();
 
 /**
- * Resolves static files in `public/` cleanly regardless of whether Vite base is `/` or `/fan/`.
+ * Resolves static files in `public/` cleanly regardless of whether Vite base is `/` or `/fan/`
+ * (including runtime `/fan/` mounts on staging / single-origin servers).
  */
 export function fanPublicAsset(relativePath: string): string {
   return `${NORMALIZED_BASE}${relativePath.replace(/^\/+/, "")}`;

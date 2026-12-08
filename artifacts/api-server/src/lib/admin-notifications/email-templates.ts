@@ -157,6 +157,35 @@ export function renderAdminNotificationEmail<E extends AdminNotificationEventTyp
     return { subject, html };
   }
 
+  if (params.eventType === "WEB_CHAT_LEAD") {
+    const p = params.payload as AdminNotificationPayloadMap["WEB_CHAT_LEAD"];
+    const subject = `Talk to Us Lead: ${p.visitorName ?? "Visitor"} (${p.visitorCity ?? "Unknown City"}) — BIDWAR Admin`;
+    const html = wrapBidWarEmailShell({
+      preheader: `${p.visitorName ?? "A visitor"} chatted on Talk to us !`,
+      title: subject,
+      appUrl,
+      logoUrl: params.logoUrl,
+      brandName: params.brandName,
+      bodyHtml: buildBodyHtml({
+        headline: "New 'Talk to us !' Chat Lead",
+        intro: "A prospective organiser interacted with the homepage Talk to us ! assistant.",
+        rows: [
+          { label: "Name", value: p.visitorName ?? "Not provided" },
+          { label: "City", value: p.visitorCity ?? "Not provided" },
+          { label: "Phone / WhatsApp", value: p.visitorPhone ?? "Not provided" },
+          { label: "Language", value: p.language },
+          { label: "Temperature", value: p.leadTemperature.toUpperCase() },
+          { label: "Explored Topics", value: p.exploredTopics.join(", ") || "General" },
+          { label: "Summary", value: p.summary },
+        ],
+        timestamp: p.submittedAt,
+        ctaLabel: "View Full Transcript",
+        ctaUrl: `${adminDashboardUrl}/leads?lead=${p.sessionId}`,
+      }),
+    });
+    return { subject, html };
+  }
+
   if (params.eventType === "EMAIL_SEND_FAILED") {
     const p = params.payload as AdminNotificationPayloadMap["EMAIL_SEND_FAILED"];
     const subject = "Email Delivery Failed — BIDWAR Admin";

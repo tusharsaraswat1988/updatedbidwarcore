@@ -22,6 +22,7 @@ import {
   logHomepageSsrSuccess,
   measureJsonBytes,
 } from "./homepage-ssr-diagnostics.js";
+import { resolveFanPlatformUrl } from "@workspace/platform-core/fan-urls";
 import { logger } from "./logger.js";
 
 type HomeInitialDataWire = {
@@ -29,7 +30,12 @@ type HomeInitialDataWire = {
   showcaseEvents: HomepagePageData["showcaseEvents"];
   clients: HomepagePageData["clients"];
   branding: Record<string, unknown>;
+  fanPlatformUrl?: string;
   generatedAt: string;
+};
+
+type RequestLike = {
+  headers?: Record<string, string | string[] | undefined>;
 };
 
 type RenderHomePageFn = (initialData: HomeInitialDataWire) => {
@@ -125,12 +131,24 @@ export async function loadRenderHomePage(): Promise<RenderHomePageFn | null> {
   }
 }
 
-function toHomeInitialData(page: HomepagePageData): HomeInitialDataWire {
+function resolveRequestFanPlatformUrl(req?: RequestLike): string {
+  const xfh = req?.headers?.["x-forwarded-host"];
+  const rawXfh = Array.isArray(xfh) ? xfh[0] : xfh;
+  const rawHost = req?.headers?.host;
+  const hostHeader = rawXfh?.trim() || (Array.isArray(rawHost) ? rawHost[0] : rawHost) || "";
+  return resolveFanPlatformUrl({
+    envUrl: process.env.FAN_PLATFORM_URL ?? process.env.VITE_FAN_PLATFORM_URL,
+    hostOrOrigin: hostHeader,
+  });
+}
+
+function toHomeInitialData(page: HomepagePageData, req?: RequestLike): HomeInitialDataWire {
   return {
     auctions: page.auctions,
     showcaseEvents: page.showcaseEvents,
     clients: page.clients,
     branding: page.branding,
+    fanPlatformUrl: resolveRequestFanPlatformUrl(req),
     generatedAt: page.generatedAt,
   };
 }
@@ -150,6 +168,7 @@ export function sendSpaHomepageFallback(res: {
 
 export async function trySendHomepageSsr(
   res: { setHeader: (k: string, v: string) => void; send: (body: string) => void },
+  req?: RequestLike,
 ): Promise<boolean> {
   const started = performance.now();
   let cacheHit = false;
@@ -169,7 +188,7 @@ export async function trySendHomepageSsr(
     }
 
     const renderStarted = performance.now();
-    const { appHtml, dehydratedState, initialData } = renderFn(toHomeInitialData(pageResult.data));
+    const { appHtml, dehydratedState, initialData } = renderFn(toHomeInitialData(pageResult.data, req));
     const renderMs = performance.now() - renderStarted;
 
     phase = "compose";

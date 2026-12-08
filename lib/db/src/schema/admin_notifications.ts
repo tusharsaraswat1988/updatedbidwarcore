@@ -50,6 +50,7 @@ export const adminNotificationSettingsTable = pgTable("admin_notification_settin
   inAppNotificationsEnabled: boolean("in_app_notifications_enabled").notNull().default(true),
   liveNotificationsEnabled: boolean("live_notifications_enabled").notNull().default(true),
   notificationSoundEnabled: boolean("notification_sound_enabled").notNull().default(false),
+  whatsappLeadSummaryEnabled: boolean("whatsapp_lead_summary_enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

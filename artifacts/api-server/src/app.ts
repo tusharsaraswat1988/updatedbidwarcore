@@ -22,6 +22,11 @@ import { jwtAuthMiddleware } from "./middleware/jwt-auth";
 import { organizerAccountStatusMiddleware } from "./middleware/organizer-account-status";
 import { ownerJoinPath } from "@workspace/api-base/owner-urls";
 import {
+  PRODUCTION_FAN_PLATFORM_ORIGIN,
+  extractFanHost,
+  isProductionBidwarMainHost,
+} from "@workspace/platform-core/fan-urls";
+import {
   assertFanPlatformBuild,
   assertServeStaticBuild,
   corsOriginDelegate,
@@ -482,8 +487,8 @@ if (serveStatic) {
     registerOgImageRoutes(app);
 
     // ── Homepage SSR (exact GET / only) — fail-open to SPA shell on error ─────
-    app.get("/", async (_req: express.Request, res: express.Response) => {
-      await trySendHomepageSsr(res);
+    app.get("/", async (req: express.Request, res: express.Response) => {
+      await trySendHomepageSsr(res, req);
     });
 
     // ── Server-side meta injection for marketing pages ────────────────────────
@@ -598,6 +603,59 @@ if (serveStatic) {
         res.sendFile(path.join(mobileDist, "index.html"));
       });
       logger.info({ path: mobileDist }, "Static: mobile-app at /mobile");
+    }
+
+    // Same-origin Fan Platform mount at /fan/ (staging, local SERVE_STATIC, preview deploys).
+    // On production main hosts (bidwar.in / www.bidwar.in), redirect cleanly to https://fan.bidwar.in
+    // so canonical Fan SEO stays exclusively on the dedicated subdomain.
+    if (existsSync(fanDist)) {
+      app.use("/fan", (req: express.Request, res: express.Response, next: express.NextFunction) => {
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          res.status(405).send("Method Not Allowed");
+          return;
+        }
+
+        const xfh = req.headers["x-forwarded-host"];
+        const rawXfh = Array.isArray(xfh) ? xfh[0] : (xfh ?? "");
+        const reqHost = extractFanHost(rawXfh || req.headers.host || "");
+
+        if (isProductionBidwarMainHost(reqHost)) {
+          const rest = req.url === "/" ? "/" : req.url;
+          res.redirect(302, `${PRODUCTION_FAN_PLATFORM_ORIGIN}${rest}`);
+          return;
+        }
+
+        // Redirect bare /fan (no trailing slash) -> /fan/ so base-relative routes resolve cleanly
+        if (req.originalUrl.split("?")[0] === "/fan") {
+          const qs = req.originalUrl.includes("?")
+            ? req.originalUrl.slice(req.originalUrl.indexOf("?"))
+            : "";
+          res.redirect(302, `/fan/${qs}`);
+          return;
+        }
+
+        const sendFanSubpathHtml = () => {
+          const html = getCachedFanIndexHtml(fanDist)
+            .replace(/(src|href)=(["'])\/assets\//g, "$1=$2/fan/assets/");
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          return res.send(html);
+        };
+
+        if (req.path === "/" || req.path === "" || req.path === "/index.html") {
+          return sendFanSubpathHtml();
+        }
+
+        return expressStaticGzip(fanDist, staticOpts)(req, res, () => {
+          const ext = path.extname(req.path);
+          if (ext && ext !== ".html") {
+            res.status(404).setHeader("Content-Type", "text/plain; charset=utf-8");
+            return res.send("Not Found");
+          }
+          return sendFanSubpathHtml();
+        });
+      });
+      logger.info({ path: fanDist }, "Static: fan-platform same-origin fallback at /fan/");
     }
 
     // Canonical SPA entry is / — never serve the built index.html at /index.html.

@@ -6,8 +6,26 @@ import { useBranding } from './hooks/use-branding';
 import { applyPwaHeadBranding } from './lib/branding-pwa';
 import './styles/global.css';
 
-/** Vite serves this app under VITE_BASE_PATH (/fan/ in local dev). Strip it so "/" stays the home route. */
-const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+/**
+ * Resolve router base path:
+ * - In local dev with VITE_BASE_PATH="/fan/", `import.meta.env.BASE_URL` is "/fan/".
+ * - In production/staging built with base="/", if served under "/fan" or "/fan/"
+ *   (e.g. staging or single-origin static deploys), detect "/fan" at runtime so
+ *   "/" stays the Fan Home route and "/:publicSlug" matches "/fan/:publicSlug".
+ */
+function resolveFanRouterBase(): string {
+  const envBase = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  if (envBase) return envBase;
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/fan' || window.location.pathname.startsWith('/fan/'))
+  ) {
+    return '/fan';
+  }
+  return '';
+}
+
+const BASE = resolveFanRouterBase();
 
 function BrandingEffects() {
   const { logos, brandName, iconVersion } = useBranding();

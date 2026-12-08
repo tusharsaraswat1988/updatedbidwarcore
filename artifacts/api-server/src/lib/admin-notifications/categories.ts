@@ -19,6 +19,7 @@ const EVENT_CATEGORY_MAP: Record<AdminNotificationEventType, AdminNotificationCa
   NEW_ORGANISER_REGISTERED: "Registration",
   NEW_TOURNAMENT_CREATED: "Tournament",
   CONTACT_FORM_SUBMISSION: "Contact",
+  WEB_CHAT_LEAD: "Contact",
   EMAIL_SEND_FAILED: "System",
   MISSING_CONFIGURATION: "System",
   DATABASE_FAILURE: "System",

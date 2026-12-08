@@ -62,6 +62,7 @@ const OrganizerPortal = lazyWithRetry(() => import("@/pages/organizer-portal"));
 const OrganizerProfile = lazyWithRetry(() => import("@/pages/organizer-profile"));
 const LiveViewer = lazyWithRetry(() => import("@/pages/liveviewer"));
 const AdminCommunicationCenter = lazyWithRetry(() => import("@/pages/admin-communication-center"));
+const AdminWebChatLeads = lazyWithRetry(() => import("@/pages/admin-web-chat-leads"));
 const AdminCommunicate = lazyWithRetry(() => import("@/pages/admin-communicate"));
 const AdminAdminNotifications = lazyWithRetry(() => import("@/pages/admin-admin-notifications"));
 const AdminAdminNotificationSettings = lazyWithRetry(() => import("@/pages/admin-admin-notification-settings"));
@@ -320,6 +321,7 @@ function PlatformRouter() {
         <Route path="/admin/settings/intelligence/:tab" component={AdminIntelligence} />
         <Route path="/admin/communication/:tab" component={AdminCommunicationCenter} />
         <Route path="/admin/communication" component={AdminCommunicationCenter} />
+        <Route path="/admin/leads" component={AdminWebChatLeads} />
         <Route path="/admin/settings/communication/logs">{() => <Redirect to="/admin/communication/logs" />}</Route>
         <Route path="/admin/settings/communication/:tab">{(params) => <Redirect to={`/admin/communication/${params?.tab || "sms"}`} />}</Route>
         <Route path="/admin/settings/communication">{() => <Redirect to="/admin/communication/sms" />}</Route>

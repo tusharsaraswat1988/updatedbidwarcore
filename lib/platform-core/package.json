@@ -26,6 +26,7 @@
     "./owner-urls": "./src/owner-urls.ts",
     "./email": "./src/email.ts",
     "./mobile-app-urls": "./src/mobile-app-urls.ts",
+    "./fan-urls": "./src/fan-urls.ts",
     "./dev-cors": "./src/dev-cors.ts",
     "./vite-proxy": "./src/vite-proxy.ts"
   },
