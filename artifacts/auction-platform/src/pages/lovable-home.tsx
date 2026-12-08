@@ -119,34 +119,6 @@ function LiveBadge({ label = "LIVE" }: { label?: string }) {
   );
 }
 
-function StatTile({ value, label, sub }: { value: string; label: string; sub?: string }) {
-  const isCompact = value.length > 5;
-  const isMini = value.length > 8;
-
-  return (
-    <div className="scoreboard-tile flex flex-col justify-between gap-1 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-xl bg-card/60 border border-white/10 transition-colors hover:border-primary/40 min-h-[84px]">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground break-words leading-tight" title={label}>
-        {label}
-      </span>
-      <span
-        className={`font-display font-bold leading-tight text-primary count-flicker break-words ${
-          isMini ? "text-lg sm:text-xl" : isCompact ? "text-2xl sm:text-2xl" : "text-2xl sm:text-3xl"
-        }`}
-        title={value}
-      >
-        {value}
-      </span>
-      {sub ? (
-        <span className="text-[11px] text-muted-foreground/80 break-words leading-tight" title={sub}>
-          {sub}
-        </span>
-      ) : (
-        <span className="h-1.5" />
-      )}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Interactive Live Bidding Simulation Card                           */
 /* ------------------------------------------------------------------ */
@@ -497,7 +469,7 @@ function Header({ onOpenDrawer, goBlog, goAcademy }: {
 
         <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1 text-sm font-medium text-slate-600">
           <a href="#offerings" onClick={(e) => scrollToSection("offerings", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Platform</a>
-          <a href="#how-it-works" onClick={(e) => scrollToSection("how-it-works", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">How it works</a>
+          <a href="#features" onClick={(e) => scrollToSection("features", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">How it works</a>
           <a href="#tournament-galleries" onClick={(e) => scrollToSection("tournament-galleries", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Events</a>
           <a href="#pricing" onClick={(e) => scrollToSection("pricing", e)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-slate-950">Pricing</a>
           <div className="relative group">
@@ -2038,76 +2010,5 @@ function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Geometric Bid-Pulse Network Motif                                  */
-/* ------------------------------------------------------------------ */
-
-function BidPulseMotif({ className }: { className?: string }) {
-  const nodes = [
-    { x: 200, y: 60 }, { x: 320, y: 130 }, { x: 320, y: 270 },
-    { x: 200, y: 340 }, { x: 80, y: 270 }, { x: 80, y: 130 },
-    { x: 260, y: 200 }, { x: 140, y: 200 },
-  ];
-  return (
-    <svg viewBox="0 0 400 400" className={className} aria-hidden="true">
-      <defs>
-        <radialGradient id="bp-core2" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="oklch(0.90 0.17 88)" stopOpacity="0.45" />
-          <stop offset="70%" stopColor="oklch(0.75 0.19 65)" stopOpacity="0.05" />
-          <stop offset="100%" stopColor="transparent" />
-        </radialGradient>
-        <linearGradient id="bp-line" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="oklch(0.90 0.17 88)" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="oklch(0.60 0.15 265)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      <circle cx="200" cy="200" r="150" fill="url(#bp-core2)" />
-
-      <g fill="none" stroke="oklch(0.85 0.17 88)" strokeOpacity="0.2">
-        {[70, 110, 150, 190].map((r, i) => (
-          <polygon
-            key={r}
-            points={Array.from({ length: 6 }).map((_, k) => {
-              const a = (Math.PI / 3) * k - Math.PI / 2;
-              return `${200 + Math.cos(a) * r},${200 + Math.sin(a) * r}`;
-            }).join(" ")}
-            strokeWidth={i === 0 ? 1.2 : 0.8}
-            strokeDasharray={i % 2 ? "2 5" : "0"}
-            opacity={1 - i * 0.18}
-          />
-        ))}
-      </g>
-
-      <g stroke="url(#bp-line)" strokeWidth="0.7">
-        {nodes.map((n, i) =>
-          nodes.slice(i + 1).map((m, j) => {
-            const d = Math.hypot(n.x - m.x, n.y - m.y);
-            if (d > 200) return null;
-            return <line key={`${i}-${j}`} x1={n.x} y1={n.y} x2={m.x} y2={m.y} opacity="0.4" />;
-          })
-        )}
-      </g>
-
-      <g fill="none" stroke="oklch(0.85 0.17 88)" strokeWidth="0.6" opacity="0.3">
-        <circle cx="200" cy="200" r="50" />
-        <circle cx="200" cy="200" r="90" strokeDasharray="1 4" />
-      </g>
-
-      <g>
-        {nodes.map((n, i) => (
-          <g key={i}>
-            <circle cx={n.x} cy={n.y} r={i < 6 ? 3 : 2} fill="oklch(0.90 0.17 88)" opacity="0.8" />
-            <circle cx={n.x} cy={n.y} r="8" fill="none" stroke="oklch(0.85 0.17 88)" strokeOpacity="0.3" />
-          </g>
-        ))}
-      </g>
-
-      <circle cx="200" cy="200" r="4" fill="oklch(0.90 0.17 88)" />
-      <circle cx="200" cy="200" r="12" fill="none" stroke="oklch(0.85 0.17 88)" strokeWidth="1" opacity="0.5" />
-    </svg>
   );
 }
