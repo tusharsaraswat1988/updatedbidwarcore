@@ -39,6 +39,13 @@ export function PublicNavbar() {
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setMoreMenuOpen(false);
+    setMobileMenuOpen(false);
+    setMobileSolutionsOpen(false);
+  }, [path]);
   const headerLogoSrc = useMemo(() => {
     const adminWordmark = getBrandWordmarkSrc(logos, lightHeaderPreset.logoOrder);
     return adminWordmark || getPublicBrandLogoSrc(lightHeaderPreset.logoOrder, iconVersion);
@@ -125,9 +132,7 @@ export function PublicNavbar() {
       if (event instanceof KeyboardEvent) {
         if (event.key === "Escape") {
           setMoreMenuOpen(false);
-          if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-          }
+          moreTriggerRef.current?.focus();
         }
         return;
       }
@@ -145,8 +150,8 @@ export function PublicNavbar() {
 
   return (
     <>
-      <nav aria-label="Primary navigation" className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="h-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <nav aria-label="Primary navigation" className="h-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
           <a href="/" className="flex items-center shrink-0 mr-2 xl:mr-6" aria-label="BidWar Home">
             <BrandLogoImage
               src={headerLogoSrc}
@@ -197,6 +202,7 @@ export function PublicNavbar() {
               className="relative"
             >
               <button
+                ref={moreTriggerRef}
                 className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer ${
                   isMorePath || isSolutionsPath || isBlogPath || moreMenuOpen ? "text-slate-900 bg-slate-100 font-semibold" : ""
                 }`}
@@ -214,23 +220,26 @@ export function PublicNavbar() {
                 />
               </button>
               <div
+                role="menu"
+                aria-label="More navigation links"
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest("a")) {
                     setMoreMenuOpen(false);
                   }
                 }}
-                className={`absolute right-0 top-full z-40 mt-2 w-[620px] rounded-xl border border-slate-200 bg-white p-5 shadow-lg transition ${
+                className={`bw-dropdown-panel absolute left-1/2 -translate-x-1/2 top-full z-40 mt-2 w-[min(calc(100vw-2rem),600px)] p-4 transition ${
                   moreMenuOpen ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
                 }`}
               >
                 <div className="grid grid-cols-3 gap-5">
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">By Sport</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 font-mono">By Sport</div>
                     <div className="space-y-0.5 mt-1">
                       {SOLUTION_SPORT_LINKS.map((link) => (
                         <a
                           key={link.href}
                           href={link.href}
+                          role="menuitem"
                           className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
                             path === link.href
                               ? "bg-slate-100 text-slate-900 font-semibold"
@@ -244,12 +253,29 @@ export function PublicNavbar() {
                   </div>
 
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">Platform</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 font-mono">Platform</div>
                     <div className="space-y-0.5 mt-1">
+                      <a
+                        href="/#auction-screens"
+                        role="menuitem"
+                        onClick={(e) => onSectionClick("auction-screens", e)}
+                        className="block rounded-lg px-2 py-1.5 text-[13px] font-medium text-slate-900 hover:bg-slate-100 transition-colors"
+                      >
+                        Product Screens (7)
+                      </a>
+                      <a
+                        href="/#simulator"
+                        role="menuitem"
+                        onClick={(e) => onSectionClick("simulator", e)}
+                        className="block rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        Live Auction Simulator
+                      </a>
                       {SOLUTION_PLATFORM_LINKS.map((link) => (
                         <a
                           key={link.href}
                           href={link.href}
+                          role="menuitem"
                           className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
                             path === link.href
                               ? "bg-slate-100 text-slate-900 font-semibold"
@@ -263,22 +289,35 @@ export function PublicNavbar() {
                   </div>
 
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">Resources</div>
+                    <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 font-mono">Resources</div>
                     <div className="space-y-0.5 mt-1">
                       <a
                         href="/bpl"
-                        className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
+                        role="menuitem"
+                        className={`block rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors ${
                           path === "/bpl" || path.startsWith("/bpl/")
+                            ? "bg-slate-100 text-slate-900 font-semibold"
+                            : "text-slate-900 hover:bg-slate-100"
+                        }`}
+                      >
+                        BidWar Premier League
+                      </a>
+                      <a
+                        href="/how-to-use"
+                        role="menuitem"
+                        className={`block rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
+                          isAcademyPath
                             ? "bg-slate-100 text-slate-900 font-semibold"
                             : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                         }`}
                       >
-                        BidWar Premier League
+                        How to Use BidWar
                       </a>
                       {MORE_NAV_LINKS.map((link) => (
                         <a
                           key={link.label}
                           href={link.href}
+                          role="menuitem"
                           onClick={(e) => {
                             if ("sectionId" in link && link.sectionId) {
                               onSectionClick(link.sectionId, e);
@@ -296,17 +335,19 @@ export function PublicNavbar() {
                     </div>
                   </div>
                 </div>
-                <div className="pt-3 mt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 px-1">
+                <div className="pt-3 mt-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 px-1">
                   <a
-                    href="/#offerings"
-                    onClick={(e) => onSectionClick("offerings", e)}
-                    className="inline-flex items-center gap-1 hover:text-slate-900 transition font-medium"
+                    href={liveFanPagesUrl}
+                    target={isExternalFanLink ? "_blank" : undefined}
+                    rel={isExternalFanLink ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:text-emerald-800 transition-colors"
                   >
-                    <span>Explore all modules</span>
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                    <Radio className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
+                    <span>Open Live Fan Pages</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   </a>
                   <a href="/contact" className="inline-flex items-center gap-1 hover:text-slate-900 transition font-medium">
-                    <span>Custom tournament setup? Contact us</span>
+                    <span>Contact Tournament Desk</span>
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   </a>
                 </div>
@@ -319,7 +360,7 @@ export function PublicNavbar() {
               href={liveFanPagesUrl}
               target={isExternalFanLink ? "_blank" : undefined}
               rel={isExternalFanLink ? "noopener noreferrer" : undefined}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2.5 sm:px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3.5 py-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
               aria-label="Live Fan Pages — open live scores and auction results"
             >
               <Radio className="h-3.5 w-3.5 text-emerald-600 shrink-0" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -345,8 +386,8 @@ export function PublicNavbar() {
               )}
             </button>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </header>
 
       {mobileMenuOpen ? (
         <>

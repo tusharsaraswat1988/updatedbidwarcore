@@ -371,12 +371,16 @@ function Header({
   const liveFanPagesUrl = LIVE_FAN_PAGES_URL;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!moreOpen) return;
     const onOutsideOrEsc = (event: globalThis.MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent) {
-        if (event.key === "Escape") setMoreOpen(false);
+        if (event.key === "Escape") {
+          setMoreOpen(false);
+          moreTriggerRef.current?.focus();
+        }
         return;
       }
       if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
@@ -433,10 +437,9 @@ function Header({
           <div
             ref={moreRef}
             className="relative"
-            onMouseEnter={() => setMoreOpen(true)}
-            onMouseLeave={() => setMoreOpen(false)}
           >
             <button
+              ref={moreTriggerRef}
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
               aria-expanded={moreOpen}
@@ -444,7 +447,7 @@ function Header({
               aria-label="Open more navigation links"
               className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 transition-colors whitespace-nowrap cursor-pointer ${
                 moreOpen
-                  ? "bg-slate-100 text-slate-950"
+                  ? "bg-slate-100 text-slate-950 font-semibold"
                   : "hover:bg-slate-100 hover:text-slate-950"
               }`}
             >
@@ -458,8 +461,9 @@ function Header({
 
             <div
               role="menu"
+              aria-label="More navigation links"
               style={{ backgroundColor: "#FFFFFF" }}
-              className={`absolute left-1/2 -translate-x-1/2 top-full z-50 mt-2 w-[min(92vw,640px)] rounded-2xl border border-slate-200 bg-white p-5 shadow-xl ${
+              className={`bw-dropdown-panel absolute left-1/2 -translate-x-1/2 top-full z-50 mt-2 w-[min(calc(100vw-2rem),600px)] p-4 ${
                 moreOpen ? "block" : "hidden"
               }`}
             >
@@ -793,8 +797,8 @@ const PRODUCT_DISCOVERY_CARDS = [
 function Hero({ goSignup }: { goSignup: () => void }) {
   return (
     <section id="top" className="relative overflow-hidden bg-white border-b border-slate-200">
-      <div className="mx-auto max-w-7xl px-5 pt-8 pb-10 sm:pt-11 sm:pb-12 lg:pt-12 lg:pb-14">
-        <div className="grid min-w-0 gap-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-10">
+      <div className="mx-auto max-w-7xl px-5 pt-7 pb-9 sm:pt-9 sm:pb-11 lg:pt-10 lg:pb-12">
+        <div className="grid min-w-0 gap-7 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-10">
           <div className="flex min-w-0 flex-col justify-center">
             <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
               SPORTS AUCTION &amp; TOURNAMENT MANAGEMENT PLATFORM
@@ -858,7 +862,7 @@ function Hero({ goSignup }: { goSignup: () => void }) {
         </div>
 
         {/* 4 Connected Product Discovery Cards (Single Authoritative Product Row) */}
-        <div id="offerings" className="mt-9 lg:mt-10 scroll-mt-24">
+        <div id="offerings" className="mt-7 lg:mt-8 scroll-mt-24">
           <span id="capabilities" className="sr-only" aria-hidden="true" />
           <span id="solutions" className="sr-only" aria-hidden="true" />
           <span id="sports" className="sr-only" aria-hidden="true" />
@@ -1122,7 +1126,7 @@ function ProductShowcase({
     <section
       id="auction-screens"
       data-alias="surfaces"
-      className="border-y border-slate-200 bg-slate-50 py-16 sm:py-20 scroll-mt-20"
+      className="border-y border-slate-200 bg-slate-50 py-16 sm:py-20 scroll-mt-24"
     >
       <div className="mx-auto max-w-7xl px-5">
         <span id="experience-bidding" className="sr-only" aria-hidden="true" />
@@ -1149,7 +1153,7 @@ function ProductShowcase({
             type="button"
             onClick={() => scrollTabs("left")}
             aria-label="Scroll product screens left"
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100 transition shadow-xs sm:flex cursor-pointer"
+            className="bw-carousel-btn shrink-0"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
           </button>
@@ -1206,7 +1210,7 @@ function ProductShowcase({
             type="button"
             onClick={() => scrollTabs("right")}
             aria-label="Scroll product screens right"
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100 transition shadow-xs sm:flex cursor-pointer"
+            className="bw-carousel-btn shrink-0"
           >
             <ChevronRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
           </button>
@@ -1381,7 +1385,7 @@ function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="border-y border-slate-200 bg-slate-50 py-16 sm:py-20 scroll-mt-20"
+      className="border-y border-slate-200 bg-slate-50 py-16 sm:py-20 scroll-mt-24"
     >
       <div className="mx-auto max-w-7xl px-5">
         <span id="academy" className="sr-only" aria-hidden="true" />
@@ -1423,7 +1427,7 @@ function HowItWorks() {
             {steps.map((item) => (
               <div
                 key={item.step}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-sm"
+                className="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-sm"
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between">
@@ -1580,7 +1584,7 @@ function RealTournaments({
     <section
       id="tournament-galleries"
       data-alias="tournaments"
-      className="bg-white py-16 sm:py-20 scroll-mt-20"
+      className="bg-white py-16 sm:py-20 scroll-mt-24"
     >
       <div className="mx-auto max-w-7xl px-5">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

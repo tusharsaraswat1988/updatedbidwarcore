@@ -219,7 +219,7 @@ export function OrganizerVideoReviews({
             data-review-card=""
             className={
               isLight
-                ? "group relative flex w-full max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:w-[min(22rem,85%)] md:w-[380px]"
+                ? "group relative flex w-[calc(100%-0.5rem)] max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:w-[340px] lg:w-[360px]"
                 : "panel group relative flex w-full max-w-full min-w-0 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-card/40 p-5 shadow-lg sm:w-[min(22rem,85%)] md:w-[380px]"
             }
           >
@@ -285,13 +285,13 @@ export function OrganizerVideoReviews({
               )}
 
               {/* Quote */}
-              <div className="mt-4 flex items-start gap-2.5">
+              <div className="mt-3.5 flex items-start gap-2">
                 <Quote
                   className={isLight ? "h-4 w-4 shrink-0 text-slate-300 mt-0.5" : "h-4 w-4 shrink-0 text-primary/40 mt-0.5"}
                   strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                   aria-hidden="true"
                 />
-                <p className={isLight ? "min-w-0 break-words text-sm leading-relaxed text-slate-700" : "min-w-0 break-words text-xs font-normal italic leading-relaxed text-foreground/85"}>
+                <p className={isLight ? "min-w-0 break-words text-[13px] leading-relaxed text-slate-700 line-clamp-5" : "min-w-0 break-words text-xs font-normal italic leading-relaxed text-foreground/85"}>
                   {r.quote}
                 </p>
               </div>

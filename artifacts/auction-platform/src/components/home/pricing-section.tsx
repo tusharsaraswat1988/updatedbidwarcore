@@ -95,8 +95,10 @@ export function PricingSection({
             </div>
           )}
           {isLight && (
-            <p className="mx-auto max-w-2xl text-xs text-slate-500">
-              Free Trial covers up to 2 teams using virtual points purses with no credit card required. Auction Licenses cover the Auction Module; Sports Scoring is licensed separately.
+            <p className="mx-auto max-w-2xl text-xs leading-relaxed text-slate-600">
+              Free Trial covers up to 2 teams using virtual points purses with no credit card required.{" "}
+              <span className="font-semibold text-slate-800">One-time Auction Licenses</span> cover the Auction Module;{" "}
+              <span className="font-semibold text-slate-800">Sports Scoring</span> is licensed separately.
             </p>
           )}
         </div>
@@ -176,14 +178,14 @@ export function PricingSection({
               return (
                 <article
                   key={p.label}
-                  className={`relative flex flex-col justify-between p-6 rounded-xl bg-white transition-all duration-150 ${
+                  className={`relative flex h-full flex-col justify-between p-6 rounded-xl bg-white transition-all duration-150 ${
                     p.highlight
                       ? "border-2 border-slate-900 shadow-md"
                       : "border border-slate-200 shadow-xs hover:border-slate-300"
                   }`}
                 >
                   {p.badge && (
-                    <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap">
+                    <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[10px] font-mono font-semibold uppercase tracking-wider whitespace-nowrap shadow-xs">
                       {p.badge}
                     </div>
                   )}

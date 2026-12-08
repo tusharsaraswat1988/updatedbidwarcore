@@ -9,7 +9,6 @@ import {
   Phone,
   Radio,
   Send,
-  Sparkles,
   Tag,
   User,
   X,
@@ -219,6 +218,51 @@ function normalizeLang(raw?: string | null): WebChatLanguage {
   return "hinglish";
 }
 
+const WELCOME_INTENTS = new Set(["WELCOME", "PERSONALIZED_WELCOME", "LANGUAGE_SWITCH"]);
+
+function isWelcomeMessage(msg: ChatMessageDto): boolean {
+  return msg.sender === "bot" && WELCOME_INTENTS.has(String(msg.metadata?.intent ?? ""));
+}
+
+/**
+ * Ensures only ONE welcome message is displayed in the chat stream at any time,
+ * preventing stacked multi-language welcome messages from historical language switches.
+ */
+function deduplicateWelcomeMessages(msgs: ChatMessageDto[]): ChatMessageDto[] {
+  const welcomeMsgs = msgs.filter(isWelcomeMessage);
+  if (welcomeMsgs.length <= 1) return msgs;
+  const latestId = welcomeMsgs[welcomeMsgs.length - 1].id;
+  return msgs.filter((m) => !isWelcomeMessage(m) || m.id === latestId);
+}
+
+function buildLocalWelcomeGreeting(lang: WebChatLanguage, name?: string | null, city?: string | null): string {
+  const cleanName = name?.trim();
+  const cleanCity = city?.trim();
+  if (cleanName) {
+    const cityNote = cleanCity ? ` (${cleanCity})` : "";
+    switch (lang) {
+      case "english":
+        return `Great to meet you, ${cleanName}${cityNote}! Welcome to BidWar. Pick any topic below or type your question—I'm here to help you run a smooth tournament.`;
+      case "bengali":
+        return `স্বাগতম ${cleanName}${cityNote}! BidWar-এ আপনাকে পেয়ে খুব ভালো লাগল। নিচের যেকোনো অপশনে ক্লিক করুন বা আপনার প্রশ্ন লিখুন।`;
+      case "nepali":
+        return `स्वागत छ ${cleanName}${cityNote}! BidWar मा हजुरलाई स्वागत छ। तलको कुनै पनि विषय छान्नुहोस् वा आफ्नो प्रश्न लेख्नुहोस्।`;
+      default:
+        return `Namaste ${cleanName}${cityNote}! BidWar mein aapka swagat hai. Niche diye gaye options mein se kuch bhi choose karein ya seedhe apna sawal likhein!`;
+    }
+  }
+  switch (lang) {
+    case "english":
+      return "Hi! Welcome to BidWar — India's live sports auction & scoring platform. Please share your Name & City so our team can assist you better.";
+    case "bengali":
+      return "নমস্কার! BidWar-এ স্বাগতম — লাইভ প্লেয়ার অকশন ও স্কোরিং প্ল্যাটফর্ম। শুরু করতে আপনার নাম ও শহরের নাম লিখুন।";
+    case "nepali":
+      return "नमस्ते! BidWar मा स्वागत छ — लाइभ प्लेयर अक्सन र स्कोरिङ प्लेटफर्म। सुरु गर्न कृपया आफ्नो नाम र सहर लेख्नुहोस्।";
+    default:
+      return "Namaste! BidWar mein aapka swagat hai. Shuru karne ke liye apna Naam aur City batayein — main turant aapki madad karta hoon!";
+  }
+}
+
 export function TalkToUsWidget({
   hideFloatingCta = false,
   externalOpenSignal = 0,
@@ -251,6 +295,7 @@ export function TalkToUsWidget({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const scrollEndRef = useRef<HTMLDivElement>(null);
+  const langReqSeqRef = useRef(0);
 
   useEffect(() => {
     if (externalOpenSignal > 0) {
@@ -268,6 +313,15 @@ export function TalkToUsWidget({
     }, 5500);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -295,7 +349,7 @@ export function TalkToUsWidget({
         messages: ChatMessageDto[];
       };
       setSession(data.session);
-      setMessages(data.messages ?? []);
+      setMessages(deduplicateWelcomeMessages(data.messages ?? []));
       setLanguage(normalizeLang(data.session.language));
       if (data.session.visitorName) setNameInput(data.session.visitorName);
       if (data.session.visitorCity) setCityInput(data.session.visitorCity);
@@ -320,23 +374,53 @@ export function TalkToUsWidget({
   }
 
   async function handleLanguageChange(nextLang: WebChatLanguage) {
+    const reqId = ++langReqSeqRef.current;
     setLanguage(nextLang);
     const active = session ?? (await ensureSession(nextLang));
-    if (!active) return;
+    if (!active || reqId !== langReqSeqRef.current) return;
+
+    const optimisticGreeting = buildLocalWelcomeGreeting(
+      nextLang,
+      active.visitorName || nameInput,
+      active.visitorCity || cityInput,
+    );
+    setMessages((prev) => {
+      const hasWelcome = prev.some(isWelcomeMessage);
+      if (!hasWelcome) return prev;
+      return deduplicateWelcomeMessages(
+        prev.map((m) =>
+          isWelcomeMessage(m)
+            ? { ...m, content: optimisticGreeting, metadata: { ...m.metadata, language: nextLang } }
+            : m,
+        ),
+      );
+    });
+
     try {
       const res = await fetch(`/api/web-chat/session/${encodeURIComponent(active.sessionToken)}/profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language: nextLang }),
       });
-      if (!res.ok) return;
+      if (!res.ok || reqId !== langReqSeqRef.current) return;
       const data = (await res.json()) as {
         session: ChatSessionDto;
         addedMessages?: ChatMessageDto[];
+        updatedWelcomeMessage?: ChatMessageDto;
       };
+      if (reqId !== langReqSeqRef.current) return;
       setSession(data.session);
-      if (data.addedMessages?.length) {
-        setMessages((prev) => [...prev, ...data.addedMessages!]);
+      if (data.updatedWelcomeMessage) {
+        setMessages((prev) => {
+          const updated = data.updatedWelcomeMessage!;
+          const hasWelcome = prev.some(isWelcomeMessage);
+          const next = hasWelcome
+            ? prev.map((m) => (isWelcomeMessage(m) ? updated : m))
+            : [updated, ...prev];
+          return deduplicateWelcomeMessages(next);
+        });
+      } else if (data.addedMessages?.length) {
+        setMessages((prev) => deduplicateWelcomeMessages([...prev, ...data.addedMessages!]));
       }
     } catch {
       // keep local language selection
@@ -370,10 +454,20 @@ export function TalkToUsWidget({
       const data = (await res.json()) as {
         session: ChatSessionDto;
         addedMessages?: ChatMessageDto[];
+        updatedWelcomeMessage?: ChatMessageDto;
       };
       setSession(data.session);
-      if (data.addedMessages?.length) {
-        setMessages((prev) => [...prev, ...data.addedMessages!]);
+      if (data.updatedWelcomeMessage) {
+        setMessages((prev) => {
+          const updated = data.updatedWelcomeMessage!;
+          const hasWelcome = prev.some(isWelcomeMessage);
+          const next = hasWelcome
+            ? prev.map((m) => (isWelcomeMessage(m) ? updated : m))
+            : [updated, ...prev];
+          return deduplicateWelcomeMessages(next);
+        });
+      } else if (data.addedMessages?.length) {
+        setMessages((prev) => deduplicateWelcomeMessages([...prev, ...data.addedMessages!]));
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not save details");
@@ -511,21 +605,22 @@ export function TalkToUsWidget({
       {isOpen ? (
         <div
           role="dialog"
+          aria-modal="false"
           aria-label="Talk to us ! BidWar Assistant"
-          className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-50 flex h-[min(600px,82vh)] w-[calc(100vw-1.5rem)] sm:w-[410px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+          className="fixed bottom-[4.75rem] right-3 md:bottom-6 md:right-6 z-50 flex h-[min(560px,78vh)] w-[calc(100vw-1.5rem)] sm:w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
         >
           {/* Header */}
           <div className="bg-slate-950 px-4 py-3 text-white">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-                  <MessageCircle className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-800 border border-slate-700 text-amber-300">
+                  <MessageCircle className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-bold tracking-tight">BidWar Live Desk</span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                       Online
                     </span>
                   </div>
@@ -541,24 +636,25 @@ export function TalkToUsWidget({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close chat"
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
               </button>
             </div>
 
             {/* 4-Language Switcher */}
-            <div className="mt-2.5 flex items-center gap-1 overflow-x-auto pb-0.5">
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {LANGUAGE_OPTIONS.map((opt) => {
                 const active = language === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => void handleLanguageChange(opt.id)}
                     className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       active
-                        ? "bg-amber-400 text-slate-950"
+                        ? "bg-white text-slate-950 shadow-xs"
                         : "bg-slate-800/90 text-slate-200 hover:bg-slate-700"
                     }`}
                   >

@@ -71,11 +71,28 @@ router.post("/web-chat/session", webChatLimiter, async (req, res) => {
       .limit(1);
 
     if (existing) {
-      const messages = await db
+      const allMessages = await db
         .select()
         .from(webChatMessagesTable)
         .where(eq(webChatMessagesTable.sessionId, existing.id))
         .orderBy(asc(webChatMessagesTable.id));
+
+      // Collapse legacy duplicate welcome/language-switch greetings to the single latest welcome.
+      const welcomeIntents = new Set(["WELCOME", "PERSONALIZED_WELCOME", "LANGUAGE_SWITCH"]);
+      const welcomeMsgs = allMessages.filter(
+        (m) => m.sender === "bot" && welcomeIntents.has(String((m.metadata as Record<string, unknown> | null)?.intent ?? "")),
+      );
+      const latestWelcomeId = welcomeMsgs.length > 0 ? welcomeMsgs[welcomeMsgs.length - 1].id : null;
+      const messages =
+        welcomeMsgs.length > 1
+          ? allMessages.filter((m) => {
+              const intent = String((m.metadata as Record<string, unknown> | null)?.intent ?? "");
+              if (m.sender === "bot" && welcomeIntents.has(intent)) {
+                return m.id === latestWelcomeId;
+              }
+              return true;
+            })
+          : allMessages;
 
       res.json({ session: existing, messages });
       return;
@@ -169,6 +186,7 @@ router.patch("/web-chat/session/:token/profile", webChatLimiter, async (req, res
     .returning();
 
   const addedMessages: (typeof webChatMessagesTable.$inferSelect)[] = [];
+  let updatedWelcomeMessage: (typeof webChatMessagesTable.$inferSelect) | undefined;
 
   if (profileJustCompleted) {
     const [userIntro] = await db
@@ -196,17 +214,43 @@ router.patch("/web-chat/session/:token/profile", webChatLimiter, async (req, res
     if (userIntro) addedMessages.push(userIntro);
     if (botWelcome) addedMessages.push(botWelcome);
   } else if (parsed.data.language && parsed.data.language !== session.language) {
-    const [langNotice] = await db
-      .insert(webChatMessagesTable)
-      .values({
-        sessionId: session.id,
-        sender: "bot",
-        messageType: "text",
-        content: buildWelcomeGreeting(nextLang, nextName, nextCity),
-        metadata: { intent: "LANGUAGE_SWITCH", language: nextLang },
-      })
-      .returning();
-    if (langNotice) addedMessages.push(langNotice);
+    const existingMessages = await db
+      .select()
+      .from(webChatMessagesTable)
+      .where(eq(webChatMessagesTable.sessionId, session.id))
+      .orderBy(asc(webChatMessagesTable.id));
+
+    const welcomeIntents = new Set(["WELCOME", "PERSONALIZED_WELCOME", "LANGUAGE_SWITCH"]);
+    const existingWelcome = [...existingMessages]
+      .reverse()
+      .find((m) => m.sender === "bot" && welcomeIntents.has(String((m.metadata as Record<string, unknown> | null)?.intent ?? "")));
+
+    const newGreeting = buildWelcomeGreeting(nextLang, nextName, nextCity);
+    const newIntent = nextName ? "PERSONALIZED_WELCOME" : "WELCOME";
+
+    if (existingWelcome) {
+      const [patched] = await db
+        .update(webChatMessagesTable)
+        .set({
+          content: newGreeting,
+          metadata: { intent: newIntent, language: nextLang },
+        })
+        .where(eq(webChatMessagesTable.id, existingWelcome.id))
+        .returning();
+      updatedWelcomeMessage = patched;
+    } else {
+      const [langNotice] = await db
+        .insert(webChatMessagesTable)
+        .values({
+          sessionId: session.id,
+          sender: "bot",
+          messageType: "text",
+          content: newGreeting,
+          metadata: { intent: newIntent, language: nextLang },
+        })
+        .returning();
+      if (langNotice) addedMessages.push(langNotice);
+    }
   }
 
   if (phoneNewlyAdded) {
@@ -215,7 +259,7 @@ router.patch("/web-chat/session/:token/profile", webChatLimiter, async (req, res
     });
   }
 
-  res.json({ session: updated ?? session, addedMessages });
+  res.json({ session: updated ?? session, addedMessages, updatedWelcomeMessage });
 });
 
 router.post("/web-chat/session/:token/message", webChatLimiter, async (req, res) => {

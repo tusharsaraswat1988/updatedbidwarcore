@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import {
   HOME_SCROLL_TOP_THRESHOLD,
   isPastScrollThreshold,
@@ -59,13 +60,13 @@ export function ScrollToTopButton({
       aria-label="Scroll back to top"
       title="Scroll to top"
       className={cn(
-        "bw-scroll-top fixed z-40 flex h-11 w-11 items-center justify-center rounded-full border border-primary/50 bg-black/85 text-primary shadow-[0_10px_30px_rgba(0,0,0,0.8),0_0_15px_rgba(245,158,11,0.3)] backdrop-blur-md hover:border-primary hover:bg-primary/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        "bw-scroll-top fixed z-40 flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-900 shadow-md backdrop-blur-md transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer",
         placement === "desktop-left"
           ? "bottom-6 left-6 right-auto max-md:hidden"
-          : "bottom-24 right-5 sm:right-6",
+          : "bottom-20 right-4 sm:bottom-6 sm:right-6",
       )}
     >
-      <ArrowUp className="h-5 w-5" aria-hidden="true" />
+      <ArrowUp className="h-5 w-5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
     </button>
   );
 }

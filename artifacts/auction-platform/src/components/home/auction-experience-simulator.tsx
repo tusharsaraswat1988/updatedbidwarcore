@@ -19,6 +19,7 @@ import {
   Minimize2,
   Sparkles,
   Shield,
+  X,
 } from "lucide-react";
 import { usePublicBranding } from "@/lib/initial-data/use-public-branding";
 import { getBrandWordmarkSrc, getPublicBrandLogoSrc, getBrandLogoAlt } from "@/lib/brand-assets";
@@ -759,8 +760,8 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
                 aria-pressed={active}
                 className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${
                   active
-                    ? "bg-primary text-primary-foreground shadow-md"
-                    : "text-white/70 hover:text-white hover:bg-white/5"
+                    ? "bg-amber-400 text-slate-950 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-white/10"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -856,6 +857,7 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
                     player={currentPlayer}
                     bid={currentBid}
                     leadingTeam={leadingTeam}
+                    teams={teams}
                     status={status}
                     timer={timerSeconds}
                     remainingPurse={leadingTeam.purse - (status === "sold" ? currentBid : 0)}
@@ -956,9 +958,10 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
               <button
                 type="button"
                 onClick={() => setShowManualModal(false)}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-white/10 hover:text-foreground text-sm font-bold cursor-pointer"
+                aria-label="Close manual allotment dialog"
+                className="rounded-lg p-2 text-muted-foreground hover:bg-white/10 hover:text-foreground cursor-pointer"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -1377,6 +1380,7 @@ function ActualLedStageView({
   player,
   bid,
   leadingTeam,
+  teams,
   status,
   timer,
   remainingPurse,
@@ -1384,6 +1388,7 @@ function ActualLedStageView({
   player: DemoPlayer;
   bid: number;
   leadingTeam: DemoTeam;
+  teams: DemoTeam[];
   status: "active" | "sold" | "unsold";
   timer: number;
   remainingPurse: number;
@@ -1444,8 +1449,8 @@ function ActualLedStageView({
             </div>
           </div>
           {isSold && (
-            <span className="text-[9px] font-mono font-bold text-white/70 pl-2 border-l border-white/10 hidden sm:inline">
-              👀 AWAITING
+            <span className="text-[9px] font-mono font-bold text-emerald-400 pl-2 border-l border-white/10 hidden sm:inline">
+              AWAITING NEXT
             </span>
           )}
         </div>
@@ -1555,7 +1560,7 @@ function ActualLedStageView({
               <span className="text-white/40">3 TEAMS</span>
             </div>
 
-            {TEAMS_DATA.map((t) => {
+            {teams.map((t) => {
               const isLead = t.id === leadingTeam.id;
               return (
                 <div

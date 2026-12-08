@@ -72,7 +72,7 @@ export default function ArticlePage({ slug }: ArticlePageProps) {
                 </Link>
               )}
               {post.featured && (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-yellow-400 bg-yellow-400/10">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900">
                   Featured
                 </span>
               )}
@@ -143,7 +143,7 @@ export default function ArticlePage({ slug }: ArticlePageProps) {
               </p>
               <a
                 href="/organizer?tab=signup"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-black text-sm font-bold hover:bg-primary/90 transition-all"
+                className="gold-button gold-button-hover inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
               >
                 Start Free Trial
               </a>
@@ -174,7 +174,7 @@ export default function ArticlePage({ slug }: ArticlePageProps) {
               </p>
               <a
                 href="/organizer?tab=signup"
-                className="block w-full py-2 rounded-lg bg-primary text-black text-xs font-bold hover:bg-primary/90 transition-all"
+                className="gold-button gold-button-hover flex min-h-10 w-full items-center justify-center py-2 rounded-lg text-xs font-semibold transition-all"
               >
                 Get Started
               </a>

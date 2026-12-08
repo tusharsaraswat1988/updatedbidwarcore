@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
-import { CheckCircle2, Lightbulb } from "lucide-react";
+import { CheckCircle2, Lightbulb, Plus } from "lucide-react";
+import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import { useBranding } from "@/hooks/use-branding";
 import { PublicWebsiteLayout } from "@/components/public-website-layout";
 
@@ -96,7 +97,12 @@ export default function AuctionTipsPage() {
                   <span className="text-amber-800 text-xs font-bold mt-1 min-w-8">Tip {String(index + 1).padStart(2, "0")}</span>
                   <span className="font-semibold text-sm sm:text-base text-foreground">{tip.title}</span>
                 </div>
-                <span className="text-amber-800 text-sm font-bold group-open:rotate-45 transition-transform">+</span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition group-open:bg-slate-900 group-open:text-white group-open:border-slate-900"
+                >
+                  <Plus className="h-4 w-4 transition-transform group-open:rotate-45" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} />
+                </span>
               </summary>
               <div className="px-5 pb-5 border-t border-border">
                 <p className="text-sm text-muted-foreground leading-relaxed pt-4">{tip.detail}</p>

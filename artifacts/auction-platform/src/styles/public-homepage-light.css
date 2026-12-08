@@ -22,15 +22,18 @@
   --hp-surface: #FFFFFF;              /* Pure white cards & header */
   --hp-surface-muted: #F8FAFC;        /* Cool slate-50 alternating section surface */
   --hp-surface-subtle: #F1F5F9;       /* Slate-100 icon plates & secondary tints */
+  --hp-surface-elevated: #FFFFFF;     /* Dropdowns, popovers, and light dialogs */
   --hp-navy: #0F172A;                 /* Deep navy primary ink & primary CTA */
   --hp-navy-hover: #1E293B;           /* Deep navy hover state */
+  --hp-navy-active: #020617;          /* Slate-950 active state */
   --hp-navy-surface: #1E293B;         /* Slate-800 inside navy blocks */
 
   --hp-text-primary: #0F172A;         /* Slate-900 (15:1+ on white) */
   --hp-text-secondary: #334155;       /* Slate-700 (9.5:1 on white) */
   --hp-text-muted: #475569;           /* Slate-600 (5.7:1 WCAG AA) */
+  --hp-text-subtle: #64748B;          /* Slate-500 metadata & captions (4.6:1 AA on white) */
 
-  /* Restrained accent: muted amber, never overpowering primary actions */
+  /* Restrained accent: muted amber/gold, never overpowering primary actions */
   --hp-primary: #0F172A;              /* Primary CTA is deep navy */
   --hp-primary-hover: #1E293B;        /* Deep navy hover */
   --hp-primary-active: #020617;       /* Slate-950 active */
@@ -40,21 +43,52 @@
   --hp-accent-text: #92400E;          /* Amber-800 on light (>= 7:1) */
   --hp-accent-tint: #FEF9EC;          /* Restrained warm cream tint */
   --hp-accent-border: #FDE68A;        /* Subtle amber border */
+  --hp-gold: #D97706;                 /* Selective warm gold highlight */
 
   --hp-border: #CBD5E1;               /* Slate-300 control/input border */
   --hp-border-subtle: #E2E8F0;        /* Slate-200 card & section border */
   --hp-border-strong: #94A3B8;        /* Slate-400 hover border */
 
+  /* Semantic Status Tokens */
   --hp-success: #059669;              /* Controlled emerald live status */
   --hp-success-bg: #ECFDF5;
   --hp-success-border: #A7F3D0;
   --hp-success-text: #047857;
   --hp-live: #059669;
 
+  --hp-warning: #D97706;
+  --hp-warning-bg: #FFFBEB;
+  --hp-warning-border: #FDE68A;
+  --hp-warning-text: #92400E;
+
+  --hp-error: #DC2626;
+  --hp-error-bg: #FEF2F2;
+  --hp-error-border: #FECACA;
+  --hp-error-text: #B91C1C;
+
+  /* Elevation & Shadows */
+  --hp-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.03);
   --hp-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04);
   --hp-shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.03);
   --hp-shadow-md: 0 6px 20px -8px rgb(15 23 42 / 0.09), 0 2px 6px -2px rgb(15 23 42 / 0.04);
   --hp-shadow-lg: 0 18px 38px -16px rgb(15 23 42 / 0.14), 0 4px 12px -4px rgb(15 23 42 / 0.05);
+  --hp-shadow-dropdown: 0 20px 44px -12px rgb(15 23 42 / 0.16), 0 4px 14px -4px rgb(15 23 42 / 0.06);
+
+  /* Layout, Spacing & Radii Scale */
+  --hp-nav-height: 4rem;
+  --hp-container-max: 80rem;          /* 1280px (7xl) */
+  --hp-radius-sm: 0.5rem;
+  --hp-radius-md: 0.75rem;
+  --hp-radius-lg: 0.875rem;
+  --hp-radius-xl: 1rem;
+  --hp-radius-2xl: 1.25rem;
+  --hp-radius-pill: 9999px;
+
+  /* Typography Scale */
+  --hp-text-hero: clamp(2.15rem, 3.5vw, 3.25rem);
+  --hp-text-hero-sub: clamp(1.4rem, 2.35vw, 2.1rem);
+  --hp-text-display-lg: clamp(1.625rem, 2.75vw, 2.35rem);
+  --hp-text-display-md: clamp(1.2rem, 1.8vw, 1.5rem);
 
   /* ── Override Inherited Lovable Surface Variables Under .bw-home-light ── */
   --background: var(--hp-bg);
@@ -85,6 +119,8 @@
   --live: var(--hp-live);
   --sold: var(--hp-success);
   --unsold: #64748B;
+  --destructive: var(--hp-error);
+  --destructive-foreground: #FFFFFF;
 
   --border: var(--hp-border-subtle);
   --input: var(--hp-surface);
@@ -104,6 +140,8 @@
   --color-muted-foreground: var(--hp-text-muted);
   --color-accent: var(--hp-surface-subtle);
   --color-accent-foreground: var(--hp-text-primary);
+  --color-destructive: var(--hp-error);
+  --color-destructive-foreground: #FFFFFF;
   --color-border: var(--hp-border-subtle);
   --color-input: var(--hp-border);
   --color-ring: var(--hp-navy);
@@ -123,6 +161,11 @@
   background-attachment: scroll;
   color: var(--hp-text-primary);
   font-family: var(--font-sans);
+}
+
+/* Prevent anchored section headings from clipping beneath the sticky 64px header */
+.lovable-home.bw-home-light [id] {
+  scroll-margin-top: calc(var(--hp-nav-height, 4rem) + 1.5rem);
 }
 
 /* ── Global Icon Discipline Across Public Light Surfaces ── */
@@ -177,26 +220,26 @@
 
 .lovable-home.bw-home-light .text-hero {
   display: block;
-  font-size: clamp(2.15rem, 3.6vw, 3.35rem) !important;
+  font-size: var(--hp-text-hero) !important;
   line-height: 1.08 !important;
   letter-spacing: -0.03em !important;
 }
 
 .lovable-home.bw-home-light .text-hero-sub {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.45vw, 2.25rem) !important;
+  font-size: var(--hp-text-hero-sub) !important;
   font-weight: 600 !important;
   line-height: 1.15 !important;
   letter-spacing: -0.024em !important;
 }
 
 .lovable-home.bw-home-light .text-display-lg {
-  font-size: clamp(1.625rem, 2.8vw, 2.35rem) !important;
+  font-size: var(--hp-text-display-lg) !important;
   line-height: 1.15 !important;
 }
 
 .lovable-home.bw-home-light .text-display-md {
-  font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
+  font-size: var(--hp-text-display-md) !important;
   line-height: 1.25 !important;
 }
 
@@ -385,6 +428,46 @@
   background-color: #0F172A !important;
   color: #FFFFFF !important;
   border-color: #0F172A !important;
+}
+
+/* ── Reusable Public Light Primitives (Dropdowns, Carousels, Badges) ── */
+.lovable-home.bw-home-light .bw-dropdown-panel {
+  background-color: var(--hp-surface-elevated);
+  border: 1px solid var(--hp-border-subtle);
+  border-radius: var(--hp-radius-xl);
+  box-shadow: var(--hp-shadow-dropdown);
+}
+
+.lovable-home.bw-home-light .bw-carousel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: var(--hp-radius-sm);
+  border: 1px solid var(--hp-border);
+  background-color: var(--hp-surface);
+  color: var(--hp-text-secondary);
+  box-shadow: var(--hp-shadow-xs);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+
+.lovable-home.bw-home-light .bw-carousel-btn:hover {
+  background-color: var(--hp-surface-muted);
+  border-color: var(--hp-border-strong);
+  color: var(--hp-text-primary);
+}
+
+.lovable-home.bw-home-light .bw-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: var(--hp-radius-pill);
+  border: 1px solid var(--hp-success-border);
+  background-color: var(--hp-success-bg);
+  color: var(--hp-success-text);
+  font-weight: 700;
 }
 
 /* ── Light-Mode Forms & Controls ── */

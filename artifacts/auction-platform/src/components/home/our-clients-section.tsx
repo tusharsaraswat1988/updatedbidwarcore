@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Trophy, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Building2, Trophy, ChevronLeft, ChevronRight } from "lucide-react";
 import { PUBLIC_ICON_STROKE_WIDTH } from "@/lib/public-icon-system";
 import { clientKeys } from "@/lib/initial-data/query-keys";
 import { useHomeInitialData } from "@/lib/initial-data/initial-data-provider";
@@ -162,7 +162,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               </p>
             ) : (
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-primary font-mono mb-3">
-                <Sparkles className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                <Trophy className="w-3 h-3 text-amber-400" aria-hidden="true" />
                 <span>Organisations &amp; Partners</span>
               </div>
             )}
@@ -190,14 +190,14 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
             </p>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 self-end">
+          <div className="flex items-center gap-2 self-start sm:self-end">
             <button
               type="button"
               onClick={() => handleScroll(-1)}
               className={
                 isLight
-                  ? "h-10 w-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition cursor-pointer"
-                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                  ? "bw-carousel-btn"
+                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
               }
               title="Scroll organisations left"
               aria-label="Scroll organisations left"
@@ -209,8 +209,8 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               onClick={() => handleScroll(1)}
               className={
                 isLight
-                  ? "h-10 w-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 flex items-center justify-center transition cursor-pointer"
-                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                  ? "bw-carousel-btn"
+                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
               }
               title="Scroll organisations right"
               aria-label="Scroll organisations right"
@@ -221,7 +221,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
         </div>
 
         {/* Horizontal Scroll Track */}
-        <div className="relative -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="relative">
           <div
             ref={scrollRef}
             role="region"
@@ -230,7 +230,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
             onMouseMove={onMouseMove}
             onMouseUp={onMouseUpOrLeave}
             onMouseLeave={onMouseUpOrLeave}
-            className="flex min-w-0 max-w-full items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 pb-4 sm:gap-5 cursor-grab active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-w-0 max-w-full items-stretch gap-4 overflow-x-auto overscroll-x-contain py-2 pb-3 snap-x snap-mandatory cursor-grab active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {allClients.map((client) => {
               const hasWebsite = Boolean(client.websiteUrl);
@@ -281,14 +281,20 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                     </div>
                   )}
 
-                  <div className={isLight ? "py-2 flex items-center justify-center w-full h-[84px]" : "my-auto py-3 flex items-center justify-center w-full min-h-[84px]"}>
+                  <div
+                    className={
+                      isLight
+                        ? "flex h-[84px] w-full items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 px-4 py-2.5"
+                        : "my-auto py-3 flex items-center justify-center w-full min-h-[84px]"
+                    }
+                  >
                     {client.logoUrl ? (
                       <img
                         src={client.logoUrl}
                         alt={`${client.name} logo`}
                         width={160}
                         height={85}
-                        className="max-h-[72px] sm:max-h-[78px] w-auto max-w-[90%] object-contain transition-transform duration-200 group-hover:scale-[1.03] pointer-events-none"
+                        className="max-h-[56px] w-auto max-w-[86%] object-contain transition-transform duration-200 group-hover:scale-[1.03] pointer-events-none"
                         loading="lazy"
                         decoding="async"
                         draggable={false}

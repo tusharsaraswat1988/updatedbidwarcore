@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { Link } from "wouter";
-import { BookOpen, Calendar, Clock, Play, Sparkles, CheckCircle2 } from "lucide-react";
+import { BookOpen, Calendar, Clock, Play, CheckCircle2 } from "lucide-react";
 import {
   formatAcademyDate,
   formatDuration,
@@ -91,7 +91,7 @@ export const FeaturedEpisodeHero = memo(function FeaturedEpisodeHero({
         {/* Guide Information Column */}
         <div className="lg:col-span-5 flex flex-col justify-center space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
-            <Sparkles className="h-4 w-4" />
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
             Start Here · Organiser Walkthrough
           </div>
 
@@ -120,8 +120,8 @@ export const FeaturedEpisodeHero = memo(function FeaturedEpisodeHero({
               <Calendar className="h-3.5 w-3.5" />
               {formatAcademyDate(lesson.publishedAt)}
             </span>
-            <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold px-2 py-0.5">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Step-by-Step
+            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold px-2 py-0.5">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Step-by-Step
             </span>
           </div>
 

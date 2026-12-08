@@ -128,7 +128,7 @@ function BlockRenderer({ block }: { block: Block }) {
           <ol className="space-y-3">
             {(block.items ?? []).map((item, i) => (
               <li key={i} className="flex gap-3">
-                <span className="shrink-0 w-6 h-6 rounded-full bg-primary text-black text-xs font-bold flex items-center justify-center mt-0.5">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center mt-0.5">
                   {i + 1}
                 </span>
                 <p className="text-muted-foreground leading-relaxed text-sm">

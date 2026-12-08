@@ -99,8 +99,7 @@ function LogoBadge({ t }: { t: UpcomingTournament }) {
 function TournamentCard({ t }: { t: UpcomingTournament }) {
   return (
     <div
-      className="relative bg-panel border rounded-2xl overflow-hidden transition-all duration-200 hover:border-white/20 hover:shadow-[0_0_30px_rgba(0,0,0,0.6)] flex flex-col"
-      style={{ borderColor: `${t.accent}18` }}
+      className="relative bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs transition-all duration-200 hover:border-slate-300 hover:shadow-md flex flex-col"
     >
       {/* Logo area */}
       <div
@@ -266,8 +265,9 @@ export default function UpcomingAuctions() {
               Set up a professional franchise auction in under 15 minutes. Free trial available.
             </p>
             <button
+              type="button"
               onClick={() => navigate("/organizer?tab=signup")}
-              className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-display font-black text-base hover:bg-primary/90 transition-all"
+              className="gold-button gold-button-hover min-h-11 px-8 py-3.5 rounded-xl font-semibold text-base transition-all cursor-pointer"
             >
               Start Free on BidWar
             </button>

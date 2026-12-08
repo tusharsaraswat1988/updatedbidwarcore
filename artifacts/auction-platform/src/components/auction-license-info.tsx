@@ -20,7 +20,7 @@ type AuctionLicenseInfoProps = {
 
 function BulletList({ items }: { items: readonly string[] }) {
   return (
-    <ul className="space-y-1.5 text-sm text-white/70 leading-relaxed">
+    <ul className="space-y-1.5 text-sm text-muted-foreground leading-relaxed">
       {items.map((item) => (
         <li key={item} className="flex gap-2">
           <span className="text-primary mt-0.5 flex-shrink-0">•</span>
@@ -66,30 +66,30 @@ export function AuctionLicenseInfo({ variant = "full", className = "" }: Auction
   }
 
   return (
-    <div className={`rounded-2xl border border-border/60 bg-card/20 p-6 md:p-8 space-y-8 ${className}`}>
+    <div className={`rounded-2xl border border-border bg-card p-6 md:p-8 space-y-8 ${className}`}>
       <section className="space-y-3">
-        <h3 className="font-display font-bold text-lg text-white">Auction License Definition</h3>
+        <h3 className="font-display font-bold text-lg text-foreground">Auction License Definition</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_LICENSE_INTRO}</p>
-        <p className="text-sm font-medium text-white/80">Each Auction License includes:</p>
+        <p className="text-sm font-medium text-foreground">Each Auction License includes:</p>
         <BulletList items={AUCTION_LICENSE_INCLUDES} />
         <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_LICENSE_USAGE_RESTRICTION}</p>
         <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_LICENSE_CONSUMPTION}</p>
       </section>
 
-      <section className="space-y-3 border-t border-border/40 pt-6">
-        <h3 className="font-display font-bold text-lg text-white">Exclusions</h3>
+      <section className="space-y-3 border-t border-border pt-6">
+        <h3 className="font-display font-bold text-lg text-foreground">Exclusions</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">The Auction License does NOT include:</p>
         <BulletList items={AUCTION_LICENSE_EXCLUSIONS} />
         <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_LICENSE_EXCLUSIONS_FOOTNOTE}</p>
       </section>
 
-      <section className="space-y-3 border-t border-border/40 pt-6">
-        <h3 className="font-display font-bold text-lg text-white">Licensing Clarification</h3>
+      <section className="space-y-3 border-t border-border pt-6">
+        <h3 className="font-display font-bold text-lg text-foreground">Licensing Clarification</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_LICENSE_CLARIFICATION_INTRO}</p>
-        <ol className="space-y-3 text-sm text-white/70 leading-relaxed">
+        <ol className="space-y-3 text-sm text-muted-foreground leading-relaxed">
           {AUCTION_LICENSE_CLARIFICATION.map((item) => (
             <li key={item.title}>
-              <span className="font-semibold text-white">{item.title}</span>
+              <span className="font-semibold text-foreground">{item.title}</span>
               <span className="text-muted-foreground"> — {item.description}</span>
             </li>
           ))}

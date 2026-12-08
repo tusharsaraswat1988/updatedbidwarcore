@@ -1373,7 +1373,7 @@ export default function SeoSportLanding({ slug }: { slug: string }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
-          className="fixed bottom-6 right-6 z-40 group flex items-center gap-3"
+          className="fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-40 group flex items-center gap-3"
         >
           <motion.span
             initial={{ opacity: 0, x: 12 }}
