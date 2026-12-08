@@ -13,24 +13,24 @@ export function TournamentCalculator({
 
   if (isLight) {
     return (
-      <section id="simulator" className="mx-auto min-w-0 max-w-7xl px-5 py-16 sm:py-20 scroll-mt-24">
+      <section id="simulator" className="mx-auto min-w-0 max-w-7xl px-5 py-10 sm:py-12 scroll-mt-24">
         <span id="calculator" className="sr-only" aria-hidden="true" />
 
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
               Interactive Broadcast Preview
             </p>
-            <h2 className="text-display-lg mt-2.5 text-slate-900">
-              Test Live Bidding Across All 4 Broadcast Screens
+            <h2 className="text-display-lg mt-2 text-slate-900">
+              Experience All 3 Live Screens + Operator Desk
             </h2>
-            <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
-              Click raise-bid or hammer controls below to preview how the venue LED wall, remote viewer, OBS stream overlay, and team-owner mobile screen update together.
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Launch the interactive simulator to see how the venue LED wall, OBS live stream overlay, and team-owner bidding screen stay in sync with the Operator Desk.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
             <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
-            <span>Sample simulation data · Demo players &amp; virtual purses</span>
+            <span>Audio-guided demo · Virtual points (PT.)</span>
           </div>
         </div>
 
