@@ -62,7 +62,7 @@ const REAL_EVENT_PHOTOS: LightboxItem[] = [
   {
     src: "/assets/evidence/vnbl-audience-stage-purse.webp",
     title: "Packed Auditorium & Live 6-Team Purse Matrix",
-    tag: "Live Telemetry",
+    tag: "VNBL Stage Wall",
     location: "Varanasi, UP",
     description: "Audience and franchise tables watching live remaining purses and max-bid limits.",
     alt: "Packed audience watching team purse wall at VNBL auction",
@@ -92,7 +92,7 @@ export function ArenaEventsAndTestimonials({
       <div className="mx-auto max-w-7xl px-5">
         <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A6700]">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600">
               07 · Real Tournament Gallery &amp; Organiser Feedback
             </p>
             <h2 className="text-display-lg mt-2 text-[#0B1224]">
@@ -100,7 +100,7 @@ export function ArenaEventsAndTestimonials({
             </h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-slate-600">
-            Unfiltered photography from BidWar-powered venues in Varanasi, Lucknow, and Kanpur alongside verified organizer feedback.
+            Unfiltered photography from BidWar-powered venues in Varanasi, Lucknow, and Kanpur alongside real organizer feedback.
           </p>
         </div>
 
@@ -130,10 +130,10 @@ export function ArenaEventsAndTestimonials({
                 />
                 <div className="relative z-10 flex items-end justify-between gap-3 p-4 sm:p-5">
                   <div className="min-w-0">
-                    <span className="inline-block rounded-md border border-[#F5B82E]/40 bg-[#0B1224]/88 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#F5B82E]">
+                    <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-300">
                       {photo.tag}
                     </span>
-                    <h3 className="mt-1.5 text-sm font-bold text-white sm:text-base">
+                    <h3 className="mt-1 text-sm font-bold text-white sm:text-base">
                       {photo.title}
                     </h3>
                   </div>
@@ -147,7 +147,7 @@ export function ArenaEventsAndTestimonials({
         </div>
       </div>
 
-      {/* Verified Organiser Testimonials */}
+      {/* Real Organiser Testimonials */}
       <div className="[&>section]:!border-y-0 [&>section]:!bg-transparent [&>section]:!py-12">
         <OrganizerVideoReviews variant="light" onPlayVideo={onPlayVideo} />
       </div>

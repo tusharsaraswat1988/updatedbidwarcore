@@ -111,7 +111,7 @@ export function ArenaHeader({
     },
     {
       title: "Broadcast & OBS",
-      desc: "1080p60 stage LED walls & OBS stream overlays",
+      desc: "Venue LED walls & OBS overlays for livestreams",
       icon: PUBLIC_NAV_ICONS.broadcastObs,
       hoverTone: "group-hover:text-[#F5B82E]",
       sectionId: "simulator",

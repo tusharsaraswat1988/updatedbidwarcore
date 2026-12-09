@@ -122,7 +122,7 @@ export function ArenaHero({ goSignup }: { goSignup: () => void }) {
                   strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                   aria-hidden="true"
                 />
-                1080p60 LED &amp; OBS overlays
+                Venue LED &amp; OBS overlays
               </span>
             </div>
           </motion.div>

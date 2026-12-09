@@ -322,7 +322,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                           isLight
                             ? "h-14 w-14 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center transition-colors duration-150 group-hover:bg-slate-800"
                             : isArena
-                              ? "h-12 w-24 rounded-lg bg-[#0B1224] border border-[#F5B82E]/30 flex items-center justify-center transition-colors duration-150 group-hover:border-[#F5B82E]"
+                              ? "h-12 w-24 rounded-lg bg-[#151F38] border border-white/15 flex items-center justify-center transition-colors duration-150 group-hover:border-white/30"
                               : "h-16 w-16 sm:h-18 sm:w-18 rounded-2xl bg-gradient-to-br from-amber-500/20 via-black to-zinc-900 border border-amber-400/30 flex items-center justify-center shadow-inner group-hover:border-amber-400 group-hover:scale-105 transition-all duration-300"
                         }
                       >
@@ -331,7 +331,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                             isLight
                               ? "font-display font-bold text-base tracking-wider text-white"
                               : isArena
-                                ? "font-display font-bold text-sm tracking-wider text-[#F5B82E]"
+                                ? "font-display font-bold text-sm tracking-wider text-[#F6F4EF]/90"
                                 : "font-display font-black text-lg sm:text-xl tracking-wider text-amber-300"
                           }
                         >

@@ -37,7 +37,7 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
     duration: "",
     avatarText: "AM",
     avatarGradient: "from-amber-500 to-orange-600",
-    verifiedYear: "Verified Season 3",
+    verifiedYear: "Season 3",
   },
   {
     id: "vnbl-women-swati",
@@ -55,7 +55,7 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
     youtubeId: "491ZSvhuxVg",
     avatarText: "SM",
     avatarGradient: "from-pink-500 to-rose-600",
-    verifiedYear: "Verified 2026",
+    verifiedYear: "2026",
   },
   {
     id: "bpl-manish",
@@ -73,7 +73,7 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
     youtubeId: "nJOcC2Ed-Rs",
     avatarText: "MS",
     avatarGradient: "from-blue-600 to-cyan-500",
-    verifiedYear: "Verified 2026",
+    verifiedYear: "2026",
   },
   {
     id: "accl-vishal",
@@ -90,7 +90,7 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
     duration: "",
     avatarText: "VM",
     avatarGradient: "from-purple-600 to-indigo-500",
-    verifiedYear: "Verified Season 2",
+    verifiedYear: "Season 2",
   },
   {
     id: "apl-punit",
@@ -107,7 +107,7 @@ export const ORGANIZER_REVIEWS: OrganizerReview[] = [
     duration: "",
     avatarText: "P",
     avatarGradient: "from-emerald-600 to-teal-500",
-    verifiedYear: "Verified 2026",
+    verifiedYear: "2026",
   },
 ];
 
@@ -158,12 +158,12 @@ export function OrganizerVideoReviews({
         <div>
           {isLight ? (
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Verified Organiser Feedback
+              Organiser Feedback
             </p>
           ) : (
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-primary">
               <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <span>Verified Organiser Feedback</span>
+              <span>Organiser Feedback</span>
             </div>
           )}
           <h2 className={isLight ? "text-display-lg mt-2.5 max-w-3xl text-slate-900" : "text-display-lg mt-2 max-w-3xl"}>
@@ -184,7 +184,7 @@ export function OrganizerVideoReviews({
             className={
               isLight
                 ? "flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition cursor-pointer"
-                : "flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+                : "flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
             }
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -196,7 +196,7 @@ export function OrganizerVideoReviews({
             className={
               isLight
                 ? "flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition cursor-pointer"
-                : "flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
+                : "flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-card/60 text-foreground hover:border-primary/50 hover:bg-primary/10 transition"
             }
           >
             <ChevronRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -236,7 +236,7 @@ export function OrganizerVideoReviews({
                       className={
                         isLight
                           ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-display text-xs font-bold tracking-wide text-white"
-                          : `flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${r.avatarGradient} font-display text-sm font-bold text-white shadow-sm`
+                          : `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${r.avatarGradient} font-display text-sm font-bold text-white shadow-sm`
                       }
                     >
                       {r.avatarText}
@@ -254,8 +254,8 @@ export function OrganizerVideoReviews({
                   <span
                     className={
                       isLight
-                        ? "inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 border border-emerald-200"
-                        : "inline-flex shrink-0 items-center rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-emerald-400 border border-emerald-500/20"
+                        ? "shrink-0 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-slate-500"
+                        : "inline-flex shrink-0 items-center px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-slate-300"
                     }
                   >
                     {r.verifiedYear}
@@ -347,7 +347,7 @@ export function OrganizerVideoReviews({
                     strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                     aria-hidden="true"
                   />
-                  <span>Verified Tournament Review</span>
+                  <span>Official Event Record</span>
                 </div>
               )}
             </div>

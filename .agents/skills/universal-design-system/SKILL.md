@@ -40,6 +40,10 @@ When sources disagree, record the decision and rationale. Do not silently combin
 - Do not claim WCAG conformance from automated scans alone. Assess all applicable success criteria using suitable manual and automated methods.
 - Preserve existing project decisions and user changes. Inspect before replacing; document migrations and breaking changes.
 - Keep recommendations proportional. A small MVP needs a deliberate minimum viable system, not an enterprise design-system bureaucracy.
+- **No Decorative Circle / Gold Pill System (BidWar Rule):** Avoid decorative circular containers, circular logo masks, circular status dots, or excessive gold-bordered pill/badge tags over cards, photographs, or simulators. Prefer clean rectangular surfaces (`rounded-lg`), plain architectural typography labels, and restrained accent hierarchy.
+- **No Defensive `"Verified"` Claims (BidWar Rule):** Never label real customer reviews, seasons, or event records with the word `"Verified"` on public marketing pages. Real data speaks for itself cleanly without defensive badges.
+- **Plain, Non-Technical Marketing Copy (BidWar Rule):** Never use video/broadcast resolution or engineering jargon (such as `1080p60`, `1080p`, `lower-thirds`, `alpha-transparent`, or `telemetry`) in public homepage copy. Use plain product names (`Venue LED`, `OBS Overlay`).
+- **Screenshot Privacy & Security Hygiene (BidWar Rule):** Always blur or redact personal mobile numbers, email addresses, signed-in emails, and team Owner Access Codes before using product screenshots in public marketing pages.
 
 ## Required workflow
 

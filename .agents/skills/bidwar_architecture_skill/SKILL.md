@@ -953,6 +953,14 @@ BidWar should evolve as a platform, not as a collection of patches.
 
 ---
 
+## 49. Public Homepage Visual & Copy Rules
+- **No Decorative Circle / Gold Pill System:** Never use unnecessary circular masks, circular status dots, glowing gold rings, or gold-bordered pill badges on cards, event photos, partner plates, or simulator teasers. Use clean rectangular architecture (`rounded-lg`) and restrained typography.
+- **Zero `"Verified"` Stamp Words:** Do not use `"Verified"` in headings, badges, or review footers on the public homepage.
+- **Simple Organizer Language:** Avoid technical streaming terms (`1080p60`, `lower-thirds`, `alpha-transparent`, `telemetry`) in public homepage copy; use plain terms like `Venue LED` and `OBS Overlay`.
+- **PII & Credential Redaction in Public Screenshots:** Blur/mask all mobile numbers, emails, and Owner Access Codes inside screenshots placed on public routes.
+
+---
+
 ## Architecture North Star
 
 ```text

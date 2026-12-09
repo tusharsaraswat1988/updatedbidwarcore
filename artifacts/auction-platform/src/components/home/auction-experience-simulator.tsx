@@ -64,19 +64,19 @@ const SCREEN_CARDS: {
 }[] = [
   {
     key: "led",
-    title: "Live LED Screen",
-    subtitle: "Venue big-screen with player card, giant bid, hammer timer & team purses.",
-    badge: "Stage Display",
+    title: "Venue LED Screen",
+    subtitle: "Venue big-screen with player card, bid counter, hammer timer & team purses.",
+    badge: "Venue LED",
     icon: Tv,
-    accent: "border-amber-400/40 bg-amber-500/10 text-amber-300",
+    accent: "text-slate-400",
   },
   {
     key: "obs",
     title: "OBS Live Streaming",
-    subtitle: "YouTube & Facebook 1080p60 broadcast lower-thirds over your camera feed.",
-    badge: "Broadcast Overlay",
+    subtitle: "YouTube & Facebook live overlays over your camera feed.",
+    badge: "OBS Overlay",
     icon: Video,
-    accent: "border-cyan-400/40 bg-cyan-500/10 text-cyan-300",
+    accent: "text-slate-400",
   },
   {
     key: "team",
@@ -84,7 +84,7 @@ const SCREEN_CARDS: {
     subtitle: "Team owner mobile/tablet console with real-time purse & max-bid guard.",
     badge: "Owner App",
     icon: Eye,
-    accent: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300",
+    accent: "text-slate-400",
   },
 ];
 
@@ -163,7 +163,7 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
           <div className="lg:col-span-5 flex flex-col justify-between gap-3 rounded-xl border border-amber-400/25 bg-gradient-to-br from-[#0e1629] to-[#070b14] p-4">
             <div className="flex items-center justify-between gap-2">
               <ActualBidwarLogo className="h-5 w-auto object-contain" />
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300 uppercase">
+              <span className="text-[10px] font-mono font-semibold text-slate-400 uppercase tracking-wider">
                 Audio-Guided Demo
               </span>
             </div>
@@ -223,9 +223,9 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[9px] font-mono font-bold uppercase ${card.accent}`}
+                        className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-[0.14em] ${card.accent}`}
                       >
-                        <Icon className="h-3 w-3" />
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{card.badge}</span>
                       </span>
                     </div>

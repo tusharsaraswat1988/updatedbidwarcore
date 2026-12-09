@@ -61,9 +61,9 @@ const PILLARS = [
   {
     id: "broadcast-obs",
     title: "Broadcast & OBS",
-    desc: "Drive 1080p60 venue LED walls, transparent OBS lower-thirds, and sponsor rotations straight from your match desk.",
+    desc: "Drive venue LED screens, OBS overlays, and sponsor rotations straight from your match desk.",
     img: "/assets/evidence/live-led-screen.webp",
-    alt: "BidWar 1080p60 stage LED display showing player card, bid counter and team purses",
+    alt: "BidWar Venue LED display showing player card, bid counter and team purses",
     icon: MonitorPlay,
     accentColor: "text-[#F5B82E]",
     ctaLabel: "Try Interactive Simulators",

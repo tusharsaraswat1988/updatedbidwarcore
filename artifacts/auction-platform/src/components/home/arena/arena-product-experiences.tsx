@@ -31,7 +31,7 @@ const AUCTION_SURFACES = [
     features: [
       "1-Click Quick Bid Increments (10k, 25k, 50k, 1L pts)",
       "Category Pool Filtering, Retentions & Instant Undo",
-      "Real-time Remaining Purse & Max-Bid telemetry",
+      "Real-time Remaining Purse & Max-Bid limits",
     ],
   },
   {
@@ -42,7 +42,7 @@ const AUCTION_SURFACES = [
     icon: PUBLIC_NAV_ICONS.ourClients,
     desc: "Build franchises, configure virtual points purses, calculate automatic max-bid guardrails, and issue owner access codes in one grid.",
     img: "/assets/evidence/team-build-grid.webp",
-    alt: "BidWar Franchise Teams builder displaying budgets, spent totals, remaining purse, max bid and owner access codes",
+    alt: "BidWar Franchise Teams builder displaying budgets, spent totals, remaining purse and max bid guardrails",
     features: [
       "Automatic Max Bid Per Player guardrail calculation",
       "Unique Owner Access Codes & 1-click Owner Panel links",
@@ -54,14 +54,15 @@ const AUCTION_SURFACES = [
     step: "03",
     title: "Fan Pages",
     tag: "Public Spectator Portal",
+    isPortrait: true,
     icon: PUBLIC_NAV_ICONS.fanPages,
-    desc: "Public mobile-friendly Fan Pages keep players, owners, and supporters connected with live purses, team rosters, sponsor strips, and cheering.",
+    desc: "Mobile-first public Fan Pages let fans, players, and owners follow live auction progress, last hammer sales, franchise purses, squads, and cheering.",
     img: "/assets/evidence/fan-pages-live.webp",
-    alt: "BidWar public Fan Page showing Sold/Left counters, team purses and live fan cheer feed",
+    alt: "BidWar mobile Fan Page showing live auction progress, last hammer sold highlight, deepest war chest purse, pool summary and squads navigation",
     features: [
-      "Real-time Sold, Left, Unsold & Retained lot counters",
-      "Live Franchise Purse Left & Squad Size cards",
-      "Built-in Sponsor strip & Live Fan Cheer engagement",
+      "Live Last Hammer spotlight, Top Buy & Deepest War Chest tracking",
+      "Auction Progress counters (Sold, Unsold & Pool Left)",
+      "Floor, Purses, Squads, Lots & Live Cheer tabs",
     ],
   },
   {
@@ -292,16 +293,14 @@ export function ArenaPlayerAuctionExperience({
 
           <div className="grid min-w-0 gap-7 lg:grid-cols-[1.24fr_0.76fr] lg:items-center">
             {"isPortrait" in current && current.isPortrait ? (
-              <div className="flex min-h-[380px] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#151F38] p-5 sm:min-h-[440px]">
-                <div className="w-[240px] sm:w-[270px] overflow-hidden rounded-xl border border-white/20 bg-[#0b141a] shadow-2xl">
+              <div className="flex min-h-[380px] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#151F38] p-4 sm:min-h-[440px]">
+                <div className="overflow-hidden rounded-xl border border-white/20 bg-[#0b141a] shadow-2xl">
                   <img
                     src={current.img}
                     alt={current.alt}
-                    width={657}
-                    height={1041}
                     loading="lazy"
                     decoding="async"
-                    className="h-auto w-full object-contain"
+                    className="max-h-[460px] w-auto object-contain"
                   />
                 </div>
               </div>
@@ -852,15 +851,13 @@ export function ArenaProductSimulators({
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
-            <div className="aspect-[16/10] overflow-hidden rounded-xl border border-white/15 bg-[#070B14]">
+            <div className="aspect-[16/10] overflow-hidden rounded-xl border border-white/15 bg-[#070B14] p-2">
               <img
                 src={activePreview.img}
                 alt={activePreview.alt}
-                width={1280}
-                height={800}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-contain object-top"
+                className="h-full w-full object-contain object-center"
               />
             </div>
 
@@ -883,15 +880,15 @@ export function ArenaProductSimulators({
                       [
                         {
                           src: "/assets/evidence/live-led-screen.webp",
-                          title: "1080p60 Venue LED Wall",
+                          title: "Venue LED Display",
                           description: "Live stage display synchronized with the Operator Desk.",
-                          tag: "Stage LED",
+                          tag: "Venue LED",
                           alt: "BidWar Venue LED Screen",
                         },
                         {
                           src: "/assets/evidence/obs-live-overlay.webp",
-                          title: "OBS Lower-Third Stream Overlay",
-                          description: "Alpha-transparent broadcast overlay for YouTube Live & OBS.",
+                          title: "OBS Overlay",
+                          description: "Live broadcast overlay for YouTube Live & OBS.",
                           tag: "OBS Overlay",
                           alt: "BidWar OBS Live Stream Overlay",
                         },
@@ -899,12 +896,12 @@ export function ArenaProductSimulators({
                       0,
                     )
                   }
-                  className="rounded-lg border border-white/15 bg-[#0B1224] p-3 text-left transition hover:border-[#F5B82E]/50 cursor-pointer"
+                  className="rounded-lg border border-white/15 bg-[#0B1224] p-3 text-left transition hover:border-white/30 cursor-pointer"
                 >
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F5B82E]">
-                    Stage Output
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Stage Screen
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-white">1080p60 Venue LED</div>
+                  <div className="mt-1 text-xs font-semibold text-white">Venue LED</div>
                 </button>
                 <button
                   type="button"
@@ -913,15 +910,15 @@ export function ArenaProductSimulators({
                       [
                         {
                           src: "/assets/evidence/live-led-screen.webp",
-                          title: "1080p60 Venue LED Wall",
+                          title: "Venue LED Display",
                           description: "Live stage display synchronized with the Operator Desk.",
-                          tag: "Stage LED",
+                          tag: "Venue LED",
                           alt: "BidWar Venue LED Screen",
                         },
                         {
                           src: "/assets/evidence/obs-live-overlay.webp",
-                          title: "OBS Lower-Third Stream Overlay",
-                          description: "Alpha-transparent broadcast overlay for YouTube Live & OBS.",
+                          title: "OBS Overlay",
+                          description: "Live broadcast overlay for YouTube Live & OBS.",
                           tag: "OBS Overlay",
                           alt: "BidWar OBS Live Stream Overlay",
                         },
@@ -929,12 +926,12 @@ export function ArenaProductSimulators({
                       1,
                     )
                   }
-                  className="rounded-lg border border-white/15 bg-[#0B1224] p-3 text-left transition hover:border-[#00BFA5]/50 cursor-pointer"
+                  className="rounded-lg border border-white/15 bg-[#0B1224] p-3 text-left transition hover:border-white/30 cursor-pointer"
                 >
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#00BFA5]">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     Stream Source
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-white">OBS Lower-Third</div>
+                  <div className="mt-1 text-xs font-semibold text-white">OBS Overlay</div>
                 </button>
               </div>
             </div>
@@ -944,8 +941,8 @@ export function ArenaProductSimulators({
         {/* Live Interactive Room Simulator (preserves mobile chrome contracts) */}
         <div className="bw-broadcast-dark rounded-xl border border-white/15 bg-[#070B14] p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F5B82E]">
-              Interactive Auction Room Simulator · Live Desk, LED Wall, OBS &amp; Owner Screens
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-200">
+              Interactive Auction Room Simulator · Desk, Venue LED, OBS Overlay &amp; Owner Screens
             </span>
             <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
               Virtual Points Demo (PT.)
