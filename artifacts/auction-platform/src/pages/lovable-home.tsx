@@ -12,13 +12,12 @@ import { TalkToUsWidget } from "@/components/home/talk-to-us-widget";
 import { ArenaHeader, ArenaMobileDrawer } from "@/components/home/arena/arena-header";
 import { ArenaHero } from "@/components/home/arena/arena-hero";
 import {
+  ArenaOrganisationsSection,
   ArenaPlatformOverview,
-  ArenaTrustStrip,
 } from "@/components/home/arena/arena-trust-and-platform";
-import { ArenaMultiSportsGallery } from "@/components/home/arena/arena-multisports-gallery";
 import {
-  ArenaBroadcastShowcase,
   ArenaPlayerAuctionExperience,
+  ArenaProductSimulators,
   ArenaScoringShowcase,
 } from "@/components/home/arena/arena-product-experiences";
 import {
@@ -83,16 +82,13 @@ export default function LovableHome() {
       (entries) => {
         setHideFloatingCta(entries.some((entry) => entry.isIntersecting));
       },
-      { rootMargin: "120px 0px 0px 0px", threshold: 0.01 },
+      { rootMargin: "0px 0px 140px 0px", threshold: 0.01 },
     );
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
 
-  // Video Modal State
   const [videoModalProps, setVideoModalProps] = useState<VideoModalProps | null>(null);
-
-  // Photo Lightbox State
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxItems, setLightboxItems] = useState<LightboxItem[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -138,40 +134,37 @@ export default function LovableHome() {
         )}
 
         <main className="min-w-0 max-w-full">
-          {/* 01. Cinematic Hero — The Arena */}
+          {/* 01. Hero — The Arena */}
           <ArenaHero goSignup={goSignup} />
 
-          {/* 02. Trust Strip — Verified Event Stats & Actual Partners */}
-          <ArenaTrustStrip />
+          {/* 02. Organisations & Partners */}
+          <ArenaOrganisationsSection />
 
-          {/* 03. Platform Overview — Four Distinct Visual Experiences */}
+          {/* 03. Four Built-in Pillars */}
           <ArenaPlatformOverview />
 
-          {/* 04. Multi-Sports Gallery — Image-Led Sporting Experiences */}
-          <ArenaMultiSportsGallery />
-
-          {/* 05. Player Auction Experience — Full-Width Stage & Authentic UI */}
+          {/* 04. Complete Auction Experience */}
           <ArenaPlayerAuctionExperience
             onOpenLightbox={openLightbox}
             goSignup={goSignup}
           />
 
-          {/* 06. Cricket & Badminton Scoring — Real Product Screenshots */}
+          {/* 05. Complete Scoring Experience */}
           <ArenaScoringShowcase onOpenLightbox={openLightbox} />
 
-          {/* 07. Broadcast & OBS — LED Walls, Overlays & Interactive Simulator */}
-          <ArenaBroadcastShowcase
+          {/* 06. Interactive Product Simulators */}
+          <ArenaProductSimulators
             onOpenLightbox={openLightbox}
             goSignup={goSignup}
           />
 
-          {/* 08. Real Events & Testimonials — Genuine Approved Content */}
+          {/* 07. Real Tournament Gallery & Organiser Feedback */}
           <ArenaEventsAndTestimonials
             onOpenLightbox={openLightbox}
             onPlayVideo={handlePlayReviewVideo}
           />
 
-          {/* 09. Final CTA & 10. Professional Footer */}
+          {/* 08. Final CTA and Footer */}
           <div ref={footerZoneRef}>
             <ArenaFinalCta
               goSignup={goSignup}
@@ -181,14 +174,12 @@ export default function LovableHome() {
           </div>
         </main>
 
-        {/* Video Player Modal */}
         {videoModalProps && (
           <div className="bw-broadcast-dark">
             <VideoModal {...videoModalProps} onClose={() => setVideoModalProps(null)} />
           </div>
         )}
 
-        {/* Photo Lightbox Viewer */}
         <div className="bw-broadcast-dark">
           <PhotoLightbox
             isOpen={lightboxOpen}
@@ -199,13 +190,12 @@ export default function LovableHome() {
           />
         </div>
 
-        {/* Floating Interactive Chat Widget */}
         <TalkToUsWidget
           hideFloatingCta={!showFloatingLauncher}
           externalOpenSignal={talkOpenSignal}
         />
 
-        <ScrollToTopButton placement="desktop-left" />
+        {!hideFloatingCta ? <ScrollToTopButton placement="desktop-left" /> : null}
 
         {/* Sticky Mobile Bottom CTA */}
         <div
@@ -220,7 +210,7 @@ export default function LovableHome() {
                 e.preventDefault();
                 goSignup();
               }}
-              className="arena-btn-gold min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs"
+              className="arena-btn-gold min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs"
             >
               <span>Create a Free Tournament</span>
               <ArrowRight
@@ -233,7 +223,7 @@ export default function LovableHome() {
               type="button"
               onClick={() => setTalkOpenSignal((n) => n + 1)}
               aria-label="Talk to us !"
-              className="arena-btn-ghost-dark inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs"
+              className="arena-btn-ghost-dark inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2.5 text-xs"
             >
               <MessageSquare
                 className="h-4 w-4 text-[#F5B82E]"
@@ -247,7 +237,7 @@ export default function LovableHome() {
                 type="button"
                 onClick={scrollPageToTop}
                 aria-label="Scroll back to top"
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-[#151F38] text-[#F6F4EF]"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-[#151F38] text-[#F6F4EF]"
               >
                 <ArrowUp
                   className="h-4 w-4"

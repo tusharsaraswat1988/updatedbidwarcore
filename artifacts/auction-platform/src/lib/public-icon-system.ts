@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   Building2,
+  ChartNoAxesCombined,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -28,11 +29,13 @@ import {
   Menu,
   MessageSquare,
   MonitorPlay,
+  Newspaper,
   Phone,
   Play,
   Plus,
   Quote,
   Radio,
+  RadioTower,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -84,7 +87,7 @@ export const PUBLIC_ICON_SIZES = {
 
 export const PUBLIC_PRODUCT_ICONS = {
   playerAuctions: Gavel,
-  cricketScoring: CircleDot,
+  cricketScoring: ChartNoAxesCombined,
   badmintonScoring: Trophy,
   broadcastObs: MonitorPlay,
 } as const satisfies Record<string, LucideIcon>;
@@ -94,13 +97,14 @@ export const PUBLIC_SHOWCASE_ICONS = {
   owner: Smartphone,
   led: Tv,
   obs: Radio,
-  liveView: Globe,
+  fanPages: RadioTower,
+  liveView: RadioTower,
   alerts: MessageSquare,
   reports: FileSpreadsheet,
 } as const satisfies Record<string, LucideIcon>;
 
 export const PUBLIC_UI_ICONS = {
-  liveFanPages: Radio,
+  liveFanPages: RadioTower,
   arrowRight: ArrowRight,
   arrowUpRight: ArrowUpRight,
   arrowUp: ArrowUp,
@@ -134,12 +138,28 @@ export const PUBLIC_UI_ICONS = {
   reports: FileSpreadsheet,
   tournament: LayoutGrid,
   tips: Lightbulb,
+  blog: Newspaper,
   broadcast: Tv,
   obs: Radio,
+  howToUse: BookOpen,
+} as const satisfies Record<string, LucideIcon>;
+
+export const PUBLIC_NAV_ICONS = {
+  playerAuctions: Gavel,
+  cricketScoring: ChartNoAxesCombined,
+  badmintonScoring: Trophy,
+  broadcastObs: MonitorPlay,
+  fanPages: RadioTower,
+  communications: MessageSquare,
+  reportsExports: FileSpreadsheet,
+  howToUse: BookOpen,
+  ourClients: Users,
+  blog: Newspaper,
+  businessLeague: Building2,
 } as const satisfies Record<string, LucideIcon>;
 
 export const PUBLIC_SPORT_ICONS = {
-  cricket: CircleDot,
+  cricket: ChartNoAxesCombined,
   football: Shield,
   kabaddi: Users,
   badminton: Trophy,
@@ -166,13 +186,15 @@ export const PUBLIC_SOCIAL_ICONS: Record<
  */
 export const BIDWAR_ICON_MAPPING = [
   { concept: "Player Auctions", icon: "Gavel", library: "lucide-react", size: "md (18px)" },
-  { concept: "Cricket Scoring", icon: "CircleDot", library: "lucide-react", size: "md (18px)" },
+  { concept: "Cricket Scoring", icon: "ChartNoAxesCombined", library: "lucide-react", size: "md (18px)" },
   { concept: "Badminton Scoring", icon: "Trophy", library: "lucide-react", size: "md (18px)" },
   { concept: "Broadcast & OBS", icon: "MonitorPlay", library: "lucide-react", size: "md (18px)" },
-  { concept: "Live Fan Pages", icon: "Radio", library: "lucide-react", size: "xs (14px)" },
+  { concept: "Fan Pages", icon: "RadioTower", library: "lucide-react", size: "md (18px)" },
+  { concept: "Communications", icon: "MessageSquare", library: "lucide-react", size: "md (18px)" },
+  { concept: "Reports & Exports", icon: "FileSpreadsheet", library: "lucide-react", size: "md (18px)" },
+  { concept: "How to Use / Blog / Clients / League", icon: "BookOpen, Newspaper, Users, Building2", library: "lucide-react", size: "md (18px)" },
   { concept: "Navigation Menu / Close", icon: "Menu / X", library: "lucide-react", size: "lg (20px)" },
   { concept: "Directional CTAs", icon: "ArrowRight / ArrowUpRight", library: "lucide-react", size: "sm (16px)" },
   { concept: "Verification & Trust", icon: "Check / CheckCircle2 / ShieldCheck", library: "lucide-react", size: "sm (16px)" },
-  { concept: "Showcase Surfaces", icon: "Laptop, Smartphone, Tv, Radio, Globe, MessageSquare, FileSpreadsheet", library: "lucide-react", size: "sm (16px)" },
   { concept: "Social Brand Marks", icon: "SiInstagram, SiFacebook, SiYoutube, SiX", library: "react-icons/si", size: "md (18px)" },
 ] as const;

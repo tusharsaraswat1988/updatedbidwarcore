@@ -74,8 +74,9 @@ function getInitials(name: string): string {
   return (words[0][0] + (words[1]?.[0] || "")).toUpperCase();
 }
 
-export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "light" }) {
+export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "light" | "arena" }) {
   const isLight = variant === "light";
+  const isArena = variant === "arena";
   const initialData = useHomeInitialData();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -145,7 +146,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
       }
       aria-labelledby="our-clients-heading"
     >
-      {!isLight && (
+      {!isLight && !isArena && (
         <>
           <div className="pointer-events-none absolute -left-40 top-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-amber-500/5 blur-3xl" />
           <div className="pointer-events-none absolute -right-40 top-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-amber-500/5 blur-3xl" />
@@ -159,6 +160,10 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
             {isLight ? (
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                 Organisations &amp; Partners
+              </p>
+            ) : isArena ? (
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5B82E] mb-2">
+                02 · Organisations &amp; Partners
               </p>
             ) : (
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-primary font-mono mb-3">
@@ -177,6 +182,8 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
             >
               {isLight ? (
                 "Trusted by League Organisers & Regional Brands"
+              ) : isArena ? (
+                "Trusted by League Organisers & Regional Brands"
               ) : (
                 <>
                   Trusted by League Organisers &amp;{" "}
@@ -185,7 +192,7 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               )}
             </h2>
 
-            <p className={isLight ? "mt-2 text-sm text-slate-600 leading-relaxed" : "mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed"}>
+            <p className={isLight ? "mt-2 text-sm text-slate-600 leading-relaxed" : isArena ? "mt-2 text-sm text-slate-300 leading-relaxed" : "mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed"}>
               From business associations and alumni committees to media studios and corporate tournaments across India.
             </p>
           </div>
@@ -197,7 +204,9 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               className={
                 isLight
                   ? "bw-carousel-btn"
-                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
+                  : isArena
+                    ? "h-10 w-10 rounded-lg border border-white/15 bg-[#0B1224] hover:border-[#F5B82E]/60 hover:text-[#F5B82E] text-slate-200 flex items-center justify-center transition cursor-pointer"
+                    : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
               }
               title="Scroll organisations left"
               aria-label="Scroll organisations left"
@@ -210,7 +219,9 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
               className={
                 isLight
                   ? "bw-carousel-btn"
-                  : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
+                  : isArena
+                    ? "h-10 w-10 rounded-lg border border-white/15 bg-[#0B1224] hover:border-[#F5B82E]/60 hover:text-[#F5B82E] text-slate-200 flex items-center justify-center transition cursor-pointer"
+                    : "w-9 h-9 rounded-xl border border-white/10 bg-slate-900/80 hover:bg-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer"
               }
               title="Scroll organisations right"
               aria-label="Scroll organisations right"
@@ -261,12 +272,16 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                       ? `group relative flex flex-col justify-between w-[216px] sm:w-[232px] flex-shrink-0 rounded-xl border border-slate-200 bg-white p-5 transition-all duration-150 hover:border-slate-300 hover:shadow-sm ${
                           hasWebsite ? "cursor-pointer" : ""
                         }`
-                      : `group relative flex flex-col justify-between w-[220px] sm:w-[250px] md:w-[270px] flex-shrink-0 rounded-2xl border border-white/10 bg-gradient-to-b from-card/70 to-card/40 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/5 ${
-                          hasWebsite ? "cursor-pointer" : ""
-                        }`
+                      : isArena
+                        ? `group relative flex flex-col justify-between w-[216px] sm:w-[236px] flex-shrink-0 rounded-xl border border-white/12 bg-[#0B1224]/75 p-4 transition-colors duration-200 hover:border-[#F5B82E]/50 ${
+                            hasWebsite ? "cursor-pointer" : ""
+                          }`
+                        : `group relative flex flex-col justify-between w-[220px] sm:w-[250px] md:w-[270px] flex-shrink-0 rounded-2xl border border-white/10 bg-gradient-to-b from-card/70 to-card/40 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/5 ${
+                            hasWebsite ? "cursor-pointer" : ""
+                          }`
                   }
                 >
-                  {!isLight && (
+                  {!isLight && !isArena && (
                     <div className="flex items-center justify-start w-full mb-2">
                       <span
                         className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-mono ${
@@ -285,7 +300,9 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                     className={
                       isLight
                         ? "flex h-[84px] w-full items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 px-4 py-2.5"
-                        : "my-auto py-3 flex items-center justify-center w-full min-h-[84px]"
+                        : isArena
+                          ? "flex h-[84px] w-full items-center justify-center rounded-lg border border-white/10 bg-[#151F38]/85 px-4 py-3"
+                          : "my-auto py-3 flex items-center justify-center w-full min-h-[84px]"
                     }
                   >
                     {client.logoUrl ? (
@@ -304,14 +321,18 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                         className={
                           isLight
                             ? "h-14 w-14 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center transition-colors duration-150 group-hover:bg-slate-800"
-                            : "h-16 w-16 sm:h-18 sm:w-18 rounded-2xl bg-gradient-to-br from-amber-500/20 via-black to-zinc-900 border border-amber-400/30 flex items-center justify-center shadow-inner group-hover:border-amber-400 group-hover:scale-105 transition-all duration-300"
+                            : isArena
+                              ? "h-12 w-24 rounded-lg bg-[#0B1224] border border-[#F5B82E]/30 flex items-center justify-center transition-colors duration-150 group-hover:border-[#F5B82E]"
+                              : "h-16 w-16 sm:h-18 sm:w-18 rounded-2xl bg-gradient-to-br from-amber-500/20 via-black to-zinc-900 border border-amber-400/30 flex items-center justify-center shadow-inner group-hover:border-amber-400 group-hover:scale-105 transition-all duration-300"
                         }
                       >
                         <span
                           className={
                             isLight
                               ? "font-display font-bold text-base tracking-wider text-white"
-                              : "font-display font-black text-lg sm:text-xl tracking-wider text-amber-300"
+                              : isArena
+                                ? "font-display font-bold text-sm tracking-wider text-[#F5B82E]"
+                                : "font-display font-black text-lg sm:text-xl tracking-wider text-amber-300"
                           }
                         >
                           {initials}
@@ -320,12 +341,14 @@ export function OurClientsSection({ variant = "dark" }: { variant?: "dark" | "li
                     )}
                   </div>
 
-                  <div className={isLight ? "mt-3 pt-3 border-t border-slate-100 w-full text-center" : "mt-3 pt-3 border-t border-white/5 w-full text-center"}>
+                  <div className={isLight ? "mt-3 pt-3 border-t border-slate-100 w-full text-center" : isArena ? "mt-3 pt-3 border-t border-white/10 w-full text-center" : "mt-3 pt-3 border-t border-white/5 w-full text-center"}>
                     <div
                       className={
                         isLight
                           ? "min-h-[2.5rem] flex items-center justify-center font-semibold text-sm text-slate-900 line-clamp-2 leading-snug"
-                          : "font-display font-semibold text-xs sm:text-sm text-foreground group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug"
+                          : isArena
+                            ? "min-h-[2.25rem] flex items-center justify-center font-display font-semibold text-xs sm:text-[13px] text-[#F6F4EF] group-hover:text-[#F5B82E] transition-colors line-clamp-2 leading-snug"
+                            : "font-display font-semibold text-xs sm:text-sm text-foreground group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug"
                       }
                     >
                       {client.name}

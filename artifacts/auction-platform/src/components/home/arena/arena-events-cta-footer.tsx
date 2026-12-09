@@ -87,24 +87,24 @@ export function ArenaEventsAndTestimonials({
   return (
     <section
       id="events-testimonials"
-      className="arena-surface-warm relative border-b border-slate-300/70 pt-16 pb-6 sm:pt-22 scroll-mt-20"
+      className="arena-surface-warm relative border-b border-slate-300/70 pt-14 pb-6 sm:pt-20 scroll-mt-20"
     >
       <div className="mx-auto max-w-7xl px-5">
-        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A6700]">
-              08 · Real Events &amp; Verified Testimonials
+              07 · Real Tournament Gallery &amp; Organiser Feedback
             </p>
-            <h2 className="text-display-lg mt-2.5 text-[#0B1224]">
-              Real Tournaments. Real Stages. Genuine Organiser Proof.
+            <h2 className="text-display-lg mt-2 text-[#0B1224]">
+              Real Tournaments. Real Stages.
             </h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-slate-600">
-            Unfiltered photography from real BidWar-powered venues in Varanasi, Lucknow, and Kanpur alongside verified organizer reviews.
+            Unfiltered photography from BidWar-powered venues in Varanasi, Lucknow, and Kanpur alongside verified organizer feedback.
           </p>
         </div>
 
-        {/* Asymmetric Real Event Photo Mosaic */}
+        {/* Editorial Rectangular Event Gallery */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           {REAL_EVENT_PHOTOS.map((photo, idx) => {
             const span = idx < 2 ? "lg:col-span-6" : "lg:col-span-4";
@@ -113,7 +113,7 @@ export function ArenaEventsAndTestimonials({
                 key={photo.title}
                 type="button"
                 onClick={() => onOpenLightbox(REAL_EVENT_PHOTOS, idx)}
-                className={`group relative flex min-h-[240px] cursor-pointer flex-col justify-end overflow-hidden rounded-2xl border border-slate-300/80 bg-[#0B1224] text-left shadow-md ${span}`}
+                className={`group relative flex min-h-[235px] cursor-pointer flex-col justify-end overflow-hidden rounded-xl border border-slate-300/80 bg-[#0B1224] text-left shadow-md ${span}`}
               >
                 <img
                   src={photo.src}
@@ -130,15 +130,15 @@ export function ArenaEventsAndTestimonials({
                 />
                 <div className="relative z-10 flex items-end justify-between gap-3 p-4 sm:p-5">
                   <div className="min-w-0">
-                    <span className="inline-block rounded-md border border-[#F5B82E]/40 bg-[#0B1224]/85 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#F5B82E]">
+                    <span className="inline-block rounded-md border border-[#F5B82E]/40 bg-[#0B1224]/88 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#F5B82E]">
                       {photo.tag}
                     </span>
                     <h3 className="mt-1.5 text-sm font-bold text-white sm:text-base">
                       {photo.title}
                     </h3>
                   </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#0B1224]/75 text-white transition group-hover:bg-[#F5B82E] group-hover:text-[#0B1224]">
-                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-[#0B1224]/80 text-white transition group-hover:bg-[#F5B82E] group-hover:text-[#0B1224]">
+                    <Maximize2 className="h-3.5 w-3.5" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   </span>
                 </div>
               </button>
@@ -147,7 +147,7 @@ export function ArenaEventsAndTestimonials({
         </div>
       </div>
 
-      {/* Verified Organiser Testimonials & Video Modal Triggers */}
+      {/* Verified Organiser Testimonials */}
       <div className="[&>section]:!border-y-0 [&>section]:!bg-transparent [&>section]:!py-12">
         <OrganizerVideoReviews variant="light" onPlayVideo={onPlayVideo} />
       </div>
@@ -166,36 +166,42 @@ export function ArenaFinalCta({
     <section
       id="get-started"
       aria-label="Get started with BidWar"
-      className="arena-surface-midnight relative overflow-hidden border-b border-white/10 py-16 sm:py-22"
+      className="arena-surface-midnight relative overflow-hidden border-b border-white/10 py-14 sm:py-20"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[640px] -translate-x-1/2 rounded-full bg-[#F5B82E]/12 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-[#00BFA5]/10 blur-3xl"
-      />
-
       <div className="relative z-10 mx-auto max-w-7xl px-5">
-        <div className="overflow-hidden rounded-3xl border border-[#F5B82E]/30 bg-[#0B1224] p-7 shadow-2xl sm:p-12 lg:p-14">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative overflow-hidden rounded-xl border border-[#F5B82E]/30 bg-[#0B1224] p-7 shadow-2xl sm:p-12 lg:p-14">
+          <img
+            src="/assets/arena/broadcast-obs-banner.webp"
+            alt=""
+            width={1280}
+            height={720}
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1224] via-[#0B1224]/92 to-[#0B1224]/75"
+          />
+
+          <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5B82E]">
-                09 · Free 2-Team Trial · One-Time Per-Tournament Licenses
+                08 · Free 2-Team Trial · One-Time Per-Tournament License
               </p>
               <h2 className="text-display-lg mt-3 text-white">
                 Your Next Tournament Starts Here.
               </h2>
-              <p className="mt-3.5 text-sm leading-relaxed text-slate-300 sm:text-base">
-                Create your organiser room in minutes, run a free 2-team live auction trial with virtual points purses, or talk to our Varanasi tournament desk for Cricket &amp; Badminton league setup.
+              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+                Bring your auctions, scoring and tournament operations together with BIDWAR.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
                 <a
                   href={`mailto:${SITE_CONTACT.email}`}
                   className="inline-flex items-center gap-1.5 transition hover:text-white"
                 >
-                  <Mail className="h-3.5 w-3.5 text-[#F5B82E]" aria-hidden="true" />
+                  <Mail className="h-4 w-4 text-[#F5B82E]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   <span>{SITE_CONTACT.email}</span>
                 </a>
                 <a
@@ -204,11 +210,11 @@ export function ArenaFinalCta({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 transition hover:text-white"
                 >
-                  <Phone className="h-3.5 w-3.5 text-[#00BFA5]" aria-hidden="true" />
+                  <Phone className="h-4 w-4 text-[#00BFA5]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                   <span>{SITE_CONTACT.phoneDisplay}</span>
                 </a>
                 <a href="/pricing" className="font-semibold text-[#F5B82E] hover:underline">
-                  View Transparent Pricing →
+                  View Pricing →
                 </a>
               </div>
             </div>
@@ -220,7 +226,7 @@ export function ArenaFinalCta({
                   e.preventDefault();
                   goSignup();
                 }}
-                className="arena-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm"
+                className="arena-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-7 py-3.5 text-sm"
               >
                 <span>Create a Free Tournament</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -230,14 +236,14 @@ export function ArenaFinalCta({
                   href={waMeUrl(DEMO_WA_MESSAGE)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="arena-btn-ghost-dark inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-5 py-2.5 text-xs"
+                  className="arena-btn-ghost-dark inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-5 py-2.5 text-xs"
                 >
-                  Book a Live Demo
+                  Book a Demo
                 </a>
                 <button
                   type="button"
                   onClick={onOpenContactDrawer}
-                  className="arena-btn-ghost-dark inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-5 py-2.5 text-xs"
+                  className="arena-btn-ghost-dark inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-5 py-2.5 text-xs"
                 >
                   Request Callback
                 </button>
@@ -259,14 +265,14 @@ export function ArenaFooter() {
   type FooterItem = { label: string; href?: string; surfaceIndex?: number };
   const cols: Array<{ h: string; items: FooterItem[] }> = [
     {
-      h: "Platform & Screens",
+      h: "Platform & Modules",
       items: [
         { label: "Auction Control", href: "#auction-screens", surfaceIndex: 0 },
-        { label: "Team Bidding Screen", href: "#auction-screens", surfaceIndex: 1 },
-        { label: "Cricket & Badminton Scoring", href: "#scoring-showcase" },
-        { label: "Live LED & OBS Overlays", href: "#broadcast-obs" },
-        { label: "Live Auction View", href: "#auction-screens", surfaceIndex: 2 },
+        { label: "Team Build", href: "#auction-screens", surfaceIndex: 1 },
+        { label: "Fan Pages", href: "#auction-screens", surfaceIndex: 2 },
+        { label: "WhatsApp Communications", href: "#auction-screens", surfaceIndex: 3 },
         { label: "Reports & Exports", href: "#auction-screens", surfaceIndex: 4 },
+        { label: "Scoring Experience", href: "#scoring-showcase" },
       ],
     },
     {
@@ -277,7 +283,7 @@ export function ArenaFooter() {
         { label: "Badminton Auctions", href: "/badminton-auction-platform" },
         { label: "Football Draft", href: "/football-player-auction" },
         { label: "Kabaddi Platform", href: "/kabaddi-auction-platform" },
-        { label: "Corporate T20", href: "/business-league-auction" },
+        { label: "Business League", href: "/business-league-auction" },
       ],
     },
     {
@@ -288,7 +294,7 @@ export function ArenaFooter() {
         { label: "How to Use BidWar", href: "/how-to-use" },
         { label: "Blog & Guides", href: "/blog" },
         { label: "Organisations & Partners", href: "#our-clients" },
-        { label: "Upcoming Auctions", href: "/upcoming-auctions" },
+        { label: "Interactive Simulators", href: "#simulator" },
       ],
     },
     {
@@ -307,7 +313,7 @@ export function ArenaFooter() {
   const placeholderSocial = new Set<string>(SITE_SOCIAL_PLACEHOLDERS);
 
   return (
-    <footer className="bw-broadcast-dark arena-surface-navy bg-[#0B1224] pt-16 text-slate-300">
+    <footer className="bw-broadcast-dark arena-surface-navy bg-[#0B1224] pt-14 text-slate-300">
       <div className="mx-auto max-w-7xl px-5 pb-12">
         <div className="grid gap-10 lg:grid-cols-[1.35fr_2fr]">
           <div>
@@ -315,7 +321,7 @@ export function ArenaFooter() {
               <ArenaBrandMark variant="footer" loading="lazy" />
             </a>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-300">
-              India&rsquo;s multi-sports platform for live player auctions, cricket and badminton scoring, venue LED displays, and OBS broadcast overlays. Team owners bid in virtual points — not money.
+              India&rsquo;s platform for player auctions, cricket and badminton live scoring, stage LEDs, and OBS broadcast overlays. Team owners bid in virtual points — not money.
             </p>
 
             <div className="mt-6 flex gap-2.5">
@@ -354,7 +360,7 @@ export function ArenaFooter() {
                 href={`mailto:${SITE_CONTACT.email}`}
                 className="inline-flex items-center gap-2 hover:text-white transition"
               >
-                <Mail className="h-3.5 w-3.5 text-[#F5B82E]" aria-hidden="true" />
+                <Mail className="h-4 w-4 text-[#F5B82E]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 <span>{SITE_CONTACT.email}</span>
               </a>
               <br />
@@ -364,11 +370,11 @@ export function ArenaFooter() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 hover:text-white transition"
               >
-                <Phone className="h-3.5 w-3.5 text-[#00BFA5]" aria-hidden="true" />
+                <Phone className="h-4 w-4 text-[#00BFA5]" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 <span>{SITE_CONTACT.phoneDisplay}</span>
               </a>
               <p className="flex items-start gap-2 text-slate-400">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" strokeWidth={PUBLIC_ICON_STROKE_WIDTH} aria-hidden="true" />
                 <span>{SITE_CONTACT.addressLine}</span>
               </p>
             </div>
@@ -411,7 +417,7 @@ export function ArenaFooter() {
         <div className="mx-auto max-w-7xl px-5 py-4 text-xs leading-relaxed text-slate-400">
           Bidding on BidWar uses a virtual <strong className="text-white">points purse</strong> only. Players are not bought or sold for money through the platform. BidWar provides sports auction and scoring software and is not responsible for how organizers run tournament fees or internal arrangements outside BidWar.
         </div>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-5 font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 pt-5 pb-8 md:pb-16 font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
           <div>
             © {new Date().getFullYear()} BidWar Technologies · Made in India · Operated by{" "}
             {SITE_CONTACT.billingEntity}
@@ -620,7 +626,7 @@ export function ArenaContactDrawer({ onClose }: { onClose: () => void }) {
           <button
             type="submit"
             disabled={sending}
-            className="arena-btn-gold inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-xs disabled:opacity-70"
+            className="arena-btn-gold inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg py-3 text-xs disabled:opacity-70"
           >
             <span>{sending ? "Sending…" : "Request Live Consultation"}</span>
             {!sending && (

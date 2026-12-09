@@ -184,6 +184,39 @@
   animation-play-state: paused;
 }
 
+/* Floating Widget Rectangular Standardization inside Arena Homepage */
+.lovable-home.bw-arena-home .bw-scroll-top {
+  border-radius: 0.625rem !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: #151F38 !important;
+  color: #F6F4EF !important;
+}
+
+.lovable-home.bw-arena-home .bw-scroll-top:hover {
+  border-color: #F5B82E !important;
+  background-color: #0B1224 !important;
+  color: #F5B82E !important;
+}
+
+.lovable-home.bw-arena-home .bw-carousel-btn {
+  border-radius: 0.625rem !important;
+}
+
+.lovable-home.bw-arena-home button[aria-label="Talk to us !"] {
+  border-radius: 0.625rem !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: rgba(21, 31, 56, 0.95) !important;
+  color: #F6F4EF !important;
+}
+
+.lovable-home.bw-arena-home button[aria-label="Talk to us !"] > svg {
+  color: #F5B82E !important;
+}
+
+.lovable-home.bw-arena-home button[aria-label="Talk to us !"] > span.rounded-full {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lovable-home.bw-arena-home .arena-ticker-track {
     animation: none !important;

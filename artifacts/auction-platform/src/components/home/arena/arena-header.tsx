@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { PublicAuthCta } from "@/components/public-auth-cta";
-import { BadmintonSportIcon, CricketSportIcon } from "@/components/home/hero-sports-icons";
 import {
   PUBLIC_ICON_STROKE_WIDTH,
-  PUBLIC_PRODUCT_ICONS,
+  PUBLIC_NAV_ICONS,
+  PUBLIC_SPORT_ICONS,
   PUBLIC_UI_ICONS,
 } from "@/lib/public-icon-system";
 import {
@@ -23,9 +23,31 @@ const {
   arrowUpRight: ArrowUpRight,
   chevronDown: ChevronDown,
   close: X,
-  liveFanPages: Radio,
+  liveFanPages: RadioTower,
   menu: Menu,
+  tournament: LayoutGrid,
 } = PUBLIC_UI_ICONS;
+
+function sportLinkIcon(href: string) {
+  if (href.includes("cricket")) return PUBLIC_SPORT_ICONS.cricket;
+  if (href.includes("football")) return PUBLIC_SPORT_ICONS.football;
+  if (href.includes("kabaddi")) return PUBLIC_SPORT_ICONS.kabaddi;
+  if (href.includes("basketball")) return PUBLIC_SPORT_ICONS.basketball;
+  if (href.includes("badminton")) return PUBLIC_SPORT_ICONS.badminton;
+  if (href.includes("volleyball")) return PUBLIC_SPORT_ICONS.volleyball;
+  if (href.includes("esports")) return PUBLIC_SPORT_ICONS.esports;
+  return PUBLIC_NAV_ICONS.businessLeague;
+}
+
+function guideLinkIcon(label: string) {
+  const lower = label.toLowerCase();
+  if (lower.includes("client")) return PUBLIC_NAV_ICONS.ourClients;
+  if (lower.includes("blog")) return PUBLIC_NAV_ICONS.blog;
+  if (lower.includes("review")) return PUBLIC_NAV_ICONS.communications;
+  if (lower.includes("upcoming")) return PUBLIC_NAV_ICONS.fanPages;
+  if (lower.includes("tip") || lower.includes("faq")) return PUBLIC_NAV_ICONS.howToUse;
+  return PUBLIC_NAV_ICONS.playerAuctions;
+}
 
 export function ArenaHeader({
   onOpenDrawer,
@@ -65,40 +87,40 @@ export function ArenaHeader({
   const productItems = [
     {
       title: "Player Auctions",
-      desc: "Live bidding, points purses & operator control",
-      icon: PUBLIC_PRODUCT_ICONS.playerAuctions,
-      tone: "text-[#F5B82E] bg-[#F5B82E]/10 border-[#F5B82E]/25",
+      desc: "Operator control, Team Build, Fan Pages & WhatsApp",
+      icon: PUBLIC_NAV_ICONS.playerAuctions,
+      hoverTone: "group-hover:text-[#F5B82E]",
       sectionId: "auction-screens",
       href: "#auction-screens",
     },
     {
       title: "Cricket Scoring",
-      desc: "Ball-by-ball live scoring, NRR & standings",
-      icon: CricketSportIcon,
-      tone: "text-[#00BFA5] bg-[#00BFA5]/10 border-[#00BFA5]/25",
+      desc: "Ball-by-ball live scoring, scorecards & NRR standings",
+      icon: PUBLIC_NAV_ICONS.cricketScoring,
+      hoverTone: "group-hover:text-[#00BFA5]",
       sectionId: "scoring-showcase",
       href: "#scoring-showcase",
     },
     {
       title: "Badminton Scoring",
-      desc: "Multi-court match control, singles & doubles",
-      icon: BadmintonSportIcon,
-      tone: "text-sky-400 bg-sky-400/10 border-sky-400/25",
+      desc: "Multi-court match operations, singles & doubles",
+      icon: PUBLIC_NAV_ICONS.badmintonScoring,
+      hoverTone: "group-hover:text-[#00BFA5]",
       sectionId: "scoring-showcase",
       href: "#scoring-showcase",
     },
     {
       title: "Broadcast & OBS",
       desc: "1080p60 stage LED walls & OBS stream overlays",
-      icon: PUBLIC_PRODUCT_ICONS.broadcastObs,
-      tone: "text-amber-300 bg-amber-300/10 border-amber-300/25",
-      sectionId: "broadcast-obs",
-      href: "#broadcast-obs",
+      icon: PUBLIC_NAV_ICONS.broadcastObs,
+      hoverTone: "group-hover:text-[#F5B82E]",
+      sectionId: "simulator",
+      href: "#simulator",
     },
   ];
 
   return (
-    <header className="sticky top-0 z-40 min-w-0 border-b border-white/10 bg-[#0B1224]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 min-w-0 border-b border-white/10 bg-[#0B1224]/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full min-w-0 max-w-[1440px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <a
           href="/"
@@ -111,9 +133,8 @@ export function ArenaHeader({
         {/* Primary Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1 text-[13.5px] font-medium text-[#F6F4EF]/80 xl:flex"
+          className="hidden items-center gap-1 text-[13.5px] font-medium text-[#F6F4EF]/85 xl:flex"
         >
-          {/* Product Dropdown Navigation */}
           <div ref={dropdownRef} className="relative">
             <button
               ref={triggerRef}
@@ -130,8 +151,8 @@ export function ArenaHeader({
             >
               <span>Platform</span>
               <ChevronDown
-                className={`h-4 w-4 text-[#F5B82E] transition-transform ${
-                  productOpen ? "rotate-180" : ""
+                className={`h-[18px] w-[18px] text-slate-400 transition-transform ${
+                  productOpen ? "rotate-180 text-[#F5B82E]" : ""
                 }`}
                 strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                 aria-hidden="true"
@@ -141,16 +162,16 @@ export function ArenaHeader({
             <div
               role="menu"
               aria-label="Platform and sport solutions"
-              className={`absolute left-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),720px)] rounded-2xl border border-white/15 bg-[#151F38] p-5 text-[#F6F4EF] shadow-2xl ${
+              className={`absolute left-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),740px)] rounded-xl border border-white/15 bg-[#151F38] p-5 text-[#F6F4EF] shadow-2xl ${
                 productOpen ? "block" : "hidden"
               }`}
             >
-              <div className="grid grid-cols-[1.2fr_0.9fr_0.9fr] gap-6">
+              <div className="grid grid-cols-[1.2fr_0.9fr_0.95fr] gap-6">
                 <div>
                   <div className="px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F5B82E]">
                     Core Modules
                   </div>
-                  <div className="mt-2 space-y-1.5">
+                  <div className="mt-2 space-y-1">
                     {productItems.map((item) => {
                       const Icon = item.icon;
                       return (
@@ -162,17 +183,13 @@ export function ArenaHeader({
                             setProductOpen(false);
                             scrollToSection(item.sectionId, e);
                           }}
-                          className="flex items-start gap-3 rounded-xl border border-transparent p-2.5 transition-colors hover:border-white/10 hover:bg-white/5"
+                          className="group flex items-start gap-3 rounded-lg border border-transparent p-2.5 transition-colors hover:border-white/10 hover:bg-white/5"
                         >
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${item.tone}`}
-                          >
-                            <Icon
-                              className="h-4 w-4"
-                              strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
-                              aria-hidden="true"
-                            />
-                          </span>
+                          <Icon
+                            className={`mt-0.5 h-[18px] w-[18px] shrink-0 text-slate-400 transition-colors ${item.hoverTone}`}
+                            strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                            aria-hidden="true"
+                          />
                           <span className="min-w-0">
                             <span className="block text-[13px] font-semibold text-white">
                               {item.title}
@@ -192,17 +209,25 @@ export function ArenaHeader({
                     By Sport
                   </div>
                   <div className="mt-2 space-y-0.5">
-                    {SOLUTION_SPORT_LINKS.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        role="menuitem"
-                        onClick={() => setProductOpen(false)}
-                        className="block rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
+                    {SOLUTION_SPORT_LINKS.map((link) => {
+                      const Icon = sportLinkIcon(link.href);
+                      return (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          role="menuitem"
+                          onClick={() => setProductOpen(false)}
+                          className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
+                        >
+                          <Icon
+                            className="h-[18px] w-[18px] shrink-0 text-slate-400 transition-colors group-hover:text-[#F5B82E]"
+                            strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                            aria-hidden="true"
+                          />
+                          <span>{link.label}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -215,9 +240,14 @@ export function ArenaHeader({
                       href="/bpl"
                       role="menuitem"
                       onClick={() => setProductOpen(false)}
-                      className="block rounded-lg px-2 py-1.5 text-[12.5px] font-semibold text-[#F5B82E] transition-colors hover:bg-white/8"
+                      className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold text-[#F5B82E] transition-colors hover:bg-white/8"
                     >
-                      BidWar Premier League
+                      <PUBLIC_NAV_ICONS.badmintonScoring
+                        className="h-[18px] w-[18px] shrink-0 text-[#F5B82E]"
+                        strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                        aria-hidden="true"
+                      />
+                      <span>BidWar Premier League</span>
                     </a>
                     <a
                       href="/how-to-use"
@@ -227,9 +257,14 @@ export function ArenaHeader({
                         setProductOpen(false);
                         goAcademy();
                       }}
-                      className="block rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
+                      className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
                     >
-                      How to Use BidWar
+                      <PUBLIC_NAV_ICONS.howToUse
+                        className="h-[18px] w-[18px] shrink-0 text-slate-400 transition-colors group-hover:text-[#00BFA5]"
+                        strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                        aria-hidden="true"
+                      />
+                      <span>How to Use BidWar</span>
                     </a>
                     {SOLUTION_PLATFORM_LINKS.slice(0, 3).map((link) => (
                       <a
@@ -237,27 +272,40 @@ export function ArenaHeader({
                         href={link.href}
                         role="menuitem"
                         onClick={() => setProductOpen(false)}
-                        className="block rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
+                        className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
                       >
-                        {link.label}
+                        <LayoutGrid
+                          className="h-[18px] w-[18px] shrink-0 text-slate-400 transition-colors group-hover:text-[#F5B82E]"
+                          strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                          aria-hidden="true"
+                        />
+                        <span>{link.label}</span>
                       </a>
                     ))}
-                    {MORE_NAV_LINKS.slice(0, 4).map((link) => (
-                      <a
-                        key={link.label}
-                        href={link.href}
-                        role="menuitem"
-                        onClick={(e) => {
-                          setProductOpen(false);
-                          if ("sectionId" in link && link.sectionId) {
-                            scrollToSection(link.sectionId, e);
-                          }
-                        }}
-                        className="block rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
+                    {MORE_NAV_LINKS.slice(0, 4).map((link) => {
+                      const Icon = guideLinkIcon(link.label);
+                      return (
+                        <a
+                          key={link.label}
+                          href={link.href}
+                          role="menuitem"
+                          onClick={(e) => {
+                            setProductOpen(false);
+                            if ("sectionId" in link && link.sectionId) {
+                              scrollToSection(link.sectionId, e);
+                            }
+                          }}
+                          className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 transition-colors hover:bg-white/8 hover:text-white"
+                        >
+                          <Icon
+                            className="h-[18px] w-[18px] shrink-0 text-slate-400 transition-colors group-hover:text-[#00BFA5]"
+                            strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
+                            aria-hidden="true"
+                          />
+                          <span>{link.label}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -265,16 +313,16 @@ export function ArenaHeader({
               <div className="mt-4 flex items-center justify-between border-t border-white/10 px-2 pt-3.5 text-xs">
                 <a
                   href={LIVE_FAN_PAGES_URL}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#00BFA5] transition-colors hover:text-[#2dd4bf]"
+                  className="inline-flex items-center gap-2 font-semibold text-[#00BFA5] transition-colors hover:text-[#2dd4bf]"
                 >
-                  <Radio
-                    className="h-3.5 w-3.5"
+                  <RadioTower
+                    className="h-[18px] w-[18px]"
                     strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                     aria-hidden="true"
                   />
                   <span>Open Live Fan Pages</span>
                   <ArrowUpRight
-                    className="h-3.5 w-3.5"
+                    className="h-4 w-4"
                     strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                     aria-hidden="true"
                   />
@@ -282,11 +330,11 @@ export function ArenaHeader({
                 <a
                   href="/contact"
                   onClick={() => setProductOpen(false)}
-                  className="inline-flex items-center gap-1 font-medium text-slate-300 transition-colors hover:text-white"
+                  className="inline-flex items-center gap-1.5 font-medium text-slate-300 transition-colors hover:text-white"
                 >
                   <span>Contact Tournament Desk</span>
                   <ArrowRight
-                    className="h-3.5 w-3.5"
+                    className="h-4 w-4"
                     strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
                     aria-hidden="true"
                   />
@@ -296,18 +344,25 @@ export function ArenaHeader({
           </div>
 
           <a
-            href="#multi-sports"
-            onClick={(e) => scrollToSection("multi-sports", e)}
+            href="#auction-screens"
+            onClick={(e) => scrollToSection("auction-screens", e)}
             className="rounded-lg px-3 py-2 whitespace-nowrap transition-colors hover:bg-white/8 hover:text-white"
           >
-            Sports
+            Auctions
           </a>
           <a
-            href="#broadcast-obs"
-            onClick={(e) => scrollToSection("broadcast-obs", e)}
+            href="#scoring-showcase"
+            onClick={(e) => scrollToSection("scoring-showcase", e)}
             className="rounded-lg px-3 py-2 whitespace-nowrap transition-colors hover:bg-white/8 hover:text-white"
           >
-            Broadcast &amp; OBS
+            Scoring
+          </a>
+          <a
+            href="#simulator"
+            onClick={(e) => scrollToSection("simulator", e)}
+            className="rounded-lg px-3 py-2 whitespace-nowrap transition-colors hover:bg-white/8 hover:text-white"
+          >
+            Simulators
           </a>
           <a
             href="#reviews"
@@ -328,16 +383,16 @@ export function ArenaHeader({
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5 xl:ml-4">
           <a
             href={LIVE_FAN_PAGES_URL}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00BFA5]/50 bg-[#00BFA5]/15 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5eead4] whitespace-nowrap transition-colors hover:border-[#00BFA5] hover:bg-[#00BFA5]/25 sm:px-3.5 sm:text-[11px]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#00BFA5]/50 bg-[#00BFA5]/12 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5eead4] whitespace-nowrap transition-colors hover:border-[#00BFA5] hover:bg-[#00BFA5]/22 sm:px-3.5 sm:text-[11px]"
           >
-            <Radio
-              className="h-3.5 w-3.5 text-[#00BFA5]"
+            <RadioTower
+              className="h-[18px] w-[18px] text-[#00BFA5]"
               strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
               aria-hidden="true"
             />
             <span>LIVE FAN PAGES</span>
             <ArrowUpRight
-              className="hidden h-3.5 w-3.5 sm:inline-block"
+              className="hidden h-4 w-4 sm:inline-block"
               strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
               aria-hidden="true"
             />
@@ -423,11 +478,11 @@ export function ArenaMobileDrawer({
         <a
           href={LIVE_FAN_PAGES_URL}
           onClick={onClose}
-          className="mb-3 flex min-h-12 items-center justify-between rounded-xl border border-[#00BFA5]/50 bg-[#00BFA5]/15 px-4 py-3 text-[#5eead4] transition-colors hover:bg-[#00BFA5]/25"
+          className="mb-3 flex min-h-12 items-center justify-between rounded-lg border border-[#00BFA5]/50 bg-[#00BFA5]/12 px-4 py-3 text-[#5eead4] transition-colors hover:bg-[#00BFA5]/22"
         >
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]">
-            <Radio
-              className="h-4 w-4 text-[#00BFA5]"
+            <RadioTower
+              className="h-[18px] w-[18px] text-[#00BFA5]"
               strokeWidth={PUBLIC_ICON_STROKE_WIDTH}
               aria-hidden="true"
             />
@@ -440,23 +495,22 @@ export function ArenaMobileDrawer({
           />
         </a>
 
-        <div className="mb-4 rounded-xl border border-white/10 bg-[#151F38]/70 p-3">
+        <div className="mb-4 rounded-lg border border-white/10 bg-[#151F38]/70 p-3">
           <PublicAuthCta variant="drawer" onBeforeNavigate={onClose} />
         </div>
 
         {(
           [
-            { label: "Platform Overview", href: "#offerings", sectionId: "offerings" },
-            { label: "Multi-Sports Arena", href: "#multi-sports", sectionId: "multi-sports" },
-            { label: "Player Auction Experience", href: "#auction-screens", sectionId: "auction-screens" },
-            { label: "Cricket & Badminton Scoring", href: "#scoring-showcase", sectionId: "scoring-showcase" },
-            { label: "Broadcast & OBS", href: "#broadcast-obs", sectionId: "broadcast-obs" },
-            { label: "Real Events & Reviews", href: "#reviews", sectionId: "reviews" },
+            { label: "Organisations & Partners", href: "#our-clients", sectionId: "our-clients" },
+            { label: "Four Built-in Pillars", href: "#offerings", sectionId: "offerings" },
+            { label: "Complete Auction Experience", href: "#auction-screens", sectionId: "auction-screens" },
+            { label: "Complete Scoring Experience", href: "#scoring-showcase", sectionId: "scoring-showcase" },
+            { label: "Interactive Simulators", href: "#simulator", sectionId: "simulator" },
+            { label: "Real Tournaments & Reviews", href: "#reviews", sectionId: "reviews" },
             { label: "Pricing & Plans", href: "/pricing" },
             { label: "BidWar Premier League", href: "/bpl" },
             { label: "How to Use BidWar", href: "/how-to-use", action: goAcademy },
             { label: "Blog & Articles", href: "/blog", action: goBlog },
-            { label: "Upcoming Auctions", href: "/upcoming-auctions" },
             { label: "Contact Us", href: "/contact", action: goContact },
           ] as const
         ).map((item) => (
@@ -486,7 +540,7 @@ export function ArenaMobileDrawer({
         >
           <span>Solutions by Sport</span>
           <ChevronDown
-            className={`h-4 w-4 text-slate-400 transition-transform ${
+            className={`h-[18px] w-[18px] text-slate-400 transition-transform ${
               solutionsOpen ? "rotate-180" : ""
             }`}
             strokeWidth={PUBLIC_ICON_STROKE_WIDTH}

@@ -163,8 +163,7 @@ export function AuctionExperienceSimulator({ onStartTrial }: { onStartTrial?: ()
           <div className="lg:col-span-5 flex flex-col justify-between gap-3 rounded-xl border border-amber-400/25 bg-gradient-to-br from-[#0e1629] to-[#070b14] p-4">
             <div className="flex items-center justify-between gap-2">
               <ActualBidwarLogo className="h-5 w-auto object-contain" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300 uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300 uppercase">
                 Audio-Guided Demo
               </span>
             </div>
