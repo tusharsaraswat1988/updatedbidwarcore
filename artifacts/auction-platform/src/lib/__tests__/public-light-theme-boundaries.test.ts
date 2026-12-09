@@ -28,22 +28,29 @@ describe("unified public light theme boundaries", () => {
 
   it("uses a restrained sports-tech hierarchy and centralized icon system on the homepage", () => {
     const home = source("pages/lovable-home.tsx");
+    const shared = source("components/home/arena/arena-shared.tsx");
+    const header = source("components/home/arena/arena-header.tsx");
+    const hero = source("components/home/arena/arena-hero.tsx");
+    const platform = source("components/home/arena/arena-trust-and-platform.tsx");
+    const footer = source("components/home/arena/arena-events-cta-footer.tsx");
+    const allHomeSources = `${home}\n${shared}\n${header}\n${hero}\n${platform}\n${footer}`;
     const navbar = source("components/public-navbar.tsx");
     const iconSystem = source("lib/public-icon-system.ts");
     const css = source("styles/public-homepage-light.css");
 
-    expect(home).toContain("SPORTS AUCTION &amp; TOURNAMENT MANAGEMENT PLATFORM");
-    expect(home).toContain("Run Your Tournament.");
-    expect(home).toContain("From First Bid to Final Score.");
-    expect(home).toContain("LIVE FAN PAGES");
-    expect(home).toContain("https://fan.bidwar.in");
-    expect(home).toContain("Player Auctions");
-    expect(home).toContain("Cricket Scoring");
-    expect(home).toContain("Badminton Scoring");
-    expect(home).toContain("Broadcast & OBS");
-    expect(home).toContain("public-icon-system");
-    expect(home).not.toContain("BidPulseMotif");
-    expect(home).not.toContain("🏆");
+    expect(allHomeSources).toContain("THE ARENA");
+    expect(allHomeSources).toContain("Every Sport.");
+    expect(allHomeSources).toContain("Every Bid.");
+    expect(allHomeSources).toContain("Every Moment.");
+    expect(allHomeSources).toContain("LIVE FAN PAGES");
+    expect(allHomeSources).toContain("https://fan.bidwar.in");
+    expect(allHomeSources).toContain("Player Auctions");
+    expect(allHomeSources).toContain("Cricket Scoring");
+    expect(allHomeSources).toContain("Badminton Scoring");
+    expect(allHomeSources).toContain("Broadcast &amp; OBS");
+    expect(allHomeSources).toContain("public-icon-system");
+    expect(allHomeSources).not.toContain("BidPulseMotif");
+    expect(allHomeSources).not.toContain("🏆");
 
     expect(navbar).toContain("LIVE FAN PAGES");
     expect(navbar).toContain("useLiveFanPagesUrl");

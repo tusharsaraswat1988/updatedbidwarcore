@@ -199,7 +199,7 @@ describe("homepage SSR", () => {
       expect(result.appHtml).toBeTruthy();
       expect(result.appHtml.length).toBeGreaterThan(10000);
       expect(result.appHtml).toContain("<h1");
-      expect(result.appHtml).toContain("From Auction");
+      expect(result.appHtml).toContain("Every Sport.");
     }
   });
 });

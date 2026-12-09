@@ -1,0 +1,198 @@
+/**
+ * BidWar "THE ARENA" Public Homepage Design System
+ *
+ * Scoped strictly to `.lovable-home.bw-arena-home` so other public marketing
+ * pages (`PublicWebsiteLayout`), internal organizer panels (`bw-organizer-light`),
+ * OBS scenes, LED displays, owner app, and scoring pads remain untouched.
+ *
+ * Palette:
+ * - Arena Navy:     #0B1224
+ * - Midnight:       #151F38
+ * - Warm White:     #F6F4EF
+ * - Champagne Gold: #F5B82E
+ * - Sport Teal:     #00BFA5
+ */
+
+.lovable-home.bw-arena-home {
+  --arena-navy: #0B1224;
+  --arena-midnight: #151F38;
+  --arena-warm-white: #F6F4EF;
+  --arena-gold: #F5B82E;
+  --arena-gold-hover: #FFCA4E;
+  --arena-teal: #00BFA5;
+  --arena-sky: #38BDF8;
+
+  --font-arena-display: "Plus Jakarta Sans", "Manrope", "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-arena-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-arena-display);
+  --font-sans: var(--font-arena-body);
+
+  background-color: var(--arena-navy) !important;
+  background-image: none !important;
+  color: var(--arena-warm-white);
+  font-family: var(--font-arena-body);
+}
+
+.lovable-home.bw-arena-home h1,
+.lovable-home.bw-arena-home h2,
+.lovable-home.bw-arena-home h3,
+.lovable-home.bw-arena-home .text-hero,
+.lovable-home.bw-arena-home .text-display-lg,
+.lovable-home.bw-arena-home .text-display-md {
+  font-family: var(--font-arena-display) !important;
+  text-transform: none !important;
+  letter-spacing: -0.028em !important;
+  font-weight: 800 !important;
+}
+
+.lovable-home.bw-arena-home .text-hero {
+  font-size: clamp(2.25rem, 4.6vw, 4.15rem) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.032em !important;
+}
+
+.lovable-home.bw-arena-home .text-display-lg {
+  font-size: clamp(1.75rem, 3.1vw, 2.75rem) !important;
+  line-height: 1.1 !important;
+}
+
+/* Warm White editorial sections inside Arena */
+.lovable-home.bw-arena-home .arena-surface-warm {
+  background-color: var(--arena-warm-white);
+  color: var(--arena-navy);
+}
+
+.lovable-home.bw-arena-home .arena-surface-navy {
+  background-color: var(--arena-navy);
+  color: var(--arena-warm-white);
+}
+
+.lovable-home.bw-arena-home .arena-surface-midnight {
+  background-color: var(--arena-midnight);
+  color: var(--arena-warm-white);
+}
+
+/* Primary & Secondary Arena CTAs */
+.lovable-home.bw-arena-home .arena-btn-gold {
+  background: linear-gradient(135deg, #F5B82E 0%, #E5A016 100%);
+  color: #0B1224;
+  border: 1px solid rgba(255, 224, 130, 0.55);
+  font-weight: 700;
+  box-shadow: 0 12px 30px -10px rgba(245, 184, 46, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.lovable-home.bw-arena-home .arena-btn-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: 0 16px 36px -10px rgba(245, 184, 46, 0.6);
+}
+
+.lovable-home.bw-arena-home .arena-btn-gold:active {
+  transform: translateY(0);
+}
+
+.lovable-home.bw-arena-home .arena-btn-ghost-dark {
+  background: rgba(21, 31, 56, 0.72);
+  color: #F6F4EF;
+  border: 1px solid rgba(246, 244, 239, 0.24);
+  backdrop-filter: blur(10px);
+  font-weight: 600;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.lovable-home.bw-arena-home .arena-btn-ghost-dark:hover {
+  background: rgba(246, 244, 239, 0.12);
+  border-color: rgba(246, 244, 239, 0.45);
+  transform: translateY(-1px);
+}
+
+.lovable-home.bw-arena-home .arena-btn-navy {
+  background: #0B1224;
+  color: #F6F4EF;
+  border: 1px solid #0B1224;
+  font-weight: 700;
+  box-shadow: 0 10px 24px -10px rgba(11, 18, 36, 0.45);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.lovable-home.bw-arena-home .arena-btn-navy:hover {
+  background: #151F38;
+  transform: translateY(-1px);
+}
+
+/* Subtle image zoom & card hover */
+.lovable-home.bw-arena-home .arena-zoom-media {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lovable-home.bw-arena-home .group:hover .arena-zoom-media {
+  transform: scale(1.045);
+}
+
+/* Accessible Focus Rings on Dark vs Warm Surfaces */
+.lovable-home.bw-arena-home .arena-surface-navy :focus-visible,
+.lovable-home.bw-arena-home .arena-surface-midnight :focus-visible,
+.lovable-home.bw-arena-home header :focus-visible,
+.lovable-home.bw-arena-home footer :focus-visible {
+  outline: 2px solid #F5B82E !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(245, 184, 46, 0.22) !important;
+}
+
+.lovable-home.bw-arena-home .arena-surface-warm :focus-visible {
+  outline: 2px solid #0B1224 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(11, 18, 36, 0.14) !important;
+}
+
+/* Override PublicAuthCta styling inside dark Arena header */
+.lovable-home.bw-arena-home header .ghost-button {
+  background: rgba(21, 31, 56, 0.8) !important;
+  border-color: rgba(246, 244, 239, 0.22) !important;
+  color: #F6F4EF !important;
+}
+
+.lovable-home.bw-arena-home header .ghost-button:hover {
+  background: rgba(246, 244, 239, 0.12) !important;
+  border-color: rgba(246, 244, 239, 0.4) !important;
+}
+
+.lovable-home.bw-arena-home header .gold-button {
+  background: #F5B82E !important;
+  border-color: #F5B82E !important;
+  color: #0B1224 !important;
+}
+
+.lovable-home.bw-arena-home header .gold-button:hover {
+  background: #FFCA4E !important;
+  border-color: #FFCA4E !important;
+}
+
+/* Subtle horizontal marquee for verified events */
+@keyframes arena-ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.lovable-home.bw-arena-home .arena-ticker-track {
+  animation: arena-ticker-scroll 42s linear infinite;
+  will-change: transform;
+}
+
+.lovable-home.bw-arena-home .arena-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lovable-home.bw-arena-home .arena-ticker-track {
+    animation: none !important;
+  }
+  .lovable-home.bw-arena-home .arena-zoom-media,
+  .lovable-home.bw-arena-home .arena-btn-gold,
+  .lovable-home.bw-arena-home .arena-btn-ghost-dark,
+  .lovable-home.bw-arena-home .arena-btn-navy {
+    transition: none !important;
+    transform: none !important;
+  }
+}

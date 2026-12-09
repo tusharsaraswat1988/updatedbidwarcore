@@ -41,6 +41,7 @@ describe("homepage mobile chrome math", () => {
 
 describe("homepage mobile layout contracts", () => {
   const home = source("pages/lovable-home.tsx");
+  const productExperiences = source("components/home/arena/arena-product-experiences.tsx");
   const reviews = source("components/home/organizer-video-reviews.tsx");
   const simulator = source("components/home/auction-experience-simulator.tsx");
   const css = source("styles/lovable-homepage.css");
@@ -55,8 +56,8 @@ describe("homepage mobile layout contracts", () => {
   });
 
   it("bounds horizontal tab and review scrollers instead of fixed overflowing cards", () => {
-    expect(home).toContain("data-surface-tab");
-    expect(home).toContain("min-w-0 flex-1 overflow-x-auto");
+    expect(productExperiences).toContain("data-surface-tab");
+    expect(productExperiences).toContain("min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto");
     expect(reviews).not.toContain("w-[300px]");
     expect(reviews).toContain("data-review-card");
     expect(reviews).toContain("w-full");
