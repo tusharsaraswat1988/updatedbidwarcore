@@ -19,6 +19,8 @@ export function SideStageFrame({
 
   return (
     <div
+      data-led-design-system={theme.designSystem}
+      data-led-theme={theme.id}
       className="auction-stage bidwar-led-surface absolute inset-0 overflow-hidden"
       style={{
         ...styleVars,

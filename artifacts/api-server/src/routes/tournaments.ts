@@ -485,6 +485,10 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
           )
           .nullable()
           .optional(),
+        ledDesignSystem: z
+          .enum(["standard", "ipl-style"])
+          .nullable()
+          .optional(),
         ledTheme: z
           .enum(["stadium-gold", "royal-sapphire", "emerald-cup", "crimson-final", "custom"])
           .nullable()

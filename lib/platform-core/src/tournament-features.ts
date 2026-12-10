@@ -58,7 +58,14 @@ export interface TournamentFeatures {
   liveStreamEnabled?: boolean;
   liveStreamUrl?: string | null;
   /**
-   * Unified LED Broadcast Theme (applies to Main Live LED, Side LED Player, and Side LED Sponsor).
+   * Unified LED Design System (applies to Main Live LED, Side LED Player, and Side LED Sponsor).
+   * - "standard": existing Standard LED design system with colour variations in `ledTheme`
+   * - "ipl-style": independent IPL Style broadcast design system
+   * Independent from `obsTheme`.
+   */
+  ledDesignSystem?: "standard" | "ipl-style" | null;
+  /**
+   * Standard LED colour variation (applies when `ledDesignSystem === "standard"`).
    * Independent from `obsTheme`.
    */
   ledTheme?: "stadium-gold" | "royal-sapphire" | "emerald-cup" | "crimson-final" | "custom" | null;
@@ -71,8 +78,14 @@ export interface TournamentFeatures {
   obsTheme?: "premium-dark" | "gold" | "crimson" | null;
 }
 
+export type LedDesignSystemId = NonNullable<TournamentFeatures["ledDesignSystem"]>;
 export type LedThemeFeatureId = NonNullable<TournamentFeatures["ledTheme"]>;
 export type ObsThemeFeatureId = NonNullable<TournamentFeatures["obsTheme"]>;
+
+const VALID_LED_DESIGN_SYSTEMS = new Set<LedDesignSystemId>([
+  "standard",
+  "ipl-style",
+]);
 
 const VALID_LED_THEMES = new Set<LedThemeFeatureId>([
   "stadium-gold",
@@ -106,6 +119,7 @@ export const TOURNAMENT_FEATURE_DEFAULTS: Readonly<Required<TournamentFeatures>>
   featuredPriority: 0,
   liveStreamEnabled: false,
   liveStreamUrl: null,
+  ledDesignSystem: "standard",
   ledTheme: "stadium-gold",
   ledCustomAccent: null,
   obsTheme: "premium-dark",
@@ -164,7 +178,16 @@ export function resolveTournamentFeatures(
   for (const key of BOOLEAN_FEATURE_KEYS) {
     resolved[key] = readFlag(src, key);
   }
-  const rawLedTheme = typeof src.ledTheme === "string" ? (src.ledTheme as LedThemeFeatureId) : null;
+  const rawLedDesignSystem =
+    typeof src.ledDesignSystem === "string" ? (src.ledDesignSystem as LedDesignSystemId) : null;
+  const rawLedThemeStr = typeof src.ledTheme === "string" ? src.ledTheme : null;
+  const legacyIplThemeSelected = !rawLedDesignSystem && rawLedThemeStr === "ipl-style";
+  const resolvedLedDesignSystem: LedDesignSystemId = legacyIplThemeSelected
+    ? "ipl-style"
+    : rawLedDesignSystem && VALID_LED_DESIGN_SYSTEMS.has(rawLedDesignSystem)
+      ? rawLedDesignSystem
+      : (TOURNAMENT_FEATURE_DEFAULTS.ledDesignSystem ?? "standard");
+  const rawLedTheme = rawLedThemeStr as LedThemeFeatureId | null;
   const rawObsTheme = typeof src.obsTheme === "string" ? (src.obsTheme as ObsThemeFeatureId) : null;
   const rawLedCustomAccent =
     typeof src.ledCustomAccent === "string" && /^#[0-9a-fA-F]{6}$/.test(src.ledCustomAccent.trim())
@@ -177,6 +200,7 @@ export function resolveTournamentFeatures(
     ...readHero(src),
     liveStreamEnabled: src.liveStreamEnabled === true,
     liveStreamUrl: typeof src.liveStreamUrl === "string" && src.liveStreamUrl.trim() ? src.liveStreamUrl.trim() : null,
+    ledDesignSystem: resolvedLedDesignSystem,
     ledTheme: rawLedTheme && VALID_LED_THEMES.has(rawLedTheme) ? rawLedTheme : TOURNAMENT_FEATURE_DEFAULTS.ledTheme,
     ledCustomAccent: rawLedCustomAccent,
     obsTheme: rawObsTheme && VALID_OBS_THEMES.has(rawObsTheme) ? rawObsTheme : TOURNAMENT_FEATURE_DEFAULTS.obsTheme,

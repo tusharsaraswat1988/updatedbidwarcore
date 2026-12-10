@@ -258,7 +258,16 @@ export default function TournamentSettings() {
       ownerAppHistory: (t as any)?.featuresJson?.ownerAppHistory ?? (t as any)?.features?.ownerAppHistory ?? true,
       obsHistory: (t as any)?.featuresJson?.obsHistory ?? (t as any)?.features?.obsHistory ?? true,
       ledHistory: (t as any)?.featuresJson?.ledHistory ?? (t as any)?.features?.ledHistory ?? true,
-      ledTheme: (t as any)?.featuresJson?.ledTheme ?? (t as any)?.features?.ledTheme ?? "stadium-gold",
+      ledDesignSystem:
+        ((t as any)?.featuresJson?.ledDesignSystem ??
+          (t as any)?.features?.ledDesignSystem ??
+          (((t as any)?.featuresJson?.ledTheme ?? (t as any)?.features?.ledTheme) === "ipl-style"
+            ? "ipl-style"
+            : "standard")) as string,
+      ledTheme:
+        (((t as any)?.featuresJson?.ledTheme ?? (t as any)?.features?.ledTheme) === "ipl-style"
+          ? "stadium-gold"
+          : ((t as any)?.featuresJson?.ledTheme ?? (t as any)?.features?.ledTheme)) || "stadium-gold",
       ledCustomAccent: (t as any)?.featuresJson?.ledCustomAccent ?? (t as any)?.features?.ledCustomAccent ?? "#FFD700",
       obsTheme: (t as any)?.featuresJson?.obsTheme ?? (t as any)?.features?.obsTheme ?? "premium-dark",
       liveStreamEnabled: (t as any)?.featuresJson?.liveStreamEnabled ?? (t as any)?.features?.liveStreamEnabled ?? Boolean((t as any)?.featuresJson?.liveStreamUrl ?? (t as any)?.features?.liveStreamUrl),
@@ -761,9 +770,13 @@ export default function TournamentSettings() {
           ? editForm.liveStreamUrl.trim()
           : null,
         auctionOperatorVersion: editForm.auctionOperatorVersion === "v2" ? "v2" : "v1",
-        ledTheme: (editForm.ledTheme as string) || "stadium-gold",
+        ledDesignSystem: editForm.ledDesignSystem === "ipl-style" ? "ipl-style" : "standard",
+        ledTheme:
+          editForm.ledTheme && editForm.ledTheme !== "ipl-style"
+            ? (editForm.ledTheme as string)
+            : "stadium-gold",
         ledCustomAccent:
-          editForm.ledTheme === "custom"
+          editForm.ledDesignSystem !== "ipl-style" && editForm.ledTheme === "custom"
             ? ((editForm.ledCustomAccent as string) || "#FFD700")
             : null,
         obsTheme: (editForm.obsTheme as string) || "premium-dark",
@@ -2364,7 +2377,7 @@ export default function TournamentSettings() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <Label className="text-xs font-semibold text-foreground">
-                          LED Theme (All 3 LED Screens)
+                          LED Design System (All 3 LED Screens)
                         </Label>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           Applies together to Main Live LED, Side LED Player, and Side LED Sponsor.
@@ -2376,50 +2389,111 @@ export default function TournamentSettings() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { id: "stadium-gold", label: "Stadium Gold", swatch: "#FFD700" },
-                        { id: "royal-sapphire", label: "Royal Sapphire", swatch: "#5B8DEF" },
-                        { id: "emerald-cup", label: "Emerald Cup", swatch: "#34D399" },
-                        { id: "crimson-final", label: "Crimson Final", swatch: "#EF4444" },
-                        { id: "custom", label: "Custom Accent", swatch: (editForm.ledCustomAccent as string) || "#FFD700" },
-                      ].map((opt) => {
-                        const selected = (editForm.ledTheme || "stadium-gold") === opt.id;
+                        {
+                          id: "standard",
+                          label: "Standard",
+                          subtitle: "5 colour variations",
+                          swatch: "#FFD700",
+                        },
+                        {
+                          id: "ipl-style",
+                          label: "IPL Style",
+                          subtitle: "Independent broadcast system",
+                          swatch: "#A3E635",
+                        },
+                      ].map((ds) => {
+                        const selected = (editForm.ledDesignSystem || "standard") === ds.id;
                         return (
                           <button
-                            key={opt.id}
+                            key={ds.id}
                             type="button"
-                            onClick={() => setEditForm((f) => ({ ...f, ledTheme: opt.id }))}
+                            onClick={() => setEditForm((f) => ({ ...f, ledDesignSystem: ds.id }))}
                             className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-all ${
                               selected
-                                ? "border-amber-400 bg-amber-500/10 font-semibold text-foreground shadow-sm"
+                                ? ds.id === "ipl-style"
+                                  ? "border-lime-400 bg-lime-500/10 font-semibold text-foreground shadow-sm"
+                                  : "border-amber-400 bg-amber-500/10 font-semibold text-foreground shadow-sm"
                                 : "border-border/60 bg-background/50 text-muted-foreground hover:text-foreground"
                             }`}
                           >
                             <span
                               className="h-3 w-3 rounded-full shrink-0 border border-white/20"
-                              style={{ backgroundColor: opt.swatch }}
+                              style={{ backgroundColor: ds.swatch }}
                             />
-                            <span className="truncate">{opt.label}</span>
+                            <div className="min-w-0">
+                              <div className="truncate">{ds.label}</div>
+                              <div className="text-[10px] font-normal text-muted-foreground truncate">
+                                {ds.subtitle}
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
                     </div>
-                    {editForm.ledTheme === "custom" && (
-                      <div className="flex items-center gap-2 pt-1">
-                        <Label htmlFor="led-custom-accent" className="text-xs text-muted-foreground">
-                          Accent Hex
+
+                    {(editForm.ledDesignSystem || "standard") === "standard" ? (
+                      <div className="space-y-2 pt-1">
+                        <Label className="text-[11px] font-medium text-muted-foreground">
+                          Standard Colour Variation
                         </Label>
-                        <input
-                          id="led-custom-accent"
-                          type="color"
-                          value={(editForm.ledCustomAccent as string) || "#FFD700"}
-                          onChange={(e) =>
-                            setEditForm((f) => ({ ...f, ledCustomAccent: e.target.value }))
-                          }
-                          className="h-7 w-9 rounded border border-border bg-transparent cursor-pointer"
-                        />
-                        <span className="text-xs font-mono text-foreground">
-                          {(editForm.ledCustomAccent as string) || "#FFD700"}
-                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { id: "stadium-gold", label: "Stadium Gold", swatch: "#FFD700" },
+                            { id: "royal-sapphire", label: "Royal Sapphire", swatch: "#5B8DEF" },
+                            { id: "emerald-cup", label: "Emerald Cup", swatch: "#34D399" },
+                            { id: "crimson-final", label: "Crimson Final", swatch: "#EF4444" },
+                            { id: "custom", label: "Custom Accent", swatch: (editForm.ledCustomAccent as string) || "#FFD700" },
+                          ].map((opt) => {
+                            const selected = (editForm.ledTheme || "stadium-gold") === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setEditForm((f) => ({ ...f, ledTheme: opt.id }))}
+                                className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-all ${
+                                  selected
+                                    ? "border-amber-400 bg-amber-500/10 font-semibold text-foreground shadow-sm"
+                                    : "border-border/60 bg-background/50 text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                <span
+                                  className="h-3 w-3 rounded-full shrink-0 border border-white/20"
+                                  style={{ backgroundColor: opt.swatch }}
+                                />
+                                <span className="truncate">{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {editForm.ledTheme === "custom" && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <Label htmlFor="led-custom-accent" className="text-xs text-muted-foreground">
+                              Accent Hex
+                            </Label>
+                            <input
+                              id="led-custom-accent"
+                              type="color"
+                              value={(editForm.ledCustomAccent as string) || "#FFD700"}
+                              onChange={(e) =>
+                                setEditForm((f) => ({ ...f, ledCustomAccent: e.target.value }))
+                              }
+                              className="h-7 w-9 rounded border border-border bg-transparent cursor-pointer"
+                            />
+                            <span className="text-xs font-mono text-foreground">
+                              {(editForm.ledCustomAccent as string) || "#FFD700"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="rounded-md border border-lime-500/30 bg-[#050C24]/90 p-2.5 text-[11px] text-slate-300">
+                        <div className="flex items-center gap-2 font-semibold text-lime-400">
+                          <span className="h-2.5 w-2.5 rounded-full bg-lime-400 shrink-0" />
+                          <span>IPL Style Design System Active</span>
+                        </div>
+                        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                          Uses its own deep navy, royal blue, neon lime, metallic silver &amp; Broadcast Texture C tokens. Standard colour variations do not apply.
+                        </p>
                       </div>
                     )}
                     <div className="flex flex-wrap gap-2 pt-1 text-[11px]">

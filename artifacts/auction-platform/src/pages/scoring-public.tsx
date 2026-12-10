@@ -76,6 +76,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { LeaderboardCategory, CricketScoreboardState } from "@workspace/scoring-core";
 import { buildTossResultCopy, isTossResultHold } from "@/lib/cricket-toss-result";
+import { resolveSelectedLiveMatch } from "@/lib/cricket-live-selector";
 
 const LEADERBOARD_TABS: { key: LeaderboardCategory; label: string; valueLabel: string }[] = [
   { key: "runs", label: "Runs", valueLabel: "Runs" },
@@ -142,6 +143,7 @@ export default function ScoringPublicPage({
   const [lbTab, setLbTab] = useState<LeaderboardCategory>("runs");
   const [standingsView, setStandingsView] = useState<"table" | "bracket">("table");
   const [activeSection, setActiveSection] = useState<TournamentSectionTab>("live");
+  const [selectedLiveMatchId, setSelectedLiveMatchId] = useState<number | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["scoring-public", tournamentId],
@@ -175,29 +177,31 @@ export default function ScoringPublicPage({
     refetchInterval: 60000,
   });
 
-  const liveMatches = (data?.matches ?? []).filter((m) => m.status === "live");
-  const primaryLiveId = liveMatches[0]?.id ?? null;
-
-  const { data: liveDisplay } = useQuery({
-    queryKey: scoringLiveQueryKey(tournamentId, primaryLiveId),
-    queryFn: () => getScoringLive(tournamentId, primaryLiveId),
-    enabled: !!tournamentId && primaryLiveId != null,
-    refetchInterval: 8000,
-  });
-
-  const { data: liveScorecard } = useQuery({
-    queryKey: ["scoring-scorecard-live", tournamentId, primaryLiveId],
-    queryFn: () => getPublicMatchScorecard(tournamentId, primaryLiveId!),
-    enabled: !!tournamentId && primaryLiveId != null,
-    refetchInterval: 10000,
-  });
-
   const teamMap = useMemo(
     () => new Map(((data?.teams ?? []) as PublicTeam[]).map((t) => [t.id, t])),
     [data?.teams],
   );
 
   const { live, upcoming, completed, today } = partitionMatches(data?.matches ?? []);
+  const selectedLiveMatch = useMemo(
+    () => resolveSelectedLiveMatch(live, selectedLiveMatchId),
+    [live, selectedLiveMatchId],
+  );
+  const activeLiveId = selectedLiveMatch?.id ?? null;
+
+  const { data: liveDisplay } = useQuery({
+    queryKey: scoringLiveQueryKey(tournamentId, activeLiveId),
+    queryFn: () => getScoringLive(tournamentId, activeLiveId),
+    enabled: !!tournamentId && activeLiveId != null,
+    refetchInterval: 8000,
+  });
+
+  const { data: liveScorecard } = useQuery({
+    queryKey: ["scoring-scorecard-live", tournamentId, activeLiveId],
+    queryFn: () => getPublicMatchScorecard(tournamentId, activeLiveId!),
+    enabled: !!tournamentId && activeLiveId != null,
+    refetchInterval: 10000,
+  });
   const teamsList = useMemo(() => (data?.teams ?? []) as PublicTeam[], [data?.teams]);
   const liveScorelinesByMatch = useLiveScorelinesByMatch(
     tournamentId,
@@ -222,6 +226,7 @@ export default function ScoringPublicPage({
   // Live streaming destination URL — NEVER fallback to OBS; only direct link if provided by organizer
   const streamUrl = useMemo(() => {
     const direct =
+      selectedLiveMatch?.streamUrl ||
       live[0]?.streamUrl ||
       data?.tournament?.streamUrl ||
       data?.tournament?.liveStreamUrl;
@@ -281,7 +286,7 @@ export default function ScoringPublicPage({
   return (
     <CricketFanExperienceShell
       tournamentId={tournamentId}
-      liveMatchId={primaryLiveId}
+      liveMatchId={activeLiveId}
       streamUrl={streamUrl}
       hideNav={true}
     >
@@ -313,11 +318,50 @@ export default function ScoringPublicPage({
         {/* SECTION 1: LIVE MATCH                                          */}
         {/* ============================================================== */}
         {activeSection === "live" && (
-          <div className="space-y-6 animate-fade-in">
-            {live[0] ? (
+          <div className="space-y-4 animate-fade-in">
+            {live.length > 1 && selectedLiveMatch && (
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="tablist"
+                aria-label="Live matches"
+              >
+                {live.map((m) => {
+                  const home = teamMap.get(m.homeTeamId);
+                  const away = teamMap.get(m.awayTeamId);
+                  const homeLabel = home?.shortCode || home?.name || `Team ${m.homeTeamId}`;
+                  const awayLabel = away?.shortCode || away?.name || `Team ${m.awayTeamId}`;
+                  const isSelected = m.id === selectedLiveMatch.id;
+                  const scoreText = liveScorelinesByMatch.get(m.id) ?? null;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setSelectedLiveMatchId(m.id)}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                        isSelected
+                          ? "border-emerald-400/70 bg-emerald-500/20 text-white shadow-sm"
+                          : "border-white/15 bg-black/30 text-white/75 hover:border-white/30 hover:text-white",
+                      )}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                      <span>
+                        {homeLabel} vs {awayLabel}
+                      </span>
+                      {scoreText ? (
+                        <span className="font-mono text-[11px] text-emerald-300">{scoreText}</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {selectedLiveMatch ? (
               <LiveMiniScoreboard
                 tournamentId={tournamentId}
-                match={live[0]}
+                match={selectedLiveMatch}
                 liveDisplay={liveDisplay}
                 teamMap={teamMap}
                 scorecardData={liveScorecard}

@@ -38,6 +38,7 @@ import {
   getScorerSavedTournamentId,
   setScorerSavedTournamentId,
 } from "@/lib/badminton-scorer-session";
+import { resolveScorerHomeTournamentId } from "@/lib/cricket-live-selector";
 import {
   Dialog,
   DialogContent,
@@ -215,7 +216,7 @@ export default function CricketScorerHomePage() {
   const [session, setSession] = useState(() => getScorerAuthSession());
   const [showTournamentPicker, setShowTournamentPicker] = useState(false);
   const [pendingLogin, setPendingLogin] = useState<ScorerLoginResult | null>(null);
-  const savedTid = session?.tournamentId || getScorerSavedTournamentId();
+  const savedTid = session?.tournamentId || (session ? getScorerSavedTournamentId() : 0);
   const effectiveTid = tidFromQuery > 0 ? tidFromQuery : savedTid;
 
   const [activeTab, setActiveTab] = useState<"all" | "live" | "scheduled" | "completed">("all");
@@ -224,8 +225,12 @@ export default function CricketScorerHomePage() {
   const [tournamentIdInput, setTournamentIdInput] = useState(
     effectiveTid > 0 ? String(effectiveTid) : "",
   );
-  const tournamentId =
-    tidFromQuery > 0 ? tidFromQuery : parseInt(tournamentIdInput || "0", 10) || (savedTid > 0 ? savedTid : 0);
+  const tournamentId = resolveScorerHomeTournamentId({
+    tidFromQuery,
+    session,
+    tournamentIdInput,
+    savedTid,
+  });
 
   const [mobileInput, setMobileInput] = useState("");
   const [pinInput, setPinInput] = useState("");
@@ -239,15 +244,31 @@ export default function CricketScorerHomePage() {
     }
   }, [tidFromQuery]);
 
-  const { data: tournament, isLoading: tournamentLoading } = useGetTournament(
-    tournamentId > 0 ? tournamentId : 0,
+  const shouldFetchTournament = tournamentId > 0 && (tidFromQuery > 0 || !!session);
+  const {
+    data: tournament,
+    isLoading: tournamentLoading,
+    isError: tournamentError,
+  } = useGetTournament(
+    shouldFetchTournament ? tournamentId : 0,
     {
       query: {
-        queryKey: getGetTournamentQueryKey(tournamentId),
-        enabled: tournamentId > 0,
+        queryKey: getGetTournamentQueryKey(shouldFetchTournament ? tournamentId : 0),
+        enabled: shouldFetchTournament,
+        retry: false,
       },
     },
   );
+
+  useEffect(() => {
+    if (!tournamentError || tidFromQuery > 0) return;
+    // Clear stale saved tournament context when it no longer exists
+    setTournamentIdInput("");
+    try {
+      localStorage.removeItem("bidwar:scorer-tid");
+      sessionStorage.removeItem("bidwar:scorer-tid");
+    } catch {}
+  }, [tournamentError, tidFromQuery]);
 
   const isUnassignedToCurrentTournament = Boolean(
     session?.tournaments &&
@@ -395,6 +416,7 @@ export default function CricketScorerHomePage() {
     }
     clearScorerAuthSession();
     setSession(null);
+    setTournamentIdInput("");
     setPinInput("");
     setAuthError("");
   }

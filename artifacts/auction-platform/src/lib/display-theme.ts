@@ -1,4 +1,4 @@
-import type { ThemeId } from "@/components/display/v1/themes";
+import type { LedDesignSystemId, ThemeId } from "@/components/display/v1/themes";
 
 export type DisplayThemeName =
   | "stadium-gold"
@@ -11,7 +11,8 @@ export type DisplayThemeName =
   | "default";
 
 export type DisplayTheme = {
-  id: DisplayThemeName;
+  id: DisplayThemeName | "ipl-style";
+  designSystem?: LedDesignSystemId;
   label: string;
   dot: string;
   bg: string;
@@ -52,6 +53,7 @@ export const DISPLAY_THEMES: Record<DisplayThemeName, DisplayTheme> = {
   },
   "crimson-final": {
     id: "crimson-final",
+    designSystem: "standard",
     label: "Crimson Final",
     dot: "#EF4444",
     bg: "#0A0608",
@@ -98,6 +100,18 @@ export const DISPLAY_THEMES: Record<DisplayThemeName, DisplayTheme> = {
     accentColor: "#a78bfa",
     stagePreset: "custom",
   },
+};
+
+/** Standalone DisplayTheme descriptor for the independent IPL Style LED Design System. */
+export const IPL_STYLE_DISPLAY_THEME: DisplayTheme = {
+  id: "ipl-style",
+  designSystem: "ipl-style",
+  label: "IPL Style",
+  dot: "#A3E635",
+  bg: "#050C24",
+  secondaryGlow: "rgba(59, 130, 246, 0.38)",
+  accentColor: "#A3E635",
+  stagePreset: "ipl-style",
 };
 
 const LEGACY_IDS = new Set<string>([
