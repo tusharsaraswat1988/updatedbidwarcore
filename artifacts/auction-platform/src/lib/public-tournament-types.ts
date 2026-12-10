@@ -18,6 +18,8 @@ export type PublicTournamentMeta = {
   presentationProfileId?: string | null;
   streamUrl?: string | null;
   liveStreamUrl?: string | null;
+  code?: string | null;
+  season?: string | null;
 };
 
 export type PublicTeam = {

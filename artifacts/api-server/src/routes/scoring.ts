@@ -12,6 +12,7 @@ import {
   deleteCricketMatch,
   updateScoringMatch,
   getLiveScoringDisplay,
+  getScoringLiveDisplayForMatch,
   getScoringMatch,
   listScoringMatches,
   resetCricketMatchSetup,
@@ -481,8 +482,21 @@ router.get("/tournaments/:tournamentId/scoring/live", async (req, res) => {
     return;
   }
 
+  let requestedMatchId: number | undefined;
+  if (req.query.matchId !== undefined && req.query.matchId !== "") {
+    const parsedMatchId = parseId(String(req.query.matchId));
+    if (parsedMatchId === null) {
+      res.status(400).json({ error: "Invalid match ID" });
+      return;
+    }
+    requestedMatchId = parsedMatchId;
+  }
+
   try {
-    const display = await getLiveScoringDisplay(tournamentId);
+    const display =
+      requestedMatchId !== undefined
+        ? await getScoringLiveDisplayForMatch(tournamentId, requestedMatchId)
+        : await getLiveScoringDisplay(tournamentId);
     res.json(liveDisplayJson(display));
   } catch (err) {
     if (err instanceof ScoringServiceError) {
@@ -529,6 +543,16 @@ router.get("/tournaments/:tournamentId/scoring/events", async (req, res) => {
   const rawLastId = req.headers["last-event-id"] ?? req.query.lastEventId ?? req.query.sinceSeq;
   const lastEventId = parseLastEventId(rawLastId);
 
+  let requestedMatchId: number | undefined;
+  if (req.query.matchId !== undefined && req.query.matchId !== "") {
+    const parsedMatchId = parseId(String(req.query.matchId));
+    if (parsedMatchId === null) {
+      res.status(400).json({ error: "Invalid match ID" });
+      return;
+    }
+    requestedMatchId = parsedMatchId;
+  }
+
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
@@ -536,15 +560,21 @@ router.get("/tournaments/:tournamentId/scoring/events", async (req, res) => {
   res.flushHeaders();
 
   // 1. Register into live client registry first with buffering active so no live events are lost during catchup
-  const client = addScoringSseClient(tournamentId, res, lastEventId, { bufferUntilFlush: true });
+  const client = addScoringSseClient(tournamentId, res, lastEventId, {
+    bufferUntilFlush: true,
+    matchId: requestedMatchId,
+  });
   logger.info(
-    { tournamentId, lastEventId, clientCount: getScoringSseClientCount(tournamentId) },
+    { tournamentId, matchId: requestedMatchId ?? null, lastEventId, clientCount: getScoringSseClientCount(tournamentId) },
     "scoring SSE client connected",
   );
 
   let currentDisplay: Awaited<ReturnType<typeof getLiveScoringDisplay>> | null = null;
   try {
-    currentDisplay = await getLiveScoringDisplay(tournamentId);
+    currentDisplay =
+      requestedMatchId !== undefined
+        ? await getScoringLiveDisplayForMatch(tournamentId, requestedMatchId)
+        : await getLiveScoringDisplay(tournamentId);
   } catch {
     currentDisplay = { match: null, state: null, summary: null };
   }
@@ -604,8 +634,8 @@ router.get("/tournaments/:tournamentId/scoring/events", async (req, res) => {
     })}\n\n`,
   );
 
-  // 4. Activate client and atomically flush any live events that arrived during catchup (> latestSeq)
-  flushAndActivateScoringSseClient(client, latestSeq);
+  // 4. Activate client and atomically flush any live events that arrived during catchup (> latestSeq per match)
+  flushAndActivateScoringSseClient(client, latestSeq, activeMatch?.id);
 
   const currentObs = getCricketObsDirectorState(tournamentId);
   if (
@@ -1028,6 +1058,7 @@ router.post("/tournaments/:tournamentId/scoring/rule-presets", async (req, res) 
     ruleProfileVersion: z.string().optional(),
     ruleOverridesJson: z.record(z.unknown()).nullable().optional(),
     squadRulesJson: z.record(z.unknown()).nullable().optional(),
+    ballsPerOver: z.number().int().refine((v) => v === 6, "Balls per over must be 6").optional(),
     isDefault: z.boolean().optional(),
   });
 
@@ -1085,6 +1116,7 @@ router.patch("/tournaments/:tournamentId/scoring/rule-presets/:presetId", async 
     ruleProfileVersion: z.string().optional(),
     ruleOverridesJson: z.record(z.unknown()).nullable().optional(),
     squadRulesJson: z.record(z.unknown()).nullable().optional(),
+    ballsPerOver: z.number().int().refine((v) => v === 6, "Balls per over must be 6").optional(),
     isDefault: z.boolean().optional(),
   });
 
@@ -1141,6 +1173,7 @@ router.post("/tournaments/:tournamentId/scoring/matches", async (req, res) => {
     fixtureId: z.number().int().positive().nullable().optional(),
     rulePresetId: z.number().int().positive().nullable().optional(),
     oversLimit: z.number().int().positive().max(50).optional(),
+    ballsPerOver: z.number().int().refine((v) => v === 6, "Balls per over must be 6").optional(),
     roundName: z.string().nullable().optional(),
     scheduledAt: z.string().datetime().nullable().optional(),
     venue: z.string().nullable().optional(),
@@ -1181,6 +1214,7 @@ router.patch("/tournaments/:tournamentId/scoring/matches/:matchId", async (req, 
     awayTeamId: z.number().int().positive().optional(),
     rulePresetId: z.number().int().positive().nullable().optional(),
     oversLimit: z.number().int().positive().max(50).optional(),
+    ballsPerOver: z.number().int().refine((v) => v === 6, "Balls per over must be 6").optional(),
     roundName: z.string().nullable().optional(),
     scheduledAt: z.string().datetime().nullable().optional(),
     venue: z.string().nullable().optional(),
@@ -1403,6 +1437,7 @@ router.post("/tournaments/:tournamentId/scoring/matches/:matchId/undo", async (r
 
   const schema = z.object({
     expectedSequence: z.number().int().min(0),
+    correlationId: z.string().min(1).max(128).optional(),
     leaseId: z.string().optional(),
     leaseVersion: z.number().int().positive().optional(),
     // scorerPin intentionally NOT accepted.
@@ -1425,6 +1460,7 @@ router.post("/tournaments/:tournamentId/scoring/matches/:matchId/undo", async (r
   try {
     const result = await undoLastScoringEvent(tournamentId, matchId, {
       expectedSequence: parsed.data.expectedSequence,
+      correlationId: parsed.data.correlationId,
       actor: { type: "scorer", id: String(scorerAuth.scorerId) },
       lease: {
         scorerId: scorerAuth.scorerId,

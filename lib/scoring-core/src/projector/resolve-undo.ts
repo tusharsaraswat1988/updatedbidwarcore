@@ -2,14 +2,25 @@ import { CricketEventType, type CricketBallUndonePayload } from "../events/crick
 import type { ScoringEventEnvelope } from "../types";
 
 /**
- * Setup steps a scorer can walk backwards through when no delivery is left to undo.
- * Order in the log is toss → squads → openers → bowler → later batter corrections.
+ * Undoable action event types within the active innings segment.
+ * Terminates cleanly at innings boundaries (INNINGS_ENDED, SUPER_OVER_STARTED),
+ * DLS revisions (DLS_APPLIED), interruptions, and terminal match states.
  */
-const SETUP_STEP_EVENT_TYPES = new Set<string>([
+const UNDOABLE_STEP_EVENT_TYPES = new Set<string>([
   CricketEventType.MATCH_STARTED,
   CricketEventType.LINEUP_SET,
   CricketEventType.BATTER_SELECTED,
   CricketEventType.BOWLER_CHANGED,
+  CricketEventType.PLAYER_RETIRED,
+  CricketEventType.PENALTY_AWARDED,
+  CricketEventType.SUPER_BALL_DECLARED,
+  CricketEventType.SUPER_BALL_CANCELLED,
+]);
+
+const TERMINAL_BOUNDARY_EVENT_TYPES = new Set<string>([
+  CricketEventType.MATCH_COMPLETED,
+  CricketEventType.MATCH_ABANDONED,
+  CricketEventType.WALKOVER_AWARDED,
 ]);
 
 export type CricketUndoTarget = {
@@ -30,8 +41,10 @@ function undoneSequencesOf(events: ScoringEventEnvelope[]): Set<number> {
 }
 
 /**
- * Last thing Undo should remove.
- * A recorded ball always wins. With none left, the latest toss / squad / bowler / batter step.
+ * Resolves the strict chronological LIFO undo target within the active innings.
+ * Never skips a newer dependent selection/action (e.g. BATTER_SELECTED or
+ * BOWLER_CHANGED) to tombstone an earlier delivery, and never crosses
+ * innings boundaries, DLS applications, or match-completion events.
  */
 export function resolveCricketUndoTarget(
   events: ScoringEventEnvelope[],
@@ -45,14 +58,20 @@ export function resolveCricketUndoTarget(
     )
     .sort((a, b) => a.sequence - b.sequence);
 
-  const lastBall = [...active]
-    .reverse()
-    .find((event) => event.eventType === CricketEventType.BALL_RECORDED);
-  if (lastBall) return { kind: "ball", event: lastBall };
+  if (active.some((event) => TERMINAL_BOUNDARY_EVENT_TYPES.has(event.eventType))) {
+    return null;
+  }
 
   const last = active[active.length - 1];
-  if (!last || !SETUP_STEP_EVENT_TYPES.has(last.eventType)) return null;
-  return { kind: "setup", event: last };
+  if (!last) return null;
+
+  if (last.eventType === CricketEventType.BALL_RECORDED) {
+    return { kind: "ball", event: last };
+  }
+  if (UNDOABLE_STEP_EVENT_TYPES.has(last.eventType)) {
+    return { kind: "setup", event: last };
+  }
+  return null;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CatalogRegistry } from "../catalog/index.ts";
 import { resolveCompetitionConfiguration } from "./configuration.ts";
 import { buildCompetitionPlanPayload } from "./plan.ts";
 import {
@@ -112,5 +113,30 @@ describe("Sport Bridges", () => {
     expect(participants[0]?.id).toBe("badminton-registration:3");
     expect(participants[0]?.kind).toBe("team");
     expect(participants[0]?.displayName).toContain("A");
+  });
+});
+
+describe("Six-ball catalog and legacy config validation", () => {
+  it("constrains cricket.match.balls_per_over catalog definition to min 6, max 6", () => {
+    const def = CatalogRegistry.getRuleDefinition("cricket.match.balls_per_over");
+    expect(def?.defaultValue).toBe(6);
+    expect(def?.validation?.min).toBe(6);
+    expect(def?.validation?.max).toBe(6);
+  });
+
+  it("flags previously saved non-6 balls_per_over configs with a blocking validation error", () => {
+    const config = resolveCompetitionConfiguration({
+      id: 99,
+      sport: "cricket",
+      competitionTypeId: "auction",
+      registrationModeId: "team",
+      teamFormationStrategyId: "auction",
+      ruleOverridesJson: { values: { "cricket.match.balls_per_over": 8 } },
+    });
+    const validation = validateCompetitionConfiguration(config);
+    expect(validation.errorCount).toBeGreaterThan(0);
+    expect(
+      validation.issues.some((i) => i.code === "BALLS_PER_OVER_UNSUPPORTED"),
+    ).toBe(true);
   });
 });

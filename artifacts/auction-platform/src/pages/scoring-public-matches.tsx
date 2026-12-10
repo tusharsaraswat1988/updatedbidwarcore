@@ -3,7 +3,7 @@ import { useRoute, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { getPublicSchedule } from "@/lib/scoring-foundation-api";
-import { getScoringLive } from "@/lib/scoring-api";
+import { useLiveScorelinesByMatch } from "@/hooks/use-scoring-match";
 import { PublicMatchCard } from "@/components/scoring/public-match-card";
 import {
   CricketFanEmpty,
@@ -42,29 +42,14 @@ export default function ScoringPublicMatchesPage() {
   const { live, upcoming, completed, today } = partitionMatches(data?.matches ?? []);
   const primaryLiveId = live[0]?.id ?? null;
 
-  const { data: liveDisplay } = useQuery({
-    queryKey: ["scoring-live", tournamentId],
-    queryFn: () => getScoringLive(tournamentId),
-    enabled: !!tournamentId && primaryLiveId != null,
-    refetchInterval: 8000,
-  });
-
-  const teamMap = useMemo(
-    () => new Map(((data?.teams ?? []) as PublicTeam[]).map((t) => [t.id, t])),
-    [data?.teams],
+  const teamsList = useMemo(() => (data?.teams ?? []) as PublicTeam[], [data?.teams]);
+  const teamMap = useMemo(() => new Map(teamsList.map((t) => [t.id, t])), [teamsList]);
+  const liveScorelinesByMatch = useLiveScorelinesByMatch(
+    tournamentId,
+    live,
+    teamsList,
+    !!tournamentId && live.length > 0,
   );
-
-  const liveScoreline = (() => {
-    if (!liveDisplay?.state) return null;
-    const state = liveDisplay.state as Record<string, unknown>;
-    const runs = state.runs ?? state.totalRuns;
-    const wickets = state.wickets ?? state.totalWickets;
-    const overs = state.overs ?? state.oversBowled;
-    if (runs == null) return null;
-    const wk = wickets != null ? `/${wickets}` : "";
-    const ov = overs != null ? ` (${overs})` : "";
-    return `${runs}${wk}${ov}`;
-  })();
 
   const filtered = useMemo(() => {
     let list = data?.matches ?? [];
@@ -146,7 +131,7 @@ export default function ScoringPublicMatchesPage() {
                   tournamentId={tournamentId}
                   match={m}
                   teamMap={teamMap}
-                  liveScoreline={m.id === primaryLiveId ? liveScoreline : null}
+                  liveScoreline={liveScorelinesByMatch.get(m.id) ?? null}
                 />
               </li>
             ))}
@@ -168,7 +153,7 @@ export default function ScoringPublicMatchesPage() {
                   tournamentId={tournamentId}
                   match={m}
                   teamMap={teamMap}
-                  liveScoreline={m.id === primaryLiveId ? liveScoreline : null}
+                  liveScoreline={liveScorelinesByMatch.get(m.id) ?? null}
                 />
               </li>
             ))}

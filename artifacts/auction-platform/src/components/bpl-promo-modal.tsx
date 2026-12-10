@@ -33,6 +33,7 @@ export function BplPromoModal({ forceOpen, onClose }: BplPromoModalProps) {
     } catch {
       setIsOpen(true);
     }
+    return undefined;
   }, [forceOpen]);
 
   const handleClose = () => {

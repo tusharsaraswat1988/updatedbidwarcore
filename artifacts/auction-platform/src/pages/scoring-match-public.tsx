@@ -1,6 +1,7 @@
 import { useRoute, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { getPublicMatchScorecard, getScoringLive } from "@/lib/scoring-api";
+import { scoringLiveQueryKey, scoringScorecardQueryKey } from "@/hooks/use-scoring-match";
 import { getPublicSchedule } from "@/lib/scoring-foundation-api";
 import { ScorecardView } from "@/components/scoring/scorecard-view";
 import { ShareButtons } from "@/components/scoring/share-buttons";
@@ -31,7 +32,7 @@ export default function ScoringMatchPublicPage() {
   });
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["scoring-scorecard", tournamentId, matchId],
+    queryKey: scoringScorecardQueryKey(tournamentId, matchId),
     queryFn: () => getPublicMatchScorecard(tournamentId, matchId),
     enabled: !!tournamentId && !!matchId,
     refetchInterval: (query) => {
@@ -45,9 +46,9 @@ export default function ScoringMatchPublicPage() {
     (schedule?.matches ?? []).find((m) => m.status === "live")?.id ?? (isLive ? matchId : null);
 
   const { data: liveDisplay } = useQuery({
-    queryKey: ["scoring-live", tournamentId],
-    queryFn: () => getScoringLive(tournamentId),
-    enabled: !!tournamentId && isLive,
+    queryKey: scoringLiveQueryKey(tournamentId, matchId),
+    queryFn: () => getScoringLive(tournamentId, matchId),
+    enabled: !!tournamentId && isLive && matchId > 0,
     refetchInterval: 8000,
   });
 
@@ -63,7 +64,9 @@ export default function ScoringMatchPublicPage() {
   }
 
   const liveScoreline = (() => {
-    if (!isLive || !liveDisplay?.state || !data?.match) return null;
+    if (!isLive || !liveDisplay?.state || !data?.match || liveDisplay.match?.id !== matchId) {
+      return null;
+    }
     const state = liveDisplay.state as CricketScoreboardState;
     if (isTossResultHold(state)) {
       const teams = [data.match.homeTeam, data.match.awayTeam].filter(

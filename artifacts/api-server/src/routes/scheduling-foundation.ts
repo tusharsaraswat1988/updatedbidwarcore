@@ -123,7 +123,7 @@ router.patch(
 
     const parsed = patchSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res
+      return void res
         .status(400)
         .json({ error: "Invalid configuration patch", details: parsed.error.flatten() });
     }

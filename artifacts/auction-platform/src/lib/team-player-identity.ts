@@ -105,7 +105,14 @@ export function identityFromFranchiseFields(
 
 /** Build identity from a match side (live state / control / broadcast). */
 export function identityFromSideInfo(
-  side: BadmintonSideInfo | null | undefined,
+  side:
+    | (Omit<BadmintonSideInfo, "playerIds" | "label" | "shortLabel"> & {
+        playerIds?: number[];
+        label?: string;
+        shortLabel?: string;
+      })
+    | null
+    | undefined,
   opts?: { preferShort?: boolean },
 ): TeamPlayerIdentity {
   if (!side) {
@@ -166,7 +173,14 @@ export function isPlaceholderPlayerName(name: string | null | undefined): boolea
  * "Player A vs Player B".
  */
 export function identityForPreStartMatchSide(
-  stateSide: BadmintonSideInfo | null | undefined,
+  stateSide:
+    | (Omit<BadmintonSideInfo, "playerIds" | "label" | "shortLabel"> & {
+        playerIds?: number[];
+        label?: string;
+        shortLabel?: string;
+      })
+    | null
+    | undefined,
   detailSideJson: Record<string, unknown> | null | undefined,
 ): TeamPlayerIdentity {
   const fromState = identityFromSideInfo(stateSide);

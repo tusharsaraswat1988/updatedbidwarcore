@@ -63,10 +63,12 @@ import { listFixtures } from "@/lib/scoring-foundation-api";
 import {
   cricketGroupChoices,
   legacyRoundGroupLabels,
-  matchMatchesLegacyGroupLabel,
-  resolvedMatchGroupId,
   usesLegacyGroupNameFilter,
 } from "@workspace/scoring-core/cricket";
+import {
+  filterAndSortCricketFixtures,
+  type CricketFixtureFilterKey,
+} from "@/lib/cricket-fixtures-filter";
 import { cricketMasterTeamToScorerTeam } from "@/lib/scoring-squad";
 import { useCricketScoringActive } from "@/hooks/use-platform-features";
 import { CricketScoringSportRedirect } from "@/components/scoring/cricket-scoring-sport-redirect";
@@ -84,19 +86,7 @@ import {
 import { Calendar, CheckCircle2, ChevronRight, Edit2, ListOrdered, MapPin, Plus, Radio, RefreshCw, RotateCcw, Settings, Sliders, Trash2, Trophy, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type FilterKey = "all" | "today" | "upcoming" | "live" | "completed";
-
-function isSameLocalDay(iso: string | null | undefined): boolean {
-  if (!iso) return false;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return false;
-  const now = new Date();
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
-}
+type FilterKey = CricketFixtureFilterKey;
 
 function formatMatchDateTime(iso: string | null | undefined): string {
   if (!iso) return "Date & Time TBD";
@@ -202,54 +192,16 @@ export default function CricketFixturesPage() {
     return allowed ? legacyRoundGroupLabels(matches ?? []) : [];
   }, [fixtures, groupChoices.length, matches]);
 
-  const filtered = useMemo(() => {
-    let list = matches ?? [];
-    switch (filter) {
-      case "today":
-        return list.filter(
-          (m) =>
-            m.status === "live" ||
-            isSameLocalDay(m.scheduledAt) ||
-            isSameLocalDay(m.startedAt) ||
-            isSameLocalDay(m.completedAt),
-        );
-      case "upcoming":
-        return list.filter((m) => m.status === "scheduled");
-      case "live":
-        return list.filter((m) => m.status === "live");
-      case "completed":
-        return list.filter((m) => isTerminalCricketMatchStatus(m.status));
-    }
-
-    if (selectedGroup.startsWith("group:")) {
-      const groupId = Number(selectedGroup.slice("group:".length));
-      list = list.filter((m) => resolvedMatchGroupId(m, fixtureById) === groupId);
-    } else if (selectedGroup.startsWith("legacy:")) {
-      const label = selectedGroup.slice("legacy:".length);
-      list = list.filter((m) => matchMatchesLegacyGroupLabel(m.roundName, label));
-    }
-
-    return [...list].sort((a, b) => {
-      if (a.status === "live" && b.status !== "live") return -1;
-      if (b.status === "live" && a.status !== "live") return 1;
-
-      if (isTerminalCricketMatchStatus(a.status) && isTerminalCricketMatchStatus(b.status)) {
-        const timeA = new Date(a.completedAt || a.scheduledAt || 0).getTime();
-        const timeB = new Date(b.completedAt || b.scheduledAt || 0).getTime();
-        return timeB - timeA;
-      }
-
-      const timeA = a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0;
-      const timeB = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
-      if (timeA && timeB && timeA !== timeB) {
-        return timeA - timeB;
-      }
-
-      const numA = a.tournamentMatchNumber ?? a.id;
-      const numB = b.tournamentMatchNumber ?? b.id;
-      return numA - numB;
-    });
-  }, [matches, filter, selectedGroup, fixtureById]);
+  const filtered = useMemo(
+    () =>
+      filterAndSortCricketFixtures({
+        matches: matches ?? [],
+        filter,
+        selectedGroup,
+        fixtureById,
+      }),
+    [matches, filter, selectedGroup, fixtureById],
+  );
 
   const selectedGroupLabel =
     groupChoices.find((choice) => `group:${choice.id}` === selectedGroup)?.label ??
@@ -725,9 +677,9 @@ export default function CricketFixturesPage() {
             {filtered.length === 0 ? (
               <EmptyState
                 icon={Calendar}
-                title={filter === "all" ? "No fixtures generated yet" : "No matches in this filter"}
+                title={filter === "all" && selectedGroup === "all" ? "No fixtures generated yet" : "No matches in this filter"}
                 desc={
-                  filter === "all"
+                  filter === "all" && selectedGroup === "all"
                     ? "Generate tournament fixtures or create individual matches to populate the calendar."
                     : "Try switching to another filter or check the schedule tab."
                 }

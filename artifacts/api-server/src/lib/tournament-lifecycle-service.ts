@@ -1,5 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
+  buildMatchMetaFromRules,
+  createInitialCricketState,
+  type CricketMatchRulesJson,
+  type RuleResolutionBindJson,
+} from "@workspace/scoring-core";
+import {
   auctionBidEventsTable,
   auctionDemoOwnedRecordsTable,
   auctionDemoSessionsTable,
@@ -13,10 +19,16 @@ import {
   bidsTable,
   db,
   playersTable,
+  scorerMatchLocksTable,
   scoringDlsCalculationsTable,
   scoringEventsTable,
   scoringFixturesTable,
+  scoringLeaderboardSnapshotsTable,
   scoringMatchesTable,
+  scoringMatchPlayerStatsTable,
+  scoringMatchSquadsTable,
+  scoringPlayerAwardsTable,
+  scoringSessionsTable,
   scoringStandingsTable,
   teamsTable,
   tournamentsTable,
@@ -82,14 +94,12 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tournament: typeof tournamentsTable.$inferSelect) {
   // ── 1. Auction Operational Reset ───────────────────────────────────────────
   // Reset non-retained players to available
-  const updatePlayersResult = await tx
+  const resetPlayers = await tx
     .update(playersTable)
     .set({
       status: "available",
       soldPrice: null,
       teamId: null,
-      unsoldCount: 0,
-      soldAt: null,
       updatedAt: new Date(),
     })
     .where(
@@ -97,7 +107,8 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
         eq(playersTable.tournamentId, tournamentId),
         sql`COALESCE(${playersTable.status}, 'available') != 'retained'`,
       ),
-    );
+    )
+    .returning({ id: playersTable.id });
 
   // Recalculate team purseUsed to only account for retained players
   const teams = await tx
@@ -127,17 +138,28 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
   }
 
   // Delete all practice bids and lot events
-  await tx.delete(bidsTable).where(eq(bidsTable.tournamentId, tournamentId));
-  await tx.delete(auctionBidEventsTable).where(eq(auctionBidEventsTable.tournamentId, tournamentId));
-  await tx.delete(auctionPlayerEventsTable).where(eq(auctionPlayerEventsTable.tournamentId, tournamentId));
-  await tx.delete(auctionTimerEventsTable).where(eq(auctionTimerEventsTable.tournamentId, tournamentId));
+  const deletedBids = await tx
+    .delete(bidsTable)
+    .where(eq(bidsTable.tournamentId, tournamentId))
+    .returning({ id: bidsTable.id });
+  const deletedBidEvents = await tx
+    .delete(auctionBidEventsTable)
+    .where(eq(auctionBidEventsTable.tournamentId, tournamentId))
+    .returning({ id: auctionBidEventsTable.id });
+  const deletedPlayerEvents = await tx
+    .delete(auctionPlayerEventsTable)
+    .where(eq(auctionPlayerEventsTable.tournamentId, tournamentId))
+    .returning({ id: auctionPlayerEventsTable.id });
+  const deletedTimerEvents = await tx
+    .delete(auctionTimerEventsTable)
+    .where(eq(auctionTimerEventsTable.tournamentId, tournamentId))
+    .returning({ id: auctionTimerEventsTable.id });
 
   // Reset auction session to clean idle state
   await tx
     .update(auctionSessionsTable)
     .set({
       status: "idle",
-      phase: "idle",
       currentPlayerId: null,
       currentPlayerStartedAt: null,
       currentBid: null,
@@ -179,9 +201,18 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       .where(eq(auctionDemoSessionsTable.id, ds.id));
   }
 
-  // ── 2. Cricket Operational Reset ───────────────────────────────────────────
+  // ── 2. Cricket Operational Reset (FK-Safe Sequence) ────────────────────────
+  const now = new Date();
   const cricketMatches = await tx
-    .select({ id: scoringMatchesTable.id })
+    .select({
+      id: scoringMatchesTable.id,
+      tournamentId: scoringMatchesTable.tournamentId,
+      homeTeamId: scoringMatchesTable.homeTeamId,
+      awayTeamId: scoringMatchesTable.awayTeamId,
+      rulesJson: scoringMatchesTable.rulesJson,
+      runtimePrepMetadataJson: scoringMatchesTable.runtimePrepMetadataJson,
+      matchTypeId: scoringMatchesTable.matchTypeId,
+    })
     .from(scoringMatchesTable)
     .where(
       and(
@@ -191,30 +222,80 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
     );
   const cricketMatchIds = cricketMatches.map((m) => m.id);
 
+  let cricketEventsDeleted = 0;
   if (cricketMatchIds.length > 0) {
-    await tx
+    const deletedEvents = await tx
       .delete(scoringEventsTable)
       .where(
         and(
           inArray(scoringEventsTable.matchId, cricketMatchIds),
           eq(scoringEventsTable.sportSlug, "cricket"),
         ),
-      );
+      )
+      .returning({ id: scoringEventsTable.id });
+    cricketEventsDeleted = deletedEvents.length;
+
     await tx
       .delete(scoringDlsCalculationsTable)
       .where(inArray(scoringDlsCalculationsTable.matchId, cricketMatchIds));
     await tx
+      .delete(scoringMatchPlayerStatsTable)
+      .where(inArray(scoringMatchPlayerStatsTable.matchId, cricketMatchIds));
+    await tx
+      .delete(scoringPlayerAwardsTable)
+      .where(inArray(scoringPlayerAwardsTable.matchId, cricketMatchIds));
+    await tx
+      .delete(scoringMatchSquadsTable)
+      .where(inArray(scoringMatchSquadsTable.matchId, cricketMatchIds));
+    await tx
+      .delete(scorerMatchLocksTable)
+      .where(inArray(scorerMatchLocksTable.matchId, cricketMatchIds));
+
+    for (const m of cricketMatches) {
+      const prepMeta = m.runtimePrepMetadataJson as {
+        ruleResolution?: RuleResolutionBindJson;
+      } | null;
+      const meta = buildMatchMetaFromRules({
+        matchId: m.id,
+        tournamentId: m.tournamentId,
+        homeTeamId: m.homeTeamId,
+        awayTeamId: m.awayTeamId,
+        rules: (m.rulesJson ?? null) as CricketMatchRulesJson | null,
+        ruleResolution: prepMeta?.ruleResolution ?? null,
+        matchTypeId: m.matchTypeId,
+      });
+      const initialState = createInitialCricketState(meta);
+      await tx
+        .update(scoringSessionsTable)
+        .set({
+          status: "idle",
+          stateJson: initialState as unknown as Record<string, unknown>,
+          displayOverlay: null,
+          displayOverlayJson: null,
+          lastEventSeq: 0,
+          updatedAt: now,
+        })
+        .where(eq(scoringSessionsTable.matchId, m.id));
+    }
+
+    await tx
       .update(scoringMatchesTable)
       .set({
         status: "scheduled",
-        currentScoreJson: null,
-        matchResultJson: null,
+        winnerTeamId: null,
+        resultSummary: null,
+        summaryJson: null,
+        currentProjectionVersion: 0,
         startedAt: null,
         completedAt: null,
-        updatedAt: new Date(),
+        updatedAt: now,
       })
       .where(inArray(scoringMatchesTable.id, cricketMatchIds));
   }
+
+  await tx
+    .delete(scoringLeaderboardSnapshotsTable)
+    .where(eq(scoringLeaderboardSnapshotsTable.tournamentId, tournamentId));
 
   await tx
     .update(scoringStandingsTable)
@@ -226,7 +307,8 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       noResult: 0,
       points: 0,
       netRunRate: "0.000",
-      updatedAt: new Date(),
+      extrasJson: null,
+      updatedAt: now,
     })
     .where(eq(scoringStandingsTable.tournamentId, tournamentId));
 
@@ -236,9 +318,7 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       status: "scheduled",
       resultSummary: null,
       winnerTeamId: null,
-      startedAt: null,
-      completedAt: null,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(scoringFixturesTable.tournamentId, tournamentId));
 
@@ -254,21 +334,40 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
   const badmintonMatchIds = badmintonDetails.map((b) => b.scoringMatchId);
 
   // b. Delete badminton scoring events
+  let badmintonEventsDeleted = 0;
   if (badmintonMatchIds.length > 0) {
-    await tx
+    const deletedBadmintonEvents = await tx
       .delete(scoringEventsTable)
       .where(
         and(
           inArray(scoringEventsTable.matchId, badmintonMatchIds),
           eq(scoringEventsTable.sportSlug, "badminton"),
         ),
-      );
+      )
+      .returning({ id: scoringEventsTable.id });
+    badmintonEventsDeleted = deletedBadmintonEvents.length;
+
+    await tx
+      .delete(scorerMatchLocksTable)
+      .where(inArray(scorerMatchLocksTable.matchId, badmintonMatchIds));
+    await tx
+      .update(scoringSessionsTable)
+      .set({
+        status: "idle",
+        stateJson: null,
+        displayOverlay: null,
+        displayOverlayJson: null,
+        lastEventSeq: 0,
+        updatedAt: now,
+      })
+      .where(inArray(scoringSessionsTable.matchId, badmintonMatchIds));
   }
 
   // c. Delete badminton analytics
-  await tx
+  const deletedAnalytics = await tx
     .delete(badmintonAnalyticsTable)
-    .where(eq(badmintonAnalyticsTable.tournamentId, tournamentId));
+    .where(eq(badmintonAnalyticsTable.tournamentId, tournamentId))
+    .returning({ id: badmintonAnalyticsTable.id });
 
   // d. Reset badminton pair standings
   await tx
@@ -280,7 +379,7 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       marginPoints: 0,
       pointsFor: 0,
       pointsAgainst: 0,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(badmintonPairStandingsTable.tournamentId, tournamentId));
 
@@ -291,7 +390,7 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       stateSnapshotJson: null,
       preMatchTossJson: null,
       masterStatsAppliedAt: null,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(badmintonMatchDetailsTable.tournamentId, tournamentId));
 
@@ -301,11 +400,13 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       .update(scoringMatchesTable)
       .set({
         status: "scheduled",
-        currentScoreJson: null,
-        matchResultJson: null,
+        winnerTeamId: null,
+        resultSummary: null,
+        summaryJson: null,
+        currentProjectionVersion: 0,
         startedAt: null,
         completedAt: null,
-        updatedAt: new Date(),
+        updatedAt: now,
       })
       .where(inArray(scoringMatchesTable.id, badmintonMatchIds));
   }
@@ -319,13 +420,20 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       resultSummary: null,
       startedAt: null,
       completedAt: null,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(badmintonFixturesTable.tournamentId, tournamentId));
 
   return {
+    playersReset: resetPlayers.length,
+    bidsDeleted: deletedBids.length,
+    auctionEventsDeleted:
+      deletedBidEvents.length + deletedPlayerEvents.length + deletedTimerEvents.length,
+    cricketEventsDeleted,
     cricketMatchesReset: cricketMatchIds.length,
+    badmintonEventsDeleted,
     badmintonMatchesReset: badmintonMatchIds.length,
+    badmintonAnalyticsDeleted: deletedAnalytics.length,
   };
 }
 
@@ -373,7 +481,7 @@ export async function executeUnifiedResetData(
     }
 
     // 5. Purge operational trial data across modules
-    const { cricketMatchesReset, badmintonMatchesReset } = await internalPurgeOperationalData(
+    const resetCounts = await internalPurgeOperationalData(
       tx,
       tournamentId,
       t,
@@ -396,16 +504,7 @@ export async function executeUnifiedResetData(
       tournamentId,
       resetMode: "operational_data_reset",
       resetAt: now.toISOString(),
-      counts: {
-        playersReset: 0,
-        bidsDeleted: 0,
-        auctionEventsDeleted: 0,
-        cricketEventsDeleted: 0,
-        cricketMatchesReset,
-        badmintonEventsDeleted: 0,
-        badmintonMatchesReset,
-        badmintonAnalyticsDeleted: 0,
-      },
+      counts: resetCounts,
     };
   });
 }

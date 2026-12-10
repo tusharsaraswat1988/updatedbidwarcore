@@ -166,7 +166,7 @@ export type LiveWheelItem = { label: string; color?: string };
 
 export type LivePlayerFilter = {
   status: "all" | "queue" | "sold" | "unsold" | "retained" | "live" | "available";
-  categoryId: string | null;
+  categoryId: number | null;
   teamId: string | null;
 };
 
@@ -283,7 +283,7 @@ export function mapApiPlayerFilter(f: ApiDisplayPlayerFilter | null | undefined)
       : (f.status as LivePlayerFilter["status"]);
   return {
     status,
-    categoryId: f.categoryId != null ? String(f.categoryId) : null,
+    categoryId: f.categoryId != null ? Number(f.categoryId) : null,
     teamId: f.teamId != null ? String(f.teamId) : null,
   };
 }

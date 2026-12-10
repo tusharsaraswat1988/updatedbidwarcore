@@ -485,6 +485,20 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
           )
           .nullable()
           .optional(),
+        ledTheme: z
+          .enum(["stadium-gold", "royal-sapphire", "emerald-cup", "crimson-final", "custom"])
+          .nullable()
+          .optional(),
+        ledCustomAccent: z
+          .string()
+          .trim()
+          .regex(/^#[0-9a-fA-F]{6}$/, "Custom LED accent must be a 6-digit hex color")
+          .nullable()
+          .optional(),
+        obsTheme: z
+          .enum(["premium-dark", "gold", "crimson"])
+          .nullable()
+          .optional(),
     }).optional(),
     auctionEnabled: z.boolean().optional(),
     scoringEnabled: z.boolean().optional(),

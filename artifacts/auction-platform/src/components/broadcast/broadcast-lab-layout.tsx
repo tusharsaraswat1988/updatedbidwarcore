@@ -118,7 +118,12 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
         overflow: "hidden",
       }}
     >
-      <BroadcastStage frame={lovableFrame} activeEvent={props.activeEvent} prizePlate={prizePlate} />
+      <BroadcastStage
+        frame={lovableFrame}
+        activeEvent={props.activeEvent}
+        prizePlate={prizePlate}
+        obsTheme={props.settings.theme}
+      />
       {props.tournamentId > 0 ? (
         <SponsorMediaLayer tournamentId={props.tournamentId} surface="obs" cover="absolute" />
       ) : null}

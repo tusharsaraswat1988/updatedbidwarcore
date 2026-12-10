@@ -24,6 +24,7 @@ import { replayEvents } from "../projector/replay";
 import { resolveEventsForReplay } from "../projector/resolve-undo";
 import type { ScoringEventEnvelope } from "../types";
 import {
+  STANDARD_BALLS_PER_OVER,
   expectedNextBall,
   formatBallLabel,
   shouldSwapStrike,
@@ -91,7 +92,17 @@ function updateInnings(
 function applyMatchStarted(
   state: CricketScoreboardState,
   payload: CricketMatchStartedPayload,
+  enforceLiveRules = false,
 ): CricketScoreboardState {
+  if (
+    enforceLiveRules &&
+    (state.ballsPerOver ?? STANDARD_BALLS_PER_OVER) !== STANDARD_BALLS_PER_OVER
+  ) {
+    throw new InvalidEventPayloadError(
+      CricketEventType.MATCH_STARTED,
+      `ballsPerOver must be ${STANDARD_BALLS_PER_OVER} (received ${state.ballsPerOver})`,
+    );
+  }
   if (
     state.matchStatus !== "scheduled" ||
     state.currentInnings > 0 ||
@@ -867,19 +878,21 @@ function applySuperOverStarted(
       );
     }
 
-    // Regulation match must have been tied (target not reached, no clear winner)
-    // A Super Over can only begin if the regulation match ended in a tie.
-    // Tie means: second innings runs === (first innings runs) when target was set to first.runs + 1,
-    // i.e., second.runs === state.target - 1  OR  second.runs === first.runs (no target path).
-    const regulationIsTie = state.target != null
-      ? second.runs === state.target - 1
-      : second.runs === first.runs;
+    const existingSuperOvers = state.innings.filter((i) => i.kind === "super_over");
 
-    if (!regulationIsTie) {
-      throw new InvalidEventPayloadError(
-        CricketEventType.SUPER_OVER_STARTED,
-        "Super Over cannot start: regulation match was not a tie",
-      );
+    // Regulation match must have ended in a tie before starting the first Super Over pair.
+    // Subsequent pairs verify that the previous Super Over pair was tied below.
+    if (existingSuperOvers.length === 0) {
+      const regulationIsTie = state.target != null
+        ? second.runs === state.target - 1
+        : second.runs === first.runs;
+
+      if (!regulationIsTie) {
+        throw new InvalidEventPayloadError(
+          CricketEventType.SUPER_OVER_STARTED,
+          "Super Over cannot start: regulation match was not a tie",
+        );
+      }
     }
 
     // For knockout_tie trigger, also enforce the match type constraint
@@ -901,7 +914,6 @@ function applySuperOverStarted(
     }
 
     // The last Super Over innings (if any) must be completed before starting another
-    const existingSuperOvers = state.innings.filter((i) => i.kind === "super_over");
     if (existingSuperOvers.length > 0) {
       const lastSuperOver = existingSuperOvers[existingSuperOvers.length - 1]!;
       if (lastSuperOver.phase !== "completed") {
@@ -933,6 +945,12 @@ function applySuperOverStarted(
     payload.oversLimit ?? state.superOverOvers,
     "super_over",
   );
+  const isSuperOverChase = payload.innings >= 4 && payload.innings % 2 === 0;
+  const prevSuperFirst = isSuperOverChase
+    ? state.innings.find((i) => i.innings === payload.innings - 1)
+    : undefined;
+  const chaseTarget = isSuperOverChase && prevSuperFirst ? prevSuperFirst.runs + 1 : null;
+
   return {
     ...state,
     matchStatus: "live",
@@ -944,7 +962,7 @@ function applySuperOverStarted(
     strikerId: null,
     nonStrikerId: null,
     bowlerId: null,
-    target: null,
+    target: chaseTarget,
     freeHitActive: false,
     currentPartnership: null,
     superBallPending: null,
@@ -1321,6 +1339,7 @@ export function reduceCricket(
       next = applyMatchStarted(
         state,
         parsed.payload as CricketMatchStartedPayload,
+        enforceLiveRules,
       );
       break;
     case CricketEventType.LINEUP_SET:

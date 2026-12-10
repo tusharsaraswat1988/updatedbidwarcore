@@ -76,11 +76,16 @@ export function useCricketObsLive(
   });
   const scoringActive = useCricketScoringActive(tournament?.sport, tournament?.scoringEnabled);
 
-  const { connectionStatus } = useScoringSocket(tournamentId, scoringActive && tournamentId > 0);
+  const { connectionStatus } = useScoringSocket(
+    tournamentId,
+    scoringActive && tournamentId > 0,
+    { matchId: pinnedMatchId },
+  );
   const { data: liveRaw, isLoading: liveLoading } = useScoringLive(
     tournamentId,
     scoringActive && tournamentId > 0,
     connectionStatus,
+    pinnedMatchId,
   );
 
   const [mergedLive, setMergedLive] = useState<ScoringLiveDisplay | null>(null);
@@ -88,10 +93,17 @@ export function useCricketObsLive(
   const lastDirectorTimestampRef = useRef<number>(0);
 
   useEffect(() => {
+    if (
+      pinnedMatchId != null &&
+      liveRaw?.match?.id != null &&
+      liveRaw.match.id !== pinnedMatchId
+    ) {
+      return;
+    }
     const merged = mergeLiveDisplayPreserveBranding(preservedRef.current, liveRaw ?? null);
     preservedRef.current = merged;
     setMergedLive(merged);
-  }, [liveRaw]);
+  }, [liveRaw, pinnedMatchId]);
 
   // Master Teams
   const { data: masterTeams } = useQuery({

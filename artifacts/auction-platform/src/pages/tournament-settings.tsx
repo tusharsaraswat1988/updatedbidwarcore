@@ -258,6 +258,9 @@ export default function TournamentSettings() {
       ownerAppHistory: (t as any)?.featuresJson?.ownerAppHistory ?? (t as any)?.features?.ownerAppHistory ?? true,
       obsHistory: (t as any)?.featuresJson?.obsHistory ?? (t as any)?.features?.obsHistory ?? true,
       ledHistory: (t as any)?.featuresJson?.ledHistory ?? (t as any)?.features?.ledHistory ?? true,
+      ledTheme: (t as any)?.featuresJson?.ledTheme ?? (t as any)?.features?.ledTheme ?? "stadium-gold",
+      ledCustomAccent: (t as any)?.featuresJson?.ledCustomAccent ?? (t as any)?.features?.ledCustomAccent ?? "#FFD700",
+      obsTheme: (t as any)?.featuresJson?.obsTheme ?? (t as any)?.features?.obsTheme ?? "premium-dark",
       liveStreamEnabled: (t as any)?.featuresJson?.liveStreamEnabled ?? (t as any)?.features?.liveStreamEnabled ?? Boolean((t as any)?.featuresJson?.liveStreamUrl ?? (t as any)?.features?.liveStreamUrl),
       liveStreamUrl: (t as any)?.featuresJson?.liveStreamUrl ?? (t as any)?.features?.liveStreamUrl ?? "",
       auctionOperatorVersion: (t as any)?.featuresJson?.auctionOperatorVersion ?? (t as any)?.features?.auctionOperatorVersion ?? "v1",
@@ -758,6 +761,12 @@ export default function TournamentSettings() {
           ? editForm.liveStreamUrl.trim()
           : null,
         auctionOperatorVersion: editForm.auctionOperatorVersion === "v2" ? "v2" : "v1",
+        ledTheme: (editForm.ledTheme as string) || "stadium-gold",
+        ledCustomAccent:
+          editForm.ledTheme === "custom"
+            ? ((editForm.ledCustomAccent as string) || "#FFD700")
+            : null,
+        obsTheme: (editForm.obsTheme as string) || "premium-dark",
       };
     }
 
@@ -1368,7 +1377,7 @@ export default function TournamentSettings() {
                     {REGISTRATION_CONFIGURABLE_FIELD_KEYS.map((key) => {
                       if (key === "whatsappConsent") return null;
                       const visible = !registrationFieldsHidden.includes(key);
-                      const isRequired = visible && key !== "whatsappConsent" && registrationFieldsRequired.includes(key);
+                      const isRequired = visible && registrationFieldsRequired.includes(key);
                       const sport = (editForm.sport as string) || tournament?.sport || "cricket";
                       if (key === "cricheroUrl" && sport !== "cricket") return null;
                       if (key === "matchAvailability" && !(editForm.matchDates as string)?.trim() && !tournament?.matchDates) {
@@ -1425,10 +1434,10 @@ export default function TournamentSettings() {
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] text-muted-foreground">Mandatory</span>
                               <Switch
-                                disabled={!visible || key === "whatsappConsent"}
+                                disabled={!visible}
                                 checked={visible && isRequired}
                                 onCheckedChange={(checked) => {
-                                  if (checked && key !== "whatsappConsent") {
+                                  if (checked) {
                                     setRegistrationFieldsRequired((prev) => (prev.includes(key) ? prev : [...prev, key]));
                                     setRegistrationFieldsHidden((prev) => prev.filter((k) => k !== key));
                                   } else {
@@ -2343,6 +2352,167 @@ export default function TournamentSettings() {
         {isAuction && activeSection === "broadcast" && (
           <SettingsTabPanel>
             <div className="space-y-4">
+              {/* Broadcast Themes Card — Independent LED & OBS Theme Selectors */}
+              <SettingsCard
+                title="Broadcast Themes"
+                description="Choose one unified LED theme (applies to Main LED, Side LED Player, and Side LED Sponsor) and one independent OBS broadcast theme."
+                icon={<Sparkles className="w-4 h-4 text-amber-400" />}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* A. Unified LED Theme Selector */}
+                  <div className="rounded-lg border border-border/60 bg-muted/10 p-3.5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <Label className="text-xs font-semibold text-foreground">
+                          LED Theme (All 3 LED Screens)
+                        </Label>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Applies together to Main Live LED, Side LED Player, and Side LED Sponsor.
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] shrink-0">
+                        Unified LED
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { id: "stadium-gold", label: "Stadium Gold", swatch: "#FFD700" },
+                        { id: "royal-sapphire", label: "Royal Sapphire", swatch: "#5B8DEF" },
+                        { id: "emerald-cup", label: "Emerald Cup", swatch: "#34D399" },
+                        { id: "crimson-final", label: "Crimson Final", swatch: "#EF4444" },
+                        { id: "custom", label: "Custom Accent", swatch: (editForm.ledCustomAccent as string) || "#FFD700" },
+                      ].map((opt) => {
+                        const selected = (editForm.ledTheme || "stadium-gold") === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setEditForm((f) => ({ ...f, ledTheme: opt.id }))}
+                            className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-all ${
+                              selected
+                                ? "border-amber-400 bg-amber-500/10 font-semibold text-foreground shadow-sm"
+                                : "border-border/60 bg-background/50 text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <span
+                              className="h-3 w-3 rounded-full shrink-0 border border-white/20"
+                              style={{ backgroundColor: opt.swatch }}
+                            />
+                            <span className="truncate">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {editForm.ledTheme === "custom" && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <Label htmlFor="led-custom-accent" className="text-xs text-muted-foreground">
+                          Accent Hex
+                        </Label>
+                        <input
+                          id="led-custom-accent"
+                          type="color"
+                          value={(editForm.ledCustomAccent as string) || "#FFD700"}
+                          onChange={(e) =>
+                            setEditForm((f) => ({ ...f, ledCustomAccent: e.target.value }))
+                          }
+                          className="h-7 w-9 rounded border border-border bg-transparent cursor-pointer"
+                        />
+                        <span className="text-xs font-mono text-foreground">
+                          {(editForm.ledCustomAccent as string) || "#FFD700"}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                      <a
+                        href={`/tournament/${tournamentId}/display`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-400 hover:underline"
+                      >
+                        Preview Main LED ↗
+                      </a>
+                      <span className="text-muted-foreground">·</span>
+                      <a
+                        href={`/tournament/${tournamentId}/side-display?panel=player`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-400 hover:underline"
+                      >
+                        Side Player ↗
+                      </a>
+                      <span className="text-muted-foreground">·</span>
+                      <a
+                        href={`/tournament/${tournamentId}/side-display?panel=sponsors`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-400 hover:underline"
+                      >
+                        Side Sponsors ↗
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* B. Independent OBS Theme Selector */}
+                  <div className="rounded-lg border border-border/60 bg-muted/10 p-3.5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <Label className="text-xs font-semibold text-foreground">
+                          OBS Broadcast Theme (Independent)
+                        </Label>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Applies only to OBS / streaming overlays. Does not alter LED screens.
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] shrink-0">
+                        OBS Only
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      {[
+                        { id: "premium-dark", label: "Obsidian Dark (Default)", swatch: "#050507", accent: "#FFD700" },
+                        { id: "gold", label: "Championship Gold", swatch: "#181308", accent: "#FFD700" },
+                        { id: "crimson", label: "Crimson Final", swatch: "#1a090f", accent: "#ff4d6d" },
+                      ].map((opt) => {
+                        const selected = (editForm.obsTheme || "premium-dark") === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setEditForm((f) => ({ ...f, obsTheme: opt.id }))}
+                            className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-all ${
+                              selected
+                                ? "border-amber-400 bg-amber-500/10 font-semibold text-foreground shadow-sm"
+                                : "border-border/60 bg-background/50 text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="h-3.5 w-3.5 rounded-full shrink-0 border"
+                                style={{ backgroundColor: opt.swatch, borderColor: opt.accent }}
+                              />
+                              <span className="truncate">{opt.label}</span>
+                            </span>
+                            {selected && (
+                              <span className="text-[10px] font-mono text-amber-400">ACTIVE</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                      <a
+                        href={`/tournament/${tournamentId}/obs/v2/preview`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-400 hover:underline"
+                      >
+                        Preview OBS V2 ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </SettingsCard>
+
               {/* LED Marquee Banner Card */}
               <SettingsCard
                 title="LED Display Marquee Banner"

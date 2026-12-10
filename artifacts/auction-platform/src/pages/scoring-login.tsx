@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { FullscreenLayout } from "@/components/layout";
@@ -11,6 +11,7 @@ import {
 import { logoutOrganizerAccount } from "@/lib/auth";
 import { navigateAfterOrganizerAuth } from "@/lib/navigate-after-organizer-auth";
 import type { OrganizerInfo } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 
 type Tournament = {
   id: number;
@@ -49,7 +50,8 @@ export default function ScoringLoginPage() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
-  const { isLoggedIn, isLoading, tournaments } = useOrganizerAccountAuth();
+  const { organizer, isLoggedIn, isLoading, tournaments } = useOrganizerAccountAuth();
+  const [authCheckTimedOut, setAuthCheckTimedOut] = useState(false);
 
   const isLoggedOut = useMemo(() => {
     try {
@@ -61,6 +63,15 @@ export default function ScoringLoginPage() {
 
   const next = useMemo(() => readNextParam(search), [search]);
   const initialView = useMemo(() => readAuthTab(search), [search]);
+
+  useEffect(() => {
+    if (!isLoading || isLoggedOut) {
+      setAuthCheckTimedOut(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setAuthCheckTimedOut(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, isLoggedOut]);
 
   useEffect(() => {
     if (isLoggedOut && isLoggedIn) {
@@ -91,13 +102,66 @@ export default function ScoringLoginPage() {
     setOrganizerAccountAuthData(queryClient, { organizer: org, tournaments: tours });
   }
 
-  if (!isLoggedOut && (isLoading || isLoggedIn)) {
+  async function handleSignOut() {
+    await logoutOrganizerAccount();
+    clearOrganizerClientState(queryClient);
+  }
+
+  if (!isLoggedOut && isLoading && !authCheckTimedOut) {
     return (
       <FullscreenLayout>
         <div className="min-h-screen flex items-center justify-center">
           <div
             className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"
-            aria-label="Signing in"
+            aria-label="Checking scoring session"
+          />
+        </div>
+      </FullscreenLayout>
+    );
+  }
+
+  if (!isLoggedOut && isLoggedIn && !next && tournaments.length === 0) {
+    return (
+      <FullscreenLayout>
+        <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card p-6 text-center space-y-4 shadow-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              BidWar Scoring
+            </p>
+            <h1 className="text-xl font-semibold text-foreground">No scoring tournaments yet</h1>
+            <p className="text-sm text-muted-foreground">
+              Signed in as{" "}
+              <span className="font-medium text-foreground">
+                {organizer?.name || organizer?.email || "Organizer"}
+              </span>
+              . Create or enable scoring on a tournament in the Organizer Portal first.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+              <Button
+                type="button"
+                onClick={() => {
+                  window.location.assign("/organizer");
+                }}
+              >
+                Open Organizer Portal
+              </Button>
+              <Button type="button" variant="outline" onClick={() => void handleSignOut()}>
+                Sign out
+              </Button>
+            </div>
+          </div>
+        </div>
+      </FullscreenLayout>
+    );
+  }
+
+  if (!isLoggedOut && isLoggedIn && (next || tournaments.length > 0)) {
+    return (
+      <FullscreenLayout>
+        <div className="min-h-screen flex items-center justify-center">
+          <div
+            className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"
+            aria-label="Redirecting to scoring"
           />
         </div>
       </FullscreenLayout>
@@ -107,7 +171,7 @@ export default function ScoringLoginPage() {
   return (
     <FullscreenLayout>
       <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md mb-6 text-center space-y-1">
+        <div className="w-full max-w-[380px] mb-5 text-center space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             BidWar Scoring
           </p>
@@ -117,6 +181,7 @@ export default function ScoringLoginPage() {
           </p>
         </div>
         <AuthForm
+          embedded
           onSuccess={handleAuthSuccess}
           next={next || undefined}
           initialView={initialView}

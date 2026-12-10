@@ -76,19 +76,19 @@ export const ChyronStrip = memo(function ChyronStrip({ view }: { view: LedView }
     getBrandLogoSrc(logos, chyronPreset.logoOrder, iconVersion);
 
   return (
-    <div className="border-t border-[#F7DF8A]/25 bg-[#050C1F]/95 backdrop-blur-md h-full grid grid-cols-[auto_1fr_auto] items-center gap-4 pr-[3%]">
+    <div className="border-t border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--stage-surface)_95%,transparent)] backdrop-blur-md h-full grid grid-cols-[auto_1fr_auto] items-center gap-4 pr-[3%]">
       <div
         className="relative h-full shrink-0 flex items-center px-4 md:px-5"
         style={{
-          background: "linear-gradient(135deg, #FFF0B3 0%, #F7DF8A 50%, #D4AF37 100%)",
+          background: "linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 100%)",
           clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%)",
         }}
       >
-        <div className="flex flex-col leading-none gap-0.5 text-[#070C18]" aria-label="Our Sponsors">
-          <span className="led-label text-[clamp(0.8rem,1.05cqw,1.25rem)] font-black uppercase tracking-[0.06em] text-[#070C18] font-['Space_Grotesk']">
+        <div className="flex flex-col leading-none gap-0.5" style={{ color: "var(--accent-on)" }} aria-label="Our Sponsors">
+          <span className="led-label text-[clamp(0.8rem,1.05cqw,1.25rem)] font-black uppercase tracking-[0.06em] font-['Space_Grotesk']" style={{ color: "var(--accent-on)" }}>
             Our
           </span>
-          <span className="led-label text-[clamp(0.8rem,1.05cqw,1.25rem)] font-black uppercase tracking-[0.08em] text-[#070C18] font-['Space_Grotesk']">
+          <span className="led-label text-[clamp(0.8rem,1.05cqw,1.25rem)] font-black uppercase tracking-[0.08em] font-['Space_Grotesk']" style={{ color: "var(--accent-on)" }}>
             Sponsors
           </span>
         </div>
@@ -111,11 +111,11 @@ export const ChyronStrip = memo(function ChyronStrip({ view }: { view: LedView }
             {view.tournament.name}
           </div>
         )}
-        <div className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#050C1F] to-transparent pointer-events-none" />
-        <div className="absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#050C1F] to-transparent pointer-events-none" />
+        <div className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[color:var(--stage-surface)] to-transparent pointer-events-none" />
+        <div className="absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[color:var(--stage-surface)] to-transparent pointer-events-none" />
       </div>
 
-      <div className="flex items-center pl-4 border-l border-[#F7DF8A]/20">
+      <div className="flex items-center pl-4 border-l border-[color:color-mix(in_srgb,var(--accent)_20%,transparent)]">
         {chyronLogoSrc ? (
           <img
             src={chyronLogoSrc}

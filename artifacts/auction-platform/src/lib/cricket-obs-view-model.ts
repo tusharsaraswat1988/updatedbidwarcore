@@ -7,6 +7,7 @@ import {
   deriveCricketMatchResult,
   type BallDisplayOutcome,
   type CricketAuthoritativeBroadcastEvent,
+  STANDARD_BALLS_PER_OVER,
   type CricketFullScorecard,
   type CricketMatchSummary,
   type CricketScoreboardState,
@@ -211,9 +212,9 @@ export function ballsRemaining(
   oversLimit: number,
   over: number,
   ball: number,
-  ballsPerOver = 6,
+  ballsPerOver: number = STANDARD_BALLS_PER_OVER,
 ): number {
-  const bpo = ballsPerOver > 0 ? ballsPerOver : 6;
+  const bpo = ballsPerOver > 0 ? ballsPerOver : STANDARD_BALLS_PER_OVER;
   return Math.max(0, oversLimit * bpo - (over * bpo + ball));
 }
 
@@ -599,15 +600,19 @@ export function buildCricketObsViewModel(input: BuildCricketObsViewModelInput): 
   const away = teamView(teams, state.awayTeamId ?? match.awayTeamId);
   const innings = getActiveInnings(state);
   const oversLimit = innings?.oversLimit ?? state.oversLimit ?? 0;
-  const ballsPerOver = state.ballsPerOver && state.ballsPerOver > 0 ? state.ballsPerOver : 6;
+  const ballsPerOver =
+    state.ballsPerOver && state.ballsPerOver > 0 ? state.ballsPerOver : STANDARD_BALLS_PER_OVER;
   const runs = innings?.runs ?? 0;
   const wickets = innings?.wickets ?? 0;
   const over = innings?.over ?? 0;
   const ball = innings?.ball ?? 0;
-  const oversLabel = oversText(over, ball);
+  const oversLabel = oversText(over, ball, ballsPerOver);
   const batting = innings ? teamView(teams, innings.battingTeamId) : null;
   const bowling = innings ? teamView(teams, innings.bowlingTeamId) : null;
-  const crr = innings && (over > 0 || ball > 0 || runs > 0) ? runRate(runs, over, ball) : null;
+  const crr =
+    innings && (over > 0 || ball > 0 || runs > 0)
+      ? runRate(runs, over, ball, ballsPerOver)
+      : null;
   const target = state.target ?? null;
   const isTargetReached =
     target != null && runs >= target && (state.currentInnings ?? 1) >= 2;
@@ -651,15 +656,15 @@ export function buildCricketObsViewModel(input: BuildCricketObsViewModelInput): 
       : null;
   const rrr =
     target != null && !isMatchFinished && innings
-      ? requiredRate(target, runs, oversLimit, over, ball)
+      ? requiredRate(target, runs, oversLimit, over, ball, ballsPerOver)
       : null;
 
   // Projected Score & PRR (1st innings)
   let projectedScore: number | null = null;
   let prr: string | null = null;
   if (innings && oversLimit > 0 && (over > 0 || ball > 0) && !isMatchFinished) {
-    const ballsBowled = over * 6 + ball;
-    const currentRunRate = (runs / ballsBowled) * 6;
+    const ballsBowled = over * ballsPerOver + ball;
+    const currentRunRate = (runs / ballsBowled) * ballsPerOver;
     projectedScore = Math.round(currentRunRate * oversLimit);
     prr = currentRunRate.toFixed(2);
   }

@@ -1,4 +1,5 @@
 import { and, eq, count } from "drizzle-orm";
+import { validateCricketKeyRuleOverrides } from "@workspace/platform-core/competition";
 import {
   db,
   cricketRulePresetsTable,
@@ -115,6 +116,26 @@ export async function getCricketRulePreset(
   return preset || null;
 }
 
+function assertValidPresetRuleOverrides(
+  ruleOverridesJson: Record<string, unknown> | null | undefined,
+): void {
+  if (!ruleOverridesJson || typeof ruleOverridesJson !== "object") return;
+  if ("values" in ruleOverridesJson) {
+    const validated = validateCricketKeyRuleOverrides(ruleOverridesJson);
+    if (!validated.ok) {
+      throw new Error(validated.error);
+    }
+  }
+  const directFlat = ruleOverridesJson["ballsPerOver"];
+  if (directFlat !== undefined && directFlat !== 6) {
+    throw new Error("Balls per over must be 6");
+  }
+  const directKey = ruleOverridesJson["cricket.match.balls_per_over"];
+  if (directKey !== undefined && directKey !== 6) {
+    throw new Error("Balls per over must be 6");
+  }
+}
+
 /**
  * Creates a new Rule Preset for a tournament.
  */
@@ -126,6 +147,7 @@ export async function createCricketRulePreset(
   if (!name) {
     throw new Error("Rule preset name is required");
   }
+  assertValidPresetRuleOverrides(input.ruleOverridesJson);
 
   if (input.isDefault) {
     // Unset isDefault for existing presets in this tournament
@@ -169,6 +191,9 @@ export async function updateCricketRulePreset(
   if (patch.name !== undefined) {
     const trimmed = patch.name.trim();
     if (!trimmed) throw new Error("Rule preset name cannot be empty");
+  }
+  if (patch.ruleOverridesJson !== undefined) {
+    assertValidPresetRuleOverrides(patch.ruleOverridesJson);
   }
 
   if (patch.isDefault) {

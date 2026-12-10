@@ -8,6 +8,10 @@ import {
   ScorerAuthError,
 } from "../lib/scorer-auth";
 import {
+  assertSessionOwnsMatchLock,
+  ScorerLockError,
+} from "../lib/scorer-match-locks";
+import {
   createScoringOfficial,
   createScoringVenue,
   deleteScoringOfficial,
@@ -377,7 +381,26 @@ router.get("/matches/:matchId/squads", async (req, res) => {
   if (!tournamentId || Number.isNaN(matchId)) {
     return void res.status(400).json({ error: "Invalid ID" });
   }
-  if (!(await requireOrganizer(req, res, tournamentId))) return;
+
+  const [tournament] = await db
+    .select({ organizerId: tournamentsTable.organizerId })
+    .from(tournamentsTable)
+    .where(eq(tournamentsTable.id, tournamentId))
+    .limit(1);
+
+  const isOrganizer = !!tournament && isTournamentOrganizer(req, tournamentId, tournament.organizerId);
+  if (!isOrganizer) {
+    try {
+      const scorerAuth = await requireScorerFromRequest(req);
+      assertScorerMayAccessTournament(scorerAuth.scorerId, tournamentId);
+    } catch (e) {
+      if (e instanceof ScorerAuthError) {
+        return void res.status(e.status).json({ error: e.message, code: e.code });
+      }
+      return void res.status(401).json({ error: "Authentication required", code: "AUTH_REQUIRED" });
+    }
+  }
+
   try {
     res.json(await getMatchSquads(tournamentId, matchId));
   } catch (err) {
@@ -400,14 +423,42 @@ router.put("/matches/:matchId/squads/:teamId", async (req, res) => {
     .limit(1);
 
   const isOrganizer = !!tournament && isTournamentOrganizer(req, tournamentId, tournament.organizerId);
-  if (!isOrganizer) {
+  let actor: { type: "organizer" | "scorer"; id?: string | null };
+  let lease:
+    | {
+        scorerId: number;
+        sessionId: string;
+        leaseId?: string | null;
+        leaseVersion?: number | null;
+      }
+    | undefined;
+
+  if (isOrganizer) {
+    actor = {
+      type: "organizer",
+      id: String((req as any).user?.id ?? tournament?.organizerId ?? "organizer"),
+    };
+  } else {
     try {
       const scorerAuth = await requireScorerFromRequest(req);
       assertScorerCanScore(scorerAuth);
       await assertScorerMayAccessTournament(scorerAuth.scorerId, tournamentId);
+      await assertSessionOwnsMatchLock({ matchId, sessionId: scorerAuth.sessionId });
+      actor = { type: "scorer", id: String(scorerAuth.scorerId) };
+      lease = {
+        scorerId: scorerAuth.scorerId,
+        sessionId: scorerAuth.sessionId,
+      };
     } catch (e) {
       if (e instanceof ScorerAuthError) {
         return void res.status(e.status).json({ error: e.message, code: e.code });
+      }
+      if (e instanceof ScorerLockError) {
+        const code =
+          e.code === "MATCH_LOCKED" || e.code === "SCORER_LEASE_REVOKED"
+            ? "MATCH_LOCKED"
+            : "MATCH_LOCK_REQUIRED";
+        return void res.status(409).json({ error: e.message, code, message: e.message });
       }
       return void res.status(401).json({ error: "Authentication required", code: "AUTH_REQUIRED" });
     }
@@ -419,13 +470,37 @@ router.put("/matches/:matchId/squads/:teamId", async (req, res) => {
     battingOrder: z.array(z.number().int().positive()).optional(),
     captainId: z.number().int().positive().nullable().optional(),
     wicketKeeperId: z.number().int().positive().nullable().optional(),
+    expectedSequence: z.number().int().min(0).optional(),
+    correlationId: z.string().uuid().optional(),
+    leaseId: z.string().optional(),
+    leaseVersion: z.number().int().positive().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return void res.status(400).json({ error: parsed.error.message });
 
+  const { expectedSequence, correlationId, leaseId, leaseVersion, ...squadData } = parsed.data;
+  if (lease) {
+    lease.leaseId = leaseId ?? null;
+    lease.leaseVersion = leaseVersion ?? null;
+  }
+
   try {
-    res.json(await setMatchSquad(tournamentId, matchId, teamId, parsed.data));
+    res.json(
+      await setMatchSquad(tournamentId, matchId, teamId, squadData, {
+        actor,
+        lease,
+        expectedSequence,
+        correlationId,
+      }),
+    );
   } catch (err) {
+    if (err instanceof ScorerLockError) {
+      const code =
+        err.code === "MATCH_LOCKED" || err.code === "SCORER_LEASE_REVOKED"
+          ? "MATCH_LOCKED"
+          : "MATCH_LOCK_REQUIRED";
+      return void res.status(409).json({ error: err.message, code, message: err.message });
+    }
     handleError(res, err);
   }
 });

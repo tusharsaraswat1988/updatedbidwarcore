@@ -665,18 +665,30 @@ export async function updateScorerAccountForAdmin(
     return serializeScorerAccountAdmin(existing);
   }
 
-  const [updated] = await db
-    .update(scorerAccountsTable)
-    .set(patch)
-    .where(eq(scorerAccountsTable.id, scorerId))
-    .returning();
+  const now = new Date();
+  const { updated, deletedLockMatchIds } = await db.transaction(async (tx) => {
+    const [updatedRow] = await tx
+      .update(scorerAccountsTable)
+      .set(patch)
+      .where(eq(scorerAccountsTable.id, scorerId))
+      .returning();
 
-  if (revokeSessions) {
-    await db
-      .update(scorerSessionsTable)
-      .set({ revokedAt: new Date() })
-      .where(eq(scorerSessionsTable.scorerId, scorerId));
-  }
+    let releasedMatchIds: number[] = [];
+    if (revokeSessions) {
+      await tx
+        .update(scorerSessionsTable)
+        .set({ revokedAt: now })
+        .where(eq(scorerSessionsTable.scorerId, scorerId));
+
+      const deletedLocks = await tx
+        .delete(scorerMatchLocksTable)
+        .where(eq(scorerMatchLocksTable.scorerId, scorerId))
+        .returning({ matchId: scorerMatchLocksTable.matchId });
+      releasedMatchIds = deletedLocks.map((l) => l.matchId);
+    }
+
+    return { updated: updatedRow, deletedLockMatchIds: releasedMatchIds };
+  });
 
   await writeScorerAudit({
     actorType: "organizer",
@@ -686,6 +698,9 @@ export async function updateScorerAccountForAdmin(
       name: input.name !== undefined,
       pinReset: input.pin !== undefined,
       isActive: input.isActive,
+      sessionsRevoked: revokeSessions,
+      locksReleased: deletedLockMatchIds.length,
+      releasedMatchIds: deletedLockMatchIds,
     },
   });
 

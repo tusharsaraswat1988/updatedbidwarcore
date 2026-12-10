@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createPgClient, type Client } from "@workspace/db";
+import { createPgClient } from "@workspace/db";
 import { resolveDirectDatabaseUrl } from "@workspace/db/database-url";
 import { logger } from "./logger";
 
@@ -18,7 +18,7 @@ const CHANNEL_NAME = "bidwar_scoring_realtime";
 const localInstanceId = randomUUID();
 const handlers = new Set<RealtimeMessageHandler>();
 
-let pgListenerClient: Client | null = null;
+let pgListenerClient: ReturnType<typeof createPgClient> | null = null;
 let isConnecting = false;
 let isConnected = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -158,13 +158,19 @@ export function publishRealtimeMessage(
         await pool.query("SELECT pg_notify($1, $2)", [CHANNEL_NAME, jsonStr]);
       } else {
         // For oversized payloads, publish a compact notification so other instances know to load fresh state
+        const nestedMatchId =
+          typeof (payload.match as { id?: unknown } | undefined)?.id === "number"
+            ? (payload.match as { id: number }).id
+            : typeof (payload.state as { matchId?: unknown } | undefined)?.matchId === "number"
+              ? (payload.state as { matchId: number }).matchId
+              : undefined;
         const compactMsg: RealtimeMessage = {
           channel,
           tournamentId,
           instanceId: localInstanceId,
           payload: {
             type: payload.type ?? "scoring_state",
-            matchId: payload.matchId,
+            matchId: payload.matchId ?? nestedMatchId,
             isOversized: true,
           },
           sequence,

@@ -678,4 +678,170 @@ describe("Repeated Super Overs Until a Winner", () => {
       reduceCricket(state, mkEnvelope(CricketEventType.DLS_APPLIED, { innings: 5, revisedOvers: 1, parScore: 5, target: 6 }), { enforceLiveRules: true }),
     ).toThrow(/DLS cannot be applied to a Super Over innings/);
   });
+
+  // T. Chase target calculation & ball-by-ball Super Over target-reached completion
+  it("T. Calculates chase target for even Super Over innings (4 & 6) and enforces target-reached win", () => {
+    let state = buildRegulationTieState();
+
+    // Start Super Over 1st innings (innings 3) -> target is null
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.SUPER_OVER_STARTED, {
+        innings: 3,
+        battingTeamId: 20,
+        bowlingTeamId: 10,
+        oversLimit: 1,
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(state.target).toBeNull();
+
+    // Select batters & bowler for innings 3 and bowl 11 runs
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 3, playerId: 201, position: "striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 3, playerId: 202, position: "non_striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BOWLER_CHANGED, { innings: 3, bowlerId: 101 }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 3, over: 0, ball: 1, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+      runsOffBat: 6, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 3, over: 0, ball: 2, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+      runsOffBat: 4, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 3, over: 0, ball: 3, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+      runsOffBat: 1, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.INNINGS_ENDED, {
+        innings: 3,
+        reason: "overs_complete",
+        runs: 11,
+        wickets: 0,
+        overs: "1.0",
+      }),
+      { enforceLiveRules: true },
+    );
+
+    // Start Super Over chase (innings 4) -> target MUST be 11 + 1 = 12
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.SUPER_OVER_STARTED, {
+        innings: 4,
+        battingTeamId: 10,
+        bowlingTeamId: 20,
+        oversLimit: 1,
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(state.currentInnings).toBe(4);
+    expect(state.target).toBe(12);
+
+    // Chase fails to break tie: team 10 scores 11 -> Super Over tied
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 4, playerId: 101, position: "striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 4, playerId: 102, position: "non_striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BOWLER_CHANGED, { innings: 4, bowlerId: 201 }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 4, over: 0, ball: 1, strikerId: 101, nonStrikerId: 102, bowlerId: 201,
+      runsOffBat: 6, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 4, over: 0, ball: 2, strikerId: 101, nonStrikerId: 102, bowlerId: 201,
+      runsOffBat: 4, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 4, over: 0, ball: 3, strikerId: 101, nonStrikerId: 102, bowlerId: 201,
+      runsOffBat: 1, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.INNINGS_ENDED, {
+        innings: 4,
+        reason: "overs_complete",
+        runs: 11,
+        wickets: 0,
+        overs: "1.0",
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(isCricketMatchTerminalState(state).valid).toBe(false);
+
+    // Second Super Over Pair (innings 5 -> innings 6)
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.SUPER_OVER_STARTED, {
+        innings: 5,
+        battingTeamId: 10,
+        bowlingTeamId: 20,
+        oversLimit: 1,
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(state.target).toBeNull();
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.INNINGS_ENDED, {
+        innings: 5,
+        reason: "overs_complete",
+        runs: 8,
+        wickets: 1,
+        overs: "1.0",
+      }),
+      { enforceLiveRules: true },
+    );
+
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.SUPER_OVER_STARTED, {
+        innings: 6,
+        battingTeamId: 20,
+        bowlingTeamId: 10,
+        oversLimit: 1,
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(state.currentInnings).toBe(6);
+    expect(state.target).toBe(9);
+
+    // Chase completes target (6 + 4 = 10 >= 9)
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 6, playerId: 201, position: "striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BATTER_SELECTED, { innings: 6, playerId: 202, position: "non_striker" }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BOWLER_CHANGED, { innings: 6, bowlerId: 101 }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 6, over: 0, ball: 1, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+      runsOffBat: 6, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+    state = reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+      innings: 6, over: 0, ball: 2, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+      runsOffBat: 4, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+    }), { enforceLiveRules: true });
+
+    // Further balls are blocked after Super Over chase target is reached
+    expect(() =>
+      reduceCricket(state, mkEnvelope(CricketEventType.BALL_RECORDED, {
+        innings: 6, over: 0, ball: 3, strikerId: 201, nonStrikerId: 202, bowlerId: 101,
+        runsOffBat: 1, extras: { type: null, runs: 0 }, wicket: null, isLegalDelivery: true,
+      }), { enforceLiveRules: true }),
+    ).toThrow(/target already reached/);
+
+    expect(isCricketMatchTerminalState(state)).toEqual({ valid: true });
+    const result = deriveCricketMatchResult(state);
+    expect(result.winnerTeamId).toBe(20);
+    expect(result.isTie).toBe(false);
+    expect(result.resultText).toBe("Won in Super Over");
+
+    state = reduceCricket(
+      state,
+      mkEnvelope(CricketEventType.MATCH_COMPLETED, {
+        winnerTeamId: result.winnerTeamId,
+        margin: result.margin,
+        resultText: result.resultText,
+        isTie: result.isTie,
+      }),
+      { enforceLiveRules: true },
+    );
+    expect(state.matchStatus).toBe("completed");
+    expect(state.winnerTeamId).toBe(20);
+  });
 });

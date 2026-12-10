@@ -2290,7 +2290,12 @@ export default function AuctionOperatorV2() {
         playerPoolCounts={{
           total: players?.length ?? 0,
           available:
-            players?.filter((p) => p.status === "queue" || p.status === "available" || p.status === "live").length ?? 0,
+            players?.filter(
+              (p) =>
+                (p.status as string) === "queue" ||
+                p.status === "available" ||
+                (p.status as string) === "live",
+            ).length ?? 0,
           sold: players?.filter((p) => p.status === "sold").length ?? 0,
           unsold: players?.filter((p) => p.status === "unsold").length ?? 0,
           retained: players?.filter((p) => p.status === "retained").length ?? 0,

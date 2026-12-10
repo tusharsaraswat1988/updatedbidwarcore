@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CricketScoreboardState } from "@workspace/scoring-core";
-import { availableDismissalTypes, FREE_HIT_DISMISSALS, isOversComplete } from "@workspace/scoring-core";
+import { availableDismissalTypes, FREE_HIT_DISMISSALS } from "@workspace/scoring-core";
 import { ScoreButton } from "@/components/scoring/score-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +51,7 @@ import {
   bowlingTeamId,
   buildMatchResult,
   computeDlsApplication,
+  resolveCricketPadLifecycle,
   suggestInningsEndReason,
 } from "@/lib/scoring-match-logic";
 import { Input } from "@/components/ui/input";
@@ -129,6 +130,7 @@ type LiveScoringPadProps = {
   /** When true, local crease ids are exact, including null for a vacant end. */
   creaseLocked?: boolean;
   dismissedBatters?: number[];
+  initialBatterRuns?: Record<number, number>;
 };
 
 function useDebounceTap(ms = 400) {
@@ -164,6 +166,7 @@ export function LiveScoringPad({
   localNonStrikerId,
   creaseLocked = false,
   dismissedBatters,
+  initialBatterRuns,
 }: LiveScoringPadProps) {
   const { toast } = useToast();
   const lbwEnabled = rules?.lbwEnabled !== false;
@@ -176,11 +179,28 @@ export function LiveScoringPad({
   const dismissalOptions = availableDismissalTypes(lbwEnabled) as WicketType[];
 
   // Local batter runs accumulator for retire-at-N prompts.
-  const [batterRuns, setBatterRuns] = useState<Record<number, number>>({});
+  const [batterRuns, setBatterRuns] = useState<Record<number, number>>(() =>
+    initialBatterRuns ? { ...initialBatterRuns } : {},
+  );
   const [retirePromptPlayerId, setRetirePromptPlayerId] = useState<number | null>(null);
+  const pendingRollbackSyncRef = useRef(false);
+  const prevInningsRef = useRef(state.currentInnings);
+
+  const innings = getActiveInnings(state);
+  const prevInningsMetricsRef = useRef({
+    innings: state.currentInnings,
+    runs: innings?.runs ?? 0,
+    wickets: innings?.wickets ?? 0,
+    balls: (innings?.over ?? 0) * (state.ballsPerOver ?? 6) + (innings?.ball ?? 0),
+  });
 
   useEffect(() => {
     if (!initialBatterRuns) return;
+    if (pendingRollbackSyncRef.current) {
+      pendingRollbackSyncRef.current = false;
+      setBatterRuns({ ...initialBatterRuns });
+      return;
+    }
     setBatterRuns((prev) => {
       const next: Record<number, number> = { ...initialBatterRuns };
       for (const [pIdStr, runs] of Object.entries(prev)) {
@@ -194,8 +214,25 @@ export function LiveScoringPad({
   }, [initialBatterRuns]);
 
   useEffect(() => {
-    if (initialBatterRuns) {
-      setBatterRuns(initialBatterRuns);
+    const curRuns = innings?.runs ?? 0;
+    const curWickets = innings?.wickets ?? 0;
+    const curBalls = (innings?.over ?? 0) * (state.ballsPerOver ?? 6) + (innings?.ball ?? 0);
+    const prev = prevInningsMetricsRef.current;
+
+    const isSameInningsRollback =
+      prev.innings === state.currentInnings &&
+      (curRuns < prev.runs || curWickets < prev.wickets || curBalls < prev.balls);
+
+    prevInningsMetricsRef.current = {
+      innings: state.currentInnings,
+      runs: curRuns,
+      wickets: curWickets,
+      balls: curBalls,
+    };
+
+    if (isSameInningsRollback) {
+      pendingRollbackSyncRef.current = true;
+      setBatterRuns(initialBatterRuns ? { ...initialBatterRuns } : {});
     }
   }, [state.lastSequence]);
 
@@ -206,6 +243,9 @@ export function LiveScoringPad({
   const [localSuperBallArmed, setLocalSuperBallArmed] = useState(false);
 
   useEffect(() => {
+    if (prevInningsRef.current === state.currentInnings) return;
+    prevInningsRef.current = state.currentInnings;
+    pendingRollbackSyncRef.current = false;
     // Reset when innings changes.
     setBatterRuns({});
     setRetirePromptPlayerId(null);
@@ -220,7 +260,6 @@ export function LiveScoringPad({
   }, [state.lastSequence, dismissedBatters]);
 
   const canTap = useDebounceTap();
-  const innings = getActiveInnings(state);
 
   // Modals / Sheets
   const [wicketSheet, setWicketSheet] = useState(false);
@@ -340,32 +379,16 @@ export function LiveScoringPad({
   );
 
   const inningsOversLimit = innings?.oversLimit ?? state.oversLimit;
-  const isOversLimitReached =
-    !!innings && isOversComplete(innings, inningsOversLimit);
-
-  const isTargetReached =
-    state.target != null &&
-    !!innings &&
-    state.currentInnings >= 2 &&
-    innings.runs >= state.target;
-
-  const isInnings1Finished =
-    state.currentInnings === 1 &&
-    !!innings &&
-    (innings.phase === "completed" ||
-      innings.wickets >= state.maxWickets ||
-      isOversLimitReached);
-
-  const isInnings2Finished =
-    state.currentInnings >= 2 &&
-    !!innings &&
-    (innings.phase === "completed" ||
-      isTargetReached ||
-      innings.wickets >= state.maxWickets ||
-      isOversLimitReached);
-
-  const isMatchCompleteState =
-    isTerminalCricketMatchStatus(state.matchStatus) || isInnings2Finished;
+  const {
+    isOversLimitReached,
+    isTargetReached,
+    isFirstHalfInningsFinished: isInnings1Finished,
+    isSecondHalfInningsFinished: isInnings2Finished,
+    isMatchCompleteState,
+    isSuperOver,
+    isSuperOverTie,
+    superOverPair,
+  } = resolveCricketPadLifecycle(state);
 
   useEffect(() => {
     if (isInnings1Finished || isMatchCompleteState) {
@@ -1188,27 +1211,40 @@ export function LiveScoringPad({
           </div>
 
           <div className="relative z-10 shrink-0 flex flex-col gap-2 w-full px-3 pt-2 pb-2 sm:px-6 sm:pb-5 border-t border-white/10 bg-[#040b09]/90">
-            {superOverEnabled && matchResultPreview?.isTie ? (
+            {superOverEnabled && matchResultPreview?.isTie && (state.currentInnings === 2 || (isSuperOver && state.currentInnings % 2 === 0)) ? (
               <Button
                 variant="outline"
                 className="w-full h-11 text-sm font-bold border-amber-400/40 text-amber-200 hover:bg-amber-500/10 rounded-xl"
                 disabled={busy || !battingId || !bowlingId}
                 onClick={async () => {
-                  if (!battingId || !bowlingId) return;
+                  if (!battingId || !bowlingId || !innings) return;
+                  if (innings.phase === "in_progress") {
+                    const endReason =
+                      state.currentInnings === 2
+                        ? "super_over_required"
+                        : suggestInningsEndReason(state);
+                    await onInningsEnd({
+                      innings: state.currentInnings,
+                      reason: endReason,
+                      runs: innings.runs,
+                      wickets: innings.wickets,
+                      overs: oversText(innings.over, innings.ball),
+                    });
+                  }
                   await onEvent(CricketEventType.SUPER_OVER_STARTED, {
                     innings: Math.max(state.innings.length + 1, 3),
                     battingTeamId: battingId,
                     bowlingTeamId: bowlingId,
-                    oversLimit: rules?.superOverOvers ?? 1,
+                    oversLimit: rules?.superOverOvers ?? state.superOverOvers ?? 1,
                   });
                 }}
               >
-                Start Super Over
+                {isSuperOver ? `Start Super Over ${(superOverPair ?? 1) + 1}` : "Start Super Over"}
               </Button>
             ) : null}
             <Button
               className="w-full h-11 sm:h-12 text-sm sm:text-base font-black bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/30 rounded-xl active:scale-[0.98] transition-all"
-              disabled={busy}
+              disabled={busy || isSuperOverTie}
               onClick={async () => {
                 const result = buildMatchResult(state);
                 await onMatchComplete({
@@ -1220,7 +1256,7 @@ export function LiveScoringPad({
               }}
             >
               <Trophy className="w-4 h-4 mr-2 text-slate-950 fill-current" />
-              Complete Match Now
+              {isSuperOverTie ? "Super Over Tied · Start Next Super Over" : "Complete Match Now"}
             </Button>
             <Button
               variant="outline"
@@ -1240,7 +1276,7 @@ export function LiveScoringPad({
           <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pt-3 sm:px-6 sm:pt-6 flex flex-col items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-black uppercase tracking-wider text-sky-300 bg-sky-500/15 px-3 py-1 rounded-full border border-sky-500/30 shadow-inner">
               <Flag className="w-3.5 h-3.5 text-sky-400" />
-              Innings 1 complete
+              {isSuperOver ? `Super Over ${superOverPair ?? 1} · 1st Innings complete` : "Innings 1 complete"}
             </span>
 
             <div className="w-11 h-11 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-gradient-to-br from-sky-400/20 via-indigo-500/20 to-sky-600/30 border border-sky-400/40 flex items-center justify-center shadow-xl shadow-sky-500/10 shrink-0">
@@ -1249,7 +1285,7 @@ export function LiveScoringPad({
 
             <div className="space-y-0.5 w-full min-w-0 px-1">
               <h3 className="text-lg sm:text-3xl font-black text-white tracking-wide leading-tight break-words">
-                {battingTeam?.name ?? "1st Innings"}
+                {battingTeam?.name ?? (isSuperOver ? "Super Over 1st Innings" : "1st Innings")}
               </h3>
               <p className="text-sm sm:text-xl font-extrabold text-sky-400 font-mono break-words">
                 {innings?.runs}/{innings?.wickets} in {oversText(innings?.over ?? 0, innings?.ball ?? 0)} ov
@@ -1257,9 +1293,14 @@ export function LiveScoringPad({
             </div>
 
             <div className="w-full max-w-sm py-2 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-center">
-              <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Target for 2nd Innings</span>
+              <span className="text-[10px] uppercase font-bold text-sky-300/80 block">
+                {isSuperOver ? "Target for Super Over Chase" : "Target for 2nd Innings"}
+              </span>
               <span className="text-base sm:text-xl font-black text-white font-mono">
-                {innings?.runs ? innings.runs + 1 : 1} runs <span className="text-xs text-sky-200 font-semibold">in {state.oversLimit} overs</span>
+                {innings?.runs != null ? innings.runs + 1 : 1} runs{" "}
+                <span className="text-xs text-sky-200 font-semibold">
+                  in {inningsOversLimit} over{inningsOversLimit === 1 ? "" : "s"}
+                </span>
               </span>
             </div>
           </div>
@@ -1270,16 +1311,35 @@ export function LiveScoringPad({
               disabled={busy}
               onClick={async () => {
                 const reason = suggestInningsEndReason(state);
-                await onInningsEnd({
-                  innings: 1,
-                  reason,
-                  runs: innings?.runs ?? 0,
-                  wickets: innings?.wickets ?? 0,
-                  overs: oversText(innings?.over ?? 0, innings?.ball ?? 0),
+                if (!isSuperOver) {
+                  await onInningsEnd({
+                    innings: 1,
+                    reason,
+                    runs: innings?.runs ?? 0,
+                    wickets: innings?.wickets ?? 0,
+                    overs: oversText(innings?.over ?? 0, innings?.ball ?? 0),
+                  });
+                  return;
+                }
+                if (!battingId || !bowlingId || !innings) return;
+                if (innings.phase === "in_progress") {
+                  await onInningsEnd({
+                    innings: state.currentInnings,
+                    reason,
+                    runs: innings.runs,
+                    wickets: innings.wickets,
+                    overs: oversText(innings.over, innings.ball),
+                  });
+                }
+                await onEvent(CricketEventType.SUPER_OVER_STARTED, {
+                  innings: Math.max(state.innings.length + 1, state.currentInnings + 1),
+                  battingTeamId: bowlingId,
+                  bowlingTeamId: battingId,
+                  oversLimit: innings.oversLimit ?? rules?.superOverOvers ?? state.superOverOvers ?? 1,
                 });
               }}
             >
-              Start 2nd Innings Chase
+              {isSuperOver ? "Start Super Over Chase" : "Start 2nd Innings Chase"}
             </Button>
             <Button
               variant="outline"

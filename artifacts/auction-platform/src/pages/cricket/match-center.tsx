@@ -58,6 +58,7 @@ import { ShareButtons } from "@/components/scoring/share-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScoringMatch } from "@/hooks/use-scoring-match";
+import { useScoringSocket } from "@/hooks/use-scoring-socket";
 import {
   deleteScoringMatch,
   getCricketMasterTeams,
@@ -70,9 +71,11 @@ import { cricketMasterTeamToScorerTeam } from "@/lib/scoring-squad";
 import {
   buildMatchStatSnapshots,
   buildMatchTimeline,
+  canDeleteCricketMatch,
   currentRunRate,
   formatInningsScore,
   matchDurationLabel,
+  resolveCricketMatchScorerPin,
 } from "@/lib/cricket-match-center";
 import {
   cricketDashboardPath,
@@ -128,6 +131,7 @@ export default function CricketMatchCenterPage() {
     query: { queryKey: getGetTournamentQueryKey(tournamentId), enabled: !!tournamentId },
   });
   const scoringActive = useCricketScoringActive(tournament?.sport, tournament?.scoringEnabled);
+  useScoringSocket(tournamentId, scoringActive && matchId > 0, { matchId });
   const { data, isLoading, isError, error, refetch, isFetching } = useScoringMatch(
     tournamentId,
     matchId,
@@ -223,6 +227,7 @@ export default function CricketMatchCenterPage() {
   }
 
   async function handleDeleteMatch() {
+    if (!canDelete) return;
     setDeleting(true);
     try {
       await deleteScoringMatch(tournamentId, matchId);
@@ -246,6 +251,8 @@ export default function CricketMatchCenterPage() {
   }
   const isLive = data?.match.status === "live";
   const isFinished = data ? isTerminalCricketMatchStatus(data.match.status) : false;
+  const canDelete = canDeleteCricketMatch(data?.match, state);
+  const configuredScorerPin = resolveCricketMatchScorerPin(data?.match.scorerPin);
 
   const [activeZone, setActiveZone] = useState<"pre" | "live" | "post">(
     data?.match.status === "live"
@@ -257,14 +264,14 @@ export default function CricketMatchCenterPage() {
   const [copiedPin, setCopiedPin] = useState(false);
 
   function handleCopyPin() {
-    const pin = data?.match.scorerPin ?? "0000";
+    if (!configuredScorerPin) return;
     if (navigator?.clipboard?.writeText) {
-      void navigator.clipboard.writeText(String(pin));
+      void navigator.clipboard.writeText(configuredScorerPin);
     }
     setCopiedPin(true);
     toast({
       title: "Scorer PIN Copied",
-      description: `Scorer PIN ${pin} copied to clipboard for match officials`,
+      description: `Scorer PIN ${configuredScorerPin} copied to clipboard for match officials`,
     });
     setTimeout(() => setCopiedPin(false), 2000);
   }
@@ -395,7 +402,7 @@ export default function CricketMatchCenterPage() {
               <Printer className="w-4 h-4" />
               Print Scorecard
             </BtnSecondary>
-            {data?.match.status !== "completed" && data?.match.status !== "abandoned" ? (
+            {canDelete ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -692,7 +699,7 @@ export default function CricketMatchCenterPage() {
             </section>
 
             {/* Danger Zone: Match Removal (Pre-toss / Scheduled Only) */}
-            {data.match.status !== "completed" && data.match.status !== "abandoned" ? (
+            {canDelete ? (
               <section className="rounded-xl border border-destructive/25 bg-destructive/[0.03] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-destructive flex items-center gap-1.5">
@@ -736,26 +743,35 @@ export default function CricketMatchCenterPage() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  {/* Scorer PIN copy block */}
-                  <div className="flex items-center gap-2 bg-card border border-border px-3 py-1.5 rounded-lg shadow-xs">
-                    <span className="text-xs text-muted-foreground">Scorer PIN:</span>
-                    <span className="font-mono font-bold text-sm text-foreground tracking-wider">
-                      {data.match.scorerPin ?? "0000"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyPin}
-                      className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                      title="Copy Scorer PIN"
-                      aria-label="Copy Scorer PIN"
-                    >
-                      {copiedPin ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
+                  {/* Scorer credential state — never display a fabricated PIN */}
+                  {configuredScorerPin ? (
+                    <div className="flex items-center gap-2 bg-card border border-border px-3 py-1.5 rounded-lg shadow-xs">
+                      <span className="text-xs text-muted-foreground">Scorer PIN:</span>
+                      <span className="font-mono font-bold text-sm text-foreground tracking-wider">
+                        {configuredScorerPin}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyPin}
+                        className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        title="Copy Scorer PIN"
+                        aria-label="Copy Scorer PIN"
+                      >
+                        {copiedPin ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-card border border-border px-3 py-1.5 rounded-lg shadow-xs">
+                      <span className="text-xs text-muted-foreground">Scorer Auth:</span>
+                      <span className="text-xs font-semibold text-foreground">
+                        Mobile + Personal PIN (No match PIN set)
+                      </span>
+                    </div>
+                  )}
 
                   <a
                     href={scorerHref}

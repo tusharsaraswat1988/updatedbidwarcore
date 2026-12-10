@@ -1,6 +1,7 @@
 import { db } from "@workspace/db";
 import {
   scoringDrawsTable,
+  scoringEventsTable,
   scoringFixturesTable,
   scoringGroupMembersTable,
   scoringGroupsTable,
@@ -17,16 +18,24 @@ import {
   type ScoringDrawFormat,
 } from "@workspace/db";
 import {
+  CricketEventType,
   createInitialCricketState,
   distributeMatchDates,
   generateGroupStageSchedules,
   generateKnockoutSchedule,
   generateRoundRobinSchedule,
+  type CricketScoreboardState,
   type ScheduledFixture,
 } from "@workspace/scoring-core";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { resolveBadmintonSponsorLogos } from "@workspace/sports-badminton";
-import { ScoringServiceError } from "./scoring-service";
+import {
+  appendScoringEvent,
+  ScoringServiceError,
+  type ScoringLeaseContext,
+} from "./scoring-service";
+import type { ScoringActor } from "./scoring-platform/orchestrator";
+import { isTerminalScoringMatchStatus } from "./scoring-match-terminal";
 import { parseLiveStreamUrl } from "./sports-branding";
 import {
   cricketFranchiseTeamExists,
@@ -363,9 +372,14 @@ export async function updateScoringOfficial(
   const targetName = patch.name !== undefined ? patch.name.trim() : existing.name;
 
   if (targetRole === "scorer" && targetMobile) {
+    const {
+      createScorerAccountForTournament,
+      removeScorerFromTournament,
+      clearAllScorerLoginLockouts,
+      updateScorerAccountForTournament,
+    } = await import("./scorer-auth");
+
     try {
-      const { createScorerAccountForTournament, removeScorerFromTournament, clearAllScorerLoginLockouts } = await import("./scorer-auth");
-      
       // If mobile changed, unassign old mobile
       if (existing.mobile && existing.mobile !== targetMobile) {
         await removeScorerFromTournament(tournamentId, existing.mobile);
@@ -400,6 +414,21 @@ export async function updateScoringOfficial(
       }
       // Preserve existing handling for genuinely non-fatal background sync failures
     }
+
+    if (patch.isActive !== undefined) {
+      const scorerId = await resolveScorerAccountIdByMobile(targetMobile);
+      await updateScorerAccountForTournament(tournamentId, scorerId, {
+        isActive: patch.isActive,
+        ...(patch.name !== undefined ? { name: targetName } : {}),
+      });
+    }
+  } else if (patch.isActive !== undefined && existing.role === "scorer" && existing.mobile) {
+    const { updateScorerAccountForTournament } = await import("./scorer-auth");
+    const scorerId = await resolveScorerAccountIdByMobile(existing.mobile);
+    await updateScorerAccountForTournament(tournamentId, scorerId, {
+      isActive: patch.isActive,
+      ...(patch.name !== undefined ? { name: targetName } : {}),
+    });
   }
 
   const updateData: Record<string, unknown> = {};
@@ -409,28 +438,52 @@ export async function updateScoringOfficial(
   if (patch.email !== undefined) updateData.email = patch.email ? patch.email.trim() : null;
   if (patch.pin !== undefined) updateData.pin = null; // Plaintext PIN never persisted
 
-  const [row] = await db
-    .update(scoringOfficialsTable)
-    .set(updateData)
-    .where(
-      and(
-        eq(scoringOfficialsTable.id, officialId),
-        eq(scoringOfficialsTable.tournamentId, tournamentId),
-      ),
-    )
-    .returning();
-  return row;
+  let row = existing;
+  if (Object.keys(updateData).length > 0) {
+    const [updated] = await db
+      .update(scoringOfficialsTable)
+      .set(updateData)
+      .where(
+        and(
+          eq(scoringOfficialsTable.id, officialId),
+          eq(scoringOfficialsTable.tournamentId, tournamentId),
+        ),
+      )
+      .returning();
+    if (updated) row = updated;
+  }
+
+  const { pin: _pin, ...safeRow } = row;
+  if (patch.isActive !== undefined) {
+    return { ...safeRow, isActive: patch.isActive };
+  }
+  return safeRow;
 }
 
 
 async function resolveScorerAccountIdByMobile(mobile: string): Promise<number> {
-  const [account] = await db
-    .select({ id: scorerAccountsTable.id })
-    .from(scorerAccountsTable)
-    .where(eq(scorerAccountsTable.mobile, mobile.trim()))
-    .limit(1);
-  if (!account) throw new ScoringServiceError("Scorer account not found", 404, "SCORER_ACCOUNT_NOT_FOUND");
-  return account.id;
+  const trimmed = mobile.trim();
+  const candidates = new Set<string>([trimmed]);
+  try {
+    const { parseIndianMobile } = await import("@workspace/api-base/mobile");
+    const parsed = parseIndianMobile(trimmed);
+    if (parsed.ok && parsed.normalized) {
+      candidates.add(parsed.normalized);
+    }
+  } catch {
+    // ignore mobile helper import fallback
+  }
+
+  for (const candidate of candidates) {
+    const [account] = await db
+      .select({ id: scorerAccountsTable.id })
+      .from(scorerAccountsTable)
+      .where(eq(scorerAccountsTable.mobile, candidate))
+      .limit(1);
+    if (account) return account.id;
+  }
+
+  throw new ScoringServiceError("Scorer account not found", 404, "SCORER_ACCOUNT_NOT_FOUND");
 }
 
 export async function deleteScoringOfficial(
@@ -491,6 +544,14 @@ function buildFixturesForFormat(
   if (teamIds.length < 2) {
     throw new ScoringServiceError(
       "At least 2 teams required",
+      400,
+      "INVALID_TEAMS",
+    );
+  }
+  const uniqueTeamIds = [...new Set(teamIds.filter((id) => Number.isInteger(id) && id > 0))];
+  if (uniqueTeamIds.length !== teamIds.length) {
+    throw new ScoringServiceError(
+      "Duplicate or invalid team IDs are not allowed in draw",
       400,
       "INVALID_TEAMS",
     );
@@ -584,166 +645,247 @@ export async function generateScoringDraw(input: {
           scheduledAt: undefined as string | undefined,
         }));
 
-  const [draw] = await db
-    .insert(scoringDrawsTable)
-    .values({
-      tournamentId: input.tournamentId,
-      name: input.name,
-      format: input.format,
-      configJson: config,
-      status: "published",
-    })
-    .returning();
+  const { draw, fixtureRows, createdMatchIds } = await (typeof db.transaction === "function"
+    ? db.transaction(executeDrawWrites)
+    : executeDrawWrites(db));
 
-  const groupIdByName = new Map<string, number>();
-  const groupNameCounts = new Map<string, number>();
-  for (const group of input.groups ?? []) {
-    groupNameCounts.set(group.name, (groupNameCounts.get(group.name) ?? 0) + 1);
+  for (const matchId of createdMatchIds) {
+    // Best-effort: freeze tournament rules at create so Match Start isn't blocked.
+    await prepareRuntimeMatch(input.tournamentId, matchId, null);
   }
-  if (input.format === "league_knockout" && input.groups?.length) {
-    for (let i = 0; i < input.groups.length; i++) {
-      const g = input.groups[i]!;
-      const [groupRow] = await db
-        .insert(scoringGroupsTable)
+
+  return { draw, fixtures: fixtureRows, fixtureCount: fixtureRows.length };
+
+  async function executeDrawWrites(tx: Pick<typeof db, "select" | "insert" | "update">) {
+    const [draw] = await tx
+      .insert(scoringDrawsTable)
+      .values({
+        tournamentId: input.tournamentId,
+        name: input.name,
+        format: input.format,
+        configJson: config,
+        status: "published",
+      })
+      .returning();
+
+    const groupIdByName = new Map<string, number>();
+    const groupNameCounts = new Map<string, number>();
+    for (const group of input.groups ?? []) {
+      groupNameCounts.set(group.name, (groupNameCounts.get(group.name) ?? 0) + 1);
+    }
+    if (input.format === "league_knockout" && input.groups?.length) {
+      for (let i = 0; i < input.groups.length; i++) {
+        const g = input.groups[i]!;
+        const [groupRow] = await tx
+          .insert(scoringGroupsTable)
+          .values({
+            tournamentId: input.tournamentId,
+            drawId: draw.id,
+            name: g.name,
+            sortOrder: i,
+          })
+          .returning();
+        if ((groupNameCounts.get(g.name) ?? 0) === 1) {
+          groupIdByName.set(g.name, groupRow.id);
+        }
+        for (let s = 0; s < g.teamIds.length; s++) {
+          await tx.insert(scoringGroupMembersTable).values({
+            groupId: groupRow.id,
+            teamId: g.teamIds[s]!,
+            seed: s + 1,
+          });
+        }
+      }
+    }
+
+    let venueName: string | null = null;
+    if (input.venueId) {
+      const [venue] = await tx
+        .select()
+        .from(scoringVenuesTable)
+        .where(
+          and(
+            eq(scoringVenuesTable.id, input.venueId),
+            eq(scoringVenuesTable.tournamentId, input.tournamentId),
+          ),
+        )
+        .limit(1);
+      venueName = venue?.name ?? null;
+    }
+
+    const fixtureRows: Array<typeof scoringFixturesTable.$inferSelect> = [];
+    const createdMatchIds: number[] = [];
+    const knockoutByCoord = new Map<string, typeof scoringFixturesTable.$inferSelect>();
+
+    for (let i = 0; i < scheduled.length; i++) {
+      const f = scheduled[i]!;
+      const effectiveRoundName =
+        input.name && f.roundName && !f.roundName.toLowerCase().startsWith(input.name.toLowerCase())
+          ? `${input.name} · ${f.roundName}`
+          : f.roundName;
+
+      const hasProgressionMeta =
+        f.homeSource != null ||
+        f.awaySource != null ||
+        f.winnerAdvancesToSlot != null ||
+        f.targetBracketRound != null ||
+        f.targetBracketSlot != null ||
+        f.targetRoundName != null;
+
+      const initialFormatJson = hasProgressionMeta
+        ? ({
+            bracketRound: f.bracketRound,
+            bracketSlot: f.bracketSlot,
+            homeSource: f.homeSource ? { ...f.homeSource } : undefined,
+            awaySource: f.awaySource ? { ...f.awaySource } : undefined,
+            winnerAdvancesToSlot: f.winnerAdvancesToSlot,
+            targetBracketRound: f.targetBracketRound,
+            targetBracketSlot: f.targetBracketSlot,
+            targetRoundName: f.targetRoundName,
+          } as Record<string, unknown>)
+        : null;
+
+      const [fixture] = await tx
+        .insert(scoringFixturesTable)
         .values({
           tournamentId: input.tournamentId,
           drawId: draw.id,
-          name: g.name,
-          sortOrder: i,
-        })
-        .returning();
-      if ((groupNameCounts.get(g.name) ?? 0) === 1) {
-        groupIdByName.set(g.name, groupRow.id);
-      }
-      for (let s = 0; s < g.teamIds.length; s++) {
-        await db.insert(scoringGroupMembersTable).values({
-          groupId: groupRow.id,
-          teamId: g.teamIds[s]!,
-          seed: s + 1,
-        });
-      }
-    }
-  }
-
-  let venueName: string | null = null;
-  if (input.venueId) {
-    const [venue] = await db
-      .select()
-      .from(scoringVenuesTable)
-      .where(
-        and(
-          eq(scoringVenuesTable.id, input.venueId),
-          eq(scoringVenuesTable.tournamentId, input.tournamentId),
-        ),
-      )
-      .limit(1);
-    venueName = venue?.name ?? null;
-  }
-
-  const fixtureRows = [];
-  for (let i = 0; i < scheduled.length; i++) {
-    const f = scheduled[i]!;
-    const effectiveRoundName =
-      input.name && f.roundName && !f.roundName.toLowerCase().startsWith(input.name.toLowerCase())
-        ? `${input.name} · ${f.roundName}`
-        : f.roundName;
-
-    const [fixture] = await db
-      .insert(scoringFixturesTable)
-      .values({
-        tournamentId: input.tournamentId,
-        drawId: draw.id,
-        rulePresetId: input.rulePresetId ?? null,
-        groupId: f.groupName ? (groupIdByName.get(f.groupName) ?? null) : null,
-        bracketRound: f.bracketRound ?? null,
-        bracketSlot: f.bracketSlot ?? null,
-        fixtureNumber: i + 1,
-        roundName: effectiveRoundName,
-        scheduledAt: f.scheduledAt ? new Date(f.scheduledAt) : null,
-        venueId: input.venueId ?? null,
-        venue: venueName,
-        homeTeamId: f.homeTeamId,
-        awayTeamId: f.awayTeamId,
-        status: "scheduled",
-      })
-      .returning();
-    fixtureRows.push(fixture);
-
-    if (input.createMatches) {
-      const [match] = await db
-        .insert(scoringMatchesTable)
-        .values({
-          tournamentId: input.tournamentId,
-          fixtureId: fixture.id,
           rulePresetId: input.rulePresetId ?? null,
-          sportSlug: "cricket",
-          homeTeamId: f.homeTeamId,
-          awayTeamId: f.awayTeamId,
-          homeSideJson: { teamId: f.homeTeamId },
-          awaySideJson: { teamId: f.awayTeamId },
-          // Placeholder only — Runtime Prepare replaces via RuntimeExecutionPolicy.
-          rulesJson: { overs: effectiveOvers, maxWickets: effectiveWickets },
+          groupId: f.groupName ? (groupIdByName.get(f.groupName) ?? null) : null,
+          bracketRound: f.bracketRound ?? null,
+          bracketSlot: f.bracketSlot ?? null,
+          fixtureNumber: i + 1,
           roundName: effectiveRoundName,
           scheduledAt: f.scheduledAt ? new Date(f.scheduledAt) : null,
           venueId: input.venueId ?? null,
           venue: venueName,
-          officialsJson: input.officials ?? null,
+          homeTeamId: f.homeTeamId,
+          awayTeamId: f.awayTeamId,
           status: "scheduled",
+          ...(initialFormatJson ? { formatJson: initialFormatJson } : {}),
         })
         .returning();
+      fixtureRows.push(fixture);
 
-      const initialState = createInitialCricketState({
-        matchId: match.id,
-        tournamentId: input.tournamentId,
-        homeTeamId: f.homeTeamId,
-        awayTeamId: f.awayTeamId,
-        oversLimit: effectiveOvers,
-        maxWickets: effectiveWickets,
-      });
+      if (hasProgressionMeta && f.bracketRound != null && f.bracketSlot != null) {
+        knockoutByCoord.set(`${f.bracketRound}:${f.bracketSlot}`, fixture);
+      }
 
-      await db.insert(scoringSessionsTable).values({
-        matchId: match.id,
-        tournamentId: input.tournamentId,
-        status: "idle",
-        stateJson: initialState,
-        lastEventSeq: 0,
-      });
+      if (input.createMatches) {
+        const [match] = await tx
+          .insert(scoringMatchesTable)
+          .values({
+            tournamentId: input.tournamentId,
+            fixtureId: fixture.id,
+            rulePresetId: input.rulePresetId ?? null,
+            sportSlug: "cricket",
+            homeTeamId: f.homeTeamId,
+            awayTeamId: f.awayTeamId,
+            homeSideJson: { teamId: f.homeTeamId },
+            awaySideJson: { teamId: f.awayTeamId },
+            // Placeholder only — Runtime Prepare replaces via RuntimeExecutionPolicy.
+            rulesJson: { overs: effectiveOvers, maxWickets: effectiveWickets },
+            roundName: effectiveRoundName,
+            scheduledAt: f.scheduledAt ? new Date(f.scheduledAt) : null,
+            venueId: input.venueId ?? null,
+            venue: venueName,
+            officialsJson: input.officials ?? null,
+            status: "scheduled",
+          })
+          .returning();
 
-      // Best-effort: freeze tournament rules at create so Match Start isn't blocked.
-      await prepareRuntimeMatch(input.tournamentId, match.id, null);
+        const initialState = createInitialCricketState({
+          matchId: match.id,
+          tournamentId: input.tournamentId,
+          homeTeamId: f.homeTeamId,
+          awayTeamId: f.awayTeamId,
+          oversLimit: effectiveOvers,
+          maxWickets: effectiveWickets,
+        });
+
+        await tx.insert(scoringSessionsTable).values({
+          matchId: match.id,
+          tournamentId: input.tournamentId,
+          status: "idle",
+          stateJson: initialState,
+          lastEventSeq: 0,
+        });
+
+        createdMatchIds.push(match.id);
+      }
     }
-  }
 
-  if (input.format === "league_knockout" && input.groups?.length) {
-    const { buildLeagueKnockoutStages } = await import("@workspace/scoring-core");
-    const { createKnockoutStageFixtures } = await import("./tournament-progression-service");
+    // Wire authoritative fixture IDs for knockout bracket edges inside the draw transaction.
+    for (const fixture of knockoutByCoord.values()) {
+      const fmt = fixture.formatJson as Record<string, any> | null;
+      if (!fmt) continue;
+      let changed = false;
 
-    const progressionConfig = buildLeagueKnockoutStages(input.groups, {
-      qualifiersPerGroup: config.knockoutTeamsPerGroup,
-    });
+      if (fmt.targetBracketRound != null && fmt.targetBracketSlot != null) {
+        const target = knockoutByCoord.get(`${fmt.targetBracketRound}:${fmt.targetBracketSlot}`);
+        if (target) {
+          fmt.winnerAdvancesToFixtureId = target.id;
+          changed = true;
+        }
+      }
 
-    const knockoutStages = progressionConfig.stages.filter((s) => s.type === "knockout");
-    const knockoutFixturesToCreate = knockoutStages.flatMap((s) => s.fixtures ?? []);
+      for (const side of ["homeSource", "awaySource"] as const) {
+        const source = fmt[side];
+        if (
+          source?.type === "winner_of" &&
+          source.fixtureId == null &&
+          source.bracketRound != null &&
+          source.bracketSlot != null
+        ) {
+          const feeder = knockoutByCoord.get(`${source.bracketRound}:${source.bracketSlot}`);
+          if (feeder) {
+            source.fixtureId = feeder.id;
+            changed = true;
+          }
+        }
+      }
 
-    if (knockoutFixturesToCreate.length > 0) {
-      const createdKnockout = await createKnockoutStageFixtures({
-        tournamentId: input.tournamentId,
-        drawId: draw.id,
-        fixtures: knockoutFixturesToCreate,
-        rulePresetId: input.rulePresetId ?? null,
-        venueId: input.venueId ?? null,
-        venueName,
-        createMatches: input.createMatches,
-        oversLimit: config.oversLimit ?? 20,
-        startFixtureNumber: fixtureRows.length + 1,
-        groupIdByName,
+      if (changed) {
+        await tx
+          .update(scoringFixturesTable)
+          .set({ formatJson: fmt })
+          .where(eq(scoringFixturesTable.id, fixture.id));
+        fixture.formatJson = fmt;
+      }
+    }
+
+    if (input.format === "league_knockout" && input.groups?.length) {
+      const { buildLeagueKnockoutStages } = await import("@workspace/scoring-core");
+      const { createKnockoutStageFixtures } = await import("./tournament-progression-service");
+
+      const progressionConfig = buildLeagueKnockoutStages(input.groups, {
+        qualifiersPerGroup: config.knockoutTeamsPerGroup,
       });
 
-      fixtureRows.push(...createdKnockout);
-    }
-  }
+      const knockoutStages = progressionConfig.stages.filter((s) => s.type === "knockout");
+      const knockoutFixturesToCreate = knockoutStages.flatMap((s) => s.fixtures ?? []);
 
-  return { draw, fixtures: fixtureRows, fixtureCount: fixtureRows.length };
+      if (knockoutFixturesToCreate.length > 0) {
+        const createdKnockout = await createKnockoutStageFixtures({
+          tournamentId: input.tournamentId,
+          drawId: draw.id,
+          fixtures: knockoutFixturesToCreate,
+          rulePresetId: input.rulePresetId ?? null,
+          venueId: input.venueId ?? null,
+          venueName,
+          createMatches: input.createMatches,
+          oversLimit: config.oversLimit ?? 20,
+          startFixtureNumber: fixtureRows.length + 1,
+          groupIdByName,
+          tx,
+        });
+
+        fixtureRows.push(...createdKnockout);
+      }
+    }
+
+    return { draw, fixtureRows, createdMatchIds };
+  }
 }
 
 // ─── Fixtures (list) ──────────────────────────────────────────────────────────
@@ -833,10 +975,73 @@ export async function getMatchSquads(tournamentId: number, matchId: number) {
   if (!match)
     throw new ScoringServiceError("Match not found", 404, "MATCH_NOT_FOUND");
 
-  const squads = await db
-    .select()
-    .from(scoringMatchSquadsTable)
-    .where(eq(scoringMatchSquadsTable.matchId, matchId));
+  const [cachedSquads, [session]] = await Promise.all([
+    db
+      .select()
+      .from(scoringMatchSquadsTable)
+      .where(eq(scoringMatchSquadsTable.matchId, matchId)),
+    db
+      .select({
+        stateJson: scoringSessionsTable.stateJson,
+        lastEventSeq: scoringSessionsTable.lastEventSeq,
+      })
+      .from(scoringSessionsTable)
+      .where(eq(scoringSessionsTable.matchId, matchId))
+      .limit(1),
+  ]);
+
+  const sessionState = session?.stateJson as CricketScoreboardState | null | undefined;
+  const lineups = sessionState?.lineups;
+  const hasAuthoritativeSessionLineup = Boolean(lineups && typeof lineups === "object");
+
+  if (!hasAuthoritativeSessionLineup) {
+    return { match, squads: cachedSquads };
+  }
+
+  const byTeam = new Map(cachedSquads.map((row) => [row.teamId, row]));
+  const teamIds = new Set<number>(byTeam.keys());
+  for (const [rawTeamId, playerIds] of Object.entries(lineups ?? {})) {
+    const teamId = Number(rawTeamId);
+    if (Number.isInteger(teamId) && teamId > 0 && Array.isArray(playerIds) && playerIds.length > 0) {
+      teamIds.add(teamId);
+    }
+  }
+
+  const squads = [...teamIds].map((teamId) => {
+    const existing = byTeam.get(teamId);
+    const sessionXi = Array.isArray(lineups?.[teamId])
+      ? lineups![teamId]!.filter((id): id is number => Number.isInteger(id) && id > 0)
+      : null;
+    // Authoritative session lineups override cached playingXi once any LINEUP_SET / event ran,
+    // or whenever session lineups has entries for this team.
+    const useSessionXi =
+      sessionXi != null && (sessionXi.length > 0 || (session?.lastEventSeq ?? 0) > 0);
+    const playingXi = useSessionXi ? sessionXi : (existing?.squadJson.playingXi ?? []);
+
+    if (existing) {
+      return {
+        ...existing,
+        squadJson: {
+          ...existing.squadJson,
+          playingXi,
+        },
+      };
+    }
+
+    return {
+      id: 0,
+      matchId,
+      teamId,
+      squadJson: {
+        playingXi,
+        bench: [],
+        captainId: null,
+        wicketKeeperId: null,
+      } satisfies MatchSquadJson,
+      createdAt: match.createdAt,
+      updatedAt: match.createdAt,
+    };
+  });
 
   return { match, squads };
 }
@@ -846,6 +1051,12 @@ export async function setMatchSquad(
   matchId: number,
   teamId: number,
   squad: MatchSquadJson,
+  options?: {
+    actor?: ScoringActor;
+    lease?: ScoringLeaseContext;
+    expectedSequence?: number;
+    correlationId?: string | null;
+  },
 ) {
   await ensureScoringTournament(tournamentId);
   await ensureTeamsInTournament(tournamentId, [teamId]);
@@ -867,6 +1078,13 @@ export async function setMatchSquad(
       "Team not in this match",
       400,
       "INVALID_TEAM",
+    );
+  }
+  if (isTerminalScoringMatchStatus(match.status)) {
+    throw new ScoringServiceError(
+      `Cannot modify squad: match is already '${match.status}'`,
+      409,
+      "MATCH_CLOSED",
     );
   }
   const rules = (match.rulesJson ?? {}) as {
@@ -918,6 +1136,46 @@ export async function setMatchSquad(
     );
   }
 
+  let expectedSequence = options?.expectedSequence;
+  if (expectedSequence === undefined) {
+    const [[sessionRow], [latestEvent]] = await Promise.all([
+      db
+        .select({ lastEventSeq: scoringSessionsTable.lastEventSeq })
+        .from(scoringSessionsTable)
+        .where(eq(scoringSessionsTable.matchId, matchId))
+        .limit(1),
+      db
+        .select({ sequence: scoringEventsTable.sequence })
+        .from(scoringEventsTable)
+        .where(eq(scoringEventsTable.matchId, matchId))
+        .orderBy(desc(scoringEventsTable.sequence))
+        .limit(1),
+    ]);
+    expectedSequence = latestEvent?.sequence ?? sessionRow?.lastEventSeq ?? 0;
+  }
+
+  const appended = await appendScoringEvent(tournamentId, matchId, {
+    eventType: CricketEventType.LINEUP_SET,
+    payload: {
+      teamId,
+      playerIds: squad.playingXi,
+      ...(squad.battingOrder !== undefined ? { battingOrder: squad.battingOrder } : {}),
+    },
+    expectedSequence,
+    actor: options?.actor ?? { type: "organizer", id: null },
+    correlationId: options?.correlationId ?? null,
+    lease: options?.lease,
+  });
+
+  const authoritativeState = appended.state as CricketScoreboardState | null | undefined;
+  const authoritativeXi = Array.isArray(authoritativeState?.lineups?.[teamId])
+    ? authoritativeState!.lineups![teamId]!
+    : squad.playingXi;
+  const syncedSquad: MatchSquadJson = {
+    ...squad,
+    playingXi: authoritativeXi,
+  };
+
   const [existing] = await db
     .select()
     .from(scoringMatchSquadsTable)
@@ -930,9 +1188,12 @@ export async function setMatchSquad(
     .limit(1);
 
   if (existing) {
+    if ("idempotentReplay" in appended && appended.idempotentReplay) {
+      return existing;
+    }
     const [row] = await db
       .update(scoringMatchSquadsTable)
-      .set({ squadJson: squad })
+      .set({ squadJson: syncedSquad })
       .where(eq(scoringMatchSquadsTable.id, existing.id))
       .returning();
     return row;
@@ -940,7 +1201,7 @@ export async function setMatchSquad(
 
   const [row] = await db
     .insert(scoringMatchSquadsTable)
-    .values({ matchId, teamId, squadJson: squad })
+    .values({ matchId, teamId, squadJson: syncedSquad })
     .returning();
   return row;
 }

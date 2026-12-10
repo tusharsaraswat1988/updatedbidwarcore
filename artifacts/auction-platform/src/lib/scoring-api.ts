@@ -17,7 +17,12 @@ export type {
 };
 
 export function isTerminalCricketMatchStatus(status: string): boolean {
-  return status === "completed" || status === "abandoned" || status === "walkover";
+  return (
+    status === "completed" ||
+    status === "abandoned" ||
+    status === "walkover" ||
+    status === "no_result"
+  );
 }
 
 /** Fixtures that have not started. Live and finished matches are excluded. */
@@ -96,6 +101,8 @@ export type ScoringMatchJson = {
   startedAt: string | null;
   completedAt: string | null;
   createdAt: string;
+  /** Optional legacy match-level PIN when explicitly configured on the match row. */
+  scorerPin?: string | null;
   /** Tournament-scoped sequential match number (1-based, null for getScoringMatch single-match endpoint). */
   tournamentMatchNumber?: number | null;
 };
@@ -200,8 +207,10 @@ async function parseErrorWithCode(r: Response): Promise<ScoringApiError> {
 
 export async function getScoringLive(
   tournamentId: number,
+  matchId?: number | null,
 ): Promise<ScoringLiveDisplay> {
-  const r = await apiFetch(`/tournaments/${tournamentId}/scoring/live`);
+  const qs = matchId != null && matchId > 0 ? `?matchId=${matchId}` : "";
+  const r = await apiFetch(`/tournaments/${tournamentId}/scoring/live${qs}`);
   if (!r.ok) throw new Error(await parseError(r));
   return r.json();
 }
@@ -847,6 +856,7 @@ export async function undoScoringEvent(
   tournamentId: number,
   matchId: number,
   expectedSequence: number,
+  correlationId?: string,
 ): Promise<
   ScoringMatchDetail & {
     event: { id: number; eventType: string; sequence: number };
@@ -857,7 +867,9 @@ export async function undoScoringEvent(
     `/api/tournaments/${tournamentId}/scoring/matches/${matchId}/undo`,
     {
       method: "POST",
-      body: JSON.stringify({ expectedSequence }),
+      body: JSON.stringify(
+        correlationId ? { expectedSequence, correlationId } : { expectedSequence },
+      ),
     },
   );
 }

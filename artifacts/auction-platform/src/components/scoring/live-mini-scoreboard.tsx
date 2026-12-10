@@ -97,21 +97,21 @@ export function LiveMiniScoreboard({
 
   // Detailed batsman stats if available in scorecard
   const strikerStats = useMemo(() => {
-    if (!strikerId || !scorecardData?.scorecard?.batting) return null;
-    const allBatting = Object.values(scorecardData.scorecard.batting).flat();
-    return allBatting.find((b) => b.playerId === strikerId);
+    if (!strikerId || !scorecardData?.scorecard?.innings) return null;
+    const allBatting = scorecardData.scorecard.innings.flatMap((inn) => inn.batting ?? []);
+    return allBatting.find((b) => b.playerId === strikerId) ?? null;
   }, [strikerId, scorecardData]);
 
   const nonStrikerStats = useMemo(() => {
-    if (!nonStrikerId || !scorecardData?.scorecard?.batting) return null;
-    const allBatting = Object.values(scorecardData.scorecard.batting).flat();
-    return allBatting.find((b) => b.playerId === nonStrikerId);
+    if (!nonStrikerId || !scorecardData?.scorecard?.innings) return null;
+    const allBatting = scorecardData.scorecard.innings.flatMap((inn) => inn.batting ?? []);
+    return allBatting.find((b) => b.playerId === nonStrikerId) ?? null;
   }, [nonStrikerId, scorecardData]);
 
   const bowlerStats = useMemo(() => {
-    if (!bowlerId || !scorecardData?.scorecard?.bowling) return null;
-    const allBowling = Object.values(scorecardData.scorecard.bowling).flat();
-    return allBowling.find((b) => b.playerId === bowlerId);
+    if (!bowlerId || !scorecardData?.scorecard?.innings) return null;
+    const allBowling = scorecardData.scorecard.innings.flatMap((inn) => inn.bowling ?? []);
+    return allBowling.find((b) => b.playerId === bowlerId) ?? null;
   }, [bowlerId, scorecardData]);
 
   // Deliveries in current over

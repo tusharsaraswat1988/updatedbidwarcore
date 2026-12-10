@@ -4,17 +4,19 @@
  */
 
 /** Resource multiplier by wickets lost (ICC Standard Edition approximation). */
+import { STANDARD_BALLS_PER_OVER } from "./ball";
+
 const WICKET_RESOURCE = [1, 0.94, 0.86, 0.76, 0.65, 0.52, 0.38, 0.24, 0.12, 0.05] as const;
 
 export function oversToLegalBalls(overs: string | number): number {
-  if (typeof overs === "number") return Math.round(overs * 6);
+  if (typeof overs === "number") return Math.round(overs * STANDARD_BALLS_PER_OVER);
   const [whole = "0", part = "0"] = String(overs).split(".");
-  return parseInt(whole, 10) * 6 + parseInt(part, 10);
+  return parseInt(whole, 10) * STANDARD_BALLS_PER_OVER + parseInt(part, 10);
 }
 
 export function legalBallsToOvers(balls: number): string {
-  const w = Math.floor(balls / 6);
-  const b = balls % 6;
+  const w = Math.floor(balls / STANDARD_BALLS_PER_OVER);
+  const b = balls % STANDARD_BALLS_PER_OVER;
   return `${w}.${b}`;
 }
 
@@ -24,7 +26,7 @@ export function resourceRemainingPercent(
   oversBowled: string | number,
   wicketsLost: number,
 ): number {
-  const totalBalls = scheduledOvers * 6;
+  const totalBalls = scheduledOvers * STANDARD_BALLS_PER_OVER;
   if (totalBalls <= 0) return 0;
   const bowledBalls = oversToLegalBalls(oversBowled);
   const remainingBalls = Math.max(0, totalBalls - bowledBalls);
@@ -121,8 +123,8 @@ export function calculateDlsMidChasePar(input: DlsMidChaseInput): DlsChaseTarget
   );
 
   const bowledBalls = oversToLegalBalls(input.secondInningsOvers);
-  const scheduledBalls = input.scheduledOvers * 6;
-  const revisedBalls = Math.min(scheduledBalls, Math.max(bowledBalls, input.revisedOvers * 6));
+  const scheduledBalls = input.scheduledOvers * STANDARD_BALLS_PER_OVER;
+  const revisedBalls = Math.min(scheduledBalls, Math.max(bowledBalls, input.revisedOvers * STANDARD_BALLS_PER_OVER));
 
   const remainingBallsBefore = Math.max(0, scheduledBalls - bowledBalls);
   const remainingBallsAfter = Math.max(0, revisedBalls - bowledBalls);
@@ -143,7 +145,7 @@ export function calculateDlsMidChasePar(input: DlsMidChaseInput): DlsChaseTarget
     parScore = input.firstInningsRuns + ((r2 - r1) / 100) * benchmarkRuns;
   }
 
-  const target = Math.max(input.secondInningsRuns + 1, Math.floor(parScore) + 1);
+  const target = Math.max(1, Math.floor(parScore) + 1);
   return {
     parScore: Math.round(parScore * 100) / 100,
     target,

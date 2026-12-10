@@ -4,10 +4,33 @@
  */
 
 import type { CricketScoreboardState } from "@workspace/scoring-core";
-import type {
-  PublicScorecardResponse,
-  ScoringMatchJson,
+import {
+  isTerminalCricketMatchStatus,
+  type PublicScorecardResponse,
+  type ScoringMatchJson,
 } from "@/lib/scoring-api";
+
+/** Return the configured match PIN only when present and non-empty; never fabricate `"0000"`. */
+export function resolveCricketMatchScorerPin(
+  scorerPin: string | null | undefined,
+): string | null {
+  if (typeof scorerPin !== "string") return null;
+  const trimmed = scorerPin.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** Backend deletion is restricted to pre-toss scheduled matches that have not started or terminated. */
+export function canDeleteCricketMatch(
+  match: { status: string; startedAt?: string | null } | null | undefined,
+  state?: { tossWinnerTeamId?: number | null } | null,
+): boolean {
+  if (!match) return false;
+  if (isTerminalCricketMatchStatus(match.status)) return false;
+  if (match.status !== "scheduled") return false;
+  if (match.startedAt) return false;
+  if (state?.tossWinnerTeamId != null) return false;
+  return true;
+}
 
 export type MatchTimelineItem = {
   id: string;
@@ -142,10 +165,19 @@ export function buildMatchTimeline(input: {
     }
   }
 
-  if (state.matchStatus === "completed" || state.matchStatus === "abandoned") {
+  const statusText: string = state.matchStatus;
+  if (isTerminalCricketMatchStatus(statusText)) {
+    const label =
+      statusText === "abandoned"
+        ? "Match abandoned"
+        : statusText === "walkover"
+          ? "Walkover awarded"
+          : statusText === "no_result"
+            ? "No result"
+            : "Result";
     items.push({
       id: "result",
-      label: state.matchStatus === "abandoned" ? "Match abandoned" : "Result",
+      label,
       detail: state.resultText ?? match.resultSummary ?? undefined,
       at: match.completedAt,
     });

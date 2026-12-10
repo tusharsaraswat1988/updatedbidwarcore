@@ -149,6 +149,7 @@ export function GlobalLoadingScreen({
       }
       return () => observer.disconnect();
     }
+    return undefined;
   }, [theme]);
 
   const isLight = activeTheme === "light";

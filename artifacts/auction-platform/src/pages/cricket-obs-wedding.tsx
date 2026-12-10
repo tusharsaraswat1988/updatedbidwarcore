@@ -55,7 +55,7 @@ export default function CricketObsWeddingPage() {
   const isWeddingEnabled = useMemo(() => {
     // If no tournament ID specified (global preview/lab mode), allow preview
     if (tournamentId <= 0) return true;
-    const features = tournament?.features as Record<string, unknown> | undefined;
+    const features = (tournament as ({ features?: Record<string, unknown> } | undefined))?.features;
     return Boolean(features?.weddingBroadcast);
   }, [tournamentId, tournament]);
 
@@ -82,8 +82,18 @@ export default function CricketObsWeddingPage() {
   const [syncEvent, setSyncEvent] = useState<ObsV2BroadcastEvent | null>(null);
 
   useV2Sync(tournamentId || 0, (msg) => {
-    if (msg.type === "TRIGGER_EVENT") {
-      setSyncEvent(msg.event);
+    if (msg.type === "TRIGGER_FLASH") {
+      setSyncEvent({
+        id: `flash-${Date.now()}`,
+        type: msg.flash as ObsV2BroadcastEvent["type"],
+        matchId: tournamentId || 0,
+        priority: 100,
+        timestamp: Date.now(),
+        title: msg.flash,
+        subtitle: msg.detail || "",
+        accentColor: "#D4AF37",
+        borderColor: "#D4AF37",
+      });
     } else if (msg.type === "SET_BROADCAST_MESSAGE") {
       setSyncMessage({
         name: msg.broadcastMessage.name,
@@ -331,10 +341,13 @@ export default function CricketObsWeddingPage() {
                 setSimulatedEvent({
                   id: `event-${Date.now()}`,
                   type: "SIX",
+                  matchId: tournamentId || 0,
                   priority: 100,
                   timestamp: Date.now(),
                   title: "SIX",
                   subtitle: "Maximum · 88m",
+                  accentColor: "#D4AF37",
+                  borderColor: "#D4AF37",
                 })
               }
               className="px-2 py-0.5 rounded font-bold bg-[#D4AF37]/20 text-[#E5C378] hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40"
@@ -346,10 +359,13 @@ export default function CricketObsWeddingPage() {
                 setSimulatedEvent({
                   id: `event-${Date.now()}`,
                   type: "FOUR",
+                  matchId: tournamentId || 0,
                   priority: 90,
                   timestamp: Date.now(),
                   title: "FOUR",
                   subtitle: "Boundary",
+                  accentColor: "#D4AF37",
+                  borderColor: "#D4AF37",
                 })
               }
               className="px-2 py-0.5 rounded font-bold bg-[#D4AF37]/20 text-[#E5C378] hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40"
@@ -361,10 +377,13 @@ export default function CricketObsWeddingPage() {
                 setSimulatedEvent({
                   id: `event-${Date.now()}`,
                   type: "WICKET",
+                  matchId: tournamentId || 0,
                   priority: 100,
                   timestamp: Date.now(),
                   title: "WICKET",
                   subtitle: "Bowled",
+                  accentColor: "#801830",
+                  borderColor: "#801830",
                 })
               }
               className="px-2 py-0.5 rounded font-bold bg-[#801830]/30 text-rose-300 hover:bg-[#801830]/50 border border-rose-500/40"

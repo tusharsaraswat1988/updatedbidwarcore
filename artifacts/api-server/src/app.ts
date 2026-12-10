@@ -110,7 +110,8 @@ function registerAcademyHtmlRoutes(target: Express): void {
 
   target.get("/academy/:slug", (req: express.Request, res: express.Response) => {
     const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
-    res.redirect(301, `/how-to-use/${encodeURIComponent(req.params.slug)}${qs}`);
+    const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : (req.params.slug ?? "");
+    res.redirect(301, `/how-to-use/${encodeURIComponent(slug)}${qs}`);
   });
 
   logger.info("How-To-Use HTML routes registered (/how-to-use, /how-to-use/:slug, 301 /academy*)");

@@ -15,6 +15,11 @@ import {
   sparseRuleOverrides,
   type RuleOverridesDocument,
 } from "@workspace/platform-core/competition";
+import { STANDARD_BALLS_PER_OVER } from "@workspace/scoring-core";
+import {
+  assertStandardBallsPerOver,
+  inspectBallsPerOverConfig,
+} from "@/lib/scoring-ball";
 import { apiFetch } from "@workspace/api-base/api-fetch";
 import { CricketOrganizerPageShell } from "@/components/scoring/cricket-page-chrome";
 import {
@@ -315,7 +320,7 @@ function draftFromProfileAndOverrides(
     maxWickets: num("cricket.match.max_wickets", 10),
     playingSquadSize: num("cricket.match.playing_squad_size", 8),
     benchSize: num("cricket.match.bench_size", 2),
-    ballsPerOver: num("cricket.match.balls_per_over", 6),
+    ballsPerOver: String(STANDARD_BALLS_PER_OVER),
     ballType: str("cricket.match.ball_type", "tennis"),
     retireAtRuns: retire === null || retire === undefined ? "" : String(retire),
     lbwEnabled: bool("cricket.dismissal.lbw_enabled", false),
@@ -356,7 +361,6 @@ function draftToEffectiveValues(
   const maxWickets = parseInt(draft.maxWickets, 10);
   const playingSquadSize = parseInt(draft.playingSquadSize, 10);
   const benchSize = parseInt(draft.benchSize, 10);
-  const ballsPerOver = parseInt(draft.ballsPerOver, 10);
   const superOverOvers = parseInt(draft.superOverOvers, 10);
   const superOverWickets = parseInt(draft.superOverWickets, 10);
   const retireRaw = draft.retireAtRuns.trim();
@@ -369,7 +373,7 @@ function draftToEffectiveValues(
       : 8,
     "cricket.match.playing_xi_enforced": draft.playingXiEnforced,
     "cricket.match.bench_size": Number.isFinite(benchSize) ? benchSize : 2,
-    "cricket.match.balls_per_over": Number.isFinite(ballsPerOver) ? ballsPerOver : 6,
+    "cricket.match.balls_per_over": STANDARD_BALLS_PER_OVER,
     "cricket.match.ball_type": draft.ballType || "tennis",
     "cricket.batting.retire_at_runs":
       retireAtRuns != null && Number.isFinite(retireAtRuns)
@@ -457,6 +461,7 @@ export default function CricketRulesPage() {
   const [deletingPreset, setDeletingPreset] = useState(false);
   const [applyConfirm, setApplyConfirm] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [legacyBallsPerOver, setLegacyBallsPerOver] = useState<number | null>(null);
   const presetDialogRef = useRef<HTMLDivElement>(null);
   const presetNameRef = useRef<HTMLInputElement>(null);
 
@@ -530,10 +535,13 @@ export default function CricketRulesPage() {
         CatalogRegistry.getRuleProfile(nextRuleId, nextRuleVersion) ??
         CatalogRegistry.getRuleProfile(nextRuleId) ??
         null;
-      const nextKeyRules = draftFromProfileAndOverrides(
-        profile,
-        (activePreset?.ruleOverridesJson as RuleOverridesDocument) || cfg.ruleOverrides || null,
+      const overrideDoc =
+        (activePreset?.ruleOverridesJson as RuleOverridesDocument) || cfg.ruleOverrides || null;
+      const bpoInspection = inspectBallsPerOverConfig(
+        overrideDoc?.values?.["cricket.match.balls_per_over"],
       );
+      setLegacyBallsPerOver(bpoInspection.legacyNonSixValue);
+      const nextKeyRules = draftFromProfileAndOverrides(profile, overrideDoc);
       setKeyRules(nextKeyRules);
       setSavedSnapshot(
         rulesSnapshot({
@@ -720,8 +728,7 @@ export default function CricketRulesPage() {
         throw new Error("Playing squad size must be ≥ 0");
       if (!Number.isFinite(bench) || bench < 0)
         throw new Error("Bench size must be ≥ 0");
-      if (!Number.isFinite(ballsPerOver) || ballsPerOver < 1)
-        throw new Error("Balls per over must be between 1 and 10");
+      assertStandardBallsPerOver(ballsPerOver);
 
       if (keyRules.retireAtRuns.trim() !== "") {
         const retire = parseInt(keyRules.retireAtRuns, 10);
@@ -1384,8 +1391,8 @@ export default function CricketRulesPage() {
                             Balls / Over
                           </label>
                           <RuleHelpTooltip
-                            title="Balls per Over"
-                            content="The number of legal deliveries required to complete one over. Standard cricket uses 6 balls per over."
+                            title="Balls per Over (Fixed at 6)"
+                            content="BIDWAR enforces standard 6 legal deliveries per over across live scoring, DLS, and broadcast displays."
                             category="cricket"
                           />
                         </div>
@@ -1393,14 +1400,24 @@ export default function CricketRulesPage() {
                           id="rule-balls-per-over"
                           name="ballsPerOver"
                           autoComplete="off"
-                          className={cn(inputClass, "h-10 text-center text-xs font-bold tabular-nums")}
+                          className={cn(inputClass, "h-10 text-center text-xs font-bold tabular-nums opacity-80 cursor-not-allowed")}
                           inputMode="numeric"
-                          disabled={locked}
-                          value={keyRules.ballsPerOver}
-                          onChange={(e) =>
-                            setKeyRules((p) => ({ ...p, ballsPerOver: e.target.value }))
-                          }
+                          readOnly
+                          disabled
+                          aria-readonly="true"
+                          value={String(STANDARD_BALLS_PER_OVER)}
                         />
+                        <p className="text-[10px] text-center text-muted-foreground">
+                          Fixed at {STANDARD_BALLS_PER_OVER} legal balls
+                        </p>
+                        {legacyBallsPerOver != null ? (
+                          <p
+                            data-testid="legacy-balls-per-over-notice"
+                            className="text-[10px] text-center text-amber-600 font-medium"
+                          >
+                            Legacy {legacyBallsPerOver}-ball setting detected; saving standardizes to {STANDARD_BALLS_PER_OVER}.
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="rounded-lg border border-border/70 bg-card/40 p-2 space-y-1">
@@ -2006,7 +2023,7 @@ export default function CricketRulesPage() {
                         Balls / Over
                       </p>
                       <p className="font-bold text-foreground truncate text-xs tabular-nums">
-                        {keyRules.ballsPerOver}
+                        {STANDARD_BALLS_PER_OVER} (Fixed)
                       </p>
                     </div>
 

@@ -88,6 +88,8 @@ export type DrawFixtureRef = {
   id: number;
   drawId: number | null;
   roundName: string | null;
+  bracketRound?: number | null;
+  bracketSlot?: number | null;
 };
 
 /** Round names are labels. Use one only when this draw contains exactly one fixture with that label. */
@@ -566,6 +568,18 @@ export function resolveCompetitionParticipant(args: {
       );
       if (!owned) {
         return { resolved: false, teamId: 0, label: `Winner of #${fixtureId}` };
+      }
+    } else if (source.bracketRound != null && source.bracketSlot != null) {
+      const byCoords = args.fixtures.filter(
+        (fixture) =>
+          fixture.drawId === args.drawId &&
+          fixture.bracketRound === source.bracketRound &&
+          fixture.bracketSlot === source.bracketSlot,
+      );
+      if (byCoords.length === 1) {
+        fixtureId = byCoords[0]!.id;
+      } else if (source.roundName) {
+        fixtureId = uniqueDrawFixtureByRoundName(args.fixtures, args.drawId, source.roundName)?.id ?? null;
       }
     } else if (source.roundName) {
       fixtureId = uniqueDrawFixtureByRoundName(args.fixtures, args.drawId, source.roundName)?.id ?? null;

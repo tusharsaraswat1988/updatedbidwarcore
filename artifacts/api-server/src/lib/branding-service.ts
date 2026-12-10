@@ -64,6 +64,12 @@ function toRecord(row: typeof brandingAssetsTable.$inferSelect): BrandingAssetRe
   };
 }
 
+function toJsonMetadata(
+  metadata: FaviconPipelineMetadata | Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  return metadata ? Object.fromEntries(Object.entries(metadata)) : null;
+}
+
 async function persistFaviconPipelineMetadata(
   assetId: number,
   metadata: FaviconPipelineMetadata,
@@ -71,7 +77,7 @@ async function persistFaviconPipelineMetadata(
   await db
     .update(brandingAssetsTable)
     .set({
-      metadataJson: metadata,
+      metadataJson: toJsonMetadata(metadata),
       updatedAt: new Date(),
     })
     .where(eq(brandingAssetsTable.id, assetId));
@@ -243,7 +249,9 @@ export async function upsertAsset(input: UpsertAssetInput): Promise<{
             fileSize: input.fileSize ?? null,
             version: existing.version + 1,
             isActive: true,
-            metadataJson: input.assetType === "FAVICON" ? pipelineSeed : existing.metadataJson,
+            metadataJson: toJsonMetadata(
+              input.assetType === "FAVICON" ? pipelineSeed : existing.metadataJson,
+            ),
             updatedAt: now,
           })
           .where(eq(brandingAssetsTable.id, existing.id))
@@ -262,7 +270,7 @@ export async function upsertAsset(input: UpsertAssetInput): Promise<{
             fileSize: input.fileSize ?? null,
             version: 1,
             isActive: true,
-            metadataJson: pipelineSeed,
+            metadataJson: toJsonMetadata(pipelineSeed),
             updatedAt: now,
           })
           .returning();

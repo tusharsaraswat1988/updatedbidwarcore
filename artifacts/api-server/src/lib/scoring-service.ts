@@ -26,6 +26,7 @@ import {
   type CricketMatchSummary,
   type CricketMatchRulesJson,
   RUNTIME_EXECUTION_POLICY_SOURCE,
+  STANDARD_BALLS_PER_OVER,
 } from "@workspace/scoring-core";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { verifyMatchStartContract } from "@workspace/platform-core/rule-engine";
@@ -37,7 +38,10 @@ import {
   appendSingleMatchEvent,
   type ScoringActor,
 } from "./scoring-platform/orchestrator";
-import { loadMatchEvents } from "./scoring-platform/event-store";
+import {
+  findMatchEventByCorrelationId,
+  loadMatchEvents,
+} from "./scoring-platform/event-store";
 import { cricketFranchiseTeamExists } from "./master-sports/cricket-franchise-registry";
 import { listCricketMasterTeams } from "./master-sports/cricket-roster";
 import { prepareRuntimeMatch } from "./runtime-match-service";
@@ -636,6 +640,38 @@ export async function getLiveScoringDisplay(tournamentId: number) {
   return { match, state, summary };
 }
 
+/**
+ * Authoritative display snapshot for a specific match (all statuses, including
+ * terminal completed/abandoned/walkover/no_result states), used for match-scoped
+ * SSE snapshots and oversized PostgreSQL NOTIFY fallback recovery.
+ */
+export async function getScoringLiveDisplayForMatch(
+  tournamentId: number,
+  matchId: number,
+) {
+  await ensureTournamentScoring(tournamentId);
+
+  const [match] = await db
+    .select()
+    .from(scoringMatchesTable)
+    .where(
+      and(
+        eq(scoringMatchesTable.id, matchId),
+        eq(scoringMatchesTable.tournamentId, tournamentId),
+        eq(scoringMatchesTable.sportSlug, CRICKET_SPORT_SLUG),
+      ),
+    )
+    .limit(1);
+
+  if (!match) {
+    return { match: null, state: null, summary: null };
+  }
+
+  const state = await projectMatchState(match);
+  const summary = summaryFromMatch(match, state);
+  return { match, state, summary };
+}
+
 export async function listScoringMatches(tournamentId: number) {
   await ensureTournamentScoring(tournamentId);
   // Fetch ordered by id ASC so sequence numbers reflect creation order
@@ -900,10 +936,26 @@ export async function undoLastScoringEvent(
   input: {
     expectedSequence: number;
     actor: ScoringActor;
+    correlationId?: string | null;
     lease?: ScoringLeaseContext;
   },
 ) {
-  const { match } = await getScoringMatch(tournamentId, matchId);
+  await getScoringMatch(tournamentId, matchId);
+
+  // Preserve idempotency even when retrying the undo of the final undoable event
+  if (input.correlationId) {
+    const existing = await findMatchEventByCorrelationId(matchId, input.correlationId);
+    if (existing && existing.eventType === CricketEventType.BALL_UNDONE) {
+      return appendScoringEvent(tournamentId, matchId, {
+        eventType: CricketEventType.BALL_UNDONE,
+        payload: existing.payload as Record<string, unknown>,
+        expectedSequence: input.expectedSequence,
+        actor: input.actor,
+        correlationId: input.correlationId,
+        lease: input.lease,
+      });
+    }
+  }
 
   const events = await loadMatchEvents(matchId);
   const target = resolveCricketUndoTarget(events);
@@ -915,11 +967,12 @@ export async function undoLastScoringEvent(
   return appendScoringEvent(tournamentId, matchId, {
     eventType: CricketEventType.BALL_UNDONE,
     payload: {
-      undoesEventId: target.event.id ?? 0,
+      undoesEventId: target.event.id ?? target.event.sequence,
       undoesSequence: target.event.sequence,
     },
     expectedSequence: input.expectedSequence,
     actor: input.actor,
+    correlationId: input.correlationId,
     lease: input.lease,
   });
 }
@@ -948,8 +1001,9 @@ export async function resetCricketMatchSetup(
   }
 
   // Calculate total balls and runs across all innings
+  const bpo = state.ballsPerOver && state.ballsPerOver > 0 ? state.ballsPerOver : STANDARD_BALLS_PER_OVER;
   const totalBalls = (state.innings ?? []).reduce(
-    (acc, inn) => acc + (inn.over ?? 0) * 6 + (inn.ball ?? 0),
+    (acc, inn) => acc + (inn.over ?? 0) * bpo + (inn.ball ?? 0),
     0,
   );
   const totalRuns = (state.innings ?? []).reduce(

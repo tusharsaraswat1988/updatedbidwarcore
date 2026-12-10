@@ -38,12 +38,12 @@ export function StageThemeProvider({
   const [themeId, setThemeId] = useState<ThemeId>(seeded.themeId);
   const [customAccent, setCustomAccent] = useState(seeded.customAccent);
 
-  // External initialTheme changes (e.g. branding accent) sync to the LED picker
+  // External initialTheme changes (e.g. tournament LED theme or SSE settings_changed) sync to all LED displays
   useEffect(() => {
     const next = displayThemeToPickerState(initialTheme);
     setThemeId(next.themeId);
     setCustomAccent(next.customAccent);
-  }, [initialTheme?.id, initialTheme?.accentColor, initialTheme?.bg]);
+  }, [initialTheme?.id, initialTheme?.stagePreset, initialTheme?.accentColor, initialTheme?.bg]);
 
   const value = useMemo<ThemeCtx>(() => {
     const theme =

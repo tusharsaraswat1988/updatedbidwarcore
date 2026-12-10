@@ -45,6 +45,7 @@ import {
   formatCricketRulePresetLabel,
   ScoringApiError,
 } from "@/lib/scoring-api";
+import { canDeleteCricketMatch } from "@/lib/cricket-match-center";
 import { cricketMasterTeamToScorerTeam } from "@/lib/scoring-squad";
 import { apiFetch } from "@workspace/api-base/api-fetch";
 import { useToast } from "@/hooks/use-toast";
@@ -448,7 +449,7 @@ export default function ScoringMatchListPage() {
                     const isLive = m.status === "live";
                     const isCompleted = isTerminalCricketMatchStatus(m.status);
                     const isScheduled = m.status === "scheduled";
-                    const canDelete = !isCompleted;
+                    const canDelete = canDeleteCricketMatch(m);
                     const scorerPath = cricketScorerConsolePath(tournamentId, m.id);
                     const matchCenterPath = cricketMatchCenterPath(tournamentId, m.id);
                     const matchLabel = m.tournamentMatchNumber != null

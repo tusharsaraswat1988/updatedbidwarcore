@@ -6,11 +6,13 @@ import type { BallDisplayOutcome, CricketInningsState } from "./state";
  * Both legal deliveries and extras/illegal deliveries are bowled into the upcoming slot.
  * Illegal deliveries do not advance legal ball count; legal deliveries do.
  */
+export const STANDARD_BALLS_PER_OVER = 6 as const;
+
 export function expectedNextBall(
   innings: CricketInningsState,
-  ballsPerOver = 6,
+  ballsPerOver: number = STANDARD_BALLS_PER_OVER,
 ): { over: number; ball: number } {
-  const bpo = ballsPerOver > 0 ? ballsPerOver : 6;
+  const bpo = ballsPerOver > 0 ? ballsPerOver : STANDARD_BALLS_PER_OVER;
   if (innings.ball >= bpo) {
     return { over: innings.over + 1, ball: 1 };
   }
@@ -25,11 +27,11 @@ export function expectedNextBall(
 export function isOversComplete(
   innings: CricketInningsState,
   oversLimit?: number,
-  ballsPerOver = 6,
+  ballsPerOver: number = STANDARD_BALLS_PER_OVER,
 ): boolean {
   const limit = oversLimit ?? innings.oversLimit;
   if (!limit || limit <= 0) return false;
-  const bpo = ballsPerOver > 0 ? ballsPerOver : 6;
+  const bpo = ballsPerOver > 0 ? ballsPerOver : STANDARD_BALLS_PER_OVER;
   return (
     innings.over >= limit ||
     (innings.over === limit - 1 && innings.ball >= bpo) ||

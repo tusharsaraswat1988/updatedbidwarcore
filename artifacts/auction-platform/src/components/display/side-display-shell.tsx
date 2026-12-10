@@ -9,7 +9,7 @@ import { useAuctionSocket } from "@/hooks/use-auction-socket";
 import { useAuctionConnectionState } from "@/hooks/use-auction-connection-state";
 import { useSideLedView } from "@/lib/led-view/use-side-led-view";
 import type { DisplayTheme } from "@/lib/display-theme";
-import { getDisplayThemeFromPresentationPaint } from "@/lib/display-theme";
+import { resolveTournamentLedTheme } from "@/lib/led-stage-theme";
 import { deriveAuctionDisplayMode } from "@/lib/auction-display-status";
 import {
   isDeveloperMode,
@@ -79,14 +79,15 @@ export function SideDisplayShell({
     },
   });
 
-  const lastActivityAt =
-    typeof (state as { lastAuctionActivityAt?: string } | undefined)?.lastAuctionActivityAt === "string"
-      ? (state as { lastAuctionActivityAt: string }).lastAuctionActivityAt
-      : null;
+  const rawActivityAt = (state as { lastAuctionActivityAt?: unknown } | undefined)?.lastAuctionActivityAt;
+  const lastActivityAt = typeof rawActivityAt === "string" ? rawActivityAt : null;
   const feed = useAuctionConnectionState(connectionStatus, tournamentId, lastActivityAt);
 
-  // EPIC-12 Phase 1 — prefer Policy-derived paint when provided; else stadium-gold (unchanged).
-  const resolvedTheme = theme ?? getDisplayThemeFromPresentationPaint(undefined);
+  // Unified tournament LED theme shared across Main LED, Side LED Player, and Side LED Sponsor
+  const resolvedTheme = useMemo(
+    () => resolveTournamentLedTheme(tournament as any, theme),
+    [tournament, theme],
+  );
   const displayMode = useMemo(() => deriveAuctionDisplayMode(state), [state]);
 
   const audioSettings = useMemo<AudioSettings | null>(() => {

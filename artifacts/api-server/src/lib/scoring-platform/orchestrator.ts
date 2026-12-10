@@ -3,6 +3,7 @@ import {
   playersTable,
   scoringDlsCalculationsTable,
   scoringFixturesTable,
+  scoringMatchSquadsTable,
   scoringMatchesTable,
   scoringSessionsTable,
   scorerMatchLocksTable,
@@ -395,6 +396,88 @@ async function updateCricketMatchAndSession(
   return updatedMatch;
 }
 
+/** Keep `scoring_match_squads` synchronized as a derived cache of authoritative `LINEUP_SET` / session state. */
+async function syncCricketMatchSquadCache(
+  matchId: number,
+  eventType: string,
+  payload: Record<string, unknown>,
+  replayedState: unknown,
+  tx: DbTx | typeof db,
+): Promise<void> {
+  if (
+    eventType !== CricketEventType.LINEUP_SET &&
+    eventType !== CricketEventType.BALL_UNDONE
+  ) {
+    return;
+  }
+  const lineups = (replayedState as CricketScoreboardState | null | undefined)?.lineups ?? {};
+
+  if (eventType === CricketEventType.LINEUP_SET) {
+    const teamId = Number(payload.teamId);
+    if (!Number.isInteger(teamId) || teamId <= 0) return;
+    const playingXi = Array.isArray(lineups[teamId]) ? lineups[teamId]! : [];
+    const battingOrder = Array.isArray(payload.battingOrder)
+      ? (payload.battingOrder as number[])
+      : undefined;
+
+    const [existing] = await tx
+      .select()
+      .from(scoringMatchSquadsTable)
+      .where(
+        and(
+          eq(scoringMatchSquadsTable.matchId, matchId),
+          eq(scoringMatchSquadsTable.teamId, teamId),
+        ),
+      )
+      .limit(1);
+
+    if (existing) {
+      await tx
+        .update(scoringMatchSquadsTable)
+        .set({
+          squadJson: {
+            ...existing.squadJson,
+            playingXi,
+            ...(battingOrder !== undefined ? { battingOrder } : {}),
+          },
+        })
+        .where(eq(scoringMatchSquadsTable.id, existing.id));
+    } else {
+      await tx.insert(scoringMatchSquadsTable).values({
+        matchId,
+        teamId,
+        squadJson: {
+          playingXi,
+          bench: [],
+          ...(battingOrder !== undefined ? { battingOrder } : {}),
+          captainId: null,
+          wicketKeeperId: null,
+        },
+      });
+    }
+    return;
+  }
+
+  // Undo may have tombstoned a LINEUP_SET; bring every cached team row into sync with replayed lineups.
+  const existingRows = await tx
+    .select()
+    .from(scoringMatchSquadsTable)
+    .where(eq(scoringMatchSquadsTable.matchId, matchId));
+
+  for (const row of existingRows) {
+    const nextXi = Array.isArray(lineups[row.teamId]) ? lineups[row.teamId]! : [];
+    await tx
+      .update(scoringMatchSquadsTable)
+      .set({
+        squadJson: {
+          ...row.squadJson,
+          playingXi: nextXi,
+        },
+      })
+      .where(eq(scoringMatchSquadsTable.id, row.id));
+  }
+}
+
 function publishCricketState(
   tournamentId: number,
   match: typeof scoringMatchesTable.$inferSelect,
@@ -428,7 +511,8 @@ export async function appendSingleMatchEvent(
   match: typeof scoringMatchesTable.$inferSelect,
 ) {
   const adapter = getScoringAdapter(input.sportSlug);
-  if (!adapter.processEvent || !adapter.projectMatchFromState) {
+  const { processEvent, projectMatchFromState } = adapter;
+  if (!processEvent || !projectMatchFromState) {
     throw new ScoringPlatformError("Adapter does not support event append", 500, "ADAPTER_UNSUPPORTED");
   }
 
@@ -582,7 +666,7 @@ export async function appendSingleMatchEvent(
         }
       } else {
         try {
-          adapter.processEvent(currentState, trialEvent, { enforceLiveRules: true });
+          processEvent(currentState, trialEvent, { enforceLiveRules: true });
         } catch (err) {
           if (err instanceof InvalidEventPayloadError) {
             throw new ScoringPlatformError(err.message, 400, "INVALID_PAYLOAD");
@@ -613,10 +697,19 @@ export async function appendSingleMatchEvent(
         ...(replayedState as Record<string, unknown>),
         lastSequence: newSeq,
       };
-      const nextProjection = adapter.projectMatchFromState(replayedState);
+      const nextProjection = projectMatchFromState(replayedState);
       nextProjection.lastEventSeq = newSeq;
 
       const nextMatch = await updateCricketMatchAndSession(match, nextState, nextProjection, tx);
+      if (input.sportSlug === "cricket") {
+        await syncCricketMatchSquadCache(
+          input.matchId,
+          input.eventType,
+          parsed.payload as Record<string, unknown>,
+          replayedState,
+          tx,
+        );
+      }
 
       let batterName: string | undefined;
       let bowlerName: string | undefined;

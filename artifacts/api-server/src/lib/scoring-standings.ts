@@ -54,6 +54,21 @@ export function isKnockoutMatch(m: {
   return false;
 }
 
+export function selectStandaloneMatches<
+  T extends { id: number; fixtureId: number | null; matchTypeId?: string | null; roundName?: string | null },
+>(matches: T[]): T[] {
+  const seen = new Set<number>();
+  const standalone: T[] = [];
+  for (const match of matches) {
+    if (match.fixtureId != null) continue;
+    if (isKnockoutMatch(match)) continue;
+    if (seen.has(match.id)) continue;
+    seen.add(match.id);
+    standalone.push(match);
+  }
+  return standalone;
+}
+
 export async function loadTieFlags(matchIds: number[]) {
   const tieFlags = new Map<number, boolean>();
   if (matchIds.length === 0) return tieFlags;
@@ -359,7 +374,7 @@ async function loadDrawCompetitionInputs(tournamentId: number, drawId: number) {
   const matchInputs: CompetitionMatchRef[] = drawMatches.map((match) => ({
     matchId: match.id,
     fixtureId: match.fixtureId,
-    status: match.status as "completed" | "abandoned" | "walkover",
+    status: match.status as StandingsMatchInput["status"],
     homeTeamId: match.homeTeamId,
     awayTeamId: match.awayTeamId,
     summary: (match.summaryJson as CricketMatchSummary | null) ?? null,
@@ -419,9 +434,71 @@ export async function rebuildDrawStandings(tournamentId: number, drawId: number)
   return computed;
 }
 
+/** Rebuild standings for standalone (`fixtureId = null`) finished cricket matches. */
+export async function rebuildStandaloneStandings(tournamentId: number) {
+  const finished = await db
+    .select()
+    .from(scoringMatchesTable)
+    .where(and(finishedCricketMatchFilter(tournamentId), isNull(scoringMatchesTable.fixtureId)));
+
+  const standaloneMatches = selectStandaloneMatches(finished);
+
+  await db
+    .delete(scoringStandingsTable)
+    .where(and(eq(scoringStandingsTable.tournamentId, tournamentId), isNull(scoringStandingsTable.drawId)));
+
+  if (standaloneMatches.length === 0) {
+    invalidateTournamentStandingsCache(tournamentId);
+    return [];
+  }
+
+  const tieFlags = await loadTieFlags(standaloneMatches.map((match) => match.id));
+  const matchInputs: StandingsMatchInput[] = standaloneMatches.map((match) => ({
+    matchId: match.id,
+    status: match.status as StandingsMatchInput["status"],
+    homeTeamId: match.homeTeamId,
+    awayTeamId: match.awayTeamId,
+    summary: (match.summaryJson as CricketMatchSummary | null) ?? null,
+    isTie: tieFlags.get(match.id),
+  }));
+  const teamIds = [
+    ...new Set(standaloneMatches.flatMap((match) => [match.homeTeamId, match.awayTeamId])),
+  ].sort((a, b) => a - b);
+
+  const computed = buildStandingsFromMatches(teamIds, matchInputs).map((row) => ({
+    ...row,
+    drawId: null as number | null,
+  }));
+
+  if (computed.length > 0) {
+    await db.insert(scoringStandingsTable).values(
+      computed.map((row) => ({
+        tournamentId,
+        drawId: null,
+        teamId: row.teamId,
+        played: row.played,
+        won: row.won,
+        lost: row.lost,
+        tied: row.tied,
+        noResult: row.noResult,
+        points: row.points,
+        netRunRate: row.netRunRate.toFixed(3),
+        extrasJson: {
+          runsScored: row.runsScored,
+          oversFaced: row.oversFaced,
+          runsConceded: row.runsConceded,
+          oversBowled: row.oversBowled,
+        },
+      })),
+    );
+  }
+
+  invalidateTournamentStandingsCache(tournamentId);
+  return computed;
+}
+
 /**
- * Rebuild every draw in the tournament as its own competition.
- * Legacy rows with no draw are removed. They are not assigned to a draw.
+ * Rebuild every draw in the tournament as its own competition, plus standalone matches (`fixtureId = null`).
  */
 export async function rebuildTournamentStandings(tournamentId: number) {
   const draws = await db
@@ -429,23 +506,38 @@ export async function rebuildTournamentStandings(tournamentId: number) {
     .from(scoringDrawsTable)
     .where(eq(scoringDrawsTable.tournamentId, tournamentId));
 
-  const computed = [];
+  const computed: Array<
+    ReturnType<typeof buildStandingsFromMatches>[number] & { drawId: number | null }
+  > = [];
   for (const draw of draws) {
     computed.push(...(await rebuildDrawStandings(tournamentId, draw.id)));
   }
 
-  if (draws.length > 0) {
-    await db
-      .delete(scoringStandingsTable)
-      .where(and(eq(scoringStandingsTable.tournamentId, tournamentId), isNull(scoringStandingsTable.drawId)));
-  }
+  computed.push(...(await rebuildStandaloneStandings(tournamentId)));
 
   return computed;
 }
 
+export type ScoringStandingRow = {
+  teamId: number;
+  drawId: number | null;
+  teamName: string;
+  shortCode: string;
+  color: string | null;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  noResult: number;
+  points: number;
+  pointsPercentage: number;
+  netRunRate: number;
+  extrasJson: Record<string, unknown> | null;
+};
+
 export type ScoringGroupResult = {
   id: number;
-  drawId?: number;
+  drawId?: number | null;
   drawName?: string | null;
   displayName?: string;
   name: string;
@@ -567,7 +659,13 @@ async function getScoringStandingsRaw(tournamentId: number) {
     const fixture = fixturesById.get(match.fixtureId);
     return fixture?.drawId != null && !isKnockoutMatch(fixture);
   });
-  const tieFlags = await loadTieFlags(lineageMatches.map((match) => match.id));
+  const standaloneMatches = selectStandaloneMatches(finishedMatches);
+  const tieFlags = await loadTieFlags([
+    ...new Set([
+      ...lineageMatches.map((match) => match.id),
+      ...standaloneMatches.map((match) => match.id),
+    ]),
+  ]);
 
   const groupIdsByDraw = new Map<number, Set<number>>();
   for (const group of groups) {
@@ -636,7 +734,7 @@ async function getScoringStandingsRaw(tournamentId: number) {
 
       const inputs: StandingsMatchInput[] = groupMatches.map((m) => ({
         matchId: m.id,
-        status: m.status as "completed" | "abandoned" | "walkover",
+        status: m.status as StandingsMatchInput["status"],
         homeTeamId: m.homeTeamId,
         awayTeamId: m.awayTeamId,
         summary: (m.summaryJson as CricketMatchSummary | null) ?? null,
@@ -692,34 +790,79 @@ async function getScoringStandingsRaw(tournamentId: number) {
     }
   }
 
-  let tableRows = globalRows;
-  if (globalRows.length === 0) {
-    const legacyRows = rows.filter((row) => row.drawId == null);
-    if (legacyRows.length > 0) {
-      tableRows = rankPersistedCricketStandings(
-        legacyRows.map((row) => {
-          const team = teamMeta.get(row.teamId);
-          return {
-            teamId: row.teamId,
-            drawId: null,
-            teamName: team?.name ?? `Team ${row.teamId}`,
-            shortCode: team?.shortCode ?? "—",
-            color: team?.color ?? null,
-            played: row.played,
-            won: row.won,
-            lost: row.lost,
-            tied: row.tied,
-            noResult: row.noResult,
-            points: row.points,
-            netRunRate: row.netRunRate,
-            extras: row.extrasJson,
-            extrasJson: (row.extrasJson as Record<string, unknown> | null) ?? null,
-          };
-        }),
-        lineageMatches.map((match) => toHeadToHeadMatch(match, tieFlags)),
-      );
-    }
+  const persistedStandaloneRows = rows.filter((row) => row.drawId == null);
+  let standaloneRows: ScoringStandingRow[] = [];
+  if (persistedStandaloneRows.length > 0) {
+    const h2hSource =
+      standaloneMatches.length > 0
+        ? standaloneMatches
+        : globalRows.length === 0
+          ? lineageMatches
+          : [];
+    standaloneRows = rankPersistedCricketStandings(
+      persistedStandaloneRows.map((row) => {
+        const team = teamMeta.get(row.teamId);
+        return {
+          teamId: row.teamId,
+          drawId: null as number | null,
+          teamName: team?.name ?? `Team ${row.teamId}`,
+          shortCode: team?.shortCode ?? "—",
+          color: team?.color ?? null,
+          played: row.played,
+          won: row.won,
+          lost: row.lost,
+          tied: row.tied,
+          noResult: row.noResult,
+          points: row.points,
+          netRunRate: row.netRunRate,
+          extras: row.extrasJson,
+          extrasJson: (row.extrasJson as Record<string, unknown> | null) ?? null,
+        };
+      }),
+      h2hSource.map((match) => toHeadToHeadMatch(match, tieFlags)),
+    );
+  } else if (standaloneMatches.length > 0) {
+    const standaloneTeamIds = [
+      ...new Set(standaloneMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId])),
+    ].sort((a, b) => a - b);
+    const standaloneInputs: StandingsMatchInput[] = standaloneMatches.map((m) => ({
+      matchId: m.id,
+      status: m.status as StandingsMatchInput["status"],
+      homeTeamId: m.homeTeamId,
+      awayTeamId: m.awayTeamId,
+      summary: (m.summaryJson as CricketMatchSummary | null) ?? null,
+      isTie: tieFlags.get(m.id),
+    }));
+    standaloneRows = buildStandingsFromMatches(standaloneTeamIds, standaloneInputs).map((r) => {
+      const team = teamMeta.get(r.teamId);
+      return {
+        teamId: r.teamId,
+        drawId: null as number | null,
+        teamName: team?.name ?? `Team ${r.teamId}`,
+        shortCode: team?.shortCode ?? "—",
+        color: team?.color ?? null,
+        played: r.played,
+        won: r.won,
+        lost: r.lost,
+        tied: r.tied,
+        noResult: r.noResult,
+        points: r.points,
+        pointsPercentage: r.pointsPercentage,
+        netRunRate: r.netRunRate,
+        extrasJson: {
+          runsScored: r.runsScored,
+          oversFaced: r.oversFaced,
+          runsConceded: r.runsConceded,
+          oversBowled: r.oversBowled,
+        },
+      };
+    });
   }
+
+  const tableRows: ScoringStandingRow[] = [
+    ...globalRows.map((row) => ({ ...row, drawId: row.drawId as number | null })),
+    ...standaloneRows,
+  ];
 
   const drawNameById = new Map(draws.map((draw) => [draw.id, draw.name?.trim() || null]));
   const namedRows = tableRows.map((row) => ({

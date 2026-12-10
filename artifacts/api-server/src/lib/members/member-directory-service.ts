@@ -1,4 +1,4 @@
-import { pool, db } from "@workspace/db";
+import { pool, db, type Pool } from "@workspace/db";
 import {
   membersTable,
   memberRolesTable,
@@ -15,7 +15,6 @@ import {
 import { eq } from "drizzle-orm";
 import { parseIndianMobile } from "@workspace/api-base/mobile";
 import { randomUUID } from "node:crypto";
-import type pg from "pg";
 
 export interface MemberListItem {
   id: string; // mem_*
@@ -112,7 +111,7 @@ export function normalizeIndianMobile(raw: string | null | undefined): string | 
  * regardless of whether they are Team Owners, Organizers, Players (with or without mobile),
  * or Scorers.
  */
-export async function reconcileAllPlatformMembers(targetPool: pg.Pool = pool): Promise<{
+export async function reconcileAllPlatformMembers(targetPool: InstanceType<typeof Pool> = pool): Promise<{
   totalMembers: number;
   ownersCount: number;
   organizersCount: number;

@@ -99,7 +99,13 @@ export async function projectMatchAwards(matchId: number): Promise<void> {
     .where(eq(scoringMatchesTable.id, matchId))
     .limit(1);
 
-  if (!match || match.status !== "completed") return;
+  if (!match) return;
+  if (match.status !== "completed") {
+    await db
+      .delete(scoringPlayerAwardsTable)
+      .where(eq(scoringPlayerAwardsTable.matchId, matchId));
+    return;
+  }
 
   const statRows = await db
     .select()

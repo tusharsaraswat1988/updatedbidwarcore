@@ -37,6 +37,7 @@ import {
   groupSelectorToken,
   isMultiDrawCompetition,
   stageChoiceIsSelected,
+  STANDARD_BALLS_PER_OVER,
 } from "@workspace/scoring-core/cricket";
 import { listDraws, listFixtures } from "@/lib/scoring-foundation-api";
 import {
@@ -755,28 +756,32 @@ export default function CricketLiveControlPage() {
 
               const currentRuns = activeInn?.runs ?? 0;
               const currentWickets = activeInn?.wickets ?? 0;
+              const ballsPerOver =
+                liveState?.ballsPerOver && liveState.ballsPerOver > 0
+                  ? liveState.ballsPerOver
+                  : STANDARD_BALLS_PER_OVER;
               const currentOver =
-                activeInn?.over ?? (activeInn?.balls != null ? Math.floor(activeInn.balls / 6) : 0);
+                activeInn?.over ?? (activeInn?.balls != null ? Math.floor(activeInn.balls / ballsPerOver) : 0);
               const currentBall =
-                activeInn?.ball ?? (activeInn?.balls != null ? activeInn.balls % 6 : 0);
+                activeInn?.ball ?? (activeInn?.balls != null ? activeInn.balls % ballsPerOver : 0);
               const oversLimit =
                 currentMatch.rules?.overs ?? activeInn?.oversLimit ?? liveState?.oversLimit ?? 20;
 
-              const ballsBowled = currentOver * 6 + currentBall;
+              const ballsBowled = currentOver * ballsPerOver + currentBall;
               const crr =
                 ballsBowled > 0
-                  ? ((currentRuns / ballsBowled) * 6).toFixed(2)
+                  ? ((currentRuns / ballsBowled) * ballsPerOver).toFixed(2)
                   : "0.00";
 
               const isChase = currentInningsNum >= 2;
               const target = liveState?.target ?? (inn1 ? inn1.runs + 1 : null);
-              const totalBalls = oversLimit * 6;
+              const totalBalls = oversLimit * ballsPerOver;
               const ballsRemaining = Math.max(0, totalBalls - ballsBowled);
               const runsNeeded =
                 target != null ? Math.max(0, target - currentRuns) : null;
               const rrr =
                 runsNeeded != null && ballsRemaining > 0
-                  ? ((runsNeeded / ballsRemaining) * 6).toFixed(2)
+                  ? ((runsNeeded / ballsRemaining) * ballsPerOver).toFixed(2)
                   : null;
 
               // Active Batters & Bowler

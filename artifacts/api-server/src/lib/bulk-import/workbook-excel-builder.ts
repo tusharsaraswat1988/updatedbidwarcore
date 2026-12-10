@@ -631,7 +631,8 @@ function fillSummarySheet(
   let row = 5;
   let totalCompletion = 0;
   let completionSheets = 0;
-  const sheets = bmwSheetsForSport(ctx.tournament.sport);
+  const sport = typeof ctx.tournament.sport === "string" ? ctx.tournament.sport : null;
+  const sheets = bmwSheetsForSport(sport);
 
   for (const sheetDef of sheets) {
     const dataWs = wb.getWorksheet(sheetDef.name);

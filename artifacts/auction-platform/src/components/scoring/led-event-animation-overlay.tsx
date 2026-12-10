@@ -771,14 +771,28 @@ export function LedEventAnimationOverlay({
                   : "NEW BATTER AT CREASE"}
               </span>
               <h4 className="text-2xl sm:text-4xl font-black uppercase text-white truncate">
-                {currentEvent.type === "BOWLER_CHANGE" || currentEvent.type === "NEW_BOWLER"
-                  ? currentEvent.bowlerName
-                  : currentEvent.batsmanName}
+                {(() => {
+                  switch (currentEvent.type) {
+                    case "NEW_BATSMAN":
+                    case "NEW_BATTER":
+                      return currentEvent.batsmanName;
+                    case "BOWLER_CHANGE":
+                    case "NEW_BOWLER":
+                      return currentEvent.bowlerName;
+                  }
+                })()}
               </h4>
               <p className="text-sm sm:text-base text-primary font-bold">
-                {currentEvent.type === "BOWLER_CHANGE" || currentEvent.type === "NEW_BOWLER"
-                  ? currentEvent.figures || "Right Arm Fast"
-                  : currentEvent.role || "Right Handed Batter"}
+                {(() => {
+                  switch (currentEvent.type) {
+                    case "NEW_BATSMAN":
+                    case "NEW_BATTER":
+                      return currentEvent.role || "Right Handed Batter";
+                    case "BOWLER_CHANGE":
+                    case "NEW_BOWLER":
+                      return currentEvent.figures || "Right Arm Fast";
+                  }
+                })()}
               </p>
             </div>
           </motion.div>

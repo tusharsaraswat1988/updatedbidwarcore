@@ -154,6 +154,19 @@ export function validateCompetitionConfiguration(
     );
   }
 
+  const ballsPerOverOverride =
+    config.ruleOverrides?.values?.["cricket.match.balls_per_over"];
+  if (ballsPerOverOverride !== undefined && ballsPerOverOverride !== 6) {
+    issues.push(
+      issue(
+        "ERROR",
+        "BALLS_PER_OVER_UNSUPPORTED",
+        `BIDWAR enforces 6 balls per over (configured: ${String(ballsPerOverOverride)}).`,
+        "ruleOverrides",
+      ),
+    );
+  }
+
   const errorCount = issues.filter((i) => i.severity === "ERROR").length;
   const warningCount = issues.filter((i) => i.severity === "WARNING").length;
   const infoCount = issues.filter((i) => i.severity === "INFO").length;

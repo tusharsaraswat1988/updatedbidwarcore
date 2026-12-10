@@ -83,6 +83,22 @@ export default function ObsV2Overlay() {
     query: { queryKey: getGetTournamentQueryKey(tournamentId), enabled: !!tournamentId },
   });
 
+  const effectiveSettings = useMemo(() => {
+    const searchTheme =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("theme")
+        : null;
+    if (searchTheme === "premium-dark" || searchTheme === "gold" || searchTheme === "crimson") {
+      return { ...settings, theme: searchTheme };
+    }
+    const tFeatures = (tournament as any)?.features ?? (tournament as any)?.featuresJson;
+    const savedObsTheme = tFeatures?.obsTheme;
+    if (savedObsTheme === "premium-dark" || savedObsTheme === "gold" || savedObsTheme === "crimson") {
+      return { ...settings, theme: savedObsTheme };
+    }
+    return settings;
+  }, [settings, tournament]);
+
   const isAuctionDisabled = tournament && tournament.auctionEnabled === false;
   const isInvalidModuleState = tournament && tournament.auctionEnabled === false && tournament.scoringEnabled === false;
 
@@ -161,7 +177,7 @@ export default function ObsV2Overlay() {
       state={state}
       teamPurses={teamPurses}
       soldPlayers={players}
-      settings={settings}
+      settings={effectiveSettings}
       isObsMode={isObsMode}
       formatAmount={formatAmount}
       feedState={feed.state}

@@ -33,10 +33,11 @@ export function LiveConnectionStatus({ tournamentId }: { tournamentId: number })
       enabled: !!tournamentId,
     },
   });
+  const activityAt = (state as { lastAuctionActivityAt?: unknown } | undefined)?.lastAuctionActivityAt;
   const feed = useAuctionConnectionState(
     connectionStatus,
     tournamentId,
-    typeof state?.lastAuctionActivityAt === "string" ? state.lastAuctionActivityAt : null,
+    typeof activityAt === "string" ? activityAt : null,
   );
   const diagnostic = formatLastActivityDiagnostic(feed.secondsSinceLastActivity);
 

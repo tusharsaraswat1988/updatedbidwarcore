@@ -1007,7 +1007,7 @@ const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
 const SESSION_SAVE_ERROR =
   "Sign-in worked but your browser did not save the session. Clear cookies for this site and try again.";
 
-export function AuthForm({ onSuccess, initialError, initialRedirectUriHint, next, initialView = "login" }: { onSuccess: (o: OrganizerInfo, t: Tournament[]) => void; initialError?: string; initialRedirectUriHint?: string; next?: string; initialView?: "login" | "signup" }) {
+export function AuthForm({ onSuccess, initialError, initialRedirectUriHint, next, initialView = "login", embedded = false, brandSubtitle }: { onSuccess: (o: OrganizerInfo, t: Tournament[]) => void; initialError?: string; initialRedirectUriHint?: string; next?: string; initialView?: "login" | "signup"; embedded?: boolean; brandSubtitle?: string }) {
   const queryClient = useQueryClient();
   const search = useSearch();
   const [pathname, navigate] = useLocation();
@@ -1263,34 +1263,45 @@ export function AuthForm({ onSuccess, initialError, initialRedirectUriHint, next
   }
 
   return (
-    <div data-surface="organizer" className="bw-organizer-light min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:py-12 text-foreground bg-[#F4F6F9]">
+    <div
+      data-surface="organizer"
+      className={
+        embedded
+          ? "bw-organizer-light w-full max-w-[380px] mx-auto rounded-2xl text-foreground !bg-transparent"
+          : "bw-organizer-light min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:py-12 text-foreground bg-[#F4F6F9]"
+      }
+    >
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
         className="w-full max-w-[380px] mx-auto space-y-3"
       >
-        {/* Back to home */}
-        <div>
-          <button
-            onClick={() => navigate("/")}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-medium transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to home
-          </button>
-        </div>
+        {!embedded && (
+          <>
+            {/* Back to home */}
+            <div>
+              <button
+                onClick={() => navigate("/")}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-medium transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to home
+              </button>
+            </div>
 
-        {/* Brand Header */}
-        <div className="text-center space-y-1">
-          <img
-            src={logoSrc}
-            alt={logoAlt}
-            className="h-10 sm:h-11 w-auto max-w-[210px] mx-auto object-contain"
-          />
-          <p className="text-[12px] font-medium text-slate-500 tracking-normal">
-            Organizer Portal &bull; Live Sports Auctions
-          </p>
-        </div>
+            {/* Brand Header */}
+            <div className="text-center space-y-1">
+              <img
+                src={logoSrc}
+                alt={logoAlt}
+                className="h-10 sm:h-11 w-auto max-w-[210px] mx-auto object-contain"
+              />
+              <p className="text-[12px] font-medium text-slate-500 tracking-normal">
+                {brandSubtitle ?? "Organizer Portal \u2022 Live Sports Auctions"}
+              </p>
+            </div>
+          </>
+        )}
 
         {/* Bounded Authentication Container */}
         <div className="w-full bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.08),0_1px_3px_0_rgba(15,23,42,0.04)] p-5 sm:p-6 text-card-foreground">

@@ -36,8 +36,12 @@ export type FixtureFormatJson = {
   awaySource?: ParticipantSource;
   winnerAdvancesToSlot?: "home" | "away";
   winnerAdvancesToFixtureId?: number;
+  targetBracketRound?: number;
+  targetBracketSlot?: number;
   targetRoundName?: string;
 };
+
+type ProgressionDbExecutor = Pick<typeof db, "select" | "insert" | "update">;
 
 /**
  * Generate knockout placeholder fixtures (and optional matches) for a stage progression graph.
@@ -54,9 +58,12 @@ export async function createKnockoutStageFixtures(input: {
   startFixtureNumber: number;
   /** Unique group name → id inside the draw being created. Duplicate names are omitted. */
   groupIdByName?: Map<string, number>;
+  tx?: ProgressionDbExecutor;
 }) {
+  const executor = input.tx ?? db;
   const createdFixtures: Array<typeof scoringFixturesTable.$inferSelect> = [];
   const fixtureByRoundName = new Map<string, number>();
+  const fixtureByBracketPos = new Map<string, number>();
 
   const roundNameCounts = new Map<string, number>();
   for (const template of input.fixtures) {
@@ -74,7 +81,7 @@ export async function createKnockoutStageFixtures(input: {
       targetRoundName: template.targetRoundName,
     };
 
-    const [fixture] = await db
+    const [fixture] = await executor
       .insert(scoringFixturesTable)
       .values({
         tournamentId: input.tournamentId,
@@ -95,9 +102,12 @@ export async function createKnockoutStageFixtures(input: {
 
     createdFixtures.push(fixture);
     fixtureByRoundName.set(template.roundName, fixture.id);
+    if (template.bracketRound != null && template.bracketSlot != null) {
+      fixtureByBracketPos.set(`${template.bracketRound}:${template.bracketSlot}`, fixture.id);
+    }
 
     if (input.createMatches) {
-      const [match] = await db
+      const [match] = await executor
         .insert(scoringMatchesTable)
         .values({
           tournamentId: input.tournamentId,
@@ -125,7 +135,7 @@ export async function createKnockoutStageFixtures(input: {
         maxWickets: 10,
       });
 
-      await db.insert(scoringSessionsTable).values({
+      await executor.insert(scoringSessionsTable).values({
         matchId: match.id,
         tournamentId: input.tournamentId,
         status: "idle",
@@ -141,7 +151,16 @@ export async function createKnockoutStageFixtures(input: {
     if (!fmt) continue;
     let changed = false;
 
-    if (fmt.targetRoundName && fixtureByRoundName.has(fmt.targetRoundName)) {
+    if (
+      fmt.targetBracketRound != null &&
+      fmt.targetBracketSlot != null &&
+      fixtureByBracketPos.has(`${fmt.targetBracketRound}:${fmt.targetBracketSlot}`)
+    ) {
+      fmt.winnerAdvancesToFixtureId = fixtureByBracketPos.get(
+        `${fmt.targetBracketRound}:${fmt.targetBracketSlot}`,
+      )!;
+      changed = true;
+    } else if (fmt.targetRoundName && fixtureByRoundName.has(fmt.targetRoundName)) {
       const targetFixtureId = fixtureByRoundName.get(fmt.targetRoundName)!;
       if ((roundNameCounts.get(fmt.targetRoundName) ?? 0) === 1) {
         fmt.winnerAdvancesToFixtureId = targetFixtureId;
@@ -161,20 +180,27 @@ export async function createKnockoutStageFixtures(input: {
         source.groupId = input.groupIdByName.get(source.groupName)!;
         changed = true;
       }
-      if (
-        source.type === "winner_of" &&
-        source.fixtureId == null &&
-        source.roundName &&
-        (roundNameCounts.get(source.roundName) ?? 0) === 1 &&
-        fixtureByRoundName.has(source.roundName)
-      ) {
-        source.fixtureId = fixtureByRoundName.get(source.roundName)!;
-        changed = true;
+      if (source.type === "winner_of" && source.fixtureId == null) {
+        if (
+          source.bracketRound != null &&
+          source.bracketSlot != null &&
+          fixtureByBracketPos.has(`${source.bracketRound}:${source.bracketSlot}`)
+        ) {
+          source.fixtureId = fixtureByBracketPos.get(`${source.bracketRound}:${source.bracketSlot}`)!;
+          changed = true;
+        } else if (
+          source.roundName &&
+          (roundNameCounts.get(source.roundName) ?? 0) === 1 &&
+          fixtureByRoundName.has(source.roundName)
+        ) {
+          source.fixtureId = fixtureByRoundName.get(source.roundName)!;
+          changed = true;
+        }
       }
     }
 
     if (changed) {
-      await db
+      await executor
         .update(scoringFixturesTable)
         .set({ formatJson: fmt as Record<string, unknown> })
         .where(eq(scoringFixturesTable.id, fixture.id));
@@ -243,7 +269,7 @@ export async function advanceTournamentProgression(
           .for("update");
 
         // Check if every group fixture is completed
-        const terminalStatuses = new Set(["completed", "abandoned", "walkover"]);
+        const terminalStatuses = new Set(["completed", "abandoned", "no_result", "walkover"]);
         const allGroupMatchesCompleted =
           groupFixtures.length > 0 &&
           groupFixtures.every((f) => terminalStatuses.has(f.status));
@@ -460,20 +486,34 @@ export async function advanceTournamentProgression(
               );
 
       const winnersByFixtureId: Record<number, number> = {};
+      for (const kf of allKnockoutFixtures) {
+        if (kf.winnerTeamId != null && kf.winnerTeamId > 0) {
+          winnersByFixtureId[kf.id] = kf.winnerTeamId;
+        }
+      }
       for (const match of completedKnockoutMatches) {
         if (match.fixtureId != null && match.winnerTeamId) {
           winnersByFixtureId[match.fixtureId] = match.winnerTeamId;
         }
       }
 
-      const drawFixtureRefs = allKnockoutFixtures.map((fixture) => ({
+      const sortedKnockoutFixtures = [...allKnockoutFixtures].sort(
+        (a, b) =>
+          (a.bracketRound ?? 0) - (b.bracketRound ?? 0) ||
+          (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0) ||
+          a.id - b.id,
+      );
+
+      const drawFixtureRefs = sortedKnockoutFixtures.map((fixture) => ({
         id: fixture.id,
         drawId: fixture.drawId,
         roundName: fixture.roundName,
+        bracketRound: fixture.bracketRound,
+        bracketSlot: fixture.bracketSlot,
       }));
       const drawGroups = groups.map((group) => ({ id: group.id, name: group.name }));
 
-      for (const kf of allKnockoutFixtures) {
+      for (const kf of sortedKnockoutFixtures) {
         const fmt = (kf.formatJson ?? {}) as FixtureFormatJson;
         let changed = false;
         let nextHomeId = kf.homeTeamId;

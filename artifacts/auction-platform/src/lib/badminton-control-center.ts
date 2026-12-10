@@ -26,6 +26,7 @@ export type ControlMatchSide = {
   teamName?: string;
   teamLogoUrl?: string;
   teamColor?: string;
+  playerIds?: number[];
 };
 
 export type ControlMatch = {
@@ -41,6 +42,7 @@ export type ControlMatch = {
     currentGame?: number;
     gamesLeft?: number;
     gamesRight?: number;
+    pauseReason?: string | null;
   } | null;
 };
 

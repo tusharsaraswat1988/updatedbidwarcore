@@ -1590,7 +1590,7 @@ router.get("/tournaments/:tournamentId/players/template", async (req, res) => {
       name: tournamentsTable.name,
       sport: tournamentsTable.sport,
       minBid: tournamentsTable.minBid,
-      currency: tournamentsTable.currency,
+      auctionUnit: tournamentsTable.auctionUnit,
     })
     .from(tournamentsTable)
     .where(eq(tournamentsTable.id, tid));
@@ -1646,10 +1646,14 @@ router.get("/tournaments/:tournamentId/players/template", async (req, res) => {
 
   const format = String(req.query.format || "xlsx").toLowerCase();
   const safeName = tournament.name.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const templateTournament = {
+    ...tournament,
+    currency: tournament.auctionUnit === "rupee" ? "INR" : tournament.auctionUnit,
+  };
 
   if (format === "csv") {
     const csvContent = buildPlayerTemplateCsv({
-      tournament,
+      tournament: templateTournament,
       categories,
       teams,
       sportRoles,
@@ -1661,7 +1665,7 @@ router.get("/tournaments/:tournamentId/players/template", async (req, res) => {
   }
 
   const excelBuffer = await buildPlayerTemplateExcel({
-    tournament,
+    tournament: templateTournament,
     categories,
     teams,
     sportRoles,

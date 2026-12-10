@@ -106,7 +106,7 @@ router.get("/catalog/rule-categories", (_req, res) => {
 router.get("/catalog/rule-definitions", (req, res) => {
   const sportId = typeof req.query.sportId === "string" ? req.query.sportId : "";
   if (!sportId) {
-    return res.status(400).json({ error: "sportId is required" });
+    return void res.status(400).json({ error: "sportId is required" });
   }
   const categoryId =
     typeof req.query.categoryId === "string" ? req.query.categoryId : undefined;
@@ -118,7 +118,7 @@ router.get("/catalog/rule-definitions", (req, res) => {
 router.get("/catalog/rule-profiles", (req, res) => {
   const parsed = listFilterSchema.safeParse(req.query);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return void res.status(400).json({ error: parsed.error.flatten() });
   }
   const profiles = CatalogRegistry.listRuleProfiles(parsed.data);
   const families = CatalogRegistry.listRuleProfileFamilies(parsed.data);
@@ -129,7 +129,7 @@ router.get("/catalog/rule-profiles/:id", (req, res) => {
   const version = typeof req.query.version === "string" ? req.query.version : undefined;
   const profile = CatalogRegistry.getRuleProfile(req.params.id, version);
   if (!profile) {
-    return res.status(404).json({ error: "Rule profile not found" });
+    return void res.status(404).json({ error: "Rule profile not found" });
   }
   const versions = CatalogRegistry.listRuleProfileVersions(profile.familyId);
   res.json({ profile, versions });
@@ -141,7 +141,7 @@ router.post("/catalog/rule-profiles/validate", (req, res) => {
     resolutionMode: "VALIDATE",
   });
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return void res.status(400).json({ error: parsed.error.flatten() });
   }
   const ctx: ResolveContext = {
     ...parsed.data,
@@ -159,7 +159,7 @@ router.post("/catalog/rule-profiles/validate", (req, res) => {
 router.post("/catalog/rule-profiles/resolve", (req, res) => {
   const parsed = resolveBodySchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return void res.status(400).json({ error: parsed.error.flatten() });
   }
   const ctx: ResolveContext = {
     ...parsed.data,

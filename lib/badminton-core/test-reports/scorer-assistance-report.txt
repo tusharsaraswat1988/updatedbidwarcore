@@ -1,5 +1,5 @@
 SCORER ASSISTANCE TEST REPORT
-Generated: 2026-11-23T03:48:24.332Z
+Generated: 2026-12-10T14:57:20.746Z
 
 1. [PASS] Singles server label
    Expected Abhinav Keshri, got Abhinav Keshri

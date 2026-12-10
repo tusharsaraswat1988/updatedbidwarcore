@@ -24,7 +24,8 @@ export default function ObsV2OverlayPreview() {
   const [scale, setScale] = useState(1);
   const [controlsVisible, setControlsVisible] = useState(true);
 
-  const overlaySrc = broadcastOverlayV2Path(tournamentId);
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  const overlaySrc = `${broadcastOverlayV2Path(tournamentId)}${search}`;
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach(track => track.stop());

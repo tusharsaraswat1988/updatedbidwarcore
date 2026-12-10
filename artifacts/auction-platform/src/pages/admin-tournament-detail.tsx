@@ -1940,7 +1940,7 @@ export default function AdminTournamentDetailPage() {
       <TransferOrganizerDialog
         open={transferOpen}
         onOpenChange={setTransferOpen}
-        tournament={t}
+        tournament={t ? { id: t.id, name: t.name, organizerId: t.organizerId } : null}
         onSuccess={handleTransferSuccess}
       />
     </AdminShell>

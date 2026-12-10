@@ -172,7 +172,13 @@ export function loserLabel(m: ResultsMatch): string | null {
  * (not leftScore/rightScore), so map that onto the winner for display.
  */
 export function displayMatchSideScores(
-  state: BadmintonMatchState | null | undefined,
+  state:
+    | Pick<
+        Partial<BadmintonMatchState>,
+        "games" | "leftScore" | "rightScore" | "matchStatus" | "winnerSide" | "assignedMarginPoints"
+      >
+    | null
+    | undefined,
 ): { left: number; right: number; fromAssignedMargin: boolean } {
   if (!state) return { left: 0, right: 0, fromAssignedMargin: false };
 
@@ -496,6 +502,7 @@ export function detectCategoryChampion(
         if (!fix.registrationAId || !fix.registrationBId) continue;
         const match = catMatches.find((m) => m.id === fix.scoringMatchId);
         matchInputs.push({
+          matchId: match?.id ?? fix.scoringMatchId ?? fix.id,
           registrationAId: fix.registrationAId,
           registrationBId: fix.registrationBId,
           status: fix.status,

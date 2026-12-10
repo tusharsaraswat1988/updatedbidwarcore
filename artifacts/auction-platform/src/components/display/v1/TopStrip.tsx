@@ -52,7 +52,7 @@ export const TopStrip = memo(function TopStrip({ view }: { view: LedView }) {
     null;
 
   return (
-    <div className="relative grid h-full min-h-[6.6cqh] max-h-[6.6cqh] grid-cols-[1fr_auto_1fr] items-center gap-[1.7cqw] overflow-hidden px-[3%] border-b border-[#F7DF8A]/20 bg-[#040917]/90 backdrop-blur-md">
+    <div className="relative grid h-full min-h-[6.6cqh] max-h-[6.6cqh] grid-cols-[1fr_auto_1fr] items-center gap-[1.7cqw] overflow-hidden px-[3%] border-b border-[color:color-mix(in_srgb,var(--accent)_24%,transparent)] bg-[color:color-mix(in_srgb,var(--stage-surface)_92%,transparent)] backdrop-blur-md">
       <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 flex -translate-x-1/2 items-center">
         <LedTopBrandMark />
       </div>

@@ -6,12 +6,31 @@ import { logger } from "./logger";
 export interface ScoringSseClient {
   id: string;
   tournamentId: number;
+  matchId?: number;
   lastSeenSequence?: number;
   write: (frame: string) => boolean;
   res: Response;
   isReady: boolean;
-  buffer: Array<{ frame: string; sequence?: number }>;
+  buffer: Array<{ frame: string; sequence?: number; matchId?: number }>;
   backpressureCount: number;
+}
+
+function extractPayloadMatchId(payload: Record<string, unknown>): number | undefined {
+  const direct = payload.matchId;
+  if (typeof direct === "number" && Number.isInteger(direct) && direct > 0) return direct;
+  if (typeof direct === "string" && direct.trim() !== "") {
+    const parsed = Number(direct);
+    if (Number.isInteger(parsed) && parsed > 0) return parsed;
+  }
+  const matchObj = payload.match as { id?: unknown } | undefined;
+  if (typeof matchObj?.id === "number" && Number.isInteger(matchObj.id) && matchObj.id > 0) {
+    return matchObj.id;
+  }
+  const stateObj = payload.state as { matchId?: unknown } | undefined;
+  if (typeof stateObj?.matchId === "number" && Number.isInteger(stateObj.matchId) && stateObj.matchId > 0) {
+    return stateObj.matchId;
+  }
+  return undefined;
 }
 
 const clients: Set<ScoringSseClient> = new Set();
@@ -21,20 +40,43 @@ let clientIdCounter = 1;
 subscribeRealtimeBus(async (msg: RealtimeMessage) => {
   if (msg.channel === "scoring") {
     let payload = msg.payload;
-    // For oversized payloads received from another instance, load full state from DB
-    if (payload.isOversized && payload.matchId) {
-      try {
-        const { getLiveScoringDisplay } = await import("./scoring-service");
-        const display = await getLiveScoringDisplay(msg.tournamentId);
-        payload = {
-          type: "scoring_state",
-          matchId: payload.matchId,
-          match: display.match,
-          state: display.state,
-          summary: display.summary,
-        };
-      } catch (err) {
-        logger.warn({ err, tournamentId: msg.tournamentId }, "Failed to fetch live display for oversized notification");
+    // For oversized payloads received from another instance, reload ONLY the exact affected match
+    if (payload.isOversized) {
+      const targetMatchId = extractPayloadMatchId(payload);
+      if (targetMatchId != null) {
+        try {
+          const { getScoringLiveDisplayForMatch } = await import("./scoring-service");
+          const display = await getScoringLiveDisplayForMatch(msg.tournamentId, targetMatchId);
+          payload = {
+            type: "scoring_state",
+            matchId: targetMatchId,
+            match: display.match,
+            state: display.state,
+            summary: display.summary,
+          };
+        } catch (err) {
+          logger.warn(
+            { err, tournamentId: msg.tournamentId, matchId: targetMatchId },
+            "Failed to fetch match display for oversized notification",
+          );
+        }
+      } else {
+        try {
+          const { getLiveScoringDisplay } = await import("./scoring-service");
+          const display = await getLiveScoringDisplay(msg.tournamentId);
+          payload = {
+            type: "scoring_state",
+            matchId: display.match?.id ?? null,
+            match: display.match,
+            state: display.state,
+            summary: display.summary,
+          };
+        } catch (err) {
+          logger.warn(
+            { err, tournamentId: msg.tournamentId },
+            "Failed to fetch live display for oversized notification",
+          );
+        }
       }
     }
     deliverLocalScoringFrame(msg.tournamentId, payload, msg.sequence);
@@ -47,14 +89,20 @@ function deliverLocalScoringFrame(tournamentId: number, payload: Record<string, 
   const seqHeader = sequence != null && Number.isFinite(sequence) ? `id: ${sequence}\n` : "";
   const eventHeader = "event: scoring_state\n";
   const frame = `${seqHeader}${eventHeader}data: ${JSON.stringify(payload)}\n\n`;
+  const frameMatchId = extractPayloadMatchId(payload);
 
   const deadClients: ScoringSseClient[] = [];
 
   for (const client of clients) {
     if (client.tournamentId === tournamentId) {
+      // Match-scoped SSE clients must never receive another match's frames or advance their sequence on them
+      if (client.matchId != null && frameMatchId != null && client.matchId !== frameMatchId) {
+        continue;
+      }
+
       if (!client.isReady) {
         // Buffer incoming frames while client completes replay + initial snapshot
-        client.buffer.push({ frame, sequence });
+        client.buffer.push({ frame, sequence, matchId: frameMatchId });
         continue;
       }
 
@@ -103,13 +151,14 @@ export function addScoringSseClient(
   tournamentId: number,
   res: Response,
   initialLastEventId?: number,
-  options?: { bufferUntilFlush?: boolean },
+  options?: { bufferUntilFlush?: boolean; matchId?: number },
 ): ScoringSseClient {
   const clientId = `client-${Date.now()}-${clientIdCounter++}`;
   const bufferUntilFlush = options?.bufferUntilFlush ?? false;
   const client: ScoringSseClient = {
     id: clientId,
     tournamentId,
+    matchId: options?.matchId,
     lastSeenSequence: initialLastEventId,
     isReady: !bufferUntilFlush,
     buffer: [],
@@ -130,19 +179,25 @@ export function addScoringSseClient(
 
 /**
  * Flushes buffered frames strictly newer than snapshotSeq and activates live streaming.
- * Guarantees zero event gaps, zero duplicate frames, and strict sequence ordering.
+ * Guarantees zero event gaps, zero duplicate frames, and strict sequence ordering per match.
  */
 export function flushAndActivateScoringSseClient(
   client: ScoringSseClient,
   snapshotSeq: number,
+  snapshotMatchId?: number,
 ): void {
   client.isReady = true;
   const buffered = client.buffer;
   client.buffer = [];
 
   for (const item of buffered) {
-    // Only deliver frames with sequence strictly greater than the initial snapshot
-    if (item.sequence === undefined || item.sequence > snapshotSeq) {
+    if (client.matchId != null && item.matchId != null && item.matchId !== client.matchId) {
+      continue;
+    }
+    const sameSnapshotMatch =
+      snapshotMatchId == null || item.matchId == null || item.matchId === snapshotMatchId;
+    // Only skip frames at/below snapshotSeq when comparing within the same match's sequence space
+    if (item.sequence === undefined || !sameSnapshotMatch || item.sequence > snapshotSeq) {
       try {
         const ok = client.write(item.frame);
         if (ok && item.sequence != null) {

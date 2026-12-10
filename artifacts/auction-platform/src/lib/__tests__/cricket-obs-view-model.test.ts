@@ -1153,4 +1153,84 @@ describe("cricket-obs-view-model", () => {
     expect(vm.phase).toBe("completed");
     expect(ballsRemaining(5, 4, 5, 5)).toBe(0);
   });
+
+  it("formats 6-ball overs, RR, PRR, and RRR consistently for broadcast display", () => {
+    const firstInnState = baseState({
+      oversLimit: 6,
+      ballsPerOver: 6,
+      innings: [
+        {
+          innings: 1,
+          battingTeamId: 1,
+          bowlingTeamId: 2,
+          runs: 36,
+          wickets: 1,
+          over: 3,
+          ball: 0,
+          phase: "in_progress",
+          kind: "normal",
+          oversLimit: 6,
+        },
+      ],
+    });
+    const vm1 = buildCricketObsViewModel({
+      live: liveFromState(firstInnState),
+      teams,
+      tournamentName: "Box Cup",
+      tournamentLogoUrl: null,
+      sponsors: [],
+      pinnedMatchId: null,
+      connectionStatus: "connected",
+    });
+    expect(vm1.oversDisplay).toBe("3.0/6 OV");
+    expect(vm1.crr).toBe("12.00");
+    expect(vm1.prr).toBe("12.00");
+    expect(vm1.projectedScore).toBe(72);
+
+    const chaseState = baseState({
+      oversLimit: 6,
+      ballsPerOver: 6,
+      target: 73,
+      currentInnings: 2,
+      innings: [
+        {
+          innings: 1,
+          battingTeamId: 1,
+          bowlingTeamId: 2,
+          runs: 72,
+          wickets: 2,
+          over: 6,
+          ball: 0,
+          phase: "completed",
+          kind: "normal",
+          oversLimit: 6,
+        },
+        {
+          innings: 2,
+          battingTeamId: 2,
+          bowlingTeamId: 1,
+          runs: 48,
+          wickets: 1,
+          over: 3,
+          ball: 3,
+          phase: "in_progress",
+          kind: "normal",
+          oversLimit: 6,
+        },
+      ],
+    });
+    const vm2 = buildCricketObsViewModel({
+      live: liveFromState(chaseState),
+      teams,
+      tournamentName: "Box Cup",
+      tournamentLogoUrl: null,
+      sponsors: [],
+      pinnedMatchId: null,
+      connectionStatus: "connected",
+    });
+    expect(vm2.oversDisplay).toBe("3.3/6 OV");
+    expect(vm2.ballsRemaining).toBe(15); // (6 - 3.5) * 6 = 15 balls
+    expect(vm2.rrr).toBe("10.00"); // 25 runs / 2.5 overs = 10.00
+    expect(vm2.crr).toBe("13.71"); // 48 / 3.5 = 13.71
+  });
 });

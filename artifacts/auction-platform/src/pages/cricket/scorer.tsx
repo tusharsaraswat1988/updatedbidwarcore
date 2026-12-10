@@ -14,6 +14,7 @@ import { useRoute, useSearch, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   CricketEventType,
+  STANDARD_BALLS_PER_OVER,
   buildCricketMatchSummary,
   type CricketScoreboardState,
 } from "@workspace/scoring-core";
@@ -81,8 +82,12 @@ import { cn } from "@/lib/utils";
 
 function playSnapshot(state: CricketScoreboardState) {
   const innings = state.innings ?? [];
+  const bpo =
+    state.ballsPerOver && state.ballsPerOver > 0
+      ? state.ballsPerOver
+      : STANDARD_BALLS_PER_OVER;
   return {
-    balls: innings.reduce((sum, inn) => sum + inn.over * 6 + inn.ball, 0),
+    balls: innings.reduce((sum, inn) => sum + inn.over * bpo + inn.ball, 0),
     runs: innings.reduce((sum, inn) => sum + inn.runs, 0),
     wickets: innings.reduce((sum, inn) => sum + inn.wickets, 0),
     thisOver: state.thisOver?.length ?? 0,
@@ -130,6 +135,9 @@ function describeCricketUndo(
 
   if (before.bowlerId != null && after.bowlerId == null) {
     return "Back to the opening bowler.";
+  }
+  if (before.bowlerId !== after.bowlerId) {
+    return "Bowler change undone.";
   }
   if (before.strikerId !== after.strikerId || before.nonStrikerId !== after.nonStrikerId) {
     return "Batsman change undone.";
@@ -485,7 +493,7 @@ export default function CricketScorerPage() {
       if (isBall) {
         const delivery = payload as Parameters<typeof nextCreaseAfterBall>[0];
         setCreaseOverride(
-          nextCreaseAfterBall(delivery, data.state.ballsPerOver ?? 6),
+          nextCreaseAfterBall(delivery, data.state.ballsPerOver ?? STANDARD_BALLS_PER_OVER),
         );
       }
       if (process.env.NODE_ENV !== "production") {
@@ -544,6 +552,7 @@ export default function CricketScorerPage() {
             eventType === CricketEventType.BALL_RECORDED ||
             eventType === CricketEventType.BATTER_SELECTED ||
             eventType === CricketEventType.INNINGS_ENDED ||
+            eventType === CricketEventType.SUPER_OVER_STARTED ||
             eventType === CricketEventType.PLAYER_RETIRED ||
             eventType === CricketEventType.MATCH_COMPLETED;
           if (creaseChangedOnServer) {
@@ -552,7 +561,7 @@ export default function CricketScorerPage() {
             setCreaseOverride(null);
             creaseSettled = true;
           }
-          if (result.state.bowlerId != null) {
+          if (result.state.bowlerId != null || eventType === CricketEventType.SUPER_OVER_STARTED) {
             setLocalBowlerId(null);
           }
           if (result.state.strikerId == null || result.state.nonStrikerId == null) {
@@ -784,6 +793,7 @@ export default function CricketScorerPage() {
         tournamentId,
         matchId,
         sequenceRef.current,
+        crypto.randomUUID(),
       );
       sequenceRef.current = result.state.lastSequence;
       applyDetail({

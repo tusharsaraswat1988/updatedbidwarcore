@@ -57,7 +57,36 @@ export interface TournamentFeatures {
   /** Organizer live stream URL and visibility toggle. */
   liveStreamEnabled?: boolean;
   liveStreamUrl?: string | null;
+  /**
+   * Unified LED Broadcast Theme (applies to Main Live LED, Side LED Player, and Side LED Sponsor).
+   * Independent from `obsTheme`.
+   */
+  ledTheme?: "stadium-gold" | "royal-sapphire" | "emerald-cup" | "crimson-final" | "custom" | null;
+  /** Custom hex accent for LED when `ledTheme === "custom"`. */
+  ledCustomAccent?: string | null;
+  /**
+   * Independent OBS Broadcast Theme (applies only to OBS outputs).
+   * Independent from `ledTheme`.
+   */
+  obsTheme?: "premium-dark" | "gold" | "crimson" | null;
 }
+
+export type LedThemeFeatureId = NonNullable<TournamentFeatures["ledTheme"]>;
+export type ObsThemeFeatureId = NonNullable<TournamentFeatures["obsTheme"]>;
+
+const VALID_LED_THEMES = new Set<LedThemeFeatureId>([
+  "stadium-gold",
+  "royal-sapphire",
+  "emerald-cup",
+  "crimson-final",
+  "custom",
+]);
+
+const VALID_OBS_THEMES = new Set<ObsThemeFeatureId>([
+  "premium-dark",
+  "gold",
+  "crimson",
+]);
 
 /** Canonical defaults when a tournament has no features_json row yet. */
 export const TOURNAMENT_FEATURE_DEFAULTS: Readonly<Required<TournamentFeatures>> = {
@@ -77,6 +106,9 @@ export const TOURNAMENT_FEATURE_DEFAULTS: Readonly<Required<TournamentFeatures>>
   featuredPriority: 0,
   liveStreamEnabled: false,
   liveStreamUrl: null,
+  ledTheme: "stadium-gold",
+  ledCustomAccent: null,
+  obsTheme: "premium-dark",
 };
 
 const BOOLEAN_FEATURE_KEYS = [
@@ -132,12 +164,22 @@ export function resolveTournamentFeatures(
   for (const key of BOOLEAN_FEATURE_KEYS) {
     resolved[key] = readFlag(src, key);
   }
+  const rawLedTheme = typeof src.ledTheme === "string" ? (src.ledTheme as LedThemeFeatureId) : null;
+  const rawObsTheme = typeof src.obsTheme === "string" ? (src.obsTheme as ObsThemeFeatureId) : null;
+  const rawLedCustomAccent =
+    typeof src.ledCustomAccent === "string" && /^#[0-9a-fA-F]{6}$/.test(src.ledCustomAccent.trim())
+      ? src.ledCustomAccent.trim()
+      : null;
+
   return {
     ...TOURNAMENT_FEATURE_DEFAULTS,
     ...resolved,
     ...readHero(src),
     liveStreamEnabled: src.liveStreamEnabled === true,
     liveStreamUrl: typeof src.liveStreamUrl === "string" && src.liveStreamUrl.trim() ? src.liveStreamUrl.trim() : null,
+    ledTheme: rawLedTheme && VALID_LED_THEMES.has(rawLedTheme) ? rawLedTheme : TOURNAMENT_FEATURE_DEFAULTS.ledTheme,
+    ledCustomAccent: rawLedCustomAccent,
+    obsTheme: rawObsTheme && VALID_OBS_THEMES.has(rawObsTheme) ? rawObsTheme : TOURNAMENT_FEATURE_DEFAULTS.obsTheme,
   };
 }
 

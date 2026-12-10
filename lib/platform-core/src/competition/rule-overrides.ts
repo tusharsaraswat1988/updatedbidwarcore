@@ -161,8 +161,8 @@ export function validateCricketKeyRuleOverrides(
     if (typeof value !== "number" || !Number.isFinite(value)) {
       return { ok: false, error: `${key} must be a number` };
     }
-    if (key === "cricket.match.balls_per_over" && (value < 1 || value > 10)) {
-      return { ok: false, error: "Balls per over must be between 1 and 10" };
+    if (key === "cricket.match.balls_per_over" && (!Number.isInteger(value) || value !== 6)) {
+      return { ok: false, error: "Balls per over must be 6" };
     }
     if (key === "cricket.match.overs_per_innings" && value < 1) {
       return { ok: false, error: "Overs per innings must be ≥ 1" };

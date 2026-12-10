@@ -194,6 +194,7 @@ export function TournamentFanHeader({
 
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [liveState]);
 
   return (

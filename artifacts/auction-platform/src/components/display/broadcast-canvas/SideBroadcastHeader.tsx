@@ -180,7 +180,7 @@ export function SideBroadcastHeader({
             textShadow: "0 2px 18px rgba(0, 0, 0, 0.85)",
             overflow: "hidden",
             display: "-webkit-box",
-            WebkitLineClamp: 2,
+            WebkitLineClamp: 1,
             WebkitBoxOrient: "vertical",
           }}
         >

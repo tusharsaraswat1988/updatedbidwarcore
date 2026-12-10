@@ -3,7 +3,7 @@
  * No database queries. No Redis ping. No auction logic changes.
  */
 
-import type { Pool } from "pg";
+import type { Pool } from "@workspace/db";
 import { getTotalSseClientCount } from "../broadcast.js";
 import { getScoringTotalSseClientCount } from "../scoring-broadcast.js";
 import { getBadmintonSseClientCount } from "../badminton-broadcast.js";
@@ -72,7 +72,7 @@ function resolveGitBranch(): string | null {
   );
 }
 
-function databaseConnectionFromPool(pool: Pool | null | undefined): RuntimeDiagnostics["databaseConnection"] {
+function databaseConnectionFromPool(pool: InstanceType<typeof Pool> | null | undefined): RuntimeDiagnostics["databaseConnection"] {
   if (!pool) {
     return {
       status: "unknown",
@@ -95,7 +95,7 @@ function databaseConnectionFromPool(pool: Pool | null | undefined): RuntimeDiagn
   return { status, totalCount, idleCount, waitingCount };
 }
 
-export function collectRuntimeDiagnostics(pool?: Pool | null): RuntimeDiagnostics {
+export function collectRuntimeDiagnostics(pool?: InstanceType<typeof Pool> | null): RuntimeDiagnostics {
   const uptimeSeconds = process.uptime();
   const serverStartMs = Date.now() - uptimeSeconds * 1000;
   const usage = process.memoryUsage();

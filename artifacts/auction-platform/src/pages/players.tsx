@@ -2140,8 +2140,22 @@ function BulkUploadDialog({
 
   async function handleUpload() {
     if (!validPlayers.length) return;
-    const players = validPlayers.map((p) => ({
+    const players = validPlayers.map(({ playerTag, ...p }) => ({
       ...p,
+      playerTag:
+        playerTag &&
+        ["captain", "vice_captain", "owner", "co_owner", "booster", "icon", "star_player"].includes(
+          playerTag,
+        )
+          ? (playerTag as
+              | "captain"
+              | "vice_captain"
+              | "owner"
+              | "co_owner"
+              | "booster"
+              | "icon"
+              | "star_player")
+          : undefined,
       whatsappConsent: confirmConsent,
     }));
     const res = await bulkCreate.mutateAsync({ tournamentId, data: { players } });

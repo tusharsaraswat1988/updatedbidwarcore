@@ -11,7 +11,7 @@ import { getActiveInnings, oversText, requiredRate, runRate } from "@/lib/scorin
 import { useCricketScoringActive } from "@/hooks/use-platform-features";
 import { MatchSummaryCard } from "@/components/scoring/match-summary-card";
 import { CricketPublicBrandMark, useCricketBidWarTheme } from "@/components/scoring/cricket-branding";
-import { buildCricketMatchSummary } from "@workspace/scoring-core";
+import { buildCricketMatchSummary, STANDARD_BALLS_PER_OVER } from "@workspace/scoring-core";
 import { retainStageSelection } from "@workspace/scoring-core/cricket";
 import {
   getCricketMasterTeams,
@@ -430,10 +430,14 @@ export function ScoreDisplayShell({ tournamentId }: { tournamentId: number }) {
   const nonStrikerPlayer = players.find((p) => p.id === state?.nonStrikerId);
   const bowlerPlayer = players.find((p) => p.id === state?.bowlerId);
 
-  const rr = innings ? runRate(innings.runs, innings.over, innings.ball) : null;
+  const ballsPerOver =
+    state?.ballsPerOver && state.ballsPerOver > 0
+      ? state.ballsPerOver
+      : STANDARD_BALLS_PER_OVER;
+  const rr = innings ? runRate(innings.runs, innings.over, innings.ball, ballsPerOver) : null;
   const rrr =
     state && innings && state.target
-      ? requiredRate(state.target, innings.runs, state.oversLimit, innings.over, innings.ball)
+      ? requiredRate(state.target, innings.runs, state.oversLimit, innings.over, innings.ball, ballsPerOver)
       : null;
 
   const isIdle = !match || !state || state.matchStatus === "scheduled";
@@ -447,7 +451,7 @@ export function ScoreDisplayShell({ tournamentId }: { tournamentId: number }) {
   const needRuns = targetRuns != null && innings ? Math.max(0, targetRuns - innings.runs) : null;
   const ballsRemaining =
     targetRuns != null && innings && state?.oversLimit
-      ? Math.max(0, state.oversLimit * 6 - (innings.over * 6 + innings.ball))
+      ? Math.max(0, state.oversLimit * ballsPerOver - (innings.over * ballsPerOver + innings.ball))
       : null;
 
   const partnershipRuns =
@@ -537,7 +541,7 @@ export function ScoreDisplayShell({ tournamentId }: { tournamentId: number }) {
             innings: ev.innings ?? (innings?.innings ?? 1),
             runs: ev.runs ?? (innings?.runs ?? 0),
             wickets: ev.wickets ?? (innings?.wickets ?? 0),
-            overs: ev.overs ?? (innings ? oversText(innings.over, innings.ball) : "0.0"),
+            overs: ev.overs ?? (innings ? oversText(innings.over, innings.ball, ballsPerOver) : "0.0"),
             target: ev.target,
             battingTeam: ev.battingTeam || battingTeam?.name,
           });
@@ -871,7 +875,7 @@ export function ScoreDisplayShell({ tournamentId }: { tournamentId: number }) {
                         OVERS
                       </span>
                       <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-black text-amber-400">
-                        {innings ? oversText(innings.over, innings.ball) : "0.0"}
+                        {innings ? oversText(innings.over, innings.ball, ballsPerOver) : "0.0"}
                         <span className="text-base sm:text-lg md:text-xl text-white/50 font-bold ml-1.5">
                           / {state?.oversLimit ?? 0}
                         </span>

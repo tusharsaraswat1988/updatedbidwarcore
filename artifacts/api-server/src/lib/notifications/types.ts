@@ -47,6 +47,8 @@ export type TournamentCreatedPayload = {
   auctionTime: string | null;
   city: string | null;
   venue: string | null;
+  auctionVenue?: string | null;
+  tournamentVenue?: string | null;
   organizerName: string | null;
   organizerEmail: string | null;
   organizerMobile: string | null;

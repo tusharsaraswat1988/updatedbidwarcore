@@ -24,6 +24,7 @@ import {
   getScoringStandings,
   listScoringAwards,
 } from "@/lib/scoring-api";
+import { scoringLiveQueryKey, useLiveScorelinesByMatch } from "@/hooks/use-scoring-match";
 import { StandingsTable } from "@/components/scoring/standings-table";
 import { LeaderboardTable } from "@/components/scoring/leaderboard-table";
 import { ShareButtons } from "@/components/scoring/share-buttons";
@@ -178,8 +179,8 @@ export default function ScoringPublicPage({
   const primaryLiveId = liveMatches[0]?.id ?? null;
 
   const { data: liveDisplay } = useQuery({
-    queryKey: ["scoring-live", tournamentId],
-    queryFn: () => getScoringLive(tournamentId),
+    queryKey: scoringLiveQueryKey(tournamentId, primaryLiveId),
+    queryFn: () => getScoringLive(tournamentId, primaryLiveId),
     enabled: !!tournamentId && primaryLiveId != null,
     refetchInterval: 8000,
   });
@@ -197,6 +198,13 @@ export default function ScoringPublicPage({
   );
 
   const { live, upcoming, completed, today } = partitionMatches(data?.matches ?? []);
+  const teamsList = useMemo(() => (data?.teams ?? []) as PublicTeam[], [data?.teams]);
+  const liveScorelinesByMatch = useLiveScorelinesByMatch(
+    tournamentId,
+    live,
+    teamsList,
+    !!tournamentId && live.length > 0,
+  );
   const sponsors = parseTournamentSponsors(data?.tournament?.sponsorLogos);
   const stage =
     currentStageFromDraws(data?.draws ?? [], live[0]?.roundName) ??
@@ -233,29 +241,6 @@ export default function ScoringPublicPage({
 
   // Shared Fan Cheer State (Overlay on all sections + Fan Arena view)
   const cheerState = useFanCheerState(tournamentId, data?.teams ?? [], activeMatchTeams);
-
-  const liveScoreline = (() => {
-    if (!liveDisplay?.state || !primaryLiveId || !live[0]) return null;
-    const state = liveDisplay.state as CricketScoreboardState;
-    if (isTossResultHold(state)) {
-      return (
-        buildTossResultCopy(
-          state,
-          [...teamMap.values()],
-          live[0].homeTeamId,
-          live[0].awayTeamId,
-        )?.sentence ?? null
-      );
-    }
-    const raw = liveDisplay.state as Record<string, unknown>;
-    const runs = raw.runs ?? raw.totalRuns;
-    const wickets = raw.wickets ?? raw.totalWickets;
-    const overs = raw.overs ?? raw.oversBowled;
-    if (runs == null) return null;
-    const wk = wickets != null ? `/${wickets}` : "";
-    const ov = overs != null ? ` (${overs})` : "";
-    return `${runs}${wk}${ov}`;
-  })();
 
   const announcements = useMemo(() => {
     const items: Array<{ title: string; detail: string; href?: string }> = [];
@@ -397,7 +382,7 @@ export default function ScoringPublicPage({
                         tournamentId={tournamentId}
                         match={m}
                         teamMap={teamMap}
-                        liveScoreline={m.id === primaryLiveId ? liveScoreline : null}
+                        liveScoreline={liveScorelinesByMatch.get(m.id) ?? null}
                       />
                     </li>
                   ))}

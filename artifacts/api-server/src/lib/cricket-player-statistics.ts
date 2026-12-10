@@ -30,22 +30,26 @@ import {
   scoringMatchPlayerStatsTable,
   scoringMatchSquadsTable,
   scoringMatchesTable,
+  scoringSessionsTable,
   type BowlingStatsJson,
   type BattingStatsJson,
 } from "@workspace/db";
 import {
+  CricketEventType,
   aggregateTournamentPlayerStats,
   buildCanonicalCricketAggregates,
   buildCricketScorecardFromEvents,
   identityKey,
   mastersToRefreshForMatch,
   planCricketStatisticWrites,
+  resolveEventsForReplay,
   resolveOpaquePlayerIdentities,
   scorecardToPlayerStats,
   type AssignmentSnapshot,
   type BattingCardRow,
   type CanonicalLedgerRow,
   type CricketCareerStats,
+  type CricketScoreboardState,
   type MatchAppearance,
   type PlayerIdentityResolution,
   type ScopedCricketAggregate,
@@ -211,6 +215,7 @@ async function loadCompletedLedger(
     .where(
       and(
         eq(scoringMatchesTable.status, "completed"),
+        eq(scoringMatchesTable.sportSlug, CRICKET_SPORT),
         tournamentIds
           ? inArray(scoringMatchPlayerStatsTable.tournamentId, tournamentIds)
           : undefined,
@@ -219,44 +224,182 @@ async function loadCompletedLedger(
   return rows.map(ledgerFromRow);
 }
 
+/**
+ * Derive authoritative Playing XI appearances for a set of matches from:
+ * 1. Active `LINEUP_SET` events (via `resolveEventsForReplay`),
+ * 2. Scoring session state (`stateJson.lineups`),
+ * 3. `scoring_match_squads` projection cache only as legacy fallback when neither events nor active session lineups exist.
+ */
+async function resolveAuthoritativeAppearancesForMatches(
+  tx: StatsTx,
+  matches: Array<{ id: number; tournamentId: number }>,
+): Promise<MatchAppearance[]> {
+  if (matches.length === 0) return [];
+  const matchIds = matches.map((m) => m.id);
+  const tournamentByMatch = new Map(matches.map((m) => [m.id, m.tournamentId]));
+
+  const [eventRows, sessionRows, squadRows] = await Promise.all([
+    tx
+      .select()
+      .from(scoringEventsTable)
+      .where(
+        and(
+          inArray(scoringEventsTable.matchId, matchIds),
+          inArray(scoringEventsTable.eventType, [
+            CricketEventType.LINEUP_SET,
+            CricketEventType.BALL_UNDONE,
+          ]),
+        ),
+      )
+      .orderBy(asc(scoringEventsTable.sequence)),
+    tx
+      .select({
+        matchId: scoringSessionsTable.matchId,
+        stateJson: scoringSessionsTable.stateJson,
+        lastEventSeq: scoringSessionsTable.lastEventSeq,
+      })
+      .from(scoringSessionsTable)
+      .where(inArray(scoringSessionsTable.matchId, matchIds)),
+    tx
+      .select({
+        matchId: scoringMatchSquadsTable.matchId,
+        teamId: scoringMatchSquadsTable.teamId,
+        squadJson: scoringMatchSquadsTable.squadJson,
+      })
+      .from(scoringMatchSquadsTable)
+      .where(inArray(scoringMatchSquadsTable.matchId, matchIds)),
+  ]);
+
+  const rawEventsByMatch = new Map<number, ScoringEventEnvelope[]>();
+  const matchesWithLineupHistory = new Set<number>();
+  for (const row of eventRows) {
+    if (row.eventType === CricketEventType.LINEUP_SET) {
+      matchesWithLineupHistory.add(row.matchId);
+    }
+    const list = rawEventsByMatch.get(row.matchId) ?? [];
+    list.push(envelope(row));
+    rawEventsByMatch.set(row.matchId, list);
+  }
+
+  const eventLineupsByMatch = new Map<number, Map<number, number[]>>();
+  for (const [matchId, matchEvents] of rawEventsByMatch) {
+    const active = resolveEventsForReplay(matchEvents);
+    const byTeam = new Map<number, number[]>();
+    for (const ev of active) {
+      if (ev.eventType !== CricketEventType.LINEUP_SET) continue;
+      const p = ev.payload as { teamId?: unknown; playerIds?: unknown };
+      const teamId = Number(p?.teamId);
+      if (!Number.isInteger(teamId) || teamId <= 0 || !Array.isArray(p?.playerIds)) continue;
+      byTeam.set(
+        teamId,
+        p.playerIds.filter((id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0),
+      );
+    }
+    eventLineupsByMatch.set(matchId, byTeam);
+  }
+
+  const sessionLineupsByMatch = new Map<
+    number,
+    { lineups: Record<string, number[]>; authoritative: boolean }
+  >();
+  for (const row of sessionRows) {
+    const state = row.stateJson as CricketScoreboardState | null | undefined;
+    const lineups = (state?.lineups ?? {}) as Record<string, number[]>;
+    const hasLineupEntries = Object.values(lineups).some(
+      (ids) => Array.isArray(ids) && ids.length > 0,
+    );
+    if (state && (hasLineupEntries || (row.lastEventSeq ?? 0) > 0)) {
+      sessionLineupsByMatch.set(row.matchId, {
+        lineups,
+        authoritative: true,
+      });
+    }
+  }
+
+  const fallbackSquadsByMatch = new Map<number, Map<number, number[]>>();
+  for (const squad of squadRows) {
+    const byTeam = fallbackSquadsByMatch.get(squad.matchId) ?? new Map<number, number[]>();
+    byTeam.set(
+      squad.teamId,
+      (squad.squadJson.playingXi ?? []).filter(
+        (id): id is number => Number.isInteger(id) && id > 0,
+      ),
+    );
+    fallbackSquadsByMatch.set(squad.matchId, byTeam);
+  }
+
+  const appearances: MatchAppearance[] = [];
+  const seen = new Set<string>();
+
+  function addTeamLineup(matchId: number, teamId: number, playerIds: number[]) {
+    const tournamentId = tournamentByMatch.get(matchId);
+    if (tournamentId == null) return;
+    for (const playerId of playerIds) {
+      if (!Number.isInteger(playerId) || playerId <= 0) continue;
+      const key = `${matchId}:${playerId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      appearances.push({
+        tournamentId,
+        matchId,
+        playerId,
+        teamId,
+      });
+    }
+  }
+
+  for (const match of matches) {
+    const eventTeams = eventLineupsByMatch.get(match.id);
+    if (matchesWithLineupHistory.has(match.id)) {
+      if (eventTeams) {
+        for (const [teamId, playerIds] of eventTeams) {
+          addTeamLineup(match.id, teamId, playerIds);
+        }
+      }
+      continue;
+    }
+
+    const sessionEntry = sessionLineupsByMatch.get(match.id);
+    if (sessionEntry?.authoritative) {
+      for (const [rawTeamId, rawIds] of Object.entries(sessionEntry.lineups)) {
+        const teamId = Number(rawTeamId);
+        if (!Number.isInteger(teamId) || teamId <= 0 || !Array.isArray(rawIds)) continue;
+        addTeamLineup(match.id, teamId, rawIds);
+      }
+      continue;
+    }
+
+    const fallbackTeams = fallbackSquadsByMatch.get(match.id);
+    if (fallbackTeams) {
+      for (const [teamId, playerIds] of fallbackTeams) {
+        addTeamLineup(match.id, teamId, playerIds);
+      }
+    }
+  }
+
+  return appearances;
+}
+
 async function loadCompletedAppearances(
   tx: StatsTx,
   tournamentIds?: number[],
 ): Promise<MatchAppearance[]> {
   if (tournamentIds && tournamentIds.length === 0) return [];
-  const squads = await tx
+  const completedMatches = await tx
     .select({
-      matchId: scoringMatchSquadsTable.matchId,
-      teamId: scoringMatchSquadsTable.teamId,
-      squadJson: scoringMatchSquadsTable.squadJson,
+      id: scoringMatchesTable.id,
       tournamentId: scoringMatchesTable.tournamentId,
     })
-    .from(scoringMatchSquadsTable)
-    .innerJoin(scoringMatchesTable, eq(scoringMatchesTable.id, scoringMatchSquadsTable.matchId))
+    .from(scoringMatchesTable)
     .where(
       and(
         eq(scoringMatchesTable.status, "completed"),
+        eq(scoringMatchesTable.sportSlug, CRICKET_SPORT),
         tournamentIds ? inArray(scoringMatchesTable.tournamentId, tournamentIds) : undefined,
       ),
     );
 
-  const appearances: MatchAppearance[] = [];
-  const seen = new Set<string>();
-  for (const squad of squads) {
-    for (const playerId of squad.squadJson.playingXi ?? []) {
-      if (!Number.isInteger(playerId) || playerId <= 0) continue;
-      const key = `${squad.matchId}:${playerId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      appearances.push({
-        tournamentId: squad.tournamentId,
-        matchId: squad.matchId,
-        playerId,
-        teamId: squad.teamId,
-      });
-    }
-  }
-  return appearances;
+  return resolveAuthoritativeAppearancesForMatches(tx, completedMatches);
 }
 
 function viewFromScoped(scoped: ScopedCricketAggregate[]): CanonicalCricketStatsView {
@@ -422,35 +565,40 @@ async function refreshMasters(tx: StatsTx, masterIds: string[]): Promise<void> {
   const uniqueMasters = [...new Set(masterIds.filter(Boolean))];
   if (uniqueMasters.length === 0) return;
 
-  const links = await tx
-    .select({ tournamentId: playerTeamAssignmentsTable.tournamentId })
-    .from(playerTeamAssignmentsTable)
-    .where(
-      and(
-        eq(playerTeamAssignmentsTable.sport, CRICKET_SPORT),
-        inArray(playerTeamAssignmentsTable.playerId, uniqueMasters),
+  const [links, existing] = await Promise.all([
+    tx
+      .select({ tournamentId: playerTeamAssignmentsTable.tournamentId })
+      .from(playerTeamAssignmentsTable)
+      .where(
+        and(
+          eq(playerTeamAssignmentsTable.sport, CRICKET_SPORT),
+          inArray(playerTeamAssignmentsTable.playerId, uniqueMasters),
+        ),
       ),
-    );
+    tx
+      .select({
+        id: playerStatisticsTable.id,
+        playerId: playerStatisticsTable.playerId,
+        sport: playerStatisticsTable.sport,
+        tournamentId: playerStatisticsTable.tournamentId,
+        matchesPlayed: playerStatisticsTable.matchesPlayed,
+      })
+      .from(playerStatisticsTable)
+      .where(
+        and(
+          eq(playerStatisticsTable.sport, CRICKET_SPORT),
+          inArray(playerStatisticsTable.playerId, uniqueMasters),
+        ),
+      ),
+  ]);
   const tournamentIds = [
-    ...new Set(links.map((row) => row.tournamentId).filter((id): id is number => id != null)),
+    ...new Set([
+      ...links.map((row) => row.tournamentId).filter((id): id is number => id != null),
+      ...existing.map((row) => row.tournamentId).filter((id): id is number => id != null),
+    ]),
   ];
 
   const projected = await projectFromLedger(tx, tournamentIds);
-  const existing = await tx
-    .select({
-      id: playerStatisticsTable.id,
-      playerId: playerStatisticsTable.playerId,
-      sport: playerStatisticsTable.sport,
-      tournamentId: playerStatisticsTable.tournamentId,
-      matchesPlayed: playerStatisticsTable.matchesPlayed,
-    })
-    .from(playerStatisticsTable)
-    .where(
-      and(
-        eq(playerStatisticsTable.sport, CRICKET_SPORT),
-        inArray(playerStatisticsTable.playerId, uniqueMasters),
-      ),
-    );
 
   const plan = planCricketStatisticWrites({
     existing,
@@ -481,11 +629,10 @@ async function syncWithin(tx: StatsTx, matchId: number): Promise<void> {
   const identities = resolveOpaquePlayerIdentities(assignments);
   const { previous, nextPlayerIds } = await replaceMatchLedger(tx, match, identities);
 
-  const squads = await tx
-    .select({ squadJson: scoringMatchSquadsTable.squadJson })
-    .from(scoringMatchSquadsTable)
-    .where(eq(scoringMatchSquadsTable.matchId, match.id));
-  const playingXiIds = squads.flatMap((squad) => squad.squadJson.playingXi ?? []);
+  const authoritativeAppearances = await resolveAuthoritativeAppearancesForMatches(tx, [
+    { id: match.id, tournamentId: match.tournamentId },
+  ]);
+  const playingXiIds = authoritativeAppearances.map((a) => a.playerId);
   const cached = await tx
     .select({ playerId: playerStatisticsTable.playerId })
     .from(playerStatisticsTable)

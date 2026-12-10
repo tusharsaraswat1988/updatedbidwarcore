@@ -6,6 +6,7 @@
  */
 
 import type { MatchMeta } from "../types.ts";
+import { STANDARD_BALLS_PER_OVER } from "./ball";
 
 /** Marker written by Phase 1 Compatibility Adapter. */
 export const RUNTIME_EXECUTION_POLICY_SOURCE =
@@ -91,7 +92,7 @@ export function buildMatchMetaFromRules(args: {
       awayTeamId: args.awayTeamId,
       oversLimit: rules.overs,
       maxWickets: rules.maxWickets,
-      ballsPerOver: rules.ballsPerOver ?? 6,
+      ballsPerOver: rules.ballsPerOver ?? STANDARD_BALLS_PER_OVER,
       playingSquadSize: rules.playingSquadSize,
       benchSize: rules.benchSize,
       lbwEnabled: rules.lbwEnabled,
@@ -126,7 +127,7 @@ export function buildMatchMetaFromRules(args: {
     awayTeamId: args.awayTeamId,
     oversLimit: typeof rules.overs === "number" ? rules.overs : 20,
     maxWickets: typeof rules.maxWickets === "number" ? rules.maxWickets : 10,
-    ballsPerOver: typeof rules.ballsPerOver === "number" ? rules.ballsPerOver : 6,
+    ballsPerOver: typeof rules.ballsPerOver === "number" ? rules.ballsPerOver : STANDARD_BALLS_PER_OVER,
     playingSquadSize:
       typeof rules.playingSquadSize === "number" ? rules.playingSquadSize : 11,
     benchSize: typeof rules.benchSize === "number" ? rules.benchSize : 4,

@@ -1,4 +1,4 @@
-import type { DisplayTheme } from "@/lib/display-theme";
+import { getDisplayTheme, getDisplayThemeFromPresentationPaint, type DisplayTheme } from "@/lib/display-theme";
 import { displayThemeToStagePreset } from "@/lib/display-theme";
 import {
   buildCustomTheme,
@@ -6,6 +6,48 @@ import {
   type Theme,
   type ThemeId,
 } from "@/components/display/v1/themes";
+
+type TournamentThemeSource = {
+  features?: {
+    ledTheme?: string | null;
+    ledCustomAccent?: string | null;
+  } | null;
+  featuresJson?: {
+    ledTheme?: string | null;
+    ledCustomAccent?: string | null;
+  } | null;
+} | null | undefined;
+
+/**
+ * Resolve the unified tournament LED theme across Main Live LED, Side LED Player,
+ * and Side LED Sponsor displays so all three LED screens never drift.
+ */
+export function resolveTournamentLedTheme(
+  tournament: TournamentThemeSource,
+  explicitTheme?: DisplayTheme,
+): DisplayTheme {
+  if (explicitTheme) return explicitTheme;
+  const features = tournament?.features ?? tournament?.featuresJson;
+  const ledTheme = features?.ledTheme;
+  const customAccent = features?.ledCustomAccent;
+
+  if (ledTheme === "custom" && customAccent && /^#[0-9a-fA-F]{6}$/.test(customAccent)) {
+    const base = getDisplayTheme("stadium-gold");
+    return {
+      ...base,
+      label: "Custom",
+      dot: customAccent,
+      accentColor: customAccent,
+      stagePreset: "custom",
+    };
+  }
+
+  if (ledTheme && ledTheme !== "custom") {
+    return getDisplayTheme(ledTheme);
+  }
+
+  return getDisplayThemeFromPresentationPaint(undefined);
+}
 
 export function displayThemeToPickerState(theme: DisplayTheme | undefined): {
   themeId: ThemeId;

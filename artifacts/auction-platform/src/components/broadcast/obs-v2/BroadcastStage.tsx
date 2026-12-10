@@ -49,6 +49,8 @@ export interface BroadcastStageProps {
   hideFooter?: boolean;
   /** Replaces the thick lower third until the operator closes it. The scene underneath is kept. */
   prizePlate?: { line1: string; line2: string } | null;
+  /** Independent OBS broadcast theme (`premium-dark` | `gold` | `crimson`). */
+  obsTheme?: "premium-dark" | "gold" | "crimson";
 }
 
 /**
@@ -64,6 +66,7 @@ export function BroadcastStage({
   hideLower = false,
   hideFooter = false,
   prizePlate = null,
+  obsTheme,
 }: BroadcastStageProps = {}) {
   if (frame) {
     return (
@@ -74,6 +77,7 @@ export function BroadcastStage({
           hideLower={hideLower}
           hideFooter={hideFooter}
           prizePlate={prizePlate}
+          obsTheme={obsTheme}
         />
       </BroadcastFrameProvider>
     );
@@ -85,6 +89,7 @@ export function BroadcastStage({
       hideLower={hideLower}
       hideFooter={hideFooter}
       prizePlate={prizePlate}
+      obsTheme={obsTheme}
     />
   );
 }
@@ -95,12 +100,14 @@ function BroadcastStageInner({
   hideLower = false,
   hideFooter = false,
   prizePlate = null,
+  obsTheme = "premium-dark",
 }: {
   activeEvent?: ObsV2BroadcastEvent | null;
   className?: string;
   hideLower?: boolean;
   hideFooter?: boolean;
   prizePlate?: { line1: string; line2: string } | null;
+  obsTheme?: "premium-dark" | "gold" | "crimson";
 }) {
   const frame = useBroadcastDirector();
   const auction = frame.scene !== "CRICKET";
@@ -112,6 +119,7 @@ function BroadcastStageInner({
       className={`bw-stage ${className ?? ""}`}
       data-perf={frame.settings.performanceMode ? "on" : "off"}
       data-broadcast-scene={frame.scene}
+      data-obs-theme={obsTheme}
     >
       <HeaderFrame className={auction ? "bw-header-zones" : undefined}>
         <HeaderEnergy />

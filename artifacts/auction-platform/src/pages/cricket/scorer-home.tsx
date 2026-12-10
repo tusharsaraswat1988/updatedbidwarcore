@@ -12,9 +12,17 @@ import { useGetTournament, getGetTournamentQueryKey } from "@workspace/api-clien
 import {
   getCricketMasterTeams,
   getScoringStandings,
+  isTerminalCricketMatchStatus,
   listScoringMatches,
   type ScoringMatchJson,
 } from "@/lib/scoring-api";
+import {
+  cricketTerminalStatusLabel,
+  getCricketMatchEffectiveStatus,
+  sortScorerHomeMatches,
+  splitScorerHomeMatches,
+} from "@/lib/cricket-scorer-home-logic";
+import { cricketMatchPublicPath } from "@/lib/tournament-navigation";
 import {
   cricketGroupChoices,
   legacyRoundGroupLabels,
@@ -120,6 +128,7 @@ function ScorerFixtureRow({
   overs,
   score,
   result,
+  statusLabel,
   actionLabel,
   tone,
   onOpen,
@@ -133,6 +142,7 @@ function ScorerFixtureRow({
   overs: number;
   score: string | null;
   result: string | null;
+  statusLabel?: string | null;
   actionLabel: string;
   tone: "live" | "scheduled" | "completed";
   onOpen: () => void;
@@ -157,6 +167,10 @@ function ScorerFixtureRow({
           <span className="text-white/40">{overs} ov</span>
           {tone === "live" ? (
             <span className="font-bold text-rose-300">Live {score ?? ""}</span>
+          ) : statusLabel ? (
+            <span className="px-1.5 py-0.5 rounded bg-white/10 text-white/75 text-[10px] font-semibold uppercase tracking-wide">
+              {statusLabel}
+            </span>
           ) : null}
         </div>
         <p className="text-sm font-bold text-white truncate">
@@ -185,42 +199,11 @@ function ScorerFixtureRow({
 }
 
 function getMatchEffectiveStatus(m: ScoringMatchJson): string {
-  const sessionStatus = (m.stateJson as { matchStatus?: string } | null)?.matchStatus;
-  if (sessionStatus === "completed" || sessionStatus === "abandoned") return sessionStatus;
-  return m.status;
+  return getCricketMatchEffectiveStatus(m);
 }
 
 function sortMatchesChronologically(list: ScoringMatchJson[]): ScoringMatchJson[] {
-  return [...list].sort((a, b) => {
-    // 1. Live matches first
-    const aLive = getMatchEffectiveStatus(a) === "live";
-    const bLive = getMatchEffectiveStatus(b) === "live";
-    if (aLive && !bLive) return -1;
-    if (bLive && !aLive) return 1;
-
-    // 2. Completed matches: latest completed first
-    const aCompleted = getMatchEffectiveStatus(a) === "completed" || getMatchEffectiveStatus(a) === "abandoned";
-    const bCompleted = getMatchEffectiveStatus(b) === "completed" || getMatchEffectiveStatus(b) === "abandoned";
-    if (aCompleted && bCompleted) {
-      const timeA = new Date(a.completedAt || a.scheduledAt || 0).getTime();
-      const timeB = new Date(b.completedAt || b.scheduledAt || 0).getTime();
-      return timeB - timeA;
-    }
-
-    // 3. Scheduled matches: earliest date first
-    const timeA = a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0;
-    const timeB = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
-    if (timeA && timeB && timeA !== timeB) {
-      return timeA - timeB;
-    }
-    if (timeA && !timeB) return -1;
-    if (!timeA && timeB) return 1;
-
-    // 4. Fallback: match number ascending
-    const numA = a.tournamentMatchNumber ?? a.id;
-    const numB = b.tournamentMatchNumber ?? b.id;
-    return numA - numB;
-  });
+  return sortScorerHomeMatches(list);
 }
 
 export default function CricketScorerHomePage() {
@@ -417,19 +400,16 @@ export default function CricketScorerHomePage() {
   }
 
   function handleOpenScoring(match: ScoringMatchJson) {
+    if (isTerminalCricketMatchStatus(getMatchEffectiveStatus(match))) {
+      navigate(cricketMatchPublicPath(tournamentId, match.id));
+      return;
+    }
     navigate(cricketScorerConsolePath(tournamentId, match.id));
   }
 
-  const liveMatches = (matches as ScoringMatchJson[]).filter(
-    (m: ScoringMatchJson) => getMatchEffectiveStatus(m) === "live",
+  const { liveMatches, scheduledMatches, completedMatches } = splitScorerHomeMatches(
+    matches as ScoringMatchJson[],
   );
-  const scheduledMatches = (matches as ScoringMatchJson[]).filter(
-    (m: ScoringMatchJson) => getMatchEffectiveStatus(m) === "scheduled",
-  );
-  const completedMatches = (matches as ScoringMatchJson[]).filter((m: ScoringMatchJson) => {
-    const s = getMatchEffectiveStatus(m);
-    return s === "completed" || s === "abandoned";
-  });
 
   // Filter memos must run on every render, including the login screen.
   // Returning before them changes the hook count when a scorer signs in or out.
@@ -1036,17 +1016,25 @@ export default function CricketScorerHomePage() {
             </section>
           )}
 
-          {activeTab === "completed" && (
+          {(activeTab === "all" || activeTab === "completed") && (
             <section className="space-y-2">
+              {activeTab === "all" && filteredCompletedMatches.length > 0 ? (
+                <h2 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                  Completed ({filteredCompletedMatches.length})
+                </h2>
+              ) : null}
               {filteredCompletedMatches.length === 0 ? (
-                <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6 text-center">
-                  <p className="text-sm font-semibold text-white/70">No completed matches</p>
-                </div>
+                activeTab === "completed" ? (
+                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6 text-center">
+                    <p className="text-sm font-semibold text-white/70">No completed matches</p>
+                  </div>
+                ) : null
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {filteredCompletedMatches.map((m) => {
                     const home = teamMap.get(m.homeTeamId);
                     const away = teamMap.get(m.awayTeamId);
+                    const effectiveStatus = getMatchEffectiveStatus(m);
                     return (
                       <ScorerFixtureRow
                         key={m.id}
@@ -1059,6 +1047,7 @@ export default function CricketScorerHomePage() {
                         overs={m.rules?.overs ?? 20}
                         score={liveScoreLabel(m)}
                         result={m.resultSummary}
+                        statusLabel={cricketTerminalStatusLabel(effectiveStatus)}
                         actionLabel="Result"
                         tone="completed"
                         onOpen={() => handleOpenScoring(m)}
@@ -1069,6 +1058,22 @@ export default function CricketScorerHomePage() {
               )}
             </section>
           )}
+
+          {activeTab === "all" &&
+          filteredLiveMatches.length === 0 &&
+          filteredScheduledMatches.length === 0 &&
+          filteredCompletedMatches.length === 0 ? (
+            <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6 text-center space-y-1">
+              <p className="text-sm font-semibold text-white/70">
+                {query || selectedGroup !== "all" ? "No matching matches" : "No matches available"}
+              </p>
+              <p className="text-xs text-white/40">
+                {query || selectedGroup !== "all"
+                  ? "Try clearing your search or group filter."
+                  : "Matches scheduled for this tournament will appear here."}
+              </p>
+            </div>
+          ) : null}
         </div>
         </>
       )}

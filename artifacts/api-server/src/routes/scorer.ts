@@ -247,6 +247,7 @@ router.post("/matches/:matchId/heartbeat", async (req, res) => {
 
   try {
     const auth = await requireScorer(req);
+    assertScorerCanScore(auth);
     await heartbeatMatchLock({ matchId, sessionId: auth.sessionId });
     res.json({ ok: true });
   } catch (e) {

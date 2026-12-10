@@ -54,12 +54,12 @@ export const CRICKET_RULE_DEFINITIONS = [
   def({
     id: "cricket.match.balls_per_over",
     name: "Balls per over",
-    description: "Legal balls required to complete an over.",
+    description: "Legal balls required to complete an over (fixed at 6).",
     categoryId: "match",
     sportId: "cricket",
     type: "integer",
     defaultValue: 6,
-    validation: { required: true, min: 1, max: 8 },
+    validation: { required: true, min: 6, max: 6 },
   }),
   def({
     id: "cricket.match.ball_type",

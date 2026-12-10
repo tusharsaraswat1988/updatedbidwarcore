@@ -99,4 +99,18 @@ describe("rule overrides", () => {
     });
     expect(nonArray.ok).toBe(false);
   });
+
+  it("enforces exactly 6 balls per over for cricket.match.balls_per_over", () => {
+    const valid = validateCricketKeyRuleOverrides({
+      values: { "cricket.match.balls_per_over": 6 },
+    });
+    expect(valid.ok).toBe(true);
+
+    for (const invalidVal of [0, 4, 5, 7, 8, 10, 6.5]) {
+      const rejected = validateCricketKeyRuleOverrides({
+        values: { "cricket.match.balls_per_over": invalidVal },
+      });
+      expect(rejected.ok).toBe(false);
+    }
+  });
 });

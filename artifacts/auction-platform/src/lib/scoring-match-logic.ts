@@ -1,11 +1,91 @@
 import type { CricketScoreboardState } from "@workspace/scoring-core";
-import { deriveCricketMatchResult, isOversComplete } from "@workspace/scoring-core";
+import {
+  deriveCricketMatchResult,
+  getSuperOverPairNumber,
+  isOversComplete,
+  isSuperOverInnings,
+} from "@workspace/scoring-core";
 import {
   calculateDlsChaseTarget,
   calculateDlsMidChasePar,
   type DlsChaseTargetResult,
 } from "@workspace/scoring-core";
+import { isTerminalCricketMatchStatus } from "@/lib/scoring-api";
 import { getActiveInnings, oversText } from "@/lib/scoring-ball";
+
+export type CricketPadLifecycleSelectors = {
+  isFirstHalfInningsFinished: boolean;
+  isSecondHalfInningsFinished: boolean;
+  isTargetReached: boolean;
+  isOversLimitReached: boolean;
+  isMatchCompleteState: boolean;
+  isSuperOver: boolean;
+  isSuperOverTie: boolean;
+  superOverPair: number | null;
+};
+
+/**
+ * Computes innings-break vs match-complete UI lifecycle selectors across
+ * regulation innings (1, 2) and arbitrary Super Over pairs (3/4, 5/6, ...).
+ */
+export function resolveCricketPadLifecycle(
+  state: CricketScoreboardState,
+): CricketPadLifecycleSelectors {
+  const innings = getActiveInnings(state);
+  const ballsPerOver = state.ballsPerOver && state.ballsPerOver > 0 ? state.ballsPerOver : 6;
+  const inningsOversLimit = innings?.oversLimit ?? state.oversLimit;
+  const isOversLimitReached =
+    !!innings && isOversComplete(innings, inningsOversLimit, ballsPerOver);
+
+  const isOddFirstHalf = state.currentInnings % 2 === 1;
+  const isEvenChaseHalf = state.currentInnings >= 2 && state.currentInnings % 2 === 0;
+  const isSuperOver = isSuperOverInnings(state.currentInnings);
+  const superOverPair = getSuperOverPairNumber(state.currentInnings);
+
+  const isTargetReached =
+    isEvenChaseHalf &&
+    state.target != null &&
+    !!innings &&
+    innings.runs >= state.target;
+
+  const isFirstHalfInningsFinished =
+    isOddFirstHalf &&
+    !!innings &&
+    (innings.phase === "completed" ||
+      innings.wickets >= state.maxWickets ||
+      isOversLimitReached);
+
+  const isSecondHalfInningsFinished =
+    isEvenChaseHalf &&
+    !!innings &&
+    (innings.phase === "completed" ||
+      isTargetReached ||
+      innings.wickets >= state.maxWickets ||
+      isOversLimitReached);
+
+  const isMatchCompleteState =
+    isTerminalCricketMatchStatus(state.matchStatus) || isSecondHalfInningsFinished;
+
+  let isSuperOverTie = false;
+  if (isSuperOver && isEvenChaseHalf && isSecondHalfInningsFinished) {
+    try {
+      isSuperOverTie = deriveCricketMatchResult(state).isTie;
+    } catch {
+      isSuperOverTie = false;
+    }
+  }
+
+  return {
+    isFirstHalfInningsFinished,
+    isSecondHalfInningsFinished,
+    isTargetReached,
+    isOversLimitReached,
+    isMatchCompleteState,
+    isSuperOver,
+    isSuperOverTie,
+    superOverPair,
+  };
+}
 
 export function battingTeamId(state: CricketScoreboardState): number | null {
   return getActiveInnings(state)?.battingTeamId ?? null;
@@ -35,7 +115,7 @@ export function suggestInningsEndReason(
   if (state.target != null && inn.runs >= state.target) return "target_reached";
   if (inn.wickets >= state.maxWickets) return "all_out";
   const limit = inn.oversLimit || state.oversLimit;
-  if (isOversComplete(inn, limit)) return "overs_complete";
+  if (isOversComplete(inn, limit, state.ballsPerOver ?? 6)) return "overs_complete";
   return "overs_complete";
 }
 

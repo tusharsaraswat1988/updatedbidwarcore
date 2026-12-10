@@ -1250,7 +1250,10 @@ router.patch("/auth/admin/tournaments/:tournamentId", async (req, res) => {
 
 async function handleLinkOrTransferOrganizer(req: import("express").Request, res: import("express").Response) {
   if (!isAnyAdmin(req)) { res.status(401).json({ error: "Not authorised" }); return; }
-  const tid = parseInt(req.params.tournamentId);
+  const tidParam = Array.isArray(req.params.tournamentId)
+    ? req.params.tournamentId[0]
+    : req.params.tournamentId;
+  const tid = parseInt(tidParam ?? "", 10);
   if (isNaN(tid)) { res.status(400).json({ error: "Invalid ID" }); return; }
   const schema = z.object({
     organizerId: z.number().int().nullable(),

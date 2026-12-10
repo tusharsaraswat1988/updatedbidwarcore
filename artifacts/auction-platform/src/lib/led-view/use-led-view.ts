@@ -415,7 +415,7 @@ export function useLedView(
     const awaitingNext =
       state?.status === "active" &&
       !blockPlayerId &&
-      outcome?.type === "deferred";
+      outcome?.type === ("deferred" as string);
 
     const currentPlayerIdResolved =
       blockPlayerId ??

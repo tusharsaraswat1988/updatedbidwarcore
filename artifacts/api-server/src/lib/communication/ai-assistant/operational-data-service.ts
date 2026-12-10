@@ -28,6 +28,7 @@ import {
   memberRolesTable,
 } from "@workspace/db";
 import { eq, and, or, inArray, desc, asc, sql } from "drizzle-orm";
+import type { LanguagePreference } from "./session-manager";
 import { logger } from "../../logger";
 import { formatAuctionAmount, normalizeAuctionUnit, type AuctionUnit } from "@workspace/auction/auction-unit";
 import { computePurseProtection } from "@workspace/auction/purse-protection";
@@ -253,7 +254,7 @@ export class OperationalDataService {
    * Safe Access Code Security Response.
    * ACCESS CODES MUST NEVER BE DISCLOSED OVER WHATSAPP CONVERSATIONAL CHAT.
    */
-  public getAccessCodeSecurityResponse(preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish"): string {
+  public getAccessCodeSecurityResponse(preferredLanguage: LanguagePreference = "hinglish"): string {
     if (preferredLanguage === "english") {
       return (
         "🔒 Security Notice: Team owner access codes and passwords are not shared over WhatsApp for account security.\n\n" +
@@ -518,7 +519,7 @@ export class OperationalDataService {
    */
   public formatScoresResponse(
     scores: { cricket: CricketScoreDetail[]; badminton: BadmintonScoreDetail[] },
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish",
+    preferredLanguage: LanguagePreference = "hinglish",
     filterTournamentName?: string
   ): string {
     const isEnglish = preferredLanguage === "english";
@@ -752,7 +753,7 @@ export class OperationalDataService {
    */
   public formatAuctionOverviewResponse(
     data: TournamentAuctionOverview,
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish"
+    preferredLanguage: LanguagePreference = "hinglish"
   ): string {
     const isEnglish = preferredLanguage === "english";
     const statusLabel =
@@ -1610,7 +1611,7 @@ export class OperationalDataService {
 
   public formatTournamentRulesResponse(
     rules: TournamentDetailsAndRules,
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish"
+    preferredLanguage: LanguagePreference = "hinglish"
   ): string {
     const isEnglish = preferredLanguage === "english";
 
@@ -1657,7 +1658,7 @@ export class OperationalDataService {
 
   public formatLiveAuctionStateResponse(
     state: LiveAuctionStateDetail,
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish"
+    preferredLanguage: LanguagePreference = "hinglish"
   ): string {
     const isEnglish = preferredLanguage === "english";
 
@@ -1712,7 +1713,7 @@ export class OperationalDataService {
 
   public formatTopSoldPlayersResponse(
     players: PlayerRankingItem[],
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish",
+    preferredLanguage: LanguagePreference = "hinglish",
     tournamentName?: string,
     limit: number = 5
   ): string {
@@ -1748,7 +1749,7 @@ export class OperationalDataService {
 
   public formatLastSoldPlayersResponse(
     players: PlayerRankingItem[],
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish",
+    preferredLanguage: LanguagePreference = "hinglish",
     tournamentName?: string,
     limit: number = 5
   ): string {
@@ -1783,7 +1784,7 @@ export class OperationalDataService {
 
   public formatTeamPurseRankingsResponse(
     rankings: TeamPurseRankingItem[],
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish",
+    preferredLanguage: LanguagePreference = "hinglish",
     tournamentName?: string,
     metric: "spent" | "remaining" = "spent"
   ): string {
@@ -1822,7 +1823,7 @@ export class OperationalDataService {
 
   public formatTeamHierarchyResponse(
     hierarchy: TeamHierarchyItem[],
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish",
+    preferredLanguage: LanguagePreference = "hinglish",
     tournamentName?: string
   ): string {
     const isEnglish = preferredLanguage === "english";
@@ -1862,7 +1863,7 @@ export class OperationalDataService {
 
   public formatMaxBidResponse(
     details: TeamOwnerAuctionDetail,
-    preferredLanguage: "hindi" | "english" | "hinglish" = "hinglish"
+    preferredLanguage: LanguagePreference = "hinglish"
   ): string {
     const isEnglish = preferredLanguage === "english";
 

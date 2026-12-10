@@ -1,4 +1,5 @@
 import { apiFetch } from "@workspace/api-base/api-fetch";
+import { scorerAuthHeaders } from "./badminton-scorer-session";
 
 export type ScoringVenue = {
   id: number;
@@ -210,12 +211,14 @@ export async function generateDraw(
 }
 
 export async function getMatchSquads(tournamentId: number, matchId: number) {
-  const r = await apiFetch(`${base(tournamentId)}/matches/${matchId}/squads`);
+  const r = await apiFetch(`${base(tournamentId)}/matches/${matchId}/squads`, {
+    headers: {
+      ...scorerAuthHeaders(),
+    },
+  });
   if (!r.ok) throw new Error(await parseError(r));
   return r.json();
 }
-
-import { scorerAuthHeaders } from "./badminton-scorer-session";
 
 export async function setMatchSquad(
   tournamentId: number,

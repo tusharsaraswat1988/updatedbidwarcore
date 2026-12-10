@@ -1202,7 +1202,7 @@ export function LiveViewerPlayerAuctionHistory({
 export interface LiveViewerPageProps {
   tournamentId?: number;
   embedded?: boolean;
-  [key: string]: unknown;
+  params?: Record<string, string | undefined>;
 }
 
 export default function LiveViewerPage({

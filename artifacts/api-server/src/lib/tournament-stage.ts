@@ -544,7 +544,7 @@ export async function advanceStage(
     return resultFromDto(previousStage, startDto, 0, "NO_KNOCKOUT");
   }
 
-  let workingStage = startDto.currentStage;
+  let workingStage: ReturnType<typeof resolveStageDto>["currentStage"] = startDto.currentStage;
   let workingDto = startDto;
   let transitionCount = 0;
   let lastReason: AdvanceStageReason = "ALREADY_SETTLED";
