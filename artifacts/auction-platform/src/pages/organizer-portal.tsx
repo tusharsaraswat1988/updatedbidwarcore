@@ -52,7 +52,7 @@ import {
   Phone, Lock, User, Gavel, Plus, AlertTriangle, CheckCircle2,
   Eye, EyeOff, ArrowLeft, KeyRound, CheckCheck, RotateCcw, Settings, Clock, Mail, Info,
   Download, Loader2, Radio, MoreVertical, Calendar, MapPin, SlidersHorizontal, Share2, Tv, Zap, X,
-  MessageCircle, MessageSquare, Copy, Check, Headphones, BookOpen,
+  MessageCircle, MessageSquare, Copy, Check, Headphones, BookOpen, ArrowRight, ChevronDown,
 } from "lucide-react";
 import { SITE_CONTACT } from "@/lib/public-site-links";
 import { useToast } from "@/hooks/use-toast";
@@ -110,24 +110,82 @@ type Tournament = {
   matchDates?: string | null;
 };
 
-function tournamentCardSportDecorClass(sport?: string | null): string {
+/**
+ * Resolve high-contrast color token class per sport for pill-free telemetry headers.
+ */
+function resolveSportLabelColorClass(sport?: string | null, onDark = false): string {
   const s = (sport || "").toLowerCase();
-  if (s.includes("badminton")) return "od-card-decor--badminton";
-  if (s.includes("cricket")) return "od-card-decor--cricket";
-  return "od-card-decor--generic";
+  if (s.includes("cricket")) return onDark ? "text-sky-300" : "text-[#0369A1]";
+  if (s.includes("badminton")) return onDark ? "text-emerald-300" : "text-[#047857]";
+  if (s.includes("football") || s.includes("soccer")) return onDark ? "text-indigo-300" : "text-[#4338CA]";
+  if (s.includes("kabaddi")) return onDark ? "text-orange-300" : "text-[#C2410C]";
+  if (s.includes("tennis") || s.includes("pickleball")) return onDark ? "text-lime-300" : "text-[#4D7C0F]";
+  if (s.includes("basketball")) return onDark ? "text-amber-300" : "text-[#B45309]";
+  return onDark ? "text-amber-300" : "text-slate-700";
 }
 
-function sportEmoji(sport?: string | null) {
+/**
+ * Crisp 14px vector icon per sport for telemetry card headers.
+ */
+function SportTechIcon({ sport, className }: { sport?: string | null; className?: string }) {
   const s = (sport || "").toLowerCase();
-  if (s.includes("cricket")) return "🏏";
-  if (s.includes("badminton")) return "🏸";
-  if (s.includes("football") || s.includes("soccer")) return "⚽";
-  if (s.includes("tennis")) return "🎾";
-  if (s.includes("volleyball")) return "🏐";
-  if (s.includes("kabaddi")) return "🤼";
-  if (s.includes("pickleball")) return "🏓";
-  if (s.includes("basketball")) return "🏀";
-  return "🏆";
+  if (s.includes("cricket")) {
+    return (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M7 20V6M12 20V6M17 20V6M5.5 6h13" />
+      </svg>
+    );
+  }
+  if (s.includes("badminton")) {
+    return (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="12" cy="18" r="2.2" />
+        <path d="M9.8 15.8 6 5l6 2.2L18 5l-3.8 10.8" />
+        <path d="M12 15.5V7.2" />
+      </svg>
+    );
+  }
+  if (s.includes("football") || s.includes("soccer")) {
+    return (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m12 7.5 3.5 2.6-1.3 4.1h-4.4L8.5 10.1 12 7.5Z" />
+      </svg>
+    );
+  }
+  return <Trophy className={className} aria-hidden />;
+}
+
+/**
+ * Subtle sports-tech line-art watermark anchored in the bottom-right corner of tournament cards.
+ */
+function SportTechCardWatermark({ sport }: { sport?: string | null }) {
+  const s = (sport || "").toLowerCase();
+  if (s.includes("badminton")) {
+    return (
+      <svg className="od-card-watermark w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="60" cy="92" r="9" />
+        <path d="M51 84 32 28l28 11 28-11-19 56" />
+        <path d="M60 83V39M42 56h36" />
+      </svg>
+    );
+  }
+  if (s.includes("cricket")) {
+    return (
+      <svg className="od-card-watermark w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M40 100V28M60 100V28M80 100V28M34 28h52" />
+        <path d="M22 100h76" />
+        <path d="M26 76a46 46 0 0 1 68 0" strokeDasharray="5 5" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="od-card-watermark w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M36 26h48v24a24 24 0 0 1-48 0V26Z" />
+      <path d="M36 34H22a10 10 0 0 0 10 14h4M84 34h14a10 10 0 0 1-10 14h-4" />
+      <path d="M60 74v20M42 94h36" />
+    </svg>
+  );
 }
 
 function formatTournamentLocation(t: Tournament) {
@@ -228,22 +286,33 @@ function CreateTournamentModal({
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!v) handleClose(); }}>
-      <DialogContent className="flex max-h-[min(92dvh,calc(100dvh-1rem))] w-[calc(100%-1rem)] max-w-xl flex-col gap-0 overflow-hidden p-4 sm:p-6 border border-white/10 shadow-2xl bg-card text-foreground backdrop-blur-xl">
-        <DialogHeader className="shrink-0 space-y-1 pb-3 pr-8 text-left border-b border-border/40">
-          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-display font-bold text-foreground">
-            {createdTournament && !isAuction ? (
-              <Trophy className="w-5 h-5 text-sky-400" />
-            ) : (
-              <Gavel className="w-5 h-5 text-primary" />
-            )}
-            <span>{createdTournament ? "Tournament Created" : "Create Tournament"}</span>
+      <DialogContent className="bw-wizard-surface flex max-h-[min(94dvh,calc(100dvh-1rem))] w-[calc(100%-1rem)] max-w-[600px] flex-col gap-0 overflow-y-auto p-4 sm:p-5 border border-slate-200 shadow-2xl bg-white text-slate-900 rounded-2xl">
+        <DialogHeader className="shrink-0 space-y-1 pb-2.5 mb-2.5 pr-8 text-left border-b border-slate-200">
+          <DialogTitle className="flex items-center gap-2.5 text-base sm:text-lg font-display font-bold text-slate-900">
+            <span className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+              {createdTournament ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden />
+              ) : (
+                <Trophy className="w-4 h-4" aria-hidden />
+              )}
+            </span>
+            <span className="flex flex-col">
+              <span>{createdTournament ? "Tournament Created" : "Create Tournament"}</span>
+              {!createdTournament && (
+                <span className="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">
+                  Configure sport, modules, and event defaults
+                </span>
+              )}
+            </span>
           </DialogTitle>
         </DialogHeader>
 
         {createdTournament ? (
           <div className="space-y-4 mt-2 text-center px-0.5">
-            <CheckCheck className="w-10 h-10 text-emerald-400 mx-auto" />
-            <p className="text-sm text-muted-foreground">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-6 h-6 text-emerald-600" aria-hidden />
+            </div>
+            <p className="text-sm text-slate-600">
               {isScoring && !isAuction
                 ? "Your tournament has been created successfully for Sports Scoring."
                 : "Your tournament has been created successfully."}
@@ -251,64 +320,69 @@ function CreateTournamentModal({
 
             {isAuction ? (
               <div className="flex flex-col items-center gap-1.5 py-2">
-                <span className="text-xs text-muted-foreground uppercase tracking-wide">LED Big Screen Code</span>
-                <span className="font-mono text-2xl font-bold tracking-widest text-primary bg-primary/10 border border-primary/25 rounded-xl px-5 py-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LED Big Screen Code</span>
+                <span className="font-mono text-2xl font-extrabold tracking-widest text-white bg-slate-900 border border-slate-800 rounded-xl px-6 py-2.5 shadow-sm">
                   {createdTournament.auctionCode}
                 </span>
-                <p className="text-xs text-muted-foreground mt-2 max-w-xs leading-relaxed">
+                <p className="text-xs text-slate-500 mt-2 max-w-xs leading-relaxed">
                   Open the LED Big Screen on your projector laptop. When prompted for a code, enter this code.
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 py-3 px-4 rounded-xl border border-sky-500/25 bg-sky-500/5 my-1">
-                <div className="flex items-center gap-2 text-sky-400 font-semibold text-sm">
-                  <span>{isCricket ? "🏏" : isBadminton ? "🏸" : "🏆"}</span>
+              <div className="flex flex-col items-center gap-2 py-3 px-4 rounded-xl border border-sky-200 bg-sky-50/70 my-1">
+                <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm">
+                  <SportTechIcon sport={createdTournament.sport} className="w-4 h-4" />
                   <span className="capitalize">{createdTournament.sport || "Sports"} Scoring Workspace</span>
                 </div>
-                <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
+                <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
                   This tournament is configured for Sports Scoring only. You can now add participating teams, schedule matches, and run live scoring.
                 </p>
               </div>
             )}
 
             {/* Action Buttons */}
+            <div className="space-y-2 pt-1">
             {isAuction ? (
               <>
-                <Button
-                  className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                <button
+                  type="button"
+                  className="bw-wizard-btn-primary w-full h-11 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                   onClick={() => {
                     const id = createdTournament.id;
                     handleClose();
                     navigate(`/tournament/${id}/teams`);
                   }}
                 >
-                  Add Teams Now →
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full h-11 rounded-xl border-border/60 bg-muted/30 hover:bg-muted text-foreground"
+                  <span>Add Teams Now</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="w-full h-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
                   onClick={handleClose}
                 >
                   Back to My Tournaments
-                </Button>
+                </button>
               </>
             ) : (
               <>
                 {isCricket ? (
                   <>
-                    <Button
-                      className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                    <button
+                      type="button"
+                      className="bw-wizard-btn-primary w-full h-11 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                       onClick={() => {
                         const id = createdTournament.id;
                         handleClose();
                         navigate(`/tournament/${id}/score/teams`);
                       }}
                     >
-                      Add Teams Now →
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full h-11 rounded-xl border-sky-500/30 text-sky-400 hover:bg-sky-500/10 font-medium"
+                      <span>Add Teams Now</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="w-full h-10 rounded-lg border border-sky-300 bg-sky-50/60 hover:bg-sky-50 text-sky-700 text-xs font-semibold cursor-pointer transition-colors"
                       onClick={() => {
                         const id = createdTournament.id;
                         handleClose();
@@ -316,42 +390,45 @@ function CreateTournamentModal({
                       }}
                     >
                       Open Cricket Scoring Hub
-                    </Button>
+                    </button>
                   </>
                 ) : isBadminton ? (
-                  <>
-                    <Button
-                      className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
-                      onClick={() => {
-                        const id = createdTournament.id;
-                        handleClose();
-                        navigate(`/tournament/${id}/badminton`);
-                      }}
-                    >
-                      Open Badminton Scoring →
-                    </Button>
-                  </>
+                  <button
+                    type="button"
+                    className="bw-wizard-btn-primary w-full h-11 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={() => {
+                      const id = createdTournament.id;
+                      handleClose();
+                      navigate(`/tournament/${id}/badminton`);
+                    }}
+                  >
+                    <span>Open Badminton Scoring</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden />
+                  </button>
                 ) : (
-                  <Button
-                    className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                  <button
+                    type="button"
+                    className="bw-wizard-btn-primary w-full h-11 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                     onClick={() => {
                       const id = createdTournament.id;
                       handleClose();
                       navigate(resolveScoringEntryPath(id, createdTournament.sport));
                     }}
                   >
-                    Open Scoring Hub →
-                  </Button>
+                    <span>Open Scoring Hub</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden />
+                  </button>
                 )}
-                <Button
-                  variant="ghost"
-                  className="w-full h-10 rounded-xl text-muted-foreground hover:text-foreground"
+                <button
+                  type="button"
+                  className="w-full h-10 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
                   onClick={handleClose}
                 >
                   Back to My Tournaments
-                </Button>
+                </button>
               </>
             )}
+            </div>
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
@@ -1661,19 +1738,22 @@ function OrganizerAvatarMenu({ organizer, onLogout }: { organizer: OrganizerInfo
   return (
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-2.5 rounded-xl pl-1.5 pr-3 py-1.5 bg-card hover:bg-accent border border-border hover:border-slate-300 transition-all cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         aria-label="Account menu"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="group/menu inline-flex items-center gap-2 h-9 rounded-lg pl-1 pr-2.5 py-1 bg-white hover:bg-slate-50 active:scale-[0.985] border border-slate-200 hover:border-slate-300 transition-all cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30"
       >
         {avatarSrc ? (
-          <img src={avatarSrc} alt={organizer.name} className="w-8 h-8 rounded-lg object-cover border border-primary/30" />
+          <img src={avatarSrc} alt={organizer.name} className="w-7 h-7 rounded-md object-cover border border-slate-200 shrink-0" />
         ) : (
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/25 to-primary/10 border border-primary/30 flex items-center justify-center text-xs font-black text-primary shadow-inner">
+          <div className="w-7 h-7 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center text-[11px] font-bold text-white shrink-0">
             {initials}
           </div>
         )}
         <div className="text-left hidden sm:block min-w-0">
-          <p className="text-xs font-bold text-foreground leading-tight max-w-[130px] truncate">{organizer.name}</p>
+          <p className="text-xs font-semibold text-slate-900 leading-tight max-w-[120px] truncate">{organizer.name}</p>
           <p className="text-[10px] leading-tight flex items-center gap-1 font-medium">
             <span
               className={cn(
@@ -1684,17 +1764,31 @@ function OrganizerAvatarMenu({ organizer, onLogout }: { organizer: OrganizerInfo
             {isLocked ? (
               <span className="text-rose-600 font-bold">Account Locked</span>
             ) : (
-              <span className="text-muted-foreground">Organizer</span>
+              <span className="text-slate-500">Organizer</span>
             )}
           </p>
         </div>
+        <ChevronDown
+          className={cn(
+            "w-3.5 h-3.5 text-slate-400 group-hover/menu:text-slate-700 transition-transform duration-150 shrink-0",
+            open && "rotate-180 text-slate-700",
+          )}
+          aria-hidden
+        />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-border/60 bg-card shadow-2xl z-50 overflow-hidden backdrop-blur-xl">
-          <div className="px-4 py-3 border-b border-border/40 bg-muted/10">
-            <p className="text-sm font-bold text-foreground truncate">{organizer.name}</p>
-            <p className="text-xs text-muted-foreground truncate">{organizer.email ?? organizer.mobile ?? ""}</p>
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-2 w-[min(calc(100vw-2rem),18.5rem)] rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden"
+        >
+          <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-50/80">
+            <p className="text-sm font-bold text-slate-900 leading-snug break-words">{organizer.name}</p>
+            {(organizer.email || organizer.mobile) && (
+              <p className="text-xs text-slate-600 mt-0.5 break-all leading-snug">
+                {organizer.email ?? organizer.mobile}
+              </p>
+            )}
           </div>
           {isLocked && (
             <div className="mx-2 mt-2 px-3 py-2 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 font-medium flex items-center gap-2">
@@ -1704,37 +1798,35 @@ function OrganizerAvatarMenu({ organizer, onLogout }: { organizer: OrganizerInfo
           )}
           <div className="py-1.5">
             <button
+              type="button"
+              role="menuitem"
               onClick={() => { setOpen(false); navigate("/organizer/profile"); }}
-              className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left"
+              className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors text-left cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
-                <MessageSquare className="w-4 h-4 text-emerald-500" /> WhatsApp Alerts
+                <MessageSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>WhatsApp Alerts</span>
               </span>
-              <span className="text-[10px] text-muted-foreground">Manage</span>
+              <span className="text-[11px] font-semibold text-slate-400">Manage</span>
             </button>
             <button
+              type="button"
+              role="menuitem"
               onClick={() => { setOpen(false); navigate("/organizer/profile"); }}
-              className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left"
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors text-left cursor-pointer"
             >
-              <Settings className="w-4 h-4 text-muted-foreground" /> Account Settings
+              <Settings className="w-4 h-4 text-slate-500 shrink-0" />
+              <span>Account Settings</span>
             </button>
-            <a
-              href="/how-to-use"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-              className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left"
-            >
-              <span className="flex items-center gap-2.5">
-                <BookOpen className="w-4 h-4 text-amber-600" /> How to Use BidWar
-              </span>
-              <ExternalLink className="w-3 h-3 text-muted-foreground" aria-hidden />
-            </a>
+            <div className="my-1 border-t border-slate-100" />
             <button
+              type="button"
+              role="menuitem"
               onClick={() => { setOpen(false); onLogout(); }}
-              className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors text-left"
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors text-left cursor-pointer"
             >
-              <LogOut className="w-4 h-4" /> Sign Out
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
@@ -1809,16 +1901,29 @@ function TournamentModuleCta({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center flex-1 min-h-10 h-10 gap-1.5 px-3 text-xs font-bold rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+      className={`group/cta inline-flex items-center justify-between flex-1 min-h-10 h-10 gap-2 px-2.5 text-xs font-bold rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
         kind === "auction"
-          ? "od-btn-enter-auction focus-visible:ring-amber-300"
-          : "od-btn-match-scoring focus-visible:ring-cyan-200"
+          ? "od-btn-enter-auction focus-visible:ring-slate-900/30"
+          : "od-btn-match-scoring focus-visible:ring-sky-500/40"
       }`}
       title={title}
       onClick={onClick}
     >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden />
-      <span>{label}</span>
+      <span className="flex items-center gap-2 min-w-0">
+        <span
+          className={cn(
+            "w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-colors",
+            kind === "auction"
+              ? "bg-slate-100 text-slate-900 border-slate-200 group-hover/cta:bg-slate-900 group-hover/cta:text-white group-hover/cta:border-slate-900"
+              : "bg-sky-50 text-sky-700 border-sky-200 group-hover/cta:bg-sky-600 group-hover/cta:text-white group-hover/cta:border-sky-600",
+          )}
+          aria-hidden
+        >
+          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        </span>
+        <span className="truncate">{label}</span>
+      </span>
+      <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0 transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:text-slate-700" aria-hidden />
     </button>
   );
 }
@@ -1986,7 +2091,7 @@ function OrganizerDashboard({
                   {headerLogoSrc ? (
                     <img src={headerLogoSrc} alt={logoAlt} className={organizerHeaderPreset.sizeClass} />
                   ) : (
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary/25 via-primary/10 to-primary/5 border border-primary/30 flex items-center justify-center font-display font-black text-xs text-primary flex-shrink-0 shadow-sm shadow-primary/10">
+                    <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center font-display font-black text-xs text-white flex-shrink-0 shadow-xs">
                       {miniBrandText}
                     </div>
                   )}
@@ -1995,23 +2100,28 @@ function OrganizerDashboard({
                     <span className="font-display font-black text-sm tracking-tight text-foreground leading-none">BIDWAR</span>
                   )}
 
-                  {/* Elegant vertical separator */}
-                  <div className="h-5 w-px bg-slate-300/80 dark:bg-slate-700/80 hidden sm:block shrink-0" aria-hidden />
-
-                  {/* Beautiful Single-Line Tagline Badge */}
-                  <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/[0.08] border border-amber-500/25 shadow-2xs">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                    <span className="text-[10.5px] sm:text-[11px] font-bold text-amber-900 dark:text-amber-300 tracking-wider uppercase whitespace-nowrap">
-                      SPORT AUCTION AND SCORING MANAGEMENT SOFTWARE
-                    </span>
-                  </div>
+                  {/* Crisp architectural workspace divider & identity */}
+                  <div className="h-4 w-px bg-slate-300 hidden sm:block shrink-0" aria-hidden />
+                  <span className="hidden sm:inline-block text-xs font-semibold text-slate-600 tracking-wide whitespace-nowrap">
+                    Auction &amp; Scoring Console
+                  </span>
                 </div>
               );
             })()}
           </div>
 
-          {/* Right Area: Profile Menu */}
+          {/* Right Area: How to Use BidWar & Profile Menu */}
           <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="/how-to-use"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-950 transition-all shadow-2xs shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden />
+              <span className="hidden sm:inline">How to Use BidWar</span>
+              <span className="sm:hidden">How to Use</span>
+            </a>
             <OrganizerAvatarMenu organizer={organizer} onLogout={onLogout} />
           </div>
         </div>
@@ -2055,11 +2165,11 @@ function OrganizerDashboard({
 
         {/* Set password banner for Google-only accounts */}
         {showSetPassword && (
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5">
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <p className="text-sm font-semibold text-amber-300">Set a password (optional)</p>
+                <KeyRound className="w-4 h-4 text-indigo-600 flex-shrink-0" />
+                <p className="text-sm font-semibold text-indigo-950">Set a password (optional)</p>
               </div>
               <button
                 onClick={() => setSpDismissed(true)}
@@ -2128,31 +2238,30 @@ function OrganizerDashboard({
             <h1 className="font-display font-black text-xl sm:text-2xl text-foreground tracking-tight">
               Welcome, {organizerFirstName}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">
-              Open auction or match scoring for each event
+            <p className="text-xs text-slate-600 mt-0.5 hidden sm:block">
+              Manage live player auctions, match scoring, and tournament operations
             </p>
           </div>
-          <Button
+          <button
             type="button"
-            size="sm"
             className={cn(
-              "gap-1.5 h-10 sm:h-11 text-sm px-4 w-full sm:w-auto shrink-0 focus-visible:ring-2",
+              "inline-flex items-center justify-center gap-1.5 h-10 sm:h-10 text-sm px-4 rounded-lg w-full sm:w-auto shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2",
               isLocked
                 ? "bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed hover:bg-slate-100 shadow-none font-semibold"
-                : "od-btn-gold focus-visible:ring-amber-300"
+                : "od-btn-primary-dark focus-visible:ring-slate-900/40"
             )}
             disabled={isLocked}
             onClick={() => setCreateOpen(true)}
             title={isLocked ? "Account is locked. Creating new tournaments is disabled." : "Create a new tournament"}
           >
-            {isLocked ? <Lock className="w-4 h-4 text-slate-500" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />}
+            {isLocked ? <Lock className="w-4 h-4 text-slate-500" aria-hidden /> : <Plus className="w-4 h-4 text-white stroke-[2.5]" aria-hidden />}
             {isLocked ? "New Tournament (Locked)" : "New Tournament"}
-          </Button>
+          </button>
         </div>
 
-        {/* Status filters — summary cards (sole status control) */}
+        {/* Status filters — segmented command metrics (sole status control) */}
         <div
-          className="grid grid-cols-3 gap-1.5 sm:gap-2 od-status-filter-grid"
+          className="grid grid-cols-3 gap-2 sm:gap-2.5 od-status-filter-grid"
           role="group"
           aria-label="Filter tournaments by status"
         >
@@ -2160,132 +2269,146 @@ function OrganizerDashboard({
             type="button"
             aria-pressed={statusFilter === "all"}
             onClick={() => setStatusFilter("all")}
-            className={`od-stat-card od-stat-card--gold od-stat-card--compact relative overflow-hidden rounded-lg p-2 sm:p-2.5 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
+            className={`od-stat-card od-stat-card--slate od-stat-card--compact relative overflow-hidden rounded-xl py-2.5 px-3 sm:px-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 ${
               statusFilter === "all"
-                ? "od-stat-card--selected ring-1 ring-amber-400/55 shadow-[0_0_20px_-8px_rgba(245,184,0,0.35)]"
-                : "hover:border-slate-300 opacity-90 hover:opacity-100"
+                ? "od-stat-card--selected border-slate-900 shadow-sm"
+                : "opacity-85 hover:opacity-100"
             }`}
           >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground leading-tight">Total Tournaments</span>
-              <div className="w-6 h-6 rounded-md bg-amber-500/15 border border-amber-500/25 text-amber-600 flex items-center justify-center shrink-0">
-                <Trophy className="w-3 h-3" aria-hidden />
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Total Tournaments</span>
+              <div className="w-6 h-6 rounded-md bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                <Trophy className="w-3.5 h-3.5" aria-hidden />
               </div>
             </div>
-            <p className="text-lg sm:text-xl font-display font-black text-foreground mt-0.5 tabular-nums">{safeTournaments.length}</p>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <p className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tabular-nums">{safeTournaments.length}</p>
+              <span className="hidden sm:inline text-[11px] font-medium text-slate-500">All events</span>
+            </div>
           </button>
 
           <button
             type="button"
             aria-pressed={statusFilter === "active"}
             onClick={() => setStatusFilter("active")}
-            className={`od-stat-card od-stat-card--green od-stat-card--compact relative overflow-hidden rounded-lg p-2 sm:p-2.5 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
+            className={`od-stat-card od-stat-card--green od-stat-card--compact relative overflow-hidden rounded-xl py-2.5 px-3 sm:px-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 ${
               statusFilter === "active"
-                ? "od-stat-card--selected ring-1 ring-emerald-400/55 shadow-[0_0_20px_-8px_rgba(52,211,153,0.28)]"
-                : "hover:border-slate-300 opacity-90 hover:opacity-100"
+                ? "od-stat-card--selected border-emerald-600 shadow-sm"
+                : "opacity-85 hover:opacity-100"
             }`}
           >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground leading-tight">Active &amp; Live</span>
-              <div className="w-6 h-6 rounded-md bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 flex items-center justify-center shrink-0">
-                <Zap className="w-3 h-3" aria-hidden />
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Active &amp; Live</span>
+              <div className="w-6 h-6 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                <Zap className="w-3.5 h-3.5" aria-hidden />
               </div>
             </div>
-            <p className="text-lg sm:text-xl font-display font-black text-emerald-600 mt-0.5 tabular-nums">{activeTournaments.length}</p>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <p className="text-xl sm:text-2xl font-display font-extrabold text-emerald-700 tabular-nums">{activeTournaments.length}</p>
+              <span className="hidden sm:inline text-[11px] font-medium text-emerald-700/80">Live &amp; prep</span>
+            </div>
           </button>
 
           <button
             type="button"
             aria-pressed={statusFilter === "completed"}
             onClick={() => setStatusFilter("completed")}
-            className={`od-stat-card od-stat-card--cyan od-stat-card--compact relative overflow-hidden rounded-lg p-2 sm:p-2.5 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+            className={`od-stat-card od-stat-card--cyan od-stat-card--compact relative overflow-hidden rounded-xl py-2.5 px-3 sm:px-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/40 ${
               statusFilter === "completed"
-                ? "od-stat-card--selected ring-1 ring-cyan-400/55 shadow-[0_0_20px_-8px_rgba(34,211,238,0.25)]"
-                : "hover:border-slate-300 opacity-90 hover:opacity-100"
+                ? "od-stat-card--selected border-sky-600 shadow-sm"
+                : "opacity-85 hover:opacity-100"
             }`}
           >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground leading-tight">Completed</span>
-              <div className="w-6 h-6 rounded-md bg-cyan-500/15 border border-cyan-500/25 text-cyan-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-3 h-3" aria-hidden />
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Completed</span>
+              <div className="w-6 h-6 rounded-md bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden />
               </div>
             </div>
-            <p className="text-lg sm:text-xl font-display font-black text-cyan-600 mt-0.5 tabular-nums">{completedTournaments.length}</p>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <p className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tabular-nums">{completedTournaments.length}</p>
+              <span className="hidden sm:inline text-[11px] font-medium text-slate-500">Archived</span>
+            </div>
           </button>
         </div>
 
         {/* ── Tournaments Section ── */}
-        <div className="space-y-2.5">
-          <div className="od-discovery-toolbar flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
-            {safeTournaments.length > 0 && (
-              <div className="od-sport-filter-row flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto pb-0.5 scrollbar-none">
-                <button
-                  type="button"
-                  onClick={() => setSportFilter("all")}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                    sportFilter === "all"
-                      ? "bg-primary text-primary-foreground border-primary font-semibold"
-                      : "bg-white border-border text-muted-foreground hover:text-foreground hover:bg-slate-50"
-                  }`}
-                >
-                  All Sports
-                </button>
-                {sortedSportsList.map((sport: string) => (
-                  <button
-                    key={sport}
-                    type="button"
-                    onClick={() => setSportFilter(s => (s.toLowerCase() === sport.toLowerCase() ? "all" : sport))}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium capitalize transition-all cursor-pointer border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                      sportFilter.toLowerCase() === sport.toLowerCase()
-                        ? "bg-primary text-primary-foreground border-primary font-semibold"
-                        : "bg-white border-border text-muted-foreground hover:text-foreground hover:bg-slate-50"
-                    }`}
-                  >
-                    <span aria-hidden>{sportEmoji(sport)}</span> {sport}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="relative w-full sm:max-w-xs md:max-w-sm sm:ml-auto min-w-0 shrink-0">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden />
+        <div className="space-y-3">
+          <div className="od-discovery-toolbar flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+            <div className="relative w-full sm:w-72 md:w-80 min-w-0 shrink-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden />
               <Input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search tournaments..."
                 aria-label="Search tournaments"
-                className="od-search-input pl-9 pr-9 h-10 text-sm text-foreground placeholder:text-muted-foreground w-full bg-white border-border rounded-lg shadow-2xs"
+                className="od-search-input pl-9 pr-9 h-10 text-sm text-foreground placeholder:text-slate-400 w-full bg-white border-border rounded-lg shadow-2xs"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
+
+            {safeTournaments.length > 0 && (
+              <div className="od-sport-filter-row inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg shadow-2xs min-w-0 sm:ml-auto max-w-full overflow-x-auto scrollbar-none">
+                <button
+                  type="button"
+                  onClick={() => setSportFilter("all")}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 ${
+                    sportFilter === "all"
+                      ? "bg-[#0F172A] text-white font-bold shadow-2xs"
+                      : "bg-transparent text-slate-600 font-semibold hover:text-slate-950 hover:bg-slate-100"
+                  }`}
+                >
+                  All Sports
+                </button>
+                {sortedSportsList.map((sport: string) => {
+                  const selected = sportFilter.toLowerCase() === sport.toLowerCase();
+                  return (
+                    <button
+                      key={sport}
+                      type="button"
+                      onClick={() => setSportFilter(s => (s.toLowerCase() === sport.toLowerCase() ? "all" : sport))}
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs capitalize transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 ${
+                        selected
+                          ? "bg-[#0F172A] text-white font-bold shadow-2xs"
+                          : "bg-transparent text-slate-600 font-semibold hover:text-slate-950 hover:bg-slate-100"
+                      }`}
+                    >
+                      <SportTechIcon sport={sport} className={cn("w-3.5 h-3.5 shrink-0", selected ? "text-sky-300" : resolveSportLabelColorClass(sport, false))} />
+                      {sport}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {safeTournaments.length === 0 ? (
             <div className="space-y-4">
               {/* Welcome banner for first-time organizers */}
-              <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card/40 to-card/20 p-8">
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
                 <div className="max-w-lg">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Welcome to BidWar</p>
-                  <h2 className="text-2xl font-display font-black text-foreground mb-2">Set up your first auction</h2>
+                  <p className="text-xs font-bold uppercase tracking-widest text-sky-700 mb-3">Welcome to BidWar</p>
+                  <h2 className="text-2xl font-display font-black text-foreground mb-2">Set up your first tournament</h2>
                   <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                    You are a few steps away from running a professional live sports auction. Create your tournament, add teams and players, then go live — it takes less than 30 minutes.
+                    You are a few steps away from running a professional live sports auction or match scoring console. Create your tournament, add teams and players, and go live in minutes.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-xs">
                     {[
                       { step: "1", label: "Create tournament", desc: "Name, sport, teams budget" },
                       { step: "2", label: "Add teams & players", desc: "Franchises and player pool" },
-                      { step: "3", label: "Run practice auction", desc: "Auction control + big screen" },
+                      { step: "3", label: "Run auction or scoring", desc: "Live console + big screen" },
                     ].map(s => (
-                      <div key={s.step} className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px] font-black flex-shrink-0 mt-0.5">{s.step}</span>
+                      <div key={s.step} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">{s.step}</span>
                         <div>
                           <p className="font-semibold text-foreground">{s.label}</p>
                           <p className="text-muted-foreground">{s.desc}</p>
@@ -2294,9 +2417,14 @@ function OrganizerDashboard({
                     ))}
                   </div>
                   <div className="flex items-center gap-4 flex-wrap">
-                    <Button onClick={() => setCreateOpen(true)} size="lg" className="gap-2" disabled={isLocked}>
-                      <Plus className="w-4 h-4" /> Start Tournament Setup
-                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setCreateOpen(true)}
+                      disabled={isLocked}
+                      className="od-btn-primary-dark inline-flex items-center justify-center gap-2 h-11 px-5 text-sm rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-4 h-4 text-white stroke-[2.5]" /> Start Tournament Setup
+                    </button>
                     <a
                       href="/how-to-use"
                       target="_blank"
@@ -2316,7 +2444,7 @@ function OrganizerDashboard({
                 <button
                   type="button"
                   onClick={() => { setStatusFilter("all"); setSportFilter("all"); setSearch(""); }}
-                  className="text-xs text-primary hover:underline"
+                  className="text-xs font-semibold text-sky-700 hover:underline cursor-pointer"
                 >
                   Clear all filters
                 </button>
@@ -2326,8 +2454,17 @@ function OrganizerDashboard({
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-3.5 od-tournament-grid">
               {filteredTournaments.map((t: Tournament, i: number) => {
                 const isAuction = t.auctionEnabled !== false;
-                const isActive = isOrganizerTournamentActive(t);
                 const isCompleted = isOrganizerTournamentCompleted(t);
+                const isLiveRunning = !isCompleted && t.status === "active";
+                const isPaused = !isCompleted && isAuction && t.status === "paused";
+                const isGettingReady = !isCompleted && !isLiveRunning && !isPaused;
+                const statusLabel = isCompleted
+                  ? "Completed"
+                  : isAuction
+                    ? getOrganizerAuctionStatusLabel(t.status)
+                    : t.status === "active"
+                      ? "Live"
+                      : "Getting Ready";
                 const locationStr = formatTournamentLocation(t);
                 const auctionDateStr = isAuction ? formatTournamentDate(t.auctionDate) : null;
                 const tournamentDateStr = formatDateRange(t.matchDates);
@@ -2338,30 +2475,121 @@ function OrganizerDashboard({
                   scoringEnabled: t.scoringEnabled,
                 });
 
+                const cardStateClass = isLocked
+                  ? "border-slate-200 bg-white"
+                  : isCompleted
+                    ? "od-tournament-card--completed"
+                    : isLiveRunning
+                      ? "od-tournament-card--live"
+                      : isGettingReady
+                        ? "od-tournament-card--ready"
+                        : "";
+
                 return (
                 <motion.div
                   key={t.id}
                   className="motion-safe-hover"
                   initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { delay: i * 0.04 }}
-                  whileHover={reduceMotion ? undefined : { y: -2 }}
+                  transition={reduceMotion ? { duration: 0 } : { delay: Math.min(i * 0.035, 0.28) }}
+                  whileHover={reduceMotion ? undefined : { y: -3 }}
                 >
                   <Card
                     aria-disabled={isLocked}
                     className={cn(
-                      "od-tournament-card group relative overflow-hidden rounded-2xl transition-all duration-200",
-                      isLocked ? "border-slate-200 bg-white" : ""
+                      "od-tournament-card group relative overflow-hidden rounded-xl flex flex-col",
+                      cardStateClass,
                     )}
                   >
-                    <div
-                      className={`od-card-decor ${tournamentCardSportDecorClass(t.sport)}`}
-                      aria-hidden
-                    />
-                    <CardContent className="relative z-10 p-3 sm:p-3.5 flex flex-col gap-2 h-full pointer-events-auto">
-                      <div className="flex items-start gap-2 min-w-0">
+                    <div className="od-card-decor" aria-hidden>
+                      <SportTechCardWatermark sport={t.sport} />
+                    </div>
+
+                    {/* ── Top Broadcast Telemetry / Championship Finish Rail ── */}
+                    {!isLocked && isCompleted ? (
+                      <div className="relative z-10 overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#334155] px-3.5 py-2 flex items-center justify-between gap-2 border-b border-slate-700/60">
+                        <div className="od-completed-sheen pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent" aria-hidden />
+                        <div className={cn("relative z-10 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider", resolveSportLabelColorClass(t.sport, true))}>
+                          <SportTechIcon sport={t.sport} className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t.sport}</span>
+                        </div>
+                        <div className="relative z-10 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-white">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" aria-hidden />
+                          <span>Completed</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="relative z-10">
+                        <div
+                          className={cn(
+                            "h-1 w-full relative overflow-hidden",
+                            isLocked
+                              ? "bg-rose-500"
+                              : isLiveRunning
+                                ? "bg-[#059669]"
+                                : isPaused
+                                  ? "bg-orange-500"
+                                  : "bg-indigo-100",
+                          )}
+                          aria-hidden
+                        >
+                          {!isLocked && isLiveRunning && (
+                            <div className="od-telemetry-scan absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/75 to-transparent" />
+                          )}
+                          {!isLocked && isGettingReady && (
+                            <div className="h-full w-2/3 bg-gradient-to-r from-indigo-500 to-indigo-600" />
+                          )}
+                        </div>
+                        <div className="px-3.5 py-2 flex items-center justify-between gap-2 border-b border-slate-200/80">
+                          <div className={cn("flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider", resolveSportLabelColorClass(t.sport, false))}>
+                            <SportTechIcon sport={t.sport} className="w-3.5 h-3.5 shrink-0" />
+                            <span>{t.sport}</span>
+                          </div>
+                          {isLocked ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-50 text-rose-700 border border-rose-200">
+                              <Lock className="w-2.5 h-2.5 text-rose-600" aria-hidden />
+                              Account Locked
+                            </span>
+                          ) : isLiveRunning ? (
+                            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#047857]">
+                              <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                                <span className="od-eq-bar od-eq-bar--1 w-[2.5px] h-3 bg-[#059669] rounded-[1px]" />
+                                <span className="od-eq-bar od-eq-bar--2 w-[2.5px] h-3 bg-[#059669] rounded-[1px]" />
+                                <span className="od-eq-bar od-eq-bar--3 w-[2.5px] h-3 bg-[#059669] rounded-[1px]" />
+                              </span>
+                              <span>{statusLabel}</span>
+                            </div>
+                          ) : isPaused ? (
+                            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#C2410C]">
+                              <span className="flex items-center gap-[2px]" aria-hidden="true">
+                                <span className="w-[2.5px] h-2.5 bg-[#EA580C] rounded-[1px]" />
+                                <span className="w-[2.5px] h-2.5 bg-[#EA580C] rounded-[1px]" />
+                              </span>
+                              <span>{statusLabel}</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#4338CA]">
+                              <span className="flex items-center gap-[2px]" aria-hidden="true">
+                                <span className="od-ready-tick--1 w-1 h-2.5 bg-indigo-600 rounded-[1px]" />
+                                <span className="od-ready-tick--2 w-1 h-2.5 bg-indigo-600 rounded-[1px]" />
+                                <span className="od-ready-tick--3 w-1 h-2.5 bg-indigo-300 rounded-[1px]" />
+                              </span>
+                              <span>{statusLabel}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <CardContent className="relative z-10 p-3.5 flex flex-col gap-2.5 flex-1 pointer-events-auto">
+                      <div className="flex items-start gap-2.5 min-w-0">
                         <div className="shrink-0">
-                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-slate-50 border border-slate-200 p-1 flex items-center justify-center">
+                          <div
+                            className={cn(
+                              "w-11 h-11 sm:w-12 sm:h-12 rounded-lg border p-1 flex items-center justify-center",
+                              isCompleted ? "bg-white border-slate-300" : "bg-slate-50 border-slate-200",
+                            )}
+                          >
                             {logo ? (
                               <img
                                 src={logo}
@@ -2369,81 +2597,44 @@ function OrganizerDashboard({
                                 className="w-full h-full object-contain rounded-lg"
                               />
                             ) : (
-                              <span className="text-2xl select-none" aria-hidden>
-                                {sportEmoji(t.sport)}
-                              </span>
+                              <SportTechIcon sport={t.sport} className={cn("w-6 h-6", resolveSportLabelColorClass(t.sport, false))} />
                             )}
                           </div>
                         </div>
 
-                        <div className="flex-1 min-w-0 pt-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5 pr-1">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-100 border border-slate-200 text-slate-700">
-                              {t.sport}
-                            </span>
-                            {isLocked ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-50 text-rose-700 border border-rose-200">
-                                <Lock className="w-2.5 h-2.5 text-rose-600" aria-hidden />
-                                Account Locked
-                              </span>
-                            ) : (
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border ${
-                                  isActive
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : isCompleted
-                                      ? "bg-sky-50 text-sky-700 border-sky-200"
-                                      : "bg-amber-50 text-amber-800 border-amber-200"
-                                }`}
-                              >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    isActive ? "bg-emerald-600 animate-pulse" : isCompleted ? "bg-sky-600" : "bg-amber-600"
-                                  }`}
-                                  aria-hidden
-                                />
-                                {isAuction
-                                  ? getOrganizerAuctionStatusLabel(t.status)
-                                  : t.status === "active"
-                                    ? "Live"
-                                    : t.status === "completed"
-                                      ? "Completed"
-                                      : "Getting Ready"}
-                              </span>
-                            )}
-
-                            {isAuction && t.licenseStatus !== "active" && !isCompleted && !isLocked && (
-                              pendingLicenseRequests[t.id] ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                  <Clock className="w-2.5 h-2.5" aria-hidden />
-                                  License Requested
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenLicenseRequest(t);
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer"
-                                  title="Upgrade tournament from Trial to Live license"
-                                >
-                                  <Zap className="w-2.5 h-2.5 text-amber-600" aria-hidden />
-                                  Need License
-                                </button>
-                              )
-                            )}
-                          </div>
+                        <div className="flex-1 min-w-0">
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => {
+                              if (isLocked) return;
+                              navigate(
+                                isAuction
+                                  ? auctionOverviewPath(t.id)
+                                  : resolveScoringEntryPath(t.id, t.sport),
+                              );
+                            }}
+                            title={t.name}
+                            className="od-card-title text-left w-full line-clamp-2 cursor-pointer hover:text-sky-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 rounded-sm disabled:cursor-not-allowed"
+                          >
+                            {t.name}
+                          </button>
+                          {locationStr ? (
+                            <div className="flex items-start gap-1 mt-0.5">
+                              <MapPin className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" aria-hidden />
+                              <span className="text-[11px] sm:text-xs font-medium text-slate-600 leading-tight line-clamp-2">{locationStr}</span>
+                            </div>
+                          ) : null}
                         </div>
 
-                        <div className="od-card-actions relative z-20 shrink-0 self-start -mr-0.5">
+                        <div className="od-card-actions relative z-20 shrink-0 self-start -mr-1 -mt-0.5">
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground/70 hover:text-foreground hover:bg-white/10 shrink-0 pointer-events-auto"
+                              className="h-10 w-10 sm:h-8 sm:w-8 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 pointer-events-auto"
                               disabled={isLocked}
                               aria-label={`Actions for ${t.name}`}
                               onPointerDown={(e) => e.stopPropagation()}
@@ -2462,24 +2653,24 @@ function OrganizerDashboard({
                               }
                               className="gap-2 cursor-pointer font-semibold"
                             >
-                              <Trophy className="w-3.5 h-3.5 text-primary" /> Manage Tournament
+                              <Trophy className="w-3.5 h-3.5 text-slate-700" /> Manage Tournament
                             </DropdownMenuItem>
                             {isAuction && t.licenseStatus !== "active" && !isCompleted && (
                               <DropdownMenuItem
                                 disabled={isLocked}
                                 onClick={() => handleOpenLicenseRequest(t)}
-                                className="gap-2 cursor-pointer text-amber-700 dark:text-amber-400 font-semibold"
+                                className="gap-2 cursor-pointer text-indigo-700 font-semibold"
                               >
-                                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                                <Zap className="w-3.5 h-3.5 text-indigo-600" />
                                 {pendingLicenseRequests[t.id] ? "License Under Review" : "Request Live License"}
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem onClick={() => navigate(`/tournament/${t.id}/settings`)} className="gap-2 cursor-pointer">
-                              <SlidersHorizontal className="w-3.5 h-3.5 text-muted-foreground" /> Settings
+                              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" /> Settings
                             </DropdownMenuItem>
                             {isAuction && (
                               <DropdownMenuItem onClick={() => navigate(`/tournament/${t.id}/liveviewer`)} className="gap-2 cursor-pointer">
-                                <Tv className="w-3.5 h-3.5 text-sky-400" /> LED Big Screen
+                                <Tv className="w-3.5 h-3.5 text-sky-600" /> LED Big Screen
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem
@@ -2492,7 +2683,7 @@ function OrganizerDashboard({
                               }
                               className="gap-2 cursor-pointer"
                             >
-                              <Share2 className="w-3.5 h-3.5 text-amber-400" />{" "}
+                              <Share2 className="w-3.5 h-3.5 text-slate-600" />{" "}
                               {isAuction ? "Share Links" : "Tournament Settings"}
                             </DropdownMenuItem>
                             {isAuction && (
@@ -2504,9 +2695,9 @@ function OrganizerDashboard({
                                   className="gap-2 cursor-pointer"
                                 >
                                   {downloadingRulesTid === t.id ? (
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
                                   ) : (
-                                    <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                                    <Download className="w-3.5 h-3.5 text-slate-500" />
                                   )}
                                   Download Rules PDF
                                 </DropdownMenuItem>
@@ -2517,51 +2708,52 @@ function OrganizerDashboard({
                         </div>
                       </div>
 
-                      <h3
-                        className="font-display font-bold text-base sm:text-[1.05rem] leading-snug text-foreground line-clamp-2 pr-1 cursor-pointer hover:text-primary transition-colors"
-                        title={t.name}
-                        onClick={() => {
-                          if (isLocked) return;
-                          navigate(
-                            isAuction
-                              ? auctionOverviewPath(t.id)
-                              : resolveScoringEntryPath(t.id, t.sport),
-                          );
-                        }}
-                      >
-                        {t.name}
-                      </h3>
-
-                      <div className="space-y-1.5 pt-1 border-t border-border text-[11px] sm:text-xs flex-1 min-h-0">
-                        {locationStr ? (
-                          <div className="flex items-start gap-1 text-muted-foreground">
-                            <MapPin className="w-3 h-3 text-primary shrink-0 mt-0.5" aria-hidden />
-                            <span className="font-medium text-foreground leading-tight line-clamp-2">{locationStr}</span>
-                          </div>
-                        ) : null}
-
-                        <div className="flex flex-col gap-0.5 text-foreground">
+                      <div className="space-y-1.5 pt-2 border-t border-slate-200/80 text-[11px] sm:text-xs flex-1 min-h-0">
+                        <div className="flex flex-col gap-0.5 text-foreground tabular-nums">
                           {auctionDateStr && (
                             <p className="leading-tight">
-                              <span>Auction Date</span>
-                              <span className="px-1">:</span>
-                              <span className="font-semibold">{auctionDateStr}</span>
+                              <span className="text-slate-500">Auction Date: </span>
+                              <span className="font-semibold text-slate-900">{auctionDateStr}</span>
                             </p>
                           )}
 
                           {tournamentDateStr ? (
                             <p className="leading-tight">
-                              <span>Tournament Date</span>
-                              <span className="px-1">:</span>
-                              <span className="font-semibold">{tournamentDateStr}</span>
+                              <span className="text-slate-500">Tournament Date: </span>
+                              <span className="font-semibold text-slate-900">{tournamentDateStr}</span>
                             </p>
                           ) : (
-                            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
-                              <Calendar className="w-3 h-3 text-muted-foreground/50 shrink-0" />
-                              <span>Created {new Date(t.createdAt).toLocaleDateString("en-IN")}</span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                              <Calendar className="w-3 h-3 text-slate-400 shrink-0" aria-hidden />
+                              <span>Created {formatTournamentDate(t.createdAt)}</span>
                             </div>
                           )}
                         </div>
+
+                        {isAuction && t.licenseStatus !== "active" && !isCompleted && !isLocked && (
+                          <div className="pt-1">
+                            {pendingLicenseRequests[t.id] ? (
+                              <span className="inline-flex items-center gap-1.5 pl-2 border-l-2 border-indigo-500 text-[11px] font-bold text-indigo-700">
+                                <Clock className="w-3 h-3 text-indigo-600 shrink-0" aria-hidden />
+                                License Requested
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenLicenseRequest(t);
+                                }}
+                                className="group/lic inline-flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-r-md border-l-2 border-indigo-500 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50/80 hover:text-indigo-950 transition-colors cursor-pointer"
+                                title="Upgrade tournament from Trial to Live license"
+                              >
+                                <Zap className="w-3 h-3 text-indigo-600 shrink-0" aria-hidden />
+                                <span>Need License</span>
+                                <ArrowRight className="w-3 h-3 text-indigo-600 transition-transform group-hover/lic:translate-x-0.5" aria-hidden />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-stretch gap-2 pt-1.5 mt-auto">
@@ -2724,7 +2916,7 @@ export default function OrganizerPortal() {
   }
 
   return (
-    <div data-surface="organizer" className="bw-organizer-light min-h-screen bg-background text-foreground relative selection:bg-primary selection:text-primary-foreground">
+    <div data-surface="organizer" className="bw-organizer-light min-h-screen bg-background text-foreground relative selection:bg-slate-900 selection:text-white">
       <AnimatePresence mode="wait">
         {organizer && needsMobile ? (
           <motion.div key="complete-profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
