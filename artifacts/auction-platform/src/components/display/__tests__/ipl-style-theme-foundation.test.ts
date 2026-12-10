@@ -7,6 +7,7 @@ import {
   resolveStageTheme,
 } from "@/lib/led-stage-theme";
 import { IPL_STYLE_THEME, THEME_PRESETS, getThemeById } from "../v1/themes";
+import { formatLedDateDDMMYYYY } from "@/lib/led-view/format-led-date";
 
 describe("LED Design System Separation: Standard vs IPL Style", () => {
   it("keeps Standard as the default design system and preserves all 5 Standard colour variations", () => {
@@ -94,7 +95,8 @@ describe("LED Design System Separation: Standard vs IPL Style", () => {
     );
     expect(stageTheme).toEqual(IPL_STYLE_THEME);
     expect(stageTheme.designSystem).toBe("ipl-style");
-    expect(stageTheme.vars["--stage-bg"]).toBe("#050C24");
+    expect(stageTheme.vars["--stage-bg"]).toBe("#0B0A2B");
+    expect(stageTheme.vars["--stage-surface"]).toBe("#131247");
     expect(stageTheme.vars["--accent"]).toBe("#A3E635");
     expect(stageTheme.vars["--led-pattern-image"]).toContain("bidwar-broadcast-texture-c.svg");
   });
@@ -115,5 +117,13 @@ describe("LED Design System Separation: Standard vs IPL Style", () => {
     expect(THEME_PRESETS.map((t) => t.id)).toEqual(["gold", "sapphire", "emerald", "crimson"]);
     expect("ipl-style" in DISPLAY_THEMES).toBe(false);
     expect(getThemeById("ipl-style")).toEqual(IPL_STYLE_THEME);
+  });
+
+  it("formats tournament dates as DD-MM-YYYY without timezone shifts", () => {
+    expect(formatLedDateDDMMYYYY("2026-11-29")).toBe("29-11-2026");
+    expect(formatLedDateDDMMYYYY("2026-12-10T18:30:00Z")).toBe("10-12-2026");
+    expect(formatLedDateDDMMYYYY("29-11-2026")).toBe("29-11-2026");
+    expect(formatLedDateDDMMYYYY("29/11/2026")).toBe("29-11-2026");
+    expect(formatLedDateDDMMYYYY(null)).toBe("");
   });
 });

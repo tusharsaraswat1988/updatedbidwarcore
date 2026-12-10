@@ -13,10 +13,13 @@ function overlayIsLive(overlay: LedPurseBoosterOverlayView | null, now: number):
 export const PurseBoosterLedOverlay = memo(function PurseBoosterLedOverlay({
   overlay,
   unit = "points",
+  designSystem = "standard",
 }: {
   overlay: LedPurseBoosterOverlayView | null;
   unit?: AuctionUnit;
+  designSystem?: "standard" | "ipl-style";
 }) {
+  const isIplStyle = designSystem === "ipl-style";
   const [now, setNow] = useState(() => Date.now());
   const live = overlayIsLive(overlay, now);
   const animationKey = overlay ? `${overlay.batchId}:${overlay.replayKey}` : "idle";
@@ -66,9 +69,27 @@ export const PurseBoosterLedOverlay = memo(function PurseBoosterLedOverlay({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.98 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-[94cqw] overflow-hidden rounded-2xl border border-amber-300/30 bg-[#070b16]/95 shadow-[0_24px_80px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+          className={`relative w-full max-w-[94cqw] overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.7)] backdrop-blur-xl ${
+            isIplStyle
+              ? "border-2 border-[#60A5FA]/50 bg-[#060B24]/96"
+              : "rounded-2xl border border-amber-300/30 bg-[#070b16]/95"
+          }`}
+          style={
+            isIplStyle
+              ? {
+                  clipPath:
+                    "polygon(0.9cqw 0, 100% 0, 100% calc(100% - 0.9cqw), calc(100% - 0.9cqw) 100%, 0 100%, 0 0.9cqw)",
+                }
+              : undefined
+          }
         >
-          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-80" />
+          <div
+            className={`absolute inset-x-0 top-0 h-[3px] opacity-85 ${
+              isIplStyle
+                ? "bg-gradient-to-r from-[#F97316] via-[#A3E635] to-[#38BDF8]"
+                : "bg-gradient-to-r from-transparent via-amber-300 to-transparent"
+            }`}
+          />
           <div className="absolute -left-24 top-0 h-full w-48 rotate-12 bg-amber-300/10 blur-3xl" />
           <div className="absolute -right-24 top-0 h-full w-48 -rotate-12 bg-emerald-400/10 blur-3xl" />
 
@@ -79,7 +100,9 @@ export const PurseBoosterLedOverlay = memo(function PurseBoosterLedOverlay({
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.08 }}
-                  className="text-[clamp(0.55rem,0.85cqw,0.75rem)] font-mono uppercase tracking-[0.45em] text-amber-200/75"
+                  className={`text-[clamp(0.55rem,0.85cqw,0.75rem)] font-mono uppercase tracking-[0.45em] ${
+                    isIplStyle ? "text-[#A3E635]" : "text-amber-200/75"
+                  }`}
                 >
                   Purse Booster Applied
                 </motion.p>
@@ -87,7 +110,9 @@ export const PurseBoosterLedOverlay = memo(function PurseBoosterLedOverlay({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.12 }}
-                  className="mt-0.5 font-['Bebas_Neue'] text-[clamp(1.8rem,3.4cqw,3.8rem)] leading-none tracking-[0.08em] text-white"
+                  className={`mt-0.5 text-[clamp(1.8rem,3.4cqw,3.8rem)] leading-none tracking-[0.08em] text-white ${
+                    isIplStyle ? "font-['Barlow_Condensed'] font-extrabold" : "font-['Bebas_Neue']"
+                  }`}
                 >
                   +{formatINRFull(overlay.boosterAmount, unit)}
                 </motion.h2>

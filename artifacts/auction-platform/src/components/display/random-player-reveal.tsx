@@ -125,6 +125,7 @@ export type RandomPlayerRevealProps = {
   startedAt?: number;
   onComplete: () => void;
   sport?: string;
+  designSystem?: "standard" | "ipl-style";
 };
 
 export const RandomPlayerReveal = memo(function RandomPlayerReveal({
@@ -136,7 +137,9 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
   startedAt,
   onComplete,
   sport = "cricket",
+  designSystem = "standard",
 }: RandomPlayerRevealProps) {
+  const isIplStyle = designSystem === "ipl-style";
   const shouldReduceMotion = useReducedMotion();
   const baseTimeRef = useRef(startedAt ?? Date.now());
   const onCompleteRef = useRef(onComplete);
@@ -265,8 +268,11 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
   // -------------------------------------------------------------
   // FULL BROADCAST REVEAL ANIMATION — IPL BROADCAST EDITION
   // -------------------------------------------------------------
-  const metallicGoldBg =
-    "linear-gradient(135deg, #FCE38A 0%, #E5B842 48%, #B8861B 100%)";
+  const metallicGoldBg = isIplStyle
+    ? "linear-gradient(135deg, #BEF264 0%, #A3E635 55%, #84CC16 100%)"
+    : "linear-gradient(135deg, #FCE38A 0%, #E5B842 48%, #B8861B 100%)";
+  const accentHex = isIplStyle ? "#A3E635" : "#F5D061";
+  const accentBorderHex = isIplStyle ? "rgba(163, 230, 53, 0.7)" : "rgba(229, 184, 66, 0.65)";
 
   return (
     <motion.div
@@ -275,8 +281,9 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
       exit={{ opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
       className="absolute inset-0 z-50 overflow-hidden flex flex-col justify-between text-white select-none pointer-events-none font-['Barlow_Condensed']"
       style={{
-        background:
-          "radial-gradient(ellipse 90% 65% at 50% 25%, #0D1F4D 0%, #060E26 56%, #030712 100%)",
+        background: isIplStyle
+          ? "radial-gradient(ellipse 95% 70% at 50% 30%, #13256B 0%, #0B1442 48%, #060B24 100%)"
+          : "radial-gradient(ellipse 90% 65% at 50% 25%, #0D1F4D 0%, #060E26 56%, #030712 100%)",
       }}
       data-testid="random-player-reveal"
       role="region"
@@ -322,7 +329,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
             <Shuffle className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div>
-            <div className="text-xs font-extrabold tracking-[0.22em] text-[#F5D061] uppercase leading-none mb-1 font-['Space_Grotesk']">
+            <div
+              className="text-xs font-extrabold tracking-[0.22em] uppercase leading-none mb-1 font-['Space_Grotesk']"
+              style={{ color: accentHex }}
+            >
               LIVE PLAYER AUCTION
             </div>
             <div className="font-['Barlow_Condensed'] font-black text-2xl sm:text-3xl tracking-[0.04em] uppercase text-white leading-none">
@@ -332,7 +342,11 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
         </div>
 
         {/* Clean Broadcast Phase Plate */}
-        <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-md border border-[#E5B842]/45 bg-[#0B1738]">
+        <div
+          className={`flex items-center gap-2.5 px-4 py-1.5 rounded-md border ${
+            isIplStyle ? "border-[#60A5FA]/50 bg-[#0B1648]" : "border-[#E5B842]/45 bg-[#0B1738]"
+          }`}
+        >
           <span
             className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]"
             style={{ animation: "auction-pulse-dot 1.2s ease-in-out infinite" }}
@@ -373,7 +387,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                   phase === "B" ? "scale-105" : "scale-100"
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] uppercase text-[#F5D061] font-['Space_Grotesk']">
+                <div
+                  className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] uppercase font-['Space_Grotesk']"
+                  style={{ color: accentHex }}
+                >
                   <Crosshair className={`w-3.5 h-3.5 ${phase === "A" ? "animate-spin" : ""}`} />
                   <span>{phase === "B" ? "SELECTED" : "NEXT UP"}</span>
                 </div>
@@ -382,22 +399,24 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                 <div
                   className="relative w-full h-72 sm:h-80 rounded-md overflow-hidden border-2 transition-colors duration-300"
                   style={{
-                    borderColor:
-                      phase === "B"
-                        ? "#F5D061"
-                        : "rgba(229, 184, 66, 0.65)",
+                    borderColor: phase === "B" ? accentHex : accentBorderHex,
                     boxShadow:
                       phase === "B"
-                        ? "0 0 28px rgba(229, 184, 66, 0.35), inset 0 0 20px rgba(56, 189, 248, 0.14)"
+                        ? isIplStyle
+                          ? "0 0 28px rgba(163, 230, 53, 0.35), inset 0 0 20px rgba(56, 189, 248, 0.16)"
+                          : "0 0 28px rgba(229, 184, 66, 0.35), inset 0 0 20px rgba(56, 189, 248, 0.14)"
                         : "0 0 16px rgba(56, 189, 248, 0.16)",
                   }}
                 >
                   <div
                     className="absolute inset-x-0 top-1/2 h-[2px] opacity-85"
                     style={{
-                      background:
-                        "linear-gradient(to right, transparent, #FCE38A, transparent)",
-                      boxShadow: "0 0 10px rgba(252, 227, 138, 0.8)",
+                      background: isIplStyle
+                        ? "linear-gradient(to right, transparent, #A3E635, transparent)"
+                        : "linear-gradient(to right, transparent, #FCE38A, transparent)",
+                      boxShadow: isIplStyle
+                        ? "0 0 10px rgba(163, 230, 53, 0.8)"
+                        : "0 0 10px rgba(252, 227, 138, 0.8)",
                       animation: "auction-reveal-scanline 1.1s ease-in-out infinite alternate",
                     }}
                   />
@@ -484,7 +503,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
 
                       {/* Bottom Identity — Bold Thick LED Typography */}
                       <div className="relative z-10">
-                        <div className="text-xs font-extrabold uppercase tracking-wider truncate text-[#F5D061] font-['Space_Grotesk']">
+                        <div
+                          className="text-xs font-extrabold uppercase tracking-wider truncate font-['Space_Grotesk']"
+                          style={{ color: accentHex }}
+                        >
                           {player.roleRaw || roleLabel}
                         </div>
                         <div className="font-['Barlow_Condensed'] font-black text-[26px] text-white uppercase tracking-[0.02em] leading-[1.02] line-clamp-1">
@@ -508,10 +530,13 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
               initial={{ scale: 0.95, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-              className="relative flex flex-col md:flex-row items-stretch gap-7 sm:gap-9 max-w-5xl w-full p-6 sm:p-8 rounded-lg border border-[#E5B842]/55 z-30 overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.75)]"
+              className={`relative flex flex-col md:flex-row items-stretch gap-7 sm:gap-9 max-w-5xl w-full p-6 sm:p-8 rounded-lg border z-30 overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.75)] ${
+                isIplStyle ? "border-[#60A5FA]/55" : "border-[#E5B842]/55"
+              }`}
               style={{
-                background:
-                  "linear-gradient(135deg, #0D1E4A 0%, #07122E 58%, #04091A 100%)",
+                background: isIplStyle
+                  ? "linear-gradient(135deg, #13256B 0%, #0B1442 58%, #060B24 100%)"
+                  : "linear-gradient(135deg, #0D1E4A 0%, #07122E 58%, #04091A 100%)",
               }}
             >
               {/* Metallic Top Accent Bar */}
@@ -525,11 +550,17 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                 initial={{ opacity: 0.6, scale: 0.95 }}
                 animate={{ opacity: 0, scale: 1.08 }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
-                className="absolute inset-0 rounded-lg border-2 border-[#FCE38A] pointer-events-none"
+                className={`absolute inset-0 rounded-lg border-2 pointer-events-none ${
+                  isIplStyle ? "border-[#A3E635]" : "border-[#FCE38A]"
+                }`}
               />
 
               {/* Left Hero 4:5 Portrait Frame */}
-              <div className="relative w-48 sm:w-56 md:w-64 aspect-[4/5] shrink-0 rounded-md overflow-hidden border border-[#E5B842]/70 bg-[#040A1C] flex items-center justify-center self-center shadow-xl">
+              <div
+                className={`relative w-48 sm:w-56 md:w-64 aspect-[4/5] shrink-0 rounded-md overflow-hidden border bg-[#040A1C] flex items-center justify-center self-center shadow-xl ${
+                  isIplStyle ? "border-[#A3E635]/70" : "border-[#E5B842]/70"
+                }`}
+              >
                 {showHeroPhoto ? (
                   <>
                     <img
@@ -617,7 +648,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                         <span className="text-xs font-extrabold uppercase tracking-wider text-slate-300 font-['Space_Grotesk']">
                           {spec.label}:{" "}
                         </span>
-                        <span className="text-sm sm:text-base font-extrabold uppercase text-[#F5D061] font-['Space_Grotesk']">
+                        <span
+                          className="text-sm sm:text-base font-extrabold uppercase font-['Space_Grotesk']"
+                          style={{ color: accentHex }}
+                        >
                           {spec.value}
                         </span>
                       </div>
@@ -637,7 +671,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
                   </div>
 
                   <div className="flex flex-col items-center sm:items-end gap-1.5 min-w-[210px]">
-                    <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-[#F5D061] font-['Space_Grotesk']">
+                    <div
+                      className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] font-['Space_Grotesk']"
+                      style={{ color: accentHex }}
+                    >
                       <Sparkles className="w-4 h-4" />
                       <span>ENTERING AUCTION BLOCK</span>
                     </div>
@@ -664,7 +701,10 @@ export const RandomPlayerReveal = memo(function RandomPlayerReveal({
       {/* ── CLEAN BROADCAST FOOTER (No technical/random-draw jargon) ── */}
       <footer className="relative z-20 px-8 py-3 border-t border-white/15 bg-[#040A1C]/90 flex items-center justify-between text-xs sm:text-sm font-['Space_Grotesk']">
         <div className="flex items-center gap-2.5">
-          <span className="font-extrabold uppercase tracking-[0.14em] text-[#F5D061]">
+          <span
+            className="font-extrabold uppercase tracking-[0.14em]"
+            style={{ color: accentHex }}
+          >
             REMAINING POOL
           </span>
           <span className="text-white/30">•</span>

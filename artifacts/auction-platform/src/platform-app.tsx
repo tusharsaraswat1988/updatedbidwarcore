@@ -51,6 +51,9 @@ const AdminIntelligence = lazyWithRetry(() => import("@/pages/admin-intelligence
 const ObsV2OverlayPreview = lazyWithRetry(() => import("@/pages/obs-v2-overlay-preview"));
 /** Design preview sandbox — not production. Remove/gate after approval. */
 const SoldPosterV2Preview = lazyWithRetry(() => import("@/pages/sold-poster-v2-preview"));
+const IplLedPreview = import.meta.env.DEV
+  ? lazyWithRetry(() => import("@/pages/ipl-led-preview"))
+  : null;
 const ObsV2Overlay = lazyWithRetry(() => import("@/pages/obs-v2-overlay"));
 /** @deprecated Prefer /obs/v2 — kept for bookmarks during rollout */
 const ObsLabOverlayPreview = lazyWithRetry(() => import("@/pages/obs-v2-overlay-preview"));
@@ -225,6 +228,9 @@ function PlatformRouter() {
         <Route path="/tournament/:id/score-display" component={RedirectToScoringApp} />
         {/* SOLD Poster V2 design preview - standalone sandbox, not production */}
         <Route path="/poster-v2-preview" component={SoldPosterV2Preview} />
+        {import.meta.env.DEV && IplLedPreview && (
+          <Route path="/ipl-led-preview" component={IplLedPreview} />
+        )}
         <Route path="/preview-loader">
           {() => {
             const search = typeof window !== "undefined" ? window.location.search : "";

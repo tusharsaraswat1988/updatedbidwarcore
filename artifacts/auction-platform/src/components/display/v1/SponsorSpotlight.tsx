@@ -14,6 +14,7 @@ import type {
   LiveSponsorTier,
 } from "@/lib/led-view/types";
 import { cn } from "@/lib/utils";
+import { useStageTheme } from "./StageThemeProvider";
 
 const SPOTLIGHT_HOLD_MS = 4800;
 const TITLE_HOLD_MS = 5600;
@@ -1041,6 +1042,8 @@ export const SponsorSpotlight = memo(function SponsorSpotlight({
   sponsors: LiveSponsorDTO[];
   snapshot?: AuctionSpotlightSnapshot;
 }) {
+  const { theme } = useStageTheme();
+  const isIplStyle = theme.designSystem === "ipl-style";
   const slides = useMemo(() => buildSpotlightSlides(sponsors), [sponsors]);
   const { index, activeSlide } = useSpotlightRotation(slides);
   const kpiItems = useMemo(() => buildSpotlightKpis(snapshot), [snapshot]);
@@ -1053,9 +1056,13 @@ export const SponsorSpotlight = memo(function SponsorSpotlight({
     <div
       className="relative flex h-full w-full items-center justify-center overflow-hidden px-[4%] pt-[4.2cqh] pb-[1.8cqh]"
       style={{
-        background: isLive
-          ? "linear-gradient(160deg, #0D1E47 0%, #060C1D 54%, #140920 100%)"
-          : "linear-gradient(160deg, #081533 0%, #040814 54%, #0B0616 100%)",
+        background: isIplStyle
+          ? isLive
+            ? "linear-gradient(160deg, rgba(30, 27, 110, 0.56) 0%, rgba(11, 10, 43, 0.34) 54%, rgba(28, 21, 74, 0.54) 100%)"
+            : "linear-gradient(160deg, rgba(19, 18, 71, 0.54) 0%, rgba(11, 10, 43, 0.30) 54%, rgba(24, 15, 62, 0.52) 100%)"
+          : isLive
+            ? "linear-gradient(160deg, #0D1E47 0%, #060C1D 54%, #140920 100%)"
+            : "linear-gradient(160deg, #081533 0%, #040814 54%, #0B0616 100%)",
       }}
     >
       {/* Animated Broadcast Status Tab centered directly below Top Header */}

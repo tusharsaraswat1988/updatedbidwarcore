@@ -33,6 +33,7 @@ import {
 } from "@/lib/led-display-typography";
 import { normalizeAuctionUnit, formatAuctionAmount } from "@workspace/api-base/auction-unit";
 import { cldUrl } from "@/lib/cloudinary";
+import { useStageTheme } from "./StageThemeProvider";
 import { PlayerDirectoryOverlay } from "./player-directory-overlay";
 
 function LedPoweredByFooter({ text }: { text?: string }) {
@@ -105,6 +106,8 @@ export const EffectsLayer = memo(function EffectsLayer({
     totalPlayers,
     remaining,
   } = view;
+  const { theme } = useStageTheme();
+  const isIplStyle = theme.designSystem === "ipl-style";
   const teams = state.teams;
   const auctionUnit = normalizeAuctionUnit(tournament.auctionUnit);
 
@@ -327,7 +330,13 @@ export const EffectsLayer = memo(function EffectsLayer({
     const poweredBy = branding?.poweredByText ?? "Powered by BidWar";
     return (
       <div className={`absolute inset-0 z-30 grid grid-rows-[6.6cqh_1fr_auto] pointer-events-none overflow-hidden ${LED_STAGE_FONT_CLASS}`}>
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-950 via-black to-orange-950" />
+        <div
+          className={
+            isIplStyle
+              ? "absolute inset-0 bg-gradient-to-br from-[#1E1B6E]/70 via-[#0B0A2B]/55 to-[#131247]/70"
+              : "absolute inset-0 bg-gradient-to-br from-amber-950 via-black to-orange-950"
+          }
+        />
         <div
           className="absolute inset-0 opacity-30"
           style={{
@@ -387,7 +396,13 @@ export const EffectsLayer = memo(function EffectsLayer({
     const showMinutes = breakInfo.secondsLeft >= 60;
     return (
       <div className="absolute inset-0 z-30 grid place-items-center pointer-events-none overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-black via-slate-950 to-black" />
+        <div
+          className={
+            isIplStyle
+              ? "absolute inset-0 bg-gradient-to-br from-[#131247]/72 via-[#0B0A2B]/58 to-[#1E1B6E]/72"
+              : "absolute inset-0 bg-gradient-to-br from-black via-slate-950 to-black"
+          }
+        />
         <div
           className="absolute inset-0"
           style={{
@@ -467,7 +482,7 @@ export const EffectsLayer = memo(function EffectsLayer({
 
     return (
       <div className={`absolute inset-0 z-30 grid grid-rows-[6.6cqh_1fr] pointer-events-none ${LED_STAGE_FONT_CLASS}`}>
-        <div className="absolute inset-0 bg-[#070b1a]" />
+        <div className={isIplStyle ? "absolute inset-0 bg-[#0B0A2B]/65" : "absolute inset-0 bg-[#070b1a]"} />
         <LedOverlayTopBar
           tournamentName={tournament.name}
           tournamentLogoUrl={tournament.logoUrl}
@@ -726,7 +741,7 @@ export const EffectsLayer = memo(function EffectsLayer({
     const animKey = topSoldPlayers.map((p) => `${p.id}:${p.soldPrice}`).join("|");
     return (
       <div className={`absolute inset-0 z-30 overflow-hidden ${LED_STAGE_FONT_CLASS}`}>
-        <div className="absolute inset-0 bg-[#070b1a]" />
+        <div className={isIplStyle ? "absolute inset-0 bg-[#0B0A2B]/65" : "absolute inset-0 bg-[#070b1a]"} />
         <div
           className="absolute inset-0 opacity-40"
           style={{

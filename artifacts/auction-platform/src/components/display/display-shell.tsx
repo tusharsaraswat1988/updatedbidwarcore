@@ -17,12 +17,23 @@ import { AudioUnlockButton } from "./audio-unlock-button";
 import { DisplayConnectionBanner } from "./display-connection-banner";
 import { DisplayStageViewport } from "./display-stage-viewport";
 import { LedStageContent, StageThemeProvider } from "./v1";
+import { useStageTheme } from "./v1/StageThemeProvider";
+import { IplStageContent } from "./ipl";
+import type { LedView } from "@/lib/led-view/types";
 import { BootSplash } from "@/components/boot-splash";
 import { resolveReconnectStandby } from "./display-reconnect-standby";
 import type { AudioSettings } from "@/lib/audio-manager";
 import { resolveBroadcastAudioUrls } from "@workspace/api-base/platform-audio";
 import type { PlatformAudioDefaults } from "@workspace/api-base/platform-audio";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
+
+function LedStageRouter({ view, tournamentId }: { view: LedView; tournamentId: number }) {
+  const { theme } = useStageTheme();
+  if (theme.designSystem === "ipl-style") {
+    return <IplStageContent view={view} tournamentId={tournamentId} />;
+  }
+  return <LedStageContent view={view} tournamentId={tournamentId} />;
+}
 
 /**
  * DisplayShell — single owner of realtime auction state for the LED broadcast screen.
@@ -139,7 +150,7 @@ export function DisplayShell({
   return (
     <DisplayStageViewport>
       <StageThemeProvider initialTheme={resolvedTheme}>
-        <LedStageContent view={view} tournamentId={tournamentId} />
+        <LedStageRouter view={view} tournamentId={tournamentId} />
       </StageThemeProvider>
 
       <DisplayConnectionBanner

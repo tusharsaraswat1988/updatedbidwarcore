@@ -1573,3 +1573,96 @@
   text-shadow: 0 2px 4px rgba(0,0,0,0.85);
   animation: team-wise-number-settle 0.4s ease-out;
 }
+
+/* ── IPL Style Signature Broadcast Texture C: Seamless GPU Drift & Light Sweep ── */
+@keyframes ipl-texture-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(240px, 240px, 0);
+  }
+}
+
+@keyframes ipl-light-sweep {
+  0%, 100% {
+    transform: translate3d(-22%, 0, 0);
+  }
+  50% {
+    transform: translate3d(22%, 0, 0);
+  }
+}
+
+.ipl-signature-texture {
+  position: absolute;
+  inset: -240px;
+  pointer-events: none;
+  will-change: transform;
+  animation: ipl-texture-drift 40s linear infinite;
+}
+
+.ipl-signature-sweep {
+  position: absolute;
+  inset: 0;
+  left: -50%;
+  width: 200%;
+  pointer-events: none;
+  will-change: transform;
+  background: linear-gradient(
+    112deg,
+    transparent 12%,
+    rgba(37, 99, 235, 0.14) 30%,
+    rgba(163, 230, 53, 0.05) 39%,
+    transparent 52%,
+    rgba(2, 1, 16, 0.24) 68%,
+    rgba(59, 130, 246, 0.11) 82%,
+    transparent 94%
+  );
+  animation: ipl-light-sweep 34s ease-in-out infinite;
+}
+
+@keyframes ipl-floodlight-breath {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.ipl-stadium-floodlights {
+  animation: ipl-floodlight-breath 28s ease-in-out infinite;
+}
+
+@keyframes ipl-outcome-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+[data-led-design-system="ipl-style"] h1 {
+  color: var(--stage-text, #F8FAFC) !important;
+}
+
+.ipl-outcome-enter {
+  animation: ipl-outcome-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipl-signature-texture,
+  .ipl-signature-sweep,
+  .ipl-stadium-floodlights,
+  [data-led-design-system="ipl-style"] h1 {
+  color: var(--stage-text, #F8FAFC) !important;
+}
+
+.ipl-outcome-enter {
+    animation: none;
+    transform: none;
+  }
+}

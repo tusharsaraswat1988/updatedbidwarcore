@@ -108,8 +108,8 @@ export const IPL_STYLE_DISPLAY_THEME: DisplayTheme = {
   designSystem: "ipl-style",
   label: "IPL Style",
   dot: "#A3E635",
-  bg: "#050C24",
-  secondaryGlow: "rgba(59, 130, 246, 0.38)",
+  bg: "#0B0A2B",
+  secondaryGlow: "rgba(99, 102, 241, 0.38)",
   accentColor: "#A3E635",
   stagePreset: "ipl-style",
 };
