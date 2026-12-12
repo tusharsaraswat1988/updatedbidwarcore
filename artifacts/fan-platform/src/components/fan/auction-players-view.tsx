@@ -221,7 +221,7 @@ export function AuctionPlayersView({
   const isSearching = searchQuery.trim().length > 0;
 
   return (
-    <section aria-label="Players directory" className="space-y-3 pb-8">
+    <section aria-label="Players directory" className="space-y-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-8">
       {/* Header */}
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-display text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -359,7 +359,7 @@ export function AuctionPlayersView({
               <article
                 key={player.id}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border bg-white p-2.5 sm:p-3 transition-colors dark:bg-[#11192B]",
+                  "min-w-0 flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-white p-2.5 sm:p-3 transition-colors dark:bg-[#11192B]",
                   isPremiumTag
                     ? "border-amber-400/70 bg-gradient-to-r from-amber-50/50 via-white to-white dark:border-amber-400/40 dark:from-amber-500/[0.07] dark:via-[#11192B] dark:to-[#11192B]"
                     : "border-slate-200/90 dark:border-white/10",
@@ -410,7 +410,7 @@ export function AuctionPlayersView({
 
                   {/* Team acquired by (for sold/retained players) */}
                   {acquired && displayTeamName && (
-                    <p className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 min-w-0">
+                    <p className="flex items-center gap-1.5 pt-0.5 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 min-w-0">
                       {buyer?.logoUrl ? (
                         <img
                           src={cldUrl(buyer.logoUrl, "teamLogo") || buyer.logoUrl}
@@ -425,7 +425,7 @@ export function AuctionPlayersView({
                           style={{ backgroundColor: buyer?.color || "#f59e0b" }}
                         />
                       )}
-                      <span className="break-words">{displayTeamName}</span>
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{displayTeamName}</span>
                     </p>
                   )}
 

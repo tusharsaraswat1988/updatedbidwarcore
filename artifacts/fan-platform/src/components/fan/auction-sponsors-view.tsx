@@ -103,7 +103,7 @@ function SponsorShowcaseItem({
   const inner = (
     <div
       className={cn(
-        "group flex flex-col items-center text-center",
+        "group min-w-0 flex flex-col items-center text-center",
         variant === "title" &&
           "relative rounded-2xl border border-slate-200/80 bg-white/75 px-5 py-6 shadow-[0_8px_28px_-14px_rgba(15,41,66,0.16)] dark:border-white/10 dark:bg-white/[0.03]",
         variant === "co" &&
@@ -149,7 +149,7 @@ function SponsorShowcaseItem({
       <div className={cn("w-full min-w-0", variant === "title" ? "mt-4" : "mt-3")}>
         <p
           className={cn(
-            "text-slate-800 dark:text-slate-100 leading-snug break-words",
+            "text-slate-800 dark:text-slate-100 leading-snug break-words [overflow-wrap:anywhere]",
             variant === "title" && "text-base sm:text-xl font-bold tracking-tight",
             variant === "co" && "text-sm sm:text-base font-semibold",
             variant === "standard" && "text-xs sm:text-sm font-medium",
@@ -162,7 +162,7 @@ function SponsorShowcaseItem({
         </p>
         <p
           className={cn(
-            "mt-1 text-[10px] font-medium uppercase tracking-[0.12em] leading-tight break-words",
+            "mt-1 text-[10px] font-medium uppercase tracking-[0.12em] leading-tight break-words [overflow-wrap:anywhere]",
             tierMeta.labelClass,
           )}
         >
@@ -177,7 +177,7 @@ function SponsorShowcaseItem({
       <button
         type="button"
         onClick={() => onSelectSponsor(sponsor)}
-        className="block w-full rounded-2xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B9A] dark:focus-visible:ring-sky-400"
+        className="block w-full min-w-0 rounded-2xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B9A] dark:focus-visible:ring-sky-400"
         aria-label={`Visit ${displayName} website`}
       >
         {inner}
@@ -229,7 +229,7 @@ export function AuctionSponsorsView({
   }
 
   return (
-    <section aria-label="Tournament Sponsors" className="space-y-6 pb-8">
+    <section aria-label="Tournament Sponsors" className="space-y-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-8">
       <div className="space-y-7">
         {groupedSponsors.map(({ meta, items }) => {
           const isTitle = meta.tier === SponsorPriorityType.TITLE;

@@ -225,15 +225,15 @@ export function HammerTimerRing({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-full px-3 py-1 border transition-colors",
+        "inline-flex items-center gap-1.5 text-xs font-extrabold tabular-nums transition-colors",
         isCritical
-          ? "bg-rose-500/20 border-rose-500/60 text-rose-500 dark:text-rose-300 animate-pulse shadow-md shadow-rose-500/25"
-          : "bg-slate-100 border-slate-200 text-slate-800 dark:bg-white/[0.08] dark:border-white/15 dark:text-amber-300"
+          ? "text-rose-600 dark:text-rose-400 animate-pulse"
+          : "text-slate-700 dark:text-amber-300"
       )}
       aria-label={`${secondsLeft} seconds remaining`}
     >
-      <div className="relative flex h-6 w-6 items-center justify-center">
-        <svg className="h-6 w-6 -rotate-90" viewBox="0 0 40 40">
+      <div className="relative flex h-5 w-5 items-center justify-center shrink-0">
+        <svg className="h-5 w-5 -rotate-90" viewBox="0 0 40 40">
           <circle
             cx="20"
             cy="20"

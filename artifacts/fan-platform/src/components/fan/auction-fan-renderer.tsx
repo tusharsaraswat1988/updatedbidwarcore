@@ -24,6 +24,8 @@ import {
   Swords,
   Target,
   Flame,
+  Star,
+  Crown,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePolledJson } from "@/lib/api/use-polled-json";
@@ -47,7 +49,12 @@ import { AuctionSponsorsView } from "./auction-sponsors-view";
 import { AuctionPlayersView } from "./auction-players-view";
 import { AuctionCountdownPanel } from "./auction-countdown-panel";
 import { parseSponsorLogos } from "@workspace/api-base/sponsor-priority";
-import { formatPlayerDisplayName, formatTeamDisplayName } from "@/lib/display-names";
+import {
+  formatPlayerDisplayName,
+  formatPlayerTagLabel,
+  formatTeamDisplayName,
+  resolvePlayerHighlightKind,
+} from "@/lib/display-names";
 import {
   Dialog,
   DialogContent,
@@ -239,9 +246,9 @@ export function OutcomeResultCard({
     : "#ef4444";
   const verdictLabel = isSold ? "SOLD" : isDeferred ? "DEFERRED" : "UNSOLD";
   const eyebrowLabel = isSold
-    ? "Hammer Down · Lot Concluded"
+    ? "Hammer Down · Player Concluded"
     : isDeferred
-    ? "Lot Deferred · Returning Later"
+    ? "Player Deferred · Returning Later"
     : "Hammer Down · Returning to Pool";
 
   return (
@@ -438,50 +445,50 @@ export function TeamSquadDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl bg-white text-slate-900 border-slate-200 dark:bg-slate-950 dark:text-white dark:border-slate-800 p-0 overflow-hidden rounded-3xl shadow-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[88dvh] flex flex-col bg-white text-slate-900 border-slate-200 dark:bg-slate-950 dark:text-white dark:border-slate-800 p-0 overflow-hidden rounded-3xl shadow-2xl">
         {/* Header */}
-        <DialogHeader className="p-5 sm:p-6 pr-12 sm:pr-14 border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-gradient-to-r dark:from-slate-900 dark:to-slate-950">
+        <DialogHeader className="shrink-0 p-4 sm:p-6 pr-12 sm:pr-14 border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-gradient-to-r dark:from-slate-900 dark:to-slate-950">
           <div className="flex items-center gap-3">
             {team.logoUrl ? (
               <img
                 src={cldUrl(team.logoUrl, "teamLogo")}
                 alt=""
-                className="h-12 w-12 rounded-2xl object-cover border border-slate-200 dark:border-white/20"
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl object-contain bg-white p-0.5 border border-slate-200 dark:border-white/20 shrink-0"
               />
             ) : (
               <div
-                className="h-12 w-12 rounded-2xl flex items-center justify-center font-display font-black text-sm text-white"
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center font-sans font-bold text-sm text-white shrink-0"
                 style={{ background: team.color || "#f59e0b" }}
               >
-                {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
+                {team.shortCode || formatTeamDisplayName(team.teamName).slice(0, 2)}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight break-words text-left">
-                {team.teamName}
+              <DialogTitle className="font-sans text-base sm:text-xl font-bold tracking-wide text-slate-900 dark:text-white leading-snug break-words text-left">
+                {formatTeamDisplayName(team.teamName)}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-left">
-                Official Auction Roster · {squad.length} {squad.length === 1 ? "Player" : "Players"} Acquired
+                Official Squad Roster · {squad.length} {squad.length === 1 ? "Player" : "Players"} Acquired
               </DialogDescription>
             </div>
           </div>
 
           {/* Quick Team Switching Tabs (Wrapped so zero pills clip at edge) */}
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {allTeams.map((t) => (
               <button
                 key={t.teamId}
                 type="button"
                 onClick={() => onSelectTeam(t.teamId)}
                 className={cn(
-                  "flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer",
+                  "flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-xl text-xs font-semibold transition cursor-pointer",
                   t.teamId === team.teamId
-                    ? "bg-amber-500 text-slate-950 font-black shadow-sm"
+                    ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/10 dark:border-transparent"
                 )}
               >
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ background: t.color || "#f59e0b" }} />
-                <span>{t.shortCode || t.teamName}</span>
+                <span>{t.shortCode || formatTeamDisplayName(t.teamName)}</span>
                 <span className="text-[10px] opacity-75">({t.playersBought ?? 0})</span>
               </button>
             ))}
@@ -489,23 +496,23 @@ export function TeamSquadDialog({
         </DialogHeader>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-3 gap-2 p-4 bg-slate-50/60 dark:bg-white/[0.02] border-b border-slate-200 dark:border-white/10 text-center">
-          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2.5 shadow-xs">
+        <div className="shrink-0 grid grid-cols-3 gap-2 p-3 sm:p-4 bg-slate-50/60 dark:bg-white/[0.02] border-b border-slate-200 dark:border-white/10 text-center">
+          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2 sm:p-2.5 shadow-xs">
             <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Purse Left</p>
-            <p className="font-display font-black text-base text-amber-600 dark:text-amber-400">{inr(team.purseRemaining)}</p>
+            <p className="font-display font-bold text-sm sm:text-base text-amber-600 dark:text-amber-400">{inr(team.purseRemaining)}</p>
           </div>
-          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2.5 shadow-xs">
+          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2 sm:p-2.5 shadow-xs">
             <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Purse Spent</p>
-            <p className="font-display font-black text-base text-slate-800 dark:text-slate-200">{inr(team.purseUsed)}</p>
+            <p className="font-display font-bold text-sm sm:text-base text-slate-800 dark:text-slate-200">{inr(team.purseUsed)}</p>
           </div>
-          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2.5 shadow-xs">
+          <div className="rounded-xl bg-white border border-slate-200/80 dark:border-transparent dark:bg-white/[0.03] p-2 sm:p-2.5 shadow-xs">
             <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Max Bid Left</p>
-            <p className="font-display font-black text-base text-emerald-600 dark:text-emerald-400">{inr(team.maxAllowedBid)}</p>
+            <p className="font-display font-bold text-sm sm:text-base text-emerald-600 dark:text-emerald-400">{inr(team.maxAllowedBid)}</p>
           </div>
         </div>
 
         {/* Squad List */}
-        <div className="max-h-[50vh] overflow-y-auto p-4 sm:p-6 space-y-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-2.5">
           {squad.length > 0 ? (
             <div className="grid gap-2.5 sm:grid-cols-2">
               {squad.map((player) => (
@@ -514,24 +521,26 @@ export function TeamSquadDialog({
                   className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs transition hover:border-amber-500/40 hover:bg-slate-50/80 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20 dark:hover:bg-white/[0.05]"
                 >
                   <PlayerAvatar
-                    src={player.photoUrl ? cldUrl(player.photoUrl, "thumbnail") : null}
+                    src={player.photoUrl ? cldUrl(player.photoUrl, "portrait") : null}
                     name={player.name}
                     jerseyNumber={player.jerseyNumber}
                     accentColor={team.color}
                     size="md"
-                    className="h-11 w-11"
+                    className="h-12 w-10 rounded-xl"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-1.5">
-                      <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
+                      <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">
+                        {formatPlayerDisplayName(player.name)}
+                      </p>
                       {player.playerTag && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                          {player.playerTag}
+                        <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                          {formatPlayerTagLabel(player.playerTag)}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">{player.role || "Squad Member"}</p>
-                    <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-0.5">
+                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
                       {inr(player.soldPrice || player.retainedPrice || player.basePrice)}
                     </p>
                   </div>
@@ -927,7 +936,7 @@ export function AuctionFanRenderer({
       <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center dark:border-white/10 dark:bg-[#131B2E]">
         <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent mb-4" />
         <h3 className="text-base font-bold text-slate-900 dark:text-white">Connecting to the Live Auction Floor…</h3>
-        <p className="mt-1 text-xs text-slate-500">Retrieving official team purses and player lots</p>
+        <p className="mt-1 text-xs text-slate-500">Retrieving official team purses and players</p>
       </div>
     );
   }
@@ -1144,7 +1153,7 @@ export function AuctionFanRenderer({
               <div>
                 <p className="font-bold text-sm">Auction Floor Paused</p>
                 <p className="text-xs text-amber-800 dark:text-amber-300">
-                  The auctioneer has temporarily paused bidding. All current lots and purse balances are preserved.
+                  The auctioneer has temporarily paused bidding. All current players and purse balances are preserved.
                   {data?.pausedTimeRemaining ? ` Resumes in approximately ${data.pausedTimeRemaining}s.` : ""}
                 </p>
               </div>
@@ -1184,7 +1193,7 @@ export function AuctionFanRenderer({
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-black text-white sm:text-3xl">Auction Concluded</h2>
-                  <p className="text-xs text-emerald-300/80">All scheduled player lots have been finalized.</p>
+                  <p className="text-xs text-emerald-300/80">All scheduled players have been finalized.</p>
                 </div>
               </div>
 
@@ -1198,7 +1207,7 @@ export function AuctionFanRenderer({
                   <p className="mt-1 font-display text-2xl font-black text-emerald-400">{soldCount}</p>
                 </div>
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Unsold Lots</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Unsold Players</p>
                   <p className="mt-1 font-display text-2xl font-black text-slate-400">{unsoldCount}</p>
                 </div>
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
@@ -1248,20 +1257,34 @@ export function AuctionFanRenderer({
             </section>
           )}
 
-          {/* ── CURRENT PLAYER LOT (IPL-GRADE ZERO-SCROLL BROADCAST STAGE) ── */}
-          {currentPlayer ? (
+          {/* ── CURRENT PLAYER STAGE ── */}
+          {currentPlayer ? (() => {
+            const floorHighlightKind = resolvePlayerHighlightKind(currentPlayer.playerTag);
+            const isFloorStarOrIcon = floorHighlightKind === "star" || floorHighlightKind === "icon";
+            return (
             <AnimatePresence mode="wait">
               <motion.section
-                key={currentPlayer.id || currentPlayer.serialNo || "lot"}
+                key={currentPlayer.id || currentPlayer.serialNo || "player"}
                 initial={prefersReduced ? false : { opacity: 0, x: 18 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={prefersReduced ? undefined : { opacity: 0, x: -18 }}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-6 shadow-xl transition-all dark:border-white/10 dark:bg-[#0B1222]"
+                className={cn(
+                  "relative shrink-0 overflow-hidden rounded-3xl border p-2.5 sm:p-6 shadow-xl transition-all",
+                  isFloorStarOrIcon
+                    ? "border-amber-400/85 bg-gradient-to-br from-amber-50/55 via-white to-white dark:border-amber-400/55 dark:from-amber-500/[0.09] dark:via-[#0B1222] dark:to-[#0B1222]"
+                    : "border-slate-200/90 bg-white dark:border-white/10 dark:bg-[#0B1222]"
+                )}
                 style={
-                  data?.currentBidTeamColor
-                    ? { boxShadow: `0 8px 40px ${data.currentBidTeamColor}20` }
-                    : undefined
+                  isFloorStarOrIcon
+                    ? {
+                        boxShadow: data?.currentBidTeamColor
+                          ? `0 10px 38px -8px rgba(245, 158, 11, 0.32), 0 8px 34px ${data.currentBidTeamColor}20`
+                          : "0 10px 38px -8px rgba(245, 158, 11, 0.32)",
+                      }
+                    : data?.currentBidTeamColor
+                      ? { boxShadow: `0 8px 40px ${data.currentBidTeamColor}20` }
+                      : undefined
                 }
               >
                 {/* Atmospheric Gala Auction Stage Backdrop */}
@@ -1275,7 +1298,7 @@ export function AuctionFanRenderer({
 
                 {/* Dynamic Team-Color Floodlight Top Beam */}
                 <div
-                  className="relative z-10 -mx-3.5 sm:-mx-6 -mt-3.5 sm:-mt-6 mb-3 h-1 transition-colors duration-300"
+                  className="relative z-10 -mx-2.5 sm:-mx-6 -mt-2.5 sm:-mt-6 mb-2 sm:mb-3 h-1 transition-colors duration-300"
                   style={{
                     background: data?.currentBidTeamColor
                       ? `linear-gradient(90deg, transparent, ${data.currentBidTeamColor}, transparent)`
@@ -1283,20 +1306,13 @@ export function AuctionFanRenderer({
                   }}
                 />
 
-                {/* Merged Compact Broadcast Stage Header (Zero wasted pills above card) */}
-                <div className="relative z-10 mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-white/[0.07]">
+                {/* Merged Compact Broadcast Stage Header (Clean flat typography, zero pill capsules) */}
+                <div className="relative z-10 mb-2 sm:mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 dark:border-white/[0.07]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] sm:text-xs font-black uppercase tracking-wider",
-                        live
-                          ? "bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
-                          : "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
-                      )}
-                    >
-                      {live && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />}
-                      <Gavel className="h-3 w-3" />
-                      <span>Lot #{currentPlayer.serialNo || currentPlayer.id}</span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.08em] text-slate-800 dark:text-slate-100">
+                      {live && <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />}
+                      <Gavel className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                      <span>Player #{currentPlayer.serialNo || currentPlayer.id}</span>
                     </span>
                     {!isCompleted && (
                       <span className="hidden xs:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -1312,15 +1328,15 @@ export function AuctionFanRenderer({
                       maxSeconds={data?.bidTimerSeconds || data?.timerSeconds || 30}
                     />
                   ) : (
-                    <span className="rounded-full bg-slate-100 dark:bg-white/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {statusLabel(data?.status)}
                     </span>
                   )}
                 </div>
 
-                <div className="relative z-10 grid gap-3.5 sm:gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-stretch">
-                  {/* Left: Compact Horizontal Player Broadcast Card (fits cleanly on 390px mobile) */}
-                  <div className="flex items-center sm:items-start gap-3.5 sm:gap-5">
+                <div className="relative z-10 grid gap-2.5 sm:gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-stretch">
+                  {/* Left: Compact Horizontal Player Broadcast Card (fits cleanly on short & narrow mobile) */}
+                  <div className="flex items-center sm:items-start gap-3 sm:gap-5">
                     {/* Spotlight Player Portrait */}
                     <div className="relative shrink-0">
                       <div
@@ -1333,7 +1349,7 @@ export function AuctionFanRenderer({
                         jerseyNumber={currentPlayer.jerseyNumber}
                         accentColor={data?.currentBidTeamColor}
                         size="lg"
-                        className="relative z-10 h-24 w-24 sm:h-40 sm:w-40 rounded-2xl sm:rounded-3xl border-2 border-amber-500/50 shadow-lg"
+                        className="relative z-10 h-20 w-20 sm:h-40 sm:w-40 rounded-2xl sm:rounded-3xl border-2 border-amber-500/50 shadow-lg"
                       />
 
                       {currentPlayer.jerseyNumber && currentPlayer.photoUrl && (
@@ -1358,8 +1374,20 @@ export function AuctionFanRenderer({
                         )}
                       </div>
 
-                      <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight break-words uppercase tracking-tight">
-                        {formatPlayerDisplayName(currentPlayer.name) || "Next Player"}
+                      <h2 className="flex flex-wrap items-center gap-1.5 font-display text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight break-words uppercase tracking-tight">
+                        <span>{formatPlayerDisplayName(currentPlayer.name) || "Next Player"}</span>
+                        {floorHighlightKind === "star" && (
+                          <Star
+                            aria-label={formatPlayerTagLabel(currentPlayer.playerTag)}
+                            className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 fill-amber-400 text-amber-500"
+                          />
+                        )}
+                        {floorHighlightKind === "icon" && (
+                          <Crown
+                            aria-label={formatPlayerTagLabel(currentPlayer.playerTag)}
+                            className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-amber-500"
+                          />
+                        )}
                       </h2>
 
                       {currentPlayer.role && (
@@ -1394,7 +1422,7 @@ export function AuctionFanRenderer({
                         )}
                       </div>
 
-                      <div className="mt-2 sm:mt-3.5 border-t border-slate-100 pt-2 dark:border-white/5 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="mt-1.5 sm:mt-3.5 border-t border-slate-100 pt-1.5 sm:pt-2 dark:border-white/5 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         <span>Base: <strong className="text-slate-900 dark:text-white font-bold">{inr(currentPlayer.basePrice)}</strong></span>
                         {(data?.bidIncrement ?? 0) > 0 && (
                           <span>Step: <strong className="text-amber-600 dark:text-amber-400 font-bold">+{inr(data?.bidIncrement)}</strong></span>
@@ -1403,11 +1431,11 @@ export function AuctionFanRenderer({
                     </div>
                   </div>
 
-                  {/* Right: High-Drama Broadcast Bid Console (Fits above fold on Mobile!) */}
+                  {/* Right: High-Drama Broadcast Bid Console (Fits above fold on short & standard mobile!) */}
                   <div
                     key={bidDelta?.key || "bid-box"}
                     className={cn(
-                      "relative overflow-hidden flex flex-col justify-between rounded-2xl sm:rounded-3xl p-4 sm:p-5 border transition-all duration-300",
+                      "relative overflow-hidden flex flex-col justify-between rounded-2xl sm:rounded-3xl p-3 sm:p-5 border transition-all duration-300",
                       "bg-slate-50 text-slate-900 dark:bg-black/60 dark:text-white shadow-inner",
                       bidDelta && "animate-bid-shockwave"
                     )}
@@ -1449,7 +1477,7 @@ export function AuctionFanRenderer({
                         </div>
                       </div>
 
-                      <div className="mt-1 sm:mt-2 font-display text-3xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tracking-tight leading-none">
+                      <div className="mt-1 sm:mt-2 font-display text-2xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tracking-tight leading-none">
                         <AnimatedNumberDisplay value={inrFull(data?.currentBid || currentPlayer.basePrice)} />
                       </div>
 
@@ -1460,7 +1488,7 @@ export function AuctionFanRenderer({
                           initial={prefersReduced ? false : { opacity: 0.6, scale: 0.98 }}
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ duration: 0.2 }}
-                          className="mt-3 flex items-center gap-2.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 p-2.5 shadow-xs"
+                          className="mt-2 sm:mt-3 flex items-center gap-2.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 p-2 sm:p-2.5 shadow-xs"
                         >
                           {data.currentBidTeamLogoUrl ? (
                             <img
@@ -1484,17 +1512,17 @@ export function AuctionFanRenderer({
                           </div>
                         </motion.div>
                       ) : (
-                        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-[11px] sm:text-xs font-semibold text-amber-800 dark:text-amber-200">
+                        <div className="mt-2 sm:mt-3 flex items-center gap-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-amber-800 dark:text-amber-200">
                           <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping shrink-0" />
                           <span>Open on the floor — awaiting first bid</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Live Multiplier Telemetry inside Console (No duplicate counts!) */}
-                    <div className="mt-3 border-t border-slate-200/80 dark:border-white/10 pt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {currentPlayer.basePrice &&
-                      (data?.currentBid ?? 0) > currentPlayer.basePrice ? (
+                    {/* Live Multiplier Telemetry inside Console (shown when active bid exceeds base price) */}
+                    {currentPlayer.basePrice &&
+                      (data?.currentBid ?? 0) > currentPlayer.basePrice && (
+                      <div className="mt-2 sm:mt-3 border-t border-slate-200/80 dark:border-white/10 pt-1.5 sm:pt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
                           <Flame className="h-3 w-3 text-amber-500" />
                           {(
@@ -1503,31 +1531,28 @@ export function AuctionFanRenderer({
                           ).toFixed(1)}
                           × {auctionUnit === "points" ? "Base Value" : "Base Price"}
                         </span>
-                      ) : (
-                        <span className="font-semibold text-slate-600 dark:text-slate-400">
-                          Opening Base Value
+                        <span className="font-bold text-slate-700 dark:text-slate-300">
+                          Base {inr(currentPlayer.basePrice)}
                         </span>
-                      )}
-                      <span className="font-bold text-slate-700 dark:text-slate-300">
-                        Base {inr(currentPlayer.basePrice)}
-                      </span>
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </motion.section>
             </AnimatePresence>
-          ) : !isCompleted && !activeOutcome ? (
-            /* ── BETWEEN LOTS / WAITING FOR ACTIVATION STAGE ─────────────── */
+            );
+          })() : !isCompleted && !activeOutcome ? (
+            /* ── BETWEEN PLAYERS / WAITING FOR ACTIVATION STAGE ─────────────── */
             <motion.section
               initial={prefersReduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2 }}
-              className="relative flex-1 sm:flex-none flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0B1222]"
+              className="relative flex-1 min-h-fit shrink-0 sm:flex-none flex flex-col items-center justify-center rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0B1222]"
             >
               {(live || isPaused) && (
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                <div className="mb-2 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-amber-700 dark:text-amber-300">
                   {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
-                  <span>{live ? "Next Lot Incoming" : "Auction Paused"}</span>
+                  <span>{live ? "Next Player Incoming" : "Auction Paused"}</span>
                 </div>
               )}
 
@@ -1535,17 +1560,17 @@ export function AuctionFanRenderer({
                 {(data as any)?.publicVisibilityGated
                   ? "Waiting for Official Activation"
                   : live
-                    ? "Auctioneer Preparing Next Lot"
+                    ? "Auctioneer Preparing Next Player"
                     : isPaused
                       ? "Auction Temporarily Paused"
                       : "Auction Will Appear Here Once Live"}
               </h3>
               <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
                 {(data as any)?.publicVisibilityGated
-                  ? "Live bidding and player lots will appear here as soon as the tournament is officially activated."
+                  ? "Live bidding and players will appear here as soon as the tournament is officially activated."
                   : live
                     ? "The next player enters the spotlight momentarily."
-                    : "Stay tuned — live bids and player lots update automatically."}
+                    : "Stay tuned — live bids and players update automatically."}
               </p>
 
               {/* Real-data-only countdown timer (operator countdown or scheduled auction date/time) */}
@@ -1564,7 +1589,7 @@ export function AuctionFanRenderer({
           {!isCompleted && !(data as any)?.publicVisibilityGated && totalLots > 0 && (
             <section
               aria-label="Auction progress"
-              className="shrink-0 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#0D1526]"
+              className="shrink-0 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2 sm:py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#0D1526]"
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider">
@@ -1593,7 +1618,7 @@ export function AuctionFanRenderer({
 
       {/* ── VIEW 2: SQUAD (TEAM PURSE & ACQUISITION OVERVIEW) ─────────── */}
       {activeView === "squad" && (
-        <section className="space-y-4 pb-8">
+        <section className="space-y-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-8">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
               <Shield className="h-5 w-5 text-amber-500" />
@@ -1639,10 +1664,10 @@ export function AuctionFanRenderer({
                 return (
                   <div
                     key={team.teamId}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#11192B]"
+                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#11192B]"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         {team.logoUrl ? (
                           <img
                             src={cldUrl(team.logoUrl, "teamLogo")}
@@ -1658,7 +1683,7 @@ export function AuctionFanRenderer({
                           </div>
                         )}
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug break-words">
+                          <h3 className="font-sans font-semibold text-sm sm:text-[15px] tracking-wide text-slate-800 dark:text-slate-100 leading-snug break-words">
                             {formatTeamDisplayName(team.teamName)}
                           </h3>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1705,10 +1730,7 @@ export function AuctionFanRenderer({
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setPlayersTeamFilterId(team.teamId);
-                          setActiveView("players");
-                        }}
+                        onClick={() => setSquadModalTeamId(team.teamId)}
                         className="font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 cursor-pointer"
                       >
                         View Players →
@@ -1741,6 +1763,17 @@ export function AuctionFanRenderer({
           tournamentName={tournamentName}
         />
       )}
+
+      {/* ── SQUAD TEAM PLAYERS DIALOG (Opens directly inside Squad tab) ── */}
+      <TeamSquadDialog
+        isOpen={Boolean(modalTargetTeam)}
+        onClose={() => setSquadModalTeamId(null)}
+        team={modalTargetTeam}
+        squad={modalTargetSquad}
+        allTeams={teamPurses}
+        onSelectTeam={(id) => setSquadModalTeamId(id)}
+        auctionUnit={auctionUnit}
+      />
     </div>
   );
 }
