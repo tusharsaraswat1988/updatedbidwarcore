@@ -45,6 +45,7 @@ import {
 import { useFanNavigation } from "./fan-navigation-context";
 import { AuctionSponsorsView } from "./auction-sponsors-view";
 import { AuctionPlayersView } from "./auction-players-view";
+import { AuctionCountdownPanel } from "./auction-countdown-panel";
 import { parseSponsorLogos } from "@workspace/api-base/sponsor-priority";
 import { formatPlayerDisplayName, formatTeamDisplayName } from "@/lib/display-names";
 import {
@@ -59,6 +60,9 @@ export interface AuctionFanRendererProps {
   tournamentId: number;
   sponsorLogos?: string | null;
   tournamentName?: string;
+  auctionDate?: string | null;
+  auctionTime?: string | null;
+  auctionVenue?: string | null;
 }
 
 export interface AuctionPlayer {
@@ -549,7 +553,14 @@ export function TeamSquadDialog({
   );
 }
 
-export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName }: AuctionFanRendererProps) {
+export function AuctionFanRenderer({
+  tournamentId,
+  sponsorLogos,
+  tournamentName,
+  auctionDate,
+  auctionTime,
+  auctionVenue,
+}: AuctionFanRendererProps) {
   const nav = useFanNavigation();
   // 1. Polled fallback / initial snapshot
   const { data: polledData, error, loading } = usePolledJson<AuctionSnapshot>(
@@ -1537,6 +1548,16 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                     ? "The next player enters the spotlight momentarily."
                     : "Stay tuned — live bids and player lots update automatically."}
               </p>
+
+              {/* Real-data-only countdown timer (operator countdown or scheduled auction date/time) */}
+              {!live && (
+                <AuctionCountdownPanel
+                  auctionDate={auctionDate}
+                  auctionTime={auctionTime}
+                  auctionVenue={auctionVenue}
+                  displayCountdown={data?.displayCountdown}
+                />
+              )}
             </motion.section>
           ) : null}
 
