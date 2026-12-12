@@ -114,10 +114,10 @@ function SponsorShowcaseItem({
       {showLogo ? (
         <div
           className={cn(
-            "flex items-center justify-center rounded-2xl bg-white border border-slate-200/75 shadow-[0_6px_18px_-8px_rgba(23,107,154,0.18),0_2px_6px_-2px_rgba(15,23,42,0.06)] transition-transform duration-200 ease-out group-hover:-translate-y-0.5 motion-reduce:transform-none dark:border-white/15 dark:shadow-[0_6px_20px_-8px_rgba(56,189,248,0.18)]",
-            variant === "title" && "px-5 py-4 min-h-[104px] sm:min-h-[124px] max-w-[280px] sm:max-w-[340px] w-full",
-            variant === "co" && "px-4 py-3 min-h-[80px] sm:min-h-[92px] max-w-[210px] sm:max-w-[240px] w-full",
-            variant === "standard" && "px-3 py-2.5 h-[72px] sm:h-[80px] w-full max-w-[144px] sm:max-w-[160px]",
+            "flex items-center justify-center overflow-hidden rounded-2xl bg-white border border-slate-200/75 shadow-[0_6px_18px_-8px_rgba(23,107,154,0.18),0_2px_6px_-2px_rgba(15,23,42,0.06)] transition-transform duration-200 ease-out group-hover:-translate-y-0.5 motion-reduce:transform-none dark:border-white/15 dark:shadow-[0_6px_20px_-8px_rgba(56,189,248,0.18)]",
+            variant === "title" && "p-2.5 sm:p-3 h-[128px] sm:h-[148px] max-w-[300px] sm:max-w-[360px] w-full",
+            variant === "co" && "p-2 sm:p-2.5 h-[96px] sm:h-[112px] max-w-[220px] sm:max-w-[260px] w-full",
+            variant === "standard" && "p-1.5 sm:p-2 h-[84px] sm:h-[96px] w-full max-w-[164px] sm:max-w-[184px]",
           )}
         >
           <img
@@ -125,12 +125,7 @@ function SponsorShowcaseItem({
             alt={`${displayName} — ${typeLabel}`}
             onError={() => setImgFailed(true)}
             loading="lazy"
-            className={cn(
-              "max-h-full max-w-full object-contain",
-              variant === "title" && "max-h-24 sm:max-h-28",
-              variant === "co" && "max-h-16 sm:max-h-20",
-              variant === "standard" && "max-h-12 sm:max-h-14",
-            )}
+            className="h-full w-full object-contain"
           />
         </div>
       ) : (

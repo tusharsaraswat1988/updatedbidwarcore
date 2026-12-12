@@ -752,12 +752,21 @@ export function AuctionFanRenderer({
   const isPaused = !isCompleted && data?.status === "paused";
   const currentPlayer = data?.currentPlayer;
 
-  // Lock document vertical scroll on mobile when live/idle Floor view is active
+  // Reset scroll to top on view switch and lock document vertical scroll on mobile Floor view
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const resetScrollTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScrollTop();
     const syncScrollLock = () => {
       const isMobile = window.innerWidth < 640;
       const shouldLock = isMobile && activeView === "floor" && !isCompleted;
+      if (shouldLock) {
+        resetScrollTop();
+      }
       document.documentElement.style.overflowY = shouldLock ? "hidden" : "";
       document.body.style.overflowY = shouldLock ? "hidden" : "";
     };
@@ -945,7 +954,7 @@ export function AuctionFanRenderer({
     <div
       className={cn(
         "w-full flex flex-col gap-3 sm:gap-5",
-        activeView === "floor" && !isCompleted && "flex-1 min-h-0 overflow-hidden sm:overflow-visible"
+        activeView === "floor" && !isCompleted && "flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible"
       )}
       data-testid="auction-fan-renderer"
     >
@@ -1069,7 +1078,7 @@ export function AuctionFanRenderer({
           className={cn(
             "flex flex-col gap-2 sm:gap-4",
             !isCompleted &&
-              "flex-1 min-h-0 justify-between overflow-hidden sm:overflow-visible"
+              "flex-1 min-h-0 justify-between overflow-y-auto overscroll-contain sm:overflow-visible"
           )}
         >
           {/* HAMMER DROP OUTCOME BANNER (5s Broadcast Stinger -> Auto-Collapses) */}

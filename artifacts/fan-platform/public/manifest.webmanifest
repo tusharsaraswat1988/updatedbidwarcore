@@ -5,8 +5,8 @@
   "start_url": "/fan/",
   "scope": "/fan/",
   "display": "standalone",
-  "background_color": "#0B101B",
-  "theme_color": "#0B101B",
+  "background_color": "#f4f6fb",
+  "theme_color": "#f4f6fb",
   "icons": [
     {
       "src": "/assets/branding/bidwar-icon-official.png",

@@ -482,14 +482,18 @@ export function buildTournamentSsrHtml(options: {
     <div class="fan-ssr-container">
       <style id="fan-ssr-inline-css">
         .fan-ssr-container {
-          background-color: #0B101B;
-          color: #F1F5F9;
+          background-color: #f4f6fb;
+          color: #0f172a;
           font-family: Inter, system-ui, -apple-system, sans-serif;
           min-height: 100vh;
           padding: 1.5rem 1rem 3rem;
           max-width: 1100px;
           margin: 0 auto;
           box-sizing: border-box;
+        }
+        html.dark .fan-ssr-container {
+          background-color: #070B14;
+          color: #F1F5F9;
         }
         .fan-ssr-hero {
           display: flex;
@@ -498,18 +502,29 @@ export function buildTournamentSsrHtml(options: {
           text-align: center;
           padding: 2rem 1rem;
           border-radius: 1.25rem;
-          background: linear-gradient(180deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.2) 100%);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
           margin-bottom: 2rem;
+        }
+        html.dark .fan-ssr-hero {
+          background: linear-gradient(180deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.2) 100%);
+          border-color: rgba(255, 255, 255, 0.08);
+          box-shadow: none;
         }
         .fan-ssr-logo {
           width: 88px;
           height: 88px;
           border-radius: 1rem;
           object-fit: cover;
+          border: 1px solid #E2E8F0;
+          background-color: #FFFFFF;
+          margin-bottom: 1.25rem;
+          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        html.dark .fan-ssr-logo {
           border: 2px solid rgba(245, 158, 11, 0.4);
           background-color: #1E293B;
-          margin-bottom: 1.25rem;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         }
         .fan-ssr-logo-placeholder {
@@ -530,9 +545,12 @@ export function buildTournamentSsrHtml(options: {
           font-weight: 700;
           letter-spacing: 0.02em;
           text-transform: uppercase;
-          color: #FFFFFF;
+          color: #0F172A;
           margin: 0 0 0.75rem 0;
           line-height: 1.2;
+        }
+        html.dark .fan-ssr-title {
+          color: #FFFFFF;
         }
         .fan-ssr-badges {
           display: flex;
@@ -553,36 +571,64 @@ export function buildTournamentSsrHtml(options: {
           letter-spacing: 0.05em;
         }
         .fan-ssr-badge-sport {
+          background: rgba(59, 130, 246, 0.12);
+          color: #1D4ED8;
+          border: 1px solid rgba(59, 130, 246, 0.25);
+        }
+        html.dark .fan-ssr-badge-sport {
           background: rgba(59, 130, 246, 0.15);
           color: #60A5FA;
-          border: 1px solid rgba(59, 130, 246, 0.3);
+          border-color: rgba(59, 130, 246, 0.3);
         }
         .fan-ssr-badge-live {
+          background: rgba(239, 68, 68, 0.12);
+          color: #B91C1C;
+          border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        html.dark .fan-ssr-badge-live {
           background: rgba(239, 68, 68, 0.2);
           color: #F87171;
-          border: 1px solid rgba(239, 68, 68, 0.4);
+          border-color: rgba(239, 68, 68, 0.4);
         }
         .fan-ssr-badge-completed {
-          background: rgba(16, 185, 129, 0.15);
-          color: #34D399;
+          background: rgba(16, 185, 129, 0.12);
+          color: #047857;
           border: 1px solid rgba(16, 185, 129, 0.3);
         }
+        html.dark .fan-ssr-badge-completed {
+          background: rgba(16, 185, 129, 0.15);
+          color: #34D399;
+          border-color: rgba(16, 185, 129, 0.3);
+        }
         .fan-ssr-badge-setup {
+          background: rgba(245, 158, 11, 0.14);
+          color: #92400E;
+          border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        html.dark .fan-ssr-badge-setup {
           background: rgba(245, 158, 11, 0.15);
           color: #FBBF24;
-          border: 1px solid rgba(245, 158, 11, 0.3);
+          border-color: rgba(245, 158, 11, 0.3);
         }
         .fan-ssr-badge-location {
+          background: #F1F5F9;
+          color: #334155;
+          border: 1px solid #E2E8F0;
+        }
+        html.dark .fan-ssr-badge-location {
           background: rgba(255, 255, 255, 0.06);
           color: #CBD5E1;
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.1);
         }
         .fan-ssr-desc {
           font-size: 0.95rem;
           line-height: 1.6;
-          color: #94A3B8;
+          color: #475569;
           max-width: 680px;
           margin: 0 auto;
+        }
+        html.dark .fan-ssr-desc {
+          color: #94A3B8;
         }
         .fan-ssr-section {
           margin-bottom: 2rem;
@@ -593,11 +639,14 @@ export function buildTournamentSsrHtml(options: {
           font-weight: 600;
           text-transform: uppercase;
           letter-spacing: 0.04em;
-          color: #F8FAFC;
+          color: #0F172A;
           margin-bottom: 1rem;
           display: flex;
           align-items: center;
           gap: 0.5rem;
+        }
+        html.dark .fan-ssr-section-title {
+          color: #F8FAFC;
         }
         .fan-ssr-teams-grid {
           display: grid;
@@ -610,14 +659,21 @@ export function buildTournamentSsrHtml(options: {
           gap: 0.75rem;
           padding: 0.75rem 1rem;
           border-radius: 0.75rem;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+        }
+        html.dark .fan-ssr-team-card {
           background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.07);
+          border-color: rgba(255, 255, 255, 0.07);
         }
         .fan-ssr-team-logo {
           width: 36px;
           height: 36px;
           border-radius: 0.5rem;
           object-fit: cover;
+          background-color: #F1F5F9;
+        }
+        html.dark .fan-ssr-team-logo {
           background-color: #1E293B;
         }
         .fan-ssr-team-badge {
@@ -639,13 +695,19 @@ export function buildTournamentSsrHtml(options: {
         .fan-ssr-team-name {
           font-size: 0.875rem;
           font-weight: 600;
-          color: #FFFFFF;
+          color: #0F172A;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
+        html.dark .fan-ssr-team-name {
+          color: #FFFFFF;
+        }
         .fan-ssr-team-code {
           font-size: 0.75rem;
+          color: #64748B;
+        }
+        html.dark .fan-ssr-team-code {
           color: #94A3B8;
         }
         .fan-ssr-matches-list {
@@ -659,12 +721,19 @@ export function buildTournamentSsrHtml(options: {
           justify-content: space-between;
           padding: 0.875rem 1rem;
           border-radius: 0.75rem;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+        }
+        html.dark .fan-ssr-match-card {
           background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.07);
+          border-color: rgba(255, 255, 255, 0.07);
         }
         .fan-ssr-match-teams {
           font-size: 0.9rem;
           font-weight: 600;
+          color: #0F172A;
+        }
+        html.dark .fan-ssr-match-teams {
           color: #F1F5F9;
         }
         .fan-ssr-match-status {
@@ -672,6 +741,10 @@ export function buildTournamentSsrHtml(options: {
           font-weight: 600;
           padding: 0.2rem 0.5rem;
           border-radius: 0.35rem;
+          background: #F1F5F9;
+          color: #334155;
+        }
+        html.dark .fan-ssr-match-status {
           background: rgba(255, 255, 255, 0.08);
           color: #E2E8F0;
         }
@@ -686,8 +759,12 @@ export function buildTournamentSsrHtml(options: {
           gap: 0.75rem;
           padding: 0.75rem 1rem;
           border-radius: 0.75rem;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+        }
+        html.dark .fan-ssr-sponsor-card {
           background: rgba(255, 255, 255, 0.02);
-          border: 1px solid rgba(255, 255, 255, 0.06);
+          border-color: rgba(255, 255, 255, 0.06);
         }
         .fan-ssr-sponsor-logo {
           width: 40px;
@@ -706,36 +783,50 @@ export function buildTournamentSsrHtml(options: {
           font-size: 0.7rem;
           font-weight: 700;
           text-transform: uppercase;
-          color: #F59E0B;
+          color: #B45309;
           letter-spacing: 0.05em;
+        }
+        html.dark .fan-ssr-sponsor-role {
+          color: #F59E0B;
         }
         .fan-ssr-sponsor-name {
           font-size: 0.85rem;
           font-weight: 600;
-          color: #F8FAFC;
+          color: #0F172A;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
+        html.dark .fan-ssr-sponsor-name {
+          color: #F8FAFC;
+        }
         .fan-ssr-private-box {
           padding: 2rem;
           border-radius: 1rem;
-          background: rgba(239, 68, 68, 0.08);
-          border: 1px solid rgba(239, 68, 68, 0.2);
+          background: rgba(239, 68, 68, 0.06);
+          border: 1px solid rgba(239, 68, 68, 0.25);
           text-align: center;
-          color: #FCA5A5;
+          color: #B91C1C;
           margin-bottom: 2rem;
+        }
+        html.dark .fan-ssr-private-box {
+          background: rgba(239, 68, 68, 0.08);
+          border-color: rgba(239, 68, 68, 0.2);
+          color: #FCA5A5;
         }
         .fan-ssr-footer {
           margin-top: 2rem;
           padding-top: 1.5rem;
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
+          border-top: 1px solid #E2E8F0;
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 0.75rem;
           font-size: 0.8rem;
           color: #64748B;
+        }
+        html.dark .fan-ssr-footer {
+          border-top-color: rgba(255, 255, 255, 0.08);
         }
         .fan-ssr-spinner {
           display: inline-block;

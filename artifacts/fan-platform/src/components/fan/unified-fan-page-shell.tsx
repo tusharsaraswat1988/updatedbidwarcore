@@ -197,7 +197,7 @@ export function UnifiedFanPageShell({
 
       {/* ── Top Global Chrome Bar ────────────────────────────────────────── */}
       <header
-        className="sticky top-0 z-40 w-full border-b border-slate-200 bg-[#f4f6fb]/90 backdrop-blur-md px-3 sm:px-6 py-2.5 sm:py-3 dark:border-white/[0.08] dark:bg-[#0B101B]/90"
+        className="sticky top-0 z-40 shrink-0 w-full border-b border-slate-200 bg-[#f4f6fb]/90 backdrop-blur-md px-3 sm:px-6 py-2.5 sm:py-3 dark:border-white/[0.08] dark:bg-[#0B101B]/90"
         role="banner"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
