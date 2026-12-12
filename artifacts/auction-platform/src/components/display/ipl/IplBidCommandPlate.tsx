@@ -8,9 +8,22 @@ import { IplOrangeWave } from "./IplOrangeWave";
  * unique bidder pulse indicators, and full-width angled Leading Franchise Banner.
  */
 export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { view: LedView }) {
-  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid } = view;
+  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid, currentPlayer } = view;
   const showLeading = state.isBidding || derivedState === "sold";
   const bidAmountLabel = hasTeamBid ? "Current Bid" : "Bid Starts At";
+
+  if (derivedState === "awaitingNext" || !currentPlayer) {
+    return (
+      <IplHybridFrame className="h-full w-full">
+        <div className="relative flex h-full w-full flex-col items-center justify-center px-[2cqw] py-[2cqh] text-center">
+          <IplOrangeWave variant="deck-accent" className="w-[8cqw] h-[1cqh] mb-[1.2cqh]" />
+          <div className="led-status font-['Barlow_Condensed'] text-[clamp(1.75rem,3.1cqw,3.6rem)] font-extrabold uppercase tracking-[0.06em] text-[#FDE68A] leading-[1.05]">
+            WAITING FOR NEXT AVAILABLE PLAYER
+          </div>
+        </div>
+      </IplHybridFrame>
+    );
+  }
 
   return (
     <IplHybridFrame className="h-full w-full">

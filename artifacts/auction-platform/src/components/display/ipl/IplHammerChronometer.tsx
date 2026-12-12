@@ -93,7 +93,7 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
             className="led-value font-mono text-[clamp(0.9rem,1.25cqw,1.45rem)] font-extrabold tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
             style={{ color: "var(--accent)" }}
           >
-            {nextMinLabel}
+            {view.currentPlayer ? nextMinLabel : "—"}
           </div>
         </div>
 
@@ -108,7 +108,7 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
             className="led-value font-mono text-[clamp(0.9rem,1.25cqw,1.45rem)] font-extrabold tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
             style={{ color: "var(--accent)" }}
           >
-            {incrementLabel}
+            {view.currentPlayer ? incrementLabel : "—"}
           </div>
         </div>
       </div>

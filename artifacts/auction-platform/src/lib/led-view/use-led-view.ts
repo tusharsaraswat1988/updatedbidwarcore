@@ -328,7 +328,11 @@ export function useLedView(
       query: {
         queryKey: getGetAuctionStateQueryKey(tournamentId),
         enabled: !!tournamentId,
-        refetchInterval: sseAwareRefetchInterval(sseStatus, 10000),
+        refetchInterval: (query) => {
+          const data = query.state.data as { publicVisibilityGated?: boolean } | undefined;
+          if (data?.publicVisibilityGated) return 3000;
+          return sseAwareRefetchInterval(sseStatus, 10000);
+        },
       },
     },
   );
@@ -442,11 +446,7 @@ export function useLedView(
       .map((t) => toLedTeam(t, minBid, minSquadSize));
 
     const blockPlayerId = state?.currentPlayer?.id ?? null;
-    const awaitingNext =
-      !outcomeExpired &&
-      state?.status === "active" &&
-      !blockPlayerId &&
-      outcome?.type === ("deferred" as string);
+    const awaitingNext = state?.status === "active" && !blockPlayerId;
 
     const currentPlayerIdResolved =
       blockPlayerId ??
@@ -521,25 +521,6 @@ export function useLedView(
           categoryNameFor(state.currentPlayer),
           labelsFor(state.currentPlayer),
         )
-      : awaitingNext && outcome?.playerId
-        ? players.find((p) => p.id === String(outcome.playerId)) ?? {
-            id: String(outcome.playerId),
-            name: outcome.playerName ?? "Player",
-            roleRaw: "Player",
-            specs: [],
-            basePrice: outcome.amount ?? 0,
-            city: "",
-            age: 0,
-            serialNo: outcome.playerId ?? 0,
-            portrait: outcome.photoUrl ?? "",
-            gender: "male" as const,
-            status: "queue" as const,
-            soldToTeamId: null,
-            soldPrice: null,
-            achievements: "",
-            categoryName: null,
-            playerTag: null,
-          }
       : !outcomeExpired && outcome?.playerId && (outcome.type === "sold" || outcome.type === "unsold")
         ? players.find((p) => p.id === String(outcome.playerId)) ?? null
         : null;
@@ -630,7 +611,7 @@ export function useLedView(
     else if (!outcomeExpired && currentPlayer?.status === "sold") derivedState = "sold";
     else if (!outcomeExpired && (currentPlayer?.status === "unsold" || outcome?.type === "unsold"))
       derivedState = "unsold";
-    else if (!outcomeExpired && awaitingNext) derivedState = "awaitingNext";
+    else if (awaitingNext) derivedState = "awaitingNext";
     else if (isBidding) derivedState = "bidding";
 
     const lastOutcome: LiveLastOutcome | null = outcome

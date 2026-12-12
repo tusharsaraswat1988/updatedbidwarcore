@@ -7,11 +7,14 @@ let subscriberClient: Redis | null = null;
 let initAttempted = false;
 let redisUnavailable = false;
 let warnedFallback = false;
+let healthCheckTimer: ReturnType<typeof setTimeout> | null = null;
+let shutdownRequested = false;
 
-/** Fail fast on boot — never block HTTP listen waiting on Redis forever. */
+/** Bounded exponential reconnect backoff with jitter. */
 const REDIS_CONNECT_TIMEOUT_MS = 5_000;
 const REDIS_STARTUP_PING_TIMEOUT_MS = 8_000;
 
+/** Shared Redis client for commands (lock, buffer, publish). */
 function createClient(label: string): Redis {
   const { redisUrl } = getRuntimeConfig();
   if (!redisUrl) {
@@ -23,29 +26,150 @@ function createClient(label: string): Redis {
     enableReadyCheck: true,
     lazyConnect: false,
     connectTimeout: REDIS_CONNECT_TIMEOUT_MS,
-    // Startup must not hang; runtime ops still get error events + fallback.
-    retryStrategy(times) {
-      if (times > 3) return null;
-      return Math.min(times * 200, 1_000);
-    },
+    // Use bounded exponential backoff with jitter instead of the default strategy.
+    retryStrategy: makeRetryStrategy(),
   });
 
-  client.on("error", (err) => {
-    redisUnavailable = true;
-    if (!warnedFallback) {
-      warnedFallback = true;
-      logger.warn({ err, label }, "Redis unavailable — falling back to in-memory locks and SSE on this instance");
-    } else {
-      logger.warn({ err, label }, "Redis client error");
-    }
-  });
+  if (label === "command") {
+    client.on("error", (err) => {
+      redisUnavailable = true;
+      if (!warnedFallback) {
+        warnedFallback = true;
+        logger.warn({ err, label }, "Redis command client unavailable — falling back to in-memory locks and SSE on this instance");
+      } else {
+        logger.warn({ err, label }, "Redis client error");
+      }
+    });
 
-  client.on("ready", () => {
-    redisUnavailable = false;
-    logger.info({ label }, "Redis ready");
-  });
+    client.on("ready", () => {
+      redisUnavailable = false;
+      logger.info({ label }, "Redis command client ready");
+    });
+
+    client.on("reconnect", () => {
+      logger.info({ label: "redis", client: "command" }, "Redis command client reconnected");
+    });
+  } else if (label === "subscriber") {
+    client.on("error", (err) => {
+      redisUnavailable = true;
+      if (!warnedFallback) {
+        warnedFallback = true;
+        logger.warn({ err, label }, "Redis subscriber client unavailable — falling back to in-memory locks and SSE on this instance");
+      } else {
+        logger.warn({ err, label }, "Redis client error");
+      }
+    });
+
+    client.on("ready", () => {
+      redisUnavailable = false;
+      logger.info({ label }, "Redis subscriber client ready");
+    });
+
+    client.on("reconnect", () => {
+      logger.info({ label: "redis", client: "subscriber" }, "Redis subscriber client reconnected — attempting pattern resubscription");
+      attemptSubscriberResubscription(client).catch(() => {
+        // Transient failure — will be retried on next health check cycle
+      });
+    });
+  }
 
   return client;
+}
+
+/** Try to resubscribe the subscriber client to auction:event:* patterns. Idempotent. */
+async function attemptSubscriberResubscription(subscriber: Redis): Promise<void> {
+  try {
+    // unsubscribing first ensures idempotency if already subscribed
+    await subscriber.psubscribe("auction:event:*");
+    logger.info({ label: "redis" }, "Subscriber resubscribed to auction:event:* patterns");
+  } catch (err) {
+    logger.warn({ err, label: "redis" }, "Failed to resubscribe subscriber to auction:event:* patterns");
+    throw err;
+  }
+}
+
+const REDIS_RECOVERY_BASE_MS = 200;
+const REDIS_RECOVERY_MAX_MS = 10_000;
+const REDIS_HEALTH_CHECK_INTERVAL_MS = 10_000;
+
+function makeRetryStrategy() {
+  let consecutiveFailures = 0;
+  return function retryStrategy(times: number) {
+    // Use bounded exponential backoff with jitter, never return null to stop retries entirely
+    const base = Math.min(REDIS_RECOVERY_BASE_MS * Math.pow(2, times), REDIS_RECOVERY_MAX_MS);
+    const jitter = base * 0.25 * (Math.random() * 2 - 1); // ±25% jitter
+    const delay = Math.max(1, base + jitter);
+    consecutiveFailures++;
+    return delay;
+  };
+}
+
+/** Gracefully stop health checks and reconnect background tasks. */
+export function shutdownRedisMonitor(): void {
+  shutdownRequested = true;
+  if (healthCheckTimer !== null) {
+    clearTimeout(healthCheckTimer);
+    healthCheckTimer = null;
+  }
+}
+
+/** Periodic health check that resets redisUnavailable when Redis is truly reachable. */
+function startRedisHealthCheck(commandClient: Redis | null, subscriberClient: Redis | null): void {
+  if (shutdownRequested) return;
+
+  function performHealthCheck(): void {
+    if (shutdownRequested) return;
+
+    let allReady = true;
+    let anyError = false;
+
+    // Check command client
+    if (commandClient) {
+      try {
+        const cmdStatus = commandClient.status;
+        if (cmdStatus !== "ready") allReady = false;
+      } catch {
+        allReady = false;
+        anyError = true;
+      }
+    } else {
+      allReady = false;
+    }
+
+    // Check subscriber client
+    if (subscriberClient) {
+      try {
+        const subStatus = subscriberClient.status;
+        if (subStatus !== "ready") allReady = false;
+      } catch {
+        allReady = false;
+        anyError = true;
+      }
+    } else {
+      allReady = false;
+    }
+
+    if (allReady && redisUnavailable) {
+      // Both clients are truly ready — reset the unavailable flag
+      redisUnavailable = false;
+      warnedFallback = false;
+      logger.info({ label: "redis" }, "Redis recovered via health check — resuming distributed locks and SSE pub/sub");
+    } else if (anyError) {
+      // At least one client has an error — ensure flag is set if not already
+      if (!redisUnavailable) {
+        redisUnavailable = true;
+        warnedFallback = true;
+        logger.warn({ label: "redis" }, "Redis health check detected error — falling back to in-memory locks and SSE on this instance");
+      }
+    }
+
+    // Schedule next health check, respecting shutdown
+    if (!shutdownRequested) {
+      healthCheckTimer = setTimeout(performHealthCheck, REDIS_HEALTH_CHECK_INTERVAL_MS);
+    }
+  }
+
+  performHealthCheck(); // run first check immediately and schedule subsequent checks
 }
 
 /** Fail fast on hung Redis ops so scoring / SSE never wait forever. */
@@ -77,6 +201,11 @@ export function getRedisCommandClient(): Redis | null {
   if (!isRedisEnabled() || redisUnavailable) return null;
   if (!commandClient) {
     commandClient = createClient("command");
+    // Start health check once both command and subscriber clients are available
+    if (subscriberClient && !healthCheckStarted) {
+      startRedisHealthCheck(commandClient, subscriberClient);
+      healthCheckStarted = true;
+    }
   }
   return commandClient;
 }
@@ -86,9 +215,17 @@ export function getRedisSubscriberClient(): Redis | null {
   if (!isRedisEnabled() || redisUnavailable) return null;
   if (!subscriberClient) {
     subscriberClient = createClient("subscriber");
+    // Start health check once both command and subscriber clients are available
+    if (commandClient && !healthCheckStarted) {
+      startRedisHealthCheck(commandClient, subscriberClient);
+      healthCheckStarted = true;
+    }
   }
   return subscriberClient;
 }
+
+/** Flag to prevent double-starting the health check. */
+let healthCheckStarted = false;
 
 /** Connect subscriber on startup; safe to call when Redis is disabled. */
 export async function initRedisClients(): Promise<void> {

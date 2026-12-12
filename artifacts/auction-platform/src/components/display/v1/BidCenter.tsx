@@ -6,9 +6,21 @@ import type { LedView } from "@/lib/led-view/types";
  * Pure presentation. Re-flashes via key on currentBid change.
  */
 export const BidCenter = memo(function BidCenter({ view }: { view: LedView }) {
-  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid } = view;
+  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid, currentPlayer } = view;
   const showLeading = state.isBidding || derivedState === "sold";
   const bidAmountLabel = hasTeamBid ? "Current Bid" : "Bid Starts At";
+
+  if (derivedState === "awaitingNext" || !currentPlayer) {
+    return (
+      <div className="relative flex flex-col items-center justify-center text-center px-6">
+        <div className="px-6 py-4 border border-amber-400/35 bg-black/55 backdrop-blur-sm">
+          <p className="led-status font-['Bebas_Neue'] text-[clamp(2rem,4.2cqw,4.5rem)] leading-[0.95] tracking-[0.06em] uppercase text-amber-300 font-bold">
+            WAITING FOR NEXT AVAILABLE PLAYER
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -266,6 +266,7 @@ export function applyAuctionSseMessage(
 
   // Authoritative full state snapshots always apply and advance/reset the version cursor
   if (msg.type === "auction_state" && msg.state) {
+    void qc.cancelQueries({ queryKey: key });
     if (msg.version != null && msg.version > 0) {
       resetCachedVersion(tournamentId, msg.version);
     }
@@ -301,6 +302,7 @@ export function applyAuctionSseMessage(
   }
 
   if (msg.type === "bid") {
+    void qc.cancelQueries({ queryKey: key });
     const prev = qc.getQueryData<AuctionStateCache>(key);
     if (!shouldApplyBidDelta(prev, msg)) return;
     qc.setQueryData(key, withActivityStamp(mergeBidDelta(prev, msg), activityIso));
@@ -309,6 +311,7 @@ export function applyAuctionSseMessage(
   }
 
   if (msg.type === "sold") {
+    void qc.cancelQueries({ queryKey: key });
     const prev = qc.getQueryData<AuctionStateCache>(key);
     const merged = withActivityStamp(mergeSoldDelta(prev, msg), activityIso);
     qc.setQueryData(key, merged);
@@ -319,6 +322,7 @@ export function applyAuctionSseMessage(
   }
 
   if (msg.type === "unsold") {
+    void qc.cancelQueries({ queryKey: key });
     const prev = qc.getQueryData<AuctionStateCache>(key);
     qc.setQueryData(
       key,

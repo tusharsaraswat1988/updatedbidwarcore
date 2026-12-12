@@ -143,10 +143,10 @@ export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) 
           className="led-value font-['Bebas_Neue'] text-[clamp(1.75rem,3.2cqw,2.75rem)] font-black leading-none mt-1 tabular-nums"
           style={{ color: hammerActive ? "var(--accent)" : "rgba(255,255,255,0.85)" }}
         >
-          {nextMinLabel}
+          {view.currentPlayer ? nextMinLabel : "—"}
         </p>
         <p className="led-value-sub text-[clamp(0.95rem,1.25cqw,1.4rem)] font-bold uppercase tracking-[0.04em] text-white/90 mt-1 tabular-nums">
-          Increment {incrementLabel}
+          Increment {view.currentPlayer ? incrementLabel : "—"}
         </p>
       </div>
     </div>

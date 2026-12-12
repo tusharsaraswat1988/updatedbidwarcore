@@ -167,7 +167,18 @@ export const PlayerPortrait = memo(function PlayerPortrait({
     setPhotoFailed(false);
   }, [currentPlayer?.id, currentPlayer?.portrait]);
 
-  if (!currentPlayer) return null;
+  if (!currentPlayer) {
+    return (
+      <div className="@container/portrait flex flex-col h-full min-h-0 overflow-hidden bg-black/60 border-2 border-white/15 items-center justify-center p-6 text-center">
+        <div className="flex flex-col items-center gap-3 text-white/35">
+          <User className="w-[clamp(3rem,40cqw,6rem)] h-[clamp(3rem,40cqw,6rem)]" strokeWidth={1.1} aria-hidden />
+          <span className="led-label font-['Space_Grotesk'] text-[clamp(0.8rem,1.1cqw,1.25rem)] font-bold uppercase tracking-[0.12em] text-white/55">
+            Next Lot Standby
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   const tag = resolvePortraitPlayerTag(currentPlayer.playerTag);
   const frameStyle = portraitTagFrameStyle(tag);

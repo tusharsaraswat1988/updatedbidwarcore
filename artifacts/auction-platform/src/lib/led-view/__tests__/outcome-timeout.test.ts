@@ -57,11 +57,37 @@ describe("LED outcome auto-dismiss", () => {
     ).toBeNull();
   });
 
-  it("wires outcomeExpired into useLedView so sold, unsold, and awaitingNext clear after timeout", () => {
+  it("wires outcomeExpired into useLedView so sold and unsold clear after timeout while awaitingNext persists", () => {
     const src = readFileSync(resolve(__dirname, "../use-led-view.ts"), "utf-8");
     expect(src).toContain("LED_OUTCOME_DISPLAY_DURATION_MS");
     expect(src).toContain("resolveLedOutcomeKey");
     expect(src).toContain("!outcomeExpired &&");
     expect(src).toContain("outcomeExpired,");
+    expect(src).toContain('const awaitingNext = state?.status === "active" && !blockPlayerId;');
+    expect(src).toContain("else if (awaitingNext) derivedState = \"awaitingNext\";");
+  });
+
+  it("renders WAITING FOR NEXT AVAILABLE PLAYER in V1 and IPL bid centers without blocking overlays", () => {
+    const v1BidCenter = readFileSync(
+      resolve(__dirname, "../../../components/display/v1/BidCenter.tsx"),
+      "utf-8",
+    );
+    const iplBidPlate = readFileSync(
+      resolve(__dirname, "../../../components/display/ipl/IplBidCommandPlate.tsx"),
+      "utf-8",
+    );
+    const v1Effects = readFileSync(
+      resolve(__dirname, "../../../components/display/v1/EffectsLayer.tsx"),
+      "utf-8",
+    );
+    const iplEffects = readFileSync(
+      resolve(__dirname, "../../../components/display/ipl/IplEffectsLayer.tsx"),
+      "utf-8",
+    );
+
+    expect(v1BidCenter).toContain("WAITING FOR NEXT AVAILABLE PLAYER");
+    expect(iplBidPlate).toContain("WAITING FOR NEXT AVAILABLE PLAYER");
+    expect(v1Effects).not.toContain("Player Deferred");
+    expect(iplEffects).not.toContain("Player Deferred");
   });
 });

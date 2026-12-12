@@ -1291,7 +1291,7 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
       }
     } else {
       const state = await getCachedOrBuildState(tid);
-      const version = await getCurrentEventVersion(tid);
+      const version = Math.max(await getCurrentEventVersion(tid), state.revision ?? 0);
       const envelope = {
         type: "auction_state",
         version,
@@ -1316,7 +1316,7 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
   };
 
   const heartbeat = setInterval(() => {
-    try { res.write(": heartbeat\n\n"); } catch { cleanup(); }
+    try { res.write("event: ping\ndata: {}\n\n"); } catch { cleanup(); }
   }, 12000);
 
   req.on("close", cleanup);
@@ -1547,6 +1547,7 @@ router.post("/tournaments/:tournamentId/auction/start", async (req, res) => {
     await tx.update(auctionSessionsTable).set(patch).where(eq(auctionSessionsTable.tournamentId, tid));
     await tx.update(tournamentsTable).set({ status: "active" }).where(eq(tournamentsTable.id, tid));
   });
+  invalidatePublicAuctionVisibilityCache(tid);
 
   if (isFirstStart) {
     rememberLedOverlayPatch(tid, { displayOverlay: null, teamPurseViewActive: false });

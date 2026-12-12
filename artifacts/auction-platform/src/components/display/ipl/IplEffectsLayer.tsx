@@ -308,70 +308,9 @@ export const IplEffectsLayer = memo(function IplEffectsLayer({ view }: { view: L
     );
   }
 
-  // 3. DEFERRED / AWAITING NEXT — Never show previous SOLD/UNSOLD transaction details
+  // 3. AWAITING NEXT — Keep IPL Auction Arena mounted without blocking modal
   if (derivedState === "awaitingNext") {
-    const isDeferred = lastOutcome?.type === "deferred";
-    const deferredName = isDeferred
-      ? (lastOutcome?.playerName ?? currentPlayer?.name ?? "Player")
-      : null;
-    const playerMeta =
-      isDeferred && currentPlayer
-        ? [view.roleLabel, currentPlayer.categoryName, currentPlayer.city].filter(Boolean).join(" • ")
-        : null;
-
-    return (
-      <div className="absolute inset-x-0 top-[6.2cqh] bottom-[max(5.4cqh,46px)] z-30 flex items-center justify-center bg-[#060B24]/78 backdrop-blur-sm pointer-events-none">
-        <IplHybridFrame className="w-[62%] max-w-[1160px]">
-          <div className="relative px-[3cqw] pt-[3.4cqh] pb-[4.2cqh] text-center overflow-hidden">
-            <IplOrangeWave
-              variant="outcome-sweep"
-              className="absolute right-0 bottom-0 h-[28%] w-[68%] opacity-45 z-0"
-            />
-            <div className="relative z-[1]">
-              <div
-                className="inline-block px-[1.3cqw] py-[0.45cqh] font-['Space_Grotesk'] text-[clamp(0.85rem,1.1cqw,1.25rem)] font-extrabold uppercase tracking-[0.12em] mb-[1.4cqh]"
-                style={{
-                  backgroundColor: isDeferred ? "#F59E0B" : "#38BDF8",
-                  color: "#060B24",
-                  clipPath: IPL_CHAMFER_SM_CLIP,
-                }}
-              >
-                {isDeferred ? "Player Deferred" : "Next Lot Transition"}
-              </div>
-
-              {isDeferred && deferredName ? (
-                <>
-                  <div className="led-player text-[clamp(2.2rem,4cqw,4.8rem)] font-extrabold text-[#F8FAFC] leading-[0.96] line-clamp-2">
-                    {deferredName}
-                  </div>
-                  {playerMeta && (
-                    <div className="led-label text-[clamp(0.9rem,1.2cqw,1.4rem)] text-slate-200 mt-[0.8cqh]">
-                      {playerMeta}
-                    </div>
-                  )}
-                  <div
-                    className="inline-block mt-[1.3cqh] px-[1.2cqw] py-[0.45cqh] bg-[#060B24]/85 border border-[#A3E635]/45 led-label text-[clamp(0.88rem,1.12cqw,1.3rem)] font-extrabold"
-                    style={{ color: "#BEF264", clipPath: IPL_CHAMFER_SM_CLIP }}
-                  >
-                    Returned to Available Pool · Awaiting Next Player
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="led-player text-[clamp(2.2rem,4cqw,4.8rem)] font-extrabold text-[#F8FAFC] leading-none">
-                    Awaiting Next Player
-                  </div>
-                  <div className="led-label text-[clamp(0.9rem,1.15cqw,1.35rem)] text-slate-300 mt-[1.1cqh]">
-                    Preparing Next Lot on Stage
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </IplHybridFrame>
-        {boosterSlot}
-      </div>
-    );
+    return boosterSlot;
   }
 
   // 4. PAUSED / BREAK / PRE-AUCTION (no backdrop-blur so Broadcast Texture C stays crisp)

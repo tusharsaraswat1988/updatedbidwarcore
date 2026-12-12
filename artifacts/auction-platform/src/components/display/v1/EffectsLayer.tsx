@@ -265,36 +265,13 @@ export const EffectsLayer = memo(function EffectsLayer({
     );
   }
 
-  // ---------- AWAITING NEXT (deferred player — keep stage, show notices) ----------
+  // ---------- AWAITING NEXT (keep Auction Arena mounted without blocking overlay) ----------
   if (derivedState === "awaitingNext") {
-    const playerName = lastOutcome?.playerName ?? currentPlayer?.name ?? "Player";
-    return (
+    return purseBoosterOverlay ? (
       <div className="absolute inset-0 z-20 pointer-events-none">
-        <div className="absolute inset-x-0 bottom-0 top-[35%] bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-        <div className="absolute inset-x-0 bottom-[10%] flex flex-col items-center gap-4 px-[6%]">
-          <div
-            className="max-w-3xl border-4 border-amber-400/85 bg-black/88 px-10 py-5 text-center shadow-[0_0_40px_rgba(245,158,11,0.25)]"
-            style={{ animation: "auction-sold-slam 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both" }}
-          >
-            <p className="led-status font-['Space_Grotesk'] text-[clamp(0.95rem,1.35cqw,1.5rem)] font-extrabold uppercase tracking-[0.06em] text-amber-300">
-              Player Deferred
-            </p>
-            <p className="led-player font-['Bebas_Neue'] text-[clamp(2.25rem,5.5cqw,4.5rem)] leading-none tracking-wide text-white mt-2 font-bold">
-              {playerName}
-            </p>
-            <p className="led-label font-['Space_Grotesk'] text-[clamp(0.85rem,1.1cqw,1.25rem)] font-bold uppercase tracking-[0.06em] text-amber-200/95 mt-3">
-              Returned to available pool
-            </p>
-          </div>
-          <div className="border border-white/20 bg-black/65 px-8 py-3 backdrop-blur-sm">
-            <p className="led-status font-['Space_Grotesk'] text-[clamp(0.9rem,1.2cqw,1.35rem)] font-extrabold uppercase tracking-[0.06em] text-white/90">
-              Awaiting next player
-            </p>
-          </div>
-        </div>
         <BoosterOverlaySlot overlay={purseBoosterOverlay} unit={auctionUnit} />
       </div>
-    );
+    ) : null;
   }
 
   // ---------- PAUSED ----------

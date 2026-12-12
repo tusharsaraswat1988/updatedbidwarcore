@@ -56,8 +56,27 @@ export function useAuctionSocket(
     let current: EventSource | null = null;
     let retryTimer: ReturnType<typeof setTimeout>;
     let disconnectedTimer: ReturnType<typeof setTimeout>;
+    let watchdogTimer: ReturnType<typeof setTimeout>;
     let destroyed = false;
     let reconnectAttempt = 0;
+
+    const HEARTBEAT_WATCHDOG_MS = 25_000;
+
+    function resetWatchdog() {
+      clearTimeout(watchdogTimer);
+      if (destroyed) return;
+      watchdogTimer = setTimeout(() => {
+        if (destroyed) return;
+        current?.close();
+        current = null;
+        markReconnecting();
+        resetAuctionEventVersion(tournamentId);
+        qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+        const delay = nextSseReconnectDelayMs(reconnectAttempt);
+        reconnectAttempt += 1;
+        retryTimer = setTimeout(connect, delay);
+      }, HEARTBEAT_WATCHDOG_MS);
+    }
 
     function markConnected() {
       reconnectAttempt = 0;
@@ -132,19 +151,33 @@ export function useAuctionSocket(
 
       const es = new EventSource(`/api/tournaments/${tournamentId}/auction/events`);
       current = es;
+      resetWatchdog();
 
       es.onopen = () => {
         if (es !== current) return;
+        const wasReconnect = reconnectAttempt > 0;
         markConnected();
+        resetWatchdog();
+        if (wasReconnect) {
+          qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+        }
       };
+
+      es.addEventListener("ping", () => {
+        if (es !== current) return;
+        markConnected();
+        resetWatchdog();
+      });
 
       es.onmessage = (event) => {
         if (es !== current) return;
+        resetWatchdog();
         handleMessage(event);
       };
 
       es.onerror = () => {
         if (es !== current) return;
+        clearTimeout(watchdogTimer);
         es.close();
         markReconnecting();
         if (!destroyed) {
@@ -164,16 +197,49 @@ export function useAuctionSocket(
       }
     }
 
+    function handleOnline() {
+      resetAuctionEventVersion(tournamentId);
+      qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+      reconnectAttempt = 0;
+      connect();
+    }
+
+    const auctionStateKey = getGetAuctionStateQueryKey(tournamentId);
+    let wasPublicGated = Boolean(
+      (qc.getQueryData(auctionStateKey) as { publicVisibilityGated?: boolean } | undefined)
+        ?.publicVisibilityGated,
+    );
+    const unsubscribeCache = qc.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      if (JSON.stringify(event.query.queryKey) !== JSON.stringify(auctionStateKey)) return;
+      const isGated = Boolean(
+        (event.query.state.data as { publicVisibilityGated?: boolean } | undefined)
+          ?.publicVisibilityGated,
+      );
+      if (wasPublicGated && !isGated) {
+        wasPublicGated = false;
+        resetAuctionEventVersion(tournamentId);
+        reconnectAttempt = 0;
+        connect();
+      } else {
+        wasPublicGated = isGated;
+      }
+    });
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("online", handleOnline);
     connect();
 
     return () => {
       destroyed = true;
       clearTimeout(retryTimer);
       clearTimeout(disconnectedTimer);
+      clearTimeout(watchdogTimer);
       current?.close();
       current = null;
+      unsubscribeCache();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("online", handleOnline);
     };
   }, [tournamentId, enabled, qc]);
 
