@@ -22,6 +22,7 @@ import {
   type Bid,
   type TeamPurse,
 } from "@workspace/api-client-react";
+import { syncServerClock } from "@/lib/server-clock";
 
 type AuctionStateCache = Record<string, unknown> & {
   teamPurses?: TeamPurse[];
@@ -260,6 +261,7 @@ export function applyAuctionSseMessage(
   msg: SseAuctionMessage,
 ): void {
   const key = getGetAuctionStateQueryKey(tournamentId);
+  syncServerClock(msg.serverTimeMs ?? msg.state?.serverTimeMs);
   const activityIso = touchAuctionActivity(tournamentId, msg);
 
   // Authoritative full state snapshots always apply and advance/reset the version cursor
@@ -388,6 +390,7 @@ export function applyMutationAuctionState(
   result: AuctionStateCache,
 ): void {
   const key = getGetAuctionStateQueryKey(tournamentId);
+  syncServerClock(result.serverTimeMs);
   const cachedVersion = getCachedVersion(tournamentId);
   const decision = decideBidMutationApply(cachedVersion, result);
 

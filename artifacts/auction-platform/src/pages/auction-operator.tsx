@@ -118,6 +118,7 @@ import {
   MIN_AUCTION_TIMER_SECONDS,
   parseOperatorTimerSeconds,
 } from "@workspace/api-base/auction-timer";
+import { getServerNowMs } from "@/lib/server-clock";
 import { isAuctionLicenseActive, isTeamEligibleForTrialAuction } from "@workspace/api-base";
 import { getTagTheme, TAG_PULSE_ANIMATION } from "@/lib/tag-theme";
 import { readinessFixPath } from "@/lib/settings-navigation";
@@ -185,7 +186,7 @@ function CircularTimer({
 
   const [remaining, setRemaining] = useState<number>(() => {
     if (!endsAt || !running) return totalSeconds;
-    return Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000));
+    return Math.max(0, Math.ceil((new Date(endsAt).getTime() - getServerNowMs()) / 1000));
   });
 
   useEffect(() => {
@@ -194,7 +195,7 @@ function CircularTimer({
       return;
     }
     const tick = () => {
-      const ms = Math.max(0, new Date(endsAt).getTime() - Date.now());
+      const ms = Math.max(0, new Date(endsAt).getTime() - getServerNowMs());
       setRemaining(Math.ceil(ms / 1000));
     };
     tick();
@@ -1307,6 +1308,10 @@ export default function AuctionOperator() {
     const result = await setCategoryFilter.mutateAsync({ tournamentId, data: { categoryIds: null } as any });
     applyMutationResult(result);
   }
+
+  useEffect(() => {
+    setCurrentBidPaused(false);
+  }, [state?.currentPlayer?.id]);
 
   const openingTimerUserEdited = useRef(false);
   const bidTimerUserEdited = useRef(false);

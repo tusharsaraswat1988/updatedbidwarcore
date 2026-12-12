@@ -963,6 +963,7 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
   const serT0 = Date.now();
   const result = {
     tournamentId,
+    serverTimeMs: Date.now(),
     status: session.status,
     revision: session.revision ?? 0,
     currentPlayer,
@@ -1078,7 +1079,7 @@ async function getCachedOrBuildState(tournamentId: number): Promise<AuctionState
     Date.now() - cached.cachedAt < STATE_CACHE_TTL_MS
   ) {
     _cacheHits++;
-    return cached.data;
+    return { ...cached.data, serverTimeMs: Date.now() };
   }
   _cacheMisses++;
   const t0 = Date.now();
@@ -1101,7 +1102,7 @@ async function getCachedOrBuildState(tournamentId: number): Promise<AuctionState
 
   applyRememberedLedOverlayPatch(tournamentId, data as Record<string, unknown>);
   _stateCache.set(tournamentId, { data, cachedAt: Date.now(), invalidationSeq });
-  return data;
+  return { ...data, serverTimeMs: Date.now() };
 }
 
 function peekAuctionStateCache(tournamentId: number): AuctionState | null {

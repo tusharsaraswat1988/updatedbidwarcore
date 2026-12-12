@@ -43,17 +43,19 @@ export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltA
     ? invalidate.filter((key) => key !== "purses")
     : invalidate;
 
+  const serverTimeMs = Date.now();
   const envelope = await publishAuctionEvent(
     tournamentId,
     {
       type: "auction_state",
-      state: compactAuctionStateForSse(state),
+      state: { ...compactAuctionStateForSse(state), serverTimeMs },
+      serverTimeMs,
       invalidate: sseInvalidate,
     },
     options,
   );
 
-  return { ...state, eventVersion: envelope.version } as unknown as T;
+  return { ...state, serverTimeMs, eventVersion: envelope.version } as unknown as T;
 }
 
 export async function emitBidEvent(
@@ -66,6 +68,7 @@ export async function emitBidEvent(
     {
       type: "bid",
       ...delta,
+      serverTimeMs: Date.now(),
       invalidate: [],
     },
     options,
@@ -88,6 +91,7 @@ export async function emitSoldEvent(
     {
       type: "sold",
       ...delta,
+      serverTimeMs: Date.now(),
       invalidate: sseInvalidate,
     },
     options,
@@ -105,6 +109,7 @@ export async function emitUnsoldEvent(
     {
       type: "unsold",
       ...delta,
+      serverTimeMs: Date.now(),
       invalidate,
     },
     options,

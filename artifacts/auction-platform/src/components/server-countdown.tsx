@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Timer } from "lucide-react";
+import { getServerNowMs } from "@/lib/server-clock";
 
 /**
  * ServerCountdown — single source-of-truth auction timer.
@@ -48,9 +49,9 @@ export const ServerCountdown = memo(function ServerCountdown({
       return;
     }
     const endMs = new Date(timerEndsAt).getTime();
-    totalRef.current = Math.max(1, Math.ceil((endMs - Date.now()) / 1000));
+    totalRef.current = Math.max(1, Math.ceil((endMs - getServerNowMs()) / 1000));
     const update = () => {
-      const diff = Math.ceil((endMs - Date.now()) / 1000);
+      const diff = Math.ceil((endMs - getServerNowMs()) / 1000);
       setTimeLeft(diff > 0 ? diff : 0);
     };
     update();

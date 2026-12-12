@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getServerNowMs } from "@/lib/server-clock";
 
 /**
  * Returns whether a server-authoritative timer has expired.
@@ -18,7 +19,7 @@ import { useEffect, useState } from "react";
 export function useTimerExpired(timerEndsAt: string | null | undefined): boolean {
   const [expired, setExpired] = useState<boolean>(() => {
     if (!timerEndsAt) return false;
-    return new Date(timerEndsAt).getTime() <= Date.now();
+    return new Date(timerEndsAt).getTime() <= getServerNowMs();
   });
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useTimerExpired(timerEndsAt: string | null | undefined): boolean
       setExpired(false);
       return;
     }
-    const remainingMs = new Date(timerEndsAt).getTime() - Date.now();
+    const remainingMs = new Date(timerEndsAt).getTime() - getServerNowMs();
     if (remainingMs <= 0) {
       setExpired(true);
       return;

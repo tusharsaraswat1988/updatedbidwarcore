@@ -512,6 +512,10 @@ export default function AuctionOperatorV2() {
     setManualAnchorAmounts([]);
   }, [state?.currentPlayer?.id, state?.currentBid]);
 
+  useEffect(() => {
+    setCurrentBidPaused(false);
+  }, [state?.currentPlayer?.id]);
+
   const ownerBiddingEnabled =
     (state as { ownerBiddingEnabled?: boolean } | undefined)?.ownerBiddingEnabled ??
     (tournament as { ownerBiddingEnabled?: boolean } | undefined)?.ownerBiddingEnabled ??
