@@ -102,7 +102,7 @@ export function TeamPicker() {
 
   if (entries.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center bg-background">
+      <div className="h-full flex items-center justify-center bg-transparent">
         <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -111,7 +111,7 @@ export function TeamPicker() {
   const liveCount = entries.filter(e => e.auctionStatus === "active").length;
 
   return (
-    <div className="h-full flex flex-col bg-background overflow-hidden safe-top safe-bottom">
+    <div className="h-full flex flex-col bg-transparent overflow-hidden safe-top safe-bottom">
       <div className="px-5 pt-5 pb-4 flex-shrink-0 border-b border-[#4a4478]">
         <button
           type="button"

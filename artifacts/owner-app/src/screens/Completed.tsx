@@ -22,8 +22,8 @@ export function Completed({ teamName, teamColor, tournamentName, auctionDate, pl
 
   return (
     <div
-      className="h-full flex flex-col items-center justify-center px-6 bg-background"
-      style={{ background: `radial-gradient(ellipse at top, ${teamColor}12 0%, transparent 55%), #1e1845` }}
+      className="h-full flex flex-col items-center justify-center px-6 bg-transparent"
+      style={{ background: `radial-gradient(ellipse at top, ${teamColor}10 0%, transparent 55%)` }}
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}

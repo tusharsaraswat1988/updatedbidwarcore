@@ -95,3 +95,102 @@ body {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
+
+/* ── Owner Panel Global Stadium Backdrop (Subtle Team-Tinted Broadcast Mesh) ── */
+@keyframes owner-texture-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(240px, 240px, 0);
+  }
+}
+
+@keyframes owner-light-sweep {
+  0%, 100% {
+    transform: translate3d(-22%, 0, 0);
+  }
+  50% {
+    transform: translate3d(22%, 0, 0);
+  }
+}
+
+@keyframes owner-floodlight-breath {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-backdrop-texture,
+  .owner-backdrop-sweep,
+  .owner-backdrop-floodlights {
+    animation: none !important;
+  }
+}
+
+.owner-backdrop-canvas {
+  background-color: #18123a;
+  background-image: radial-gradient(
+    ellipse 92% 68% at 50% 22%,
+    color-mix(in srgb, var(--owner-team-color, #6366f1) 13%, #1e1845) 0%,
+    #1b153f 50%,
+    #130e30 100%
+  );
+  transition: background-image 0.6s ease;
+}
+
+.owner-backdrop-floodlights {
+  background:
+    radial-gradient(
+      ellipse 52% 48% at 14% 0%,
+      color-mix(in srgb, var(--owner-team-color, #38bdf8) 16%, transparent) 0%,
+      color-mix(in srgb, var(--owner-team-color, #2563eb) 5%, transparent) 45%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 48% at 86% 0%,
+      rgba(59, 130, 246, 0.14) 0%,
+      rgba(37, 99, 235, 0.05) 45%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 68% 36% at 50% 100%,
+      color-mix(in srgb, var(--owner-team-color, #f97316) 7%, transparent) 0%,
+      transparent 68%
+    );
+  animation: owner-floodlight-breath 28s ease-in-out infinite;
+}
+
+.owner-backdrop-texture {
+  position: absolute;
+  inset: -240px;
+  background-image: var(--owner-bg-pattern-dark);
+  background-repeat: repeat;
+  background-size: 240px 240px;
+  opacity: 0.72;
+  will-change: transform;
+  animation: owner-texture-drift 40s linear infinite;
+}
+
+.owner-backdrop-sweep {
+  position: absolute;
+  inset: 0;
+  left: -50%;
+  width: 200%;
+  will-change: transform;
+  background: linear-gradient(
+    112deg,
+    transparent 12%,
+    color-mix(in srgb, var(--owner-team-color, #2563eb) 9%, transparent) 30%,
+    rgba(56, 189, 248, 0.035) 39%,
+    transparent 52%,
+    rgba(2, 1, 16, 0.2) 68%,
+    rgba(59, 130, 246, 0.08) 82%,
+    transparent 94%
+  );
+  animation: owner-light-sweep 34s ease-in-out infinite;
+}

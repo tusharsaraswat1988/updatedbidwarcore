@@ -46,8 +46,8 @@ export function Warmup({ teamName, teamShortCode, teamColor, teamLogoUrl, onRead
 
   return (
     <div
-      className="h-full flex flex-col items-center justify-center bg-background px-6"
-      style={{ background: `radial-gradient(ellipse at center, ${teamColor}18 0%, transparent 60%), #1e1845` }}
+      className="h-full flex flex-col items-center justify-center bg-transparent px-6"
+      style={{ background: `radial-gradient(ellipse at center, ${teamColor}14 0%, transparent 60%)` }}
     >
       <div className="w-full max-w-sm text-center space-y-10">
         {/* Brand logo */}

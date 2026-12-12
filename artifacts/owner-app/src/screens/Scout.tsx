@@ -148,7 +148,7 @@ function TeamRow({
                   {team.players.map((p) => (
                     <div key={p.id} className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-[#2a2458]">
                       <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-                      <span className="text-sm text-[#e4e4e7] font-medium flex-1 min-w-0 truncate">{p.name}</span>
+                      <span className="text-sm text-[#e4e4e7] font-medium uppercase flex-1 min-w-0 truncate">{p.name}</span>
                       {p.role && <span className="text-[10px] text-[#6b6490] flex-shrink-0">{p.role}</span>}
                       {p.isNonPlayingMember && (
                         <span className="text-[10px] text-[#6b6490] flex-shrink-0">NPM</span>
@@ -215,7 +215,7 @@ export function Scout({ tournamentId, teamId, teamColor, onBack, auctionStarted,
 
   return (
     <div
-      className="auction-surface h-full min-h-0 flex flex-col bg-background overflow-hidden safe-top safe-bottom select-none"
+      className="auction-surface h-full min-h-0 flex flex-col bg-transparent overflow-hidden safe-top safe-bottom select-none"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Auto-return banner */}
@@ -285,7 +285,7 @@ export function Scout({ tournamentId, teamId, teamColor, onBack, auctionStarted,
       </div>
 
       {/* Tab bar */}
-      <div className="flex flex-shrink-0 border-b border-[#4a4478] bg-background">
+      <div className="flex flex-shrink-0 border-b border-[#4a4478] bg-[#18123a]/70 backdrop-blur-sm">
         {(["teams", "unsold"] as Tab[]).map((t) => (
           <button
             key={t}

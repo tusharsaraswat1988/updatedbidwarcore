@@ -93,8 +93,8 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
 
   return (
     <div
-      className="auction-surface h-full min-h-0 flex flex-col bg-background overflow-hidden safe-top safe-bottom select-none"
-      style={{ background: `radial-gradient(ellipse at top, ${teamColor}10 0%, transparent 50%), #1e1845` }}
+      className="auction-surface h-full min-h-0 flex flex-col bg-transparent overflow-hidden safe-top safe-bottom select-none"
+      style={{ background: `radial-gradient(ellipse at top, ${teamColor}10 0%, transparent 50%)` }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Header */}
@@ -232,7 +232,7 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-lg font-bold text-white truncate leading-tight">{player.name}</p>
+                  <p className="text-lg font-bold text-white uppercase truncate leading-tight">{player.name}</p>
                   <p className="text-sm text-[#a8a0c4] capitalize mt-0.5 flex items-center gap-2">
                     {player.role || "Player"}
                     {player.status === "retained" && (

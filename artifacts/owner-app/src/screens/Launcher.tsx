@@ -262,7 +262,7 @@ export function Launcher() {
   // Loading spinner
   if (loading) {
     return (
-      <div className="h-full flex flex-col items-center justify-center bg-background gap-8">
+      <div className="h-full flex flex-col items-center justify-center bg-transparent gap-8">
         <BrandLogo splashSize="splash" />
         <div className="w-10 h-10 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
       </div>
@@ -272,7 +272,7 @@ export function Launcher() {
   // Empty state — acts as the splash/welcome screen
   if (!loading && visible.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center bg-background px-8">
+      <div className="h-full flex flex-col items-center justify-center bg-transparent px-8">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -305,7 +305,7 @@ export function Launcher() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-background overflow-hidden safe-top safe-bottom">
+    <div className="h-full flex flex-col bg-transparent overflow-hidden safe-top safe-bottom">
       {/* Header */}
       <div className="px-5 pt-6 pb-4 flex-shrink-0 border-b border-[#4a4478]">
         <div className="flex items-center gap-3 mb-3">

@@ -43,7 +43,7 @@ export function MobileEntry() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-background safe-top safe-bottom">
+    <div className="h-full flex flex-col bg-transparent safe-top safe-bottom">
       <div className="flex-1 flex flex-col items-center justify-center px-6 pb-8 pt-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

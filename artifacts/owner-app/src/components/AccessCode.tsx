@@ -122,8 +122,8 @@ export function AccessCode({
 
   return (
     <div
-      className="relative h-full flex flex-col items-center justify-between px-6 py-5 bg-background overscroll-none overflow-y-auto safe-top safe-bottom"
-      style={{ background: `radial-gradient(ellipse at top, ${teamColor}18 0%, transparent 55%), #1e1845` }}
+      className="relative h-full flex flex-col items-center justify-between px-6 py-5 bg-transparent overscroll-none overflow-y-auto safe-top safe-bottom"
+      style={{ background: `radial-gradient(ellipse at top, ${teamColor}14 0%, transparent 55%)` }}
     >
       {/* ── Top full-width live animated line across the viewport ── */}
       <div className="fixed top-0 left-0 right-0 h-[3px] overflow-hidden bg-black/40 z-50 pointer-events-none">

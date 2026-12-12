@@ -325,7 +325,7 @@ function PlayerBioSideDrawer({
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="font-mono text-xs text-amber-400 font-bold">#{player.serialNo ?? player.id}</span>
-                  <h3 className="font-display font-black text-xl text-white leading-tight truncate mt-0.5">
+                  <h3 className="font-display font-black text-xl text-white uppercase leading-tight truncate mt-0.5">
                     {player.name}
                   </h3>
                   {isTargetPlayer && (
@@ -497,7 +497,7 @@ function PlayerCard({
         <div className="flex-1 min-w-0 pr-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="font-mono text-xs text-[#a8a0c4] shrink-0">#{player.serialNo ?? player.id}</span>
-            <h2 className="font-display font-black leading-tight text-white text-base truncate">{player.name}</h2>
+            <h2 className="font-display font-black leading-tight text-white text-base uppercase truncate">{player.name}</h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -593,7 +593,7 @@ function PlayerCard({
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           <span className="font-mono text-sm text-[#a8a0c4] shrink-0">#{player.serialNo ?? player.id}</span>
-          <h2 className={`font-display font-black leading-tight text-white truncate ${nameClass}`}>{player.name}</h2>
+          <h2 className={`font-display font-black leading-tight text-white uppercase truncate ${nameClass}`}>{player.name}</h2>
           {isTargetPlayer && (
             <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/30 to-yellow-500/30 text-amber-300 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.35)] animate-pulse">
               ⭐ YOUR TARGET PLAYER
@@ -846,7 +846,7 @@ function TeamSquadSnapshot({
               }`}>
                 {expandedPlayers.map((player) => (
                   <li key={player.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                    <span className="text-sm font-semibold text-white truncate">{player.name}</span>
+                    <span className="text-sm font-semibold text-white uppercase truncate">{player.name}</span>
                     <span className="text-sm font-bold shrink-0" style={{ color: teamColor }}>
                       {formatIndianRupee(player.amount, unit)}
                     </span>
@@ -1908,7 +1908,7 @@ function UnsoldPlayerCard({ name, photoUrl }: { name: string; photoUrl?: string 
       />
       <div className="flex-1 min-w-0">
         <p className="text-xs font-bold uppercase tracking-widest mb-1 text-red-400">Unsold</p>
-        <h2 className="font-display font-bold text-2xl leading-tight text-white truncate">{name}</h2>
+        <h2 className="font-display font-bold text-2xl leading-tight text-white uppercase truncate">{name}</h2>
         <p className="text-sm text-[#a8a0c4] mt-1">Player goes to UNSOLD Pool</p>
       </div>
       <div className="text-right flex-shrink-0">
@@ -1943,42 +1943,42 @@ function LastSoldPlayerCard({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -12 }}
-      className="flex flex-col gap-3 p-4 sm:p-5 rounded-2xl border bg-[#2a2458] relative overflow-hidden"
+      className="flex flex-col gap-3 p-4 sm:p-6 rounded-2xl border bg-[#2a2458]/90 backdrop-blur-sm relative overflow-hidden"
       style={{ borderColor: `${soldColor}40` }}
     >
-      <div className="flex items-center gap-4 sm:gap-5">
+      <div className="flex items-center gap-4 sm:gap-6">
         <PlayerAvatar
           name={player.name}
           photoUrl={player.photoUrl}
           accentColor={wonByThisTeam ? "#10b981" : teamColor}
-          className="w-16 h-22 sm:w-20 sm:h-28 rounded-xl shrink-0"
+          className="w-20 h-26 sm:w-24 sm:h-32 rounded-xl shrink-0"
         />
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: wonByThisTeam ? "#10b981" : soldColor }}>
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: wonByThisTeam ? "#10b981" : soldColor }}>
             {wonByThisTeam ? (
               <>
-                <Trophy className="w-3.5 h-3.5 text-emerald-400" />
+                <Trophy className="w-4 h-4 text-emerald-400" />
                 <span className="text-emerald-400 font-black">YOUR TEAM WON!</span>
               </>
             ) : (
               "LAST SOLD"
             )}
           </p>
-          <h2 className="font-display font-bold text-xl sm:text-2xl leading-tight text-white truncate">{player.name}</h2>
-          {player.role && <p className="text-xs sm:text-sm text-[#a8a0c4] capitalize mt-0.5">{player.role}</p>}
+          <h2 className="font-display font-bold text-2xl sm:text-3xl leading-tight text-white uppercase truncate">{player.name}</h2>
+          {player.role && <p className="text-sm sm:text-base text-[#a8a0c4] capitalize mt-1">{player.role}</p>}
           {!wonByThisTeam && player.soldToTeamName && (
-            <p className="text-xs sm:text-sm text-[#a8a0c4] mt-0.5">
+            <p className="text-sm sm:text-base text-[#a8a0c4] mt-1">
               Won by <span className="text-white font-bold">{player.soldToTeamName}</span>
             </p>
           )}
         </div>
         {player.soldAmount != null && (
           <div className="text-right flex-shrink-0">
-            <p className="font-display font-black text-lg sm:text-xl" style={{ color: soldColor }}>
+            <p className="font-display font-black text-2xl sm:text-3xl leading-none" style={{ color: soldColor }}>
               {formatIndianRupee(player.soldAmount, unit)}
             </p>
             <div
-              className="inline-flex items-center px-2 py-0.5 sm:py-1 rounded-lg mt-1 border text-[11px] sm:text-xs font-black uppercase tracking-wider"
+              className="inline-flex items-center px-2.5 py-1 rounded-lg mt-2 border text-xs sm:text-sm font-black uppercase tracking-wider"
               style={{ backgroundColor: `${soldColor}20`, borderColor: `${soldColor}40`, color: soldColor }}
             >
               SOLD
@@ -2420,8 +2420,8 @@ function HeaderActionButton({
 
 function resolveHeaderToolbar(_team: Team, _teamColor: string, actionCompact: boolean) {
   return {
-    teamLogoClass: actionCompact ? "w-8 h-8 rounded-lg" : "w-10 h-10 rounded-xl",
-    teamNameClass: actionCompact ? "text-xs sm:text-sm" : "text-base",
+    teamLogoClass: actionCompact ? "w-8 h-8 rounded-lg" : "w-10 h-10 lg:w-11 lg:h-11 rounded-xl",
+    teamNameClass: actionCompact ? "text-sm sm:text-base" : "text-xl lg:text-2xl tracking-wide",
   };
 }
 
@@ -3065,8 +3065,8 @@ export function LiveBid({
   if (!isSplit) {
     return (
       <div
-        className="auction-surface relative h-full flex flex-col bg-background overflow-hidden safe-top safe-bottom select-none"
-        style={{ background: `radial-gradient(ellipse at top, ${teamColor}12 0%, transparent 55%), #1e1845` }}
+        className="auction-surface relative h-full flex flex-col bg-transparent overflow-hidden safe-top safe-bottom select-none"
+        style={{ background: `radial-gradient(ellipse at top, ${teamColor}10 0%, transparent 55%)` }}
         onContextMenu={(e) => e.preventDefault()}
       >
         <LiveBidHeader
@@ -3208,7 +3208,7 @@ export function LiveBid({
         </div>
 
         {/* Bottom bid dock — always pinned visible */}
-        <div className={`sticky bottom-0 z-20 flex-shrink-0 px-3 sm:px-4 pt-1.5 sm:pt-2.5 pb-2 sm:pb-3.5 border-t border-[#4a4478] space-y-1.5 sm:space-y-2 safe-bottom bg-background ${tier === "tablet" ? "pb-5" : ""}`}>
+        <div className={`sticky bottom-0 z-20 flex-shrink-0 px-3 sm:px-4 pt-1.5 sm:pt-2.5 pb-2 sm:pb-3.5 border-t border-[#4a4478] space-y-1.5 sm:space-y-2 safe-bottom bg-[#18123a]/80 backdrop-blur-md ${tier === "tablet" ? "pb-5" : ""}`}>
           <TeamPurseFooter
             teamColor={teamColor}
             teamPurse={teamPurse}
@@ -3410,8 +3410,8 @@ export function LiveBid({
   // ── Split layout (tablet landscape + laptop) ─────────────────────────────────
   return (
     <div
-      className="auction-surface relative h-full flex flex-row bg-background overflow-hidden select-none"
-      style={{ background: `radial-gradient(ellipse at center left, ${teamColor}12 0%, transparent 55%), #1e1845` }}
+      className="auction-surface relative h-full flex flex-row bg-transparent overflow-hidden select-none"
+      style={{ background: `radial-gradient(ellipse at center left, ${teamColor}10 0%, transparent 55%)` }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Left: player info — 60% */}

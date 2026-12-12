@@ -36,6 +36,7 @@ import { useBranding } from "@/hooks/useBranding";
 import { resolveSplashLogoUrl } from "@/lib/brand-assets";
 import { breakCountdownEndsAt, isAuctionPausedForBreak } from "@/lib/break-countdown";
 import { selectAuthoritativeTeamPurse, shouldPreferEmbeddedTeamPurses } from "@workspace/api-base";
+import { useTeamTheme } from "@/components/OwnerBroadcastBackdrop";
 
 type Screen = "loading" | "gate" | "warmup" | "live" | "squad" | "scout" | "warroom" | "completed";
 
@@ -249,6 +250,12 @@ export function OwnerRoute() {
   const [lastBidError, setLastBidError] = useState("");
 
   const teamColor = team?.color || "#F59E0B";
+  const { setTeamColor } = useTeamTheme();
+
+  useEffect(() => {
+    setTeamColor(team?.color || null);
+    return () => setTeamColor(null);
+  }, [team?.color, setTeamColor]);
 
   // ── Sync / recover handler ────────────────────────────────────────────────
   function handleSync() {
@@ -364,7 +371,7 @@ export function OwnerRoute() {
   // ── Render ────────────────────────────────────────────────────────────────
   if (screen === "loading" || !team) {
     return (
-      <div className="h-full flex flex-col items-center justify-center bg-background gap-6">
+      <div className="h-full flex flex-col items-center justify-center bg-transparent gap-6">
         {splashSrc ? (
           <img
             src={splashSrc}
@@ -439,7 +446,7 @@ export function OwnerRoute() {
   const isDrawerOpen = screen === "squad" || screen === "scout" || screen === "warroom";
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-background">
+    <div className="relative w-full h-full overflow-hidden bg-transparent">
       <LiveBid
       state={state ?? null}
       team={team}
