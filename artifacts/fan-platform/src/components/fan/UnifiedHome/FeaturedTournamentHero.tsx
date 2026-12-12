@@ -621,14 +621,14 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
             </div>
           )}
 
-          {/* 2. Live Auction Hammer Card */}
+          {/* 2. Live Auction Spotlight Card */}
           {isAuctionLive && t.liveAuctionSummary && !isMatchLive && (
             <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-gradient-to-b from-slate-900/90 via-slate-900/95 to-slate-950/95 p-3.5 sm:p-4.5 md:p-5 text-white shadow-[0_0_35px_rgba(245,158,11,0.18)] backdrop-blur-xl">
               <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
 
               <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <Gavel size={14} /> On The Hammer
+                  <Gavel size={14} /> On The Floor
                 </span>
                 <span className="text-[10px] font-bold uppercase text-slate-400 tabular-nums">
                   {t.liveAuctionSummary.soldCount} Sold · {t.liveAuctionSummary.unsoldCount} Unsold
@@ -660,7 +660,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
                   <div className="mt-1.5">
                     <span className="text-[9px] uppercase font-bold text-slate-400">
-                      Current Hammer Bid
+                      Current Bid
                     </span>
                     <div className="font-display text-xl sm:text-2xl font-black text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.5)] leading-tight">
                       <AnimatedNumberDisplay
@@ -798,7 +798,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                   Top Buys, Squads &amp; Final Scorecards
                 </p>
                 <p className={cn('text-xs mt-0.5', isLight ? 'text-slate-500' : 'text-slate-400')}>
-                  Explore every hammer result and match summary from this season.
+                  Explore every auction result and match summary from this season.
                 </p>
               </div>
 

@@ -219,8 +219,8 @@ function useSecondsLeft(endsAt: string | null | undefined) {
 }
 
 /**
- * Electrifying Hammer Drop Outcome Result Banner
- * Renders bold SOLD / UNSOLD notification card with player portrait, buyer badge, and winning bid.
+ * Auction Outcome Result Banner
+ * Renders bold SOLD / DEFERRED / UNSOLD notification card with player portrait, buyer badge, and winning bid.
  */
 export function OutcomeResultCard({
   outcome,
@@ -249,10 +249,10 @@ export function OutcomeResultCard({
     : "#ef4444";
   const verdictLabel = isSold ? "SOLD" : isDeferred ? "DEFERRED" : "UNSOLD";
   const eyebrowLabel = isSold
-    ? "Hammer Down · Player Concluded"
+    ? "Player Concluded"
     : isDeferred
-    ? "Player Deferred · Returning Later"
-    : "Hammer Down · Returning to Pool";
+    ? null
+    : "Returning to Pool";
 
   return (
     <motion.div
@@ -279,9 +279,9 @@ export function OutcomeResultCard({
         style={{ backgroundColor: accent }}
       />
 
-      <div className="relative flex flex-col md:flex-row items-center gap-4 sm:gap-6">
-        {/* Unobstructed Player Portrait + Docked Bottom Verdict Plaque */}
-        <div className="relative shrink-0 pb-3">
+      <div className="relative flex flex-col md:flex-row items-center gap-4 sm:gap-6 pr-7 md:pr-8">
+        {/* Player Portrait: unobstructed for Deferred; docked verdict plaque for Sold/Unsold */}
+        <div className={cn("relative shrink-0", !isDeferred && "pb-3")}>
           <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl">
             <PlayerAvatar
               src={outcome.photoUrl ? cldUrl(outcome.photoUrl, "soldCard") : null}
@@ -290,46 +290,57 @@ export function OutcomeResultCard({
               grayscale={!isSold && !isDeferred}
               className="h-24 w-24 sm:h-36 sm:w-36 rounded-2xl sm:rounded-3xl border-4 shadow-xl"
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/60 to-transparent" />
+            {!isDeferred && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/60 to-transparent" />
+            )}
           </div>
 
-          <motion.div
-            initial={prefersReduced ? false : { scale: 1.25, y: 6, opacity: 0 }}
-            animate={{ scale: 1, y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.08 }}
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 pointer-events-none whitespace-nowrap"
-          >
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 font-display font-black text-xs sm:text-base px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full border-2 shadow-xl tracking-widest uppercase",
-                isSold
-                  ? "bg-emerald-600 text-white border-emerald-200/80 shadow-emerald-500/40"
-                  : isDeferred
-                  ? "bg-amber-500 text-slate-950 border-amber-200/90 shadow-amber-500/40"
-                  : "bg-rose-600 text-white border-rose-200/80 shadow-rose-500/40"
-              )}
+          {!isDeferred && (
+            <motion.div
+              initial={prefersReduced ? false : { scale: 1.25, y: 6, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.08 }}
+              className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 pointer-events-none whitespace-nowrap"
             >
-              {isSold && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-              {!isSold && !isDeferred && <XCircle className="h-3.5 w-3.5 shrink-0" />}
-              {isDeferred && <Clock className="h-3.5 w-3.5 shrink-0" />}
-              <span>{verdictLabel}</span>
-            </span>
-          </motion.div>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 font-display font-black text-xs sm:text-base px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full border-2 shadow-xl tracking-widest uppercase",
+                  isSold
+                    ? "bg-emerald-600 text-white border-emerald-200/80 shadow-emerald-500/40"
+                    : "bg-rose-600 text-white border-rose-200/80 shadow-rose-500/40"
+                )}
+              >
+                {isSold ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <XCircle className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>{verdictLabel}</span>
+              </span>
+            </motion.div>
+          )}
         </div>
 
         {/* Info Column */}
         <div className="flex-1 min-w-0 text-center md:text-left space-y-2">
-          <div
-            className="inline-flex items-center gap-2 rounded-full px-3 py-0.5 text-[11px] font-black uppercase tracking-widest"
-            style={{
-              backgroundColor: `${accent}20`,
-              color: accent,
-              border: `1px solid ${accent}40`,
-            }}
-          >
-            <Gavel className="h-3 w-3" />
-            <span>{eyebrowLabel}</span>
-          </div>
+          {isDeferred ? (
+            <span className="inline-flex items-center gap-1.5 font-display font-black text-xs sm:text-sm px-3.5 py-1 rounded-full border-2 shadow-md tracking-widest uppercase bg-amber-500 text-slate-950 border-amber-200/90 shadow-amber-500/30">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span>{verdictLabel}</span>
+            </span>
+          ) : eyebrowLabel ? (
+            <div
+              className="inline-flex items-center gap-2 rounded-full px-3 py-0.5 text-[11px] font-black uppercase tracking-widest"
+              style={{
+                backgroundColor: `${accent}20`,
+                color: accent,
+                border: `1px solid ${accent}40`,
+              }}
+            >
+              <Gavel className="h-3 w-3" />
+              <span>{eyebrowLabel}</span>
+            </div>
+          ) : null}
 
           <h2 className="font-display font-black text-xl sm:text-3xl text-slate-900 dark:text-white tracking-tight leading-tight break-words">
             {outcome.playerName}
@@ -387,9 +398,9 @@ export function OutcomeResultCard({
               )}
             </div>
           ) : (
-            <p className="text-xs text-slate-600 dark:text-rose-200/90 font-medium">
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
               {isDeferred
-                ? "Temporarily deferred; returns later in this auction session."
+                ? "Will return later in this auction session."
                 : "No winning bids placed. Returns to the pool for re-auction."}
             </p>
           )}
@@ -948,7 +959,7 @@ export function AuctionFanRenderer({
     <div
       className={cn(
         "w-full flex flex-col gap-3 sm:gap-5",
-        activeView === "floor" && !isCompleted && "flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible"
+        activeView === "floor" && !isCompleted && "flex-1 min-h-0"
       )}
       data-testid="auction-fan-renderer"
     >
@@ -1070,12 +1081,12 @@ export function AuctionFanRenderer({
       {activeView === "floor" && (
         <div
           className={cn(
-            "flex flex-col gap-2 sm:gap-4",
+            "flex flex-col gap-2.5 sm:gap-4",
             !isCompleted &&
-              "flex-1 min-h-0 justify-between overflow-y-auto overscroll-contain sm:overflow-visible"
+              "flex-1 min-h-0 overflow-y-auto overscroll-contain pb-1 sm:overflow-visible sm:pb-0"
           )}
         >
-          {/* HAMMER DROP OUTCOME BANNER (5s Broadcast Stinger -> Auto-Collapses) */}
+          {/* OUTCOME BANNER (5s Broadcast Stinger -> Auto-Collapses) */}
           <AnimatePresence mode="wait">
             {activeOutcome && (
               <OutcomeResultCard
@@ -1109,8 +1120,8 @@ export function AuctionFanRenderer({
                 >
                   {collapsedOutcome.type.toUpperCase()}
                 </span>
-                <span className="font-bold text-slate-800 dark:text-white leading-snug break-words">
-                  Last Hammer: {collapsedOutcome.playerName}
+                <span className="min-w-0 font-bold text-slate-800 dark:text-white leading-snug break-words">
+                  Last Auction Result: {collapsedOutcome.playerName}
                 </span>
                 {collapsedOutcome.type === "sold" && collapsedOutcome.amount ? (
                   <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -1255,7 +1266,7 @@ export function AuctionFanRenderer({
                 exit={prefersReduced ? undefined : { opacity: 0, x: -18 }}
                 transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  "relative shrink-0 overflow-hidden rounded-3xl border p-2.5 sm:p-6 shadow-xl transition-all",
+                  "relative shrink-0 rounded-3xl border p-3 sm:p-6 shadow-xl transition-all",
                   isFloorStarOrIcon
                     ? "border-amber-400/85 bg-gradient-to-br from-amber-50/55 via-white to-white dark:border-amber-400/55 dark:from-amber-500/[0.09] dark:via-[#0B1222] dark:to-[#0B1222]"
                     : "border-slate-200/90 bg-white dark:border-white/10 dark:bg-[#0B1222]"
@@ -1272,51 +1283,53 @@ export function AuctionFanRenderer({
                       : undefined
                 }
               >
-                {/* Atmospheric Gala Auction Stage Backdrop */}
-                <img
-                  src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.04] dark:opacity-[0.22]"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/75 via-white/85 to-white/95 dark:from-[#0B1222]/75 dark:via-[#0B1222]/85 dark:to-[#0B1222]/96" />
-
-                {/* Dynamic Team-Color Floodlight Top Beam */}
-                <div
-                  className="relative z-10 -mx-2.5 sm:-mx-6 -mt-2.5 sm:-mt-6 mb-2 sm:mb-3 h-1 transition-colors duration-300"
-                  style={{
-                    background: data?.currentBidTeamColor
-                      ? `linear-gradient(90deg, transparent, ${data.currentBidTeamColor}, transparent)`
-                      : "linear-gradient(90deg, transparent, #f59e0b, transparent)",
-                  }}
-                />
+                {/* Atmospheric Gala Auction Stage Backdrop + Dynamic Team-Color Top Beam */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+                  <img
+                    src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-cover opacity-[0.04] dark:opacity-[0.22]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/85 to-white/95 dark:from-[#0B1222]/75 dark:via-[#0B1222]/85 dark:to-[#0B1222]/96" />
+                  <div
+                    className="absolute inset-x-0 top-0 h-1 transition-colors duration-300"
+                    style={{
+                      background: data?.currentBidTeamColor
+                        ? `linear-gradient(90deg, transparent, ${data.currentBidTeamColor}, transparent)`
+                        : "linear-gradient(90deg, transparent, #f59e0b, transparent)",
+                    }}
+                  />
+                </div>
 
                 {/* Merged Compact Broadcast Stage Header (Clean flat typography, zero pill capsules) */}
-                <div className="relative z-10 mb-2 sm:mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 dark:border-white/[0.07]">
+                <div className="relative z-10 mb-2.5 sm:mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-slate-100 pt-0.5 pb-2 sm:pb-2.5 dark:border-white/[0.07]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.08em] text-slate-800 dark:text-slate-100">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.08em] text-slate-800 dark:text-slate-100">
                       {live && <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />}
                       <Gavel className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                       <span>Player #{currentPlayer.serialNo || currentPlayer.id}</span>
                     </span>
                     {!isCompleted && (
-                      <span className="hidden xs:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        <Radio className={cn("h-3 w-3", isSseConnected ? "text-emerald-500" : "text-slate-400")} />
+                      <span className="hidden sm:inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <Radio className={cn("h-3 w-3 shrink-0", isSseConnected ? "text-emerald-500" : "text-slate-400")} />
                         {isSseConnected ? "Live Sync" : "Sync"}
                       </span>
                     )}
                   </div>
 
-                  {secondsLeft != null && live ? (
-                    <HammerTimerRing
-                      secondsLeft={secondsLeft}
-                      maxSeconds={data?.bidTimerSeconds || data?.timerSeconds || 30}
-                    />
-                  ) : (
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {statusLabel(data?.status)}
-                    </span>
-                  )}
+                  <div className="shrink-0">
+                    {secondsLeft != null && live ? (
+                      <HammerTimerRing
+                        secondsLeft={secondsLeft}
+                        maxSeconds={data?.bidTimerSeconds || data?.timerSeconds || 30}
+                      />
+                    ) : (
+                      <span className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {statusLabel(data?.status)}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="relative z-10 grid gap-2.5 sm:gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-stretch">
@@ -1416,11 +1429,11 @@ export function AuctionFanRenderer({
                     </div>
                   </div>
 
-                  {/* Right: High-Drama Broadcast Bid Console (Fits above fold on short & standard mobile!) */}
+                  {/* Right: High-Drama Broadcast Bid Console (Grows naturally on small screens, zero clipping) */}
                   <div
                     key={bidDelta?.key || "bid-box"}
                     className={cn(
-                      "relative overflow-hidden flex flex-col justify-between rounded-2xl sm:rounded-3xl p-3 sm:p-5 border transition-all duration-300",
+                      "relative flex flex-col justify-between rounded-2xl sm:rounded-3xl p-3 sm:p-5 border transition-all duration-300",
                       "bg-slate-50 text-slate-900 dark:bg-black/60 dark:text-white shadow-inner",
                       bidDelta && "animate-bid-shockwave"
                     )}
@@ -1431,40 +1444,46 @@ export function AuctionFanRenderer({
                     }}
                   >
                     {data?.currentBidTeamColor && (
-                      <div
-                        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-20 blur-2xl transition-colors duration-500"
-                        style={{ backgroundColor: data.currentBidTeamColor }}
-                      />
+                      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl sm:rounded-3xl">
+                        <div
+                          className="absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-20 blur-2xl transition-colors duration-500"
+                          style={{ backgroundColor: data.currentBidTeamColor }}
+                        />
+                      </div>
                     )}
 
-                    <div className="relative z-10">
-                      <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                        <span>Current Hammer Bid</span>
-                        <div className="flex items-center gap-1.5">
-                          <AnimatePresence>
-                            {bidDelta && (
-                              <motion.span
-                                key={bidDelta.key}
-                                initial={prefersReduced ? false : { opacity: 0, y: 8, scale: 0.9 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -8 }}
-                                className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-slate-950 shadow"
-                              >
-                                +{inr(bidDelta.amount)}
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                          {data?.currentBidTeamName && (
-                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Leading
-                            </span>
-                          )}
-                        </div>
+                    <div className="relative z-10 min-w-0">
+                      {/* Row 1: Label + Leading Status */}
+                      <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                        <span className="min-w-0">Current Bid</span>
+                        {data?.currentBidTeamName && (
+                          <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Leading
+                          </span>
+                        )}
                       </div>
 
-                      <div className="mt-1 sm:mt-2 font-display text-2xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tracking-tight leading-none">
+                      {/* Row 2: Dominant Bid Amount */}
+                      <div className="mt-1 sm:mt-2 font-display text-2xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tracking-tight leading-none tabular-nums break-words">
                         <AnimatedNumberDisplay value={inrFull(data?.currentBid || currentPlayer.basePrice)} />
                       </div>
+
+                      {/* Row 3: Bid Increment Badge (never competes with label or wraps internally) */}
+                      <AnimatePresence>
+                        {bidDelta && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <motion.span
+                              key={bidDelta.key}
+                              initial={prefersReduced ? false : { opacity: 0, y: 6, scale: 0.92 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: -6 }}
+                              className="inline-flex items-center whitespace-nowrap shrink-0 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow tabular-nums"
+                            >
+                              +{inr(bidDelta.amount)}
+                            </motion.span>
+                          </div>
+                        )}
+                      </AnimatePresence>
 
                       {/* Leading Bidder Showcase */}
                       {data?.currentBidTeamName ? (
@@ -1507,7 +1526,7 @@ export function AuctionFanRenderer({
                     {/* Live Multiplier Telemetry inside Console (shown when active bid exceeds base price) */}
                     {currentPlayer.basePrice &&
                       (data?.currentBid ?? 0) > currentPlayer.basePrice && (
-                      <div className="mt-2 sm:mt-3 border-t border-slate-200/80 dark:border-white/10 pt-1.5 sm:pt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="mt-2 sm:mt-3 border-t border-slate-200/80 dark:border-white/10 pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
                           <Flame className="h-3 w-3 text-amber-500" />
                           {(

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useGetAuctionState,
   useGetTeamPurses,
@@ -28,6 +28,10 @@ import {
 import { computeNextBidAmount } from "@workspace/api-base/auction-bid";
 import { formatINR, formatINRFull, nextIncrement } from "./format-inr";
 import { syncServerClock } from "@/lib/server-clock";
+import {
+  LED_OUTCOME_DISPLAY_DURATION_MS,
+  resolveLedOutcomeKey,
+} from "./outcome-timeout";
 import { useCountdownSeconds } from "./use-countdown-seconds";
 import {
   applyBreakTimingToDerivedState,
@@ -385,6 +389,28 @@ export function useLedView(
   const bidCountdown = useCountdownSeconds(state?.timerEndsAt ?? null);
   const breakCountdown = useCountdownSeconds(breakMeta.endsAt);
 
+  // Auto-dismiss Sold / Unsold / Deferred outcome overlays on the LED display after 5s,
+  // or immediately when a new player arrives on the table (outcomeKey becomes null).
+  const [expiredOutcomeKey, setExpiredOutcomeKey] = useState<string | null>(null);
+  const outcomeKey = resolveLedOutcomeKey({
+    hasCurrentPlayer: !!state?.currentPlayer,
+    outcome: stateExt?.outcome,
+  });
+
+  useEffect(() => {
+    if (!outcomeKey) {
+      setExpiredOutcomeKey(null);
+      return undefined;
+    }
+    setExpiredOutcomeKey((prev) => (prev === outcomeKey ? prev : null));
+    const timer = window.setTimeout(() => {
+      setExpiredOutcomeKey(outcomeKey);
+    }, LED_OUTCOME_DISPLAY_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [outcomeKey]);
+
+  const outcomeExpired = outcomeKey !== null && expiredOutcomeKey === outcomeKey;
+
   const staticView = useMemo<LedView>(() => {
     const loading = tournamentLoading || stateLoading;
     const error = tournamentError || stateError;
@@ -417,13 +443,14 @@ export function useLedView(
 
     const blockPlayerId = state?.currentPlayer?.id ?? null;
     const awaitingNext =
+      !outcomeExpired &&
       state?.status === "active" &&
       !blockPlayerId &&
       outcome?.type === ("deferred" as string);
 
     const currentPlayerIdResolved =
       blockPlayerId ??
-      (outcome?.type === "sold" || outcome?.type === "unsold"
+      (!outcomeExpired && (outcome?.type === "sold" || outcome?.type === "unsold")
         ? outcome?.playerId ?? null
         : null);
 
@@ -513,7 +540,7 @@ export function useLedView(
             categoryName: null,
             playerTag: null,
           }
-      : outcome?.playerId && (outcome.type === "sold" || outcome.type === "unsold")
+      : !outcomeExpired && outcome?.playerId && (outcome.type === "sold" || outcome.type === "unsold")
         ? players.find((p) => p.id === String(outcome.playerId)) ?? null
         : null;
 
@@ -594,15 +621,16 @@ export function useLedView(
     )
       derivedState = "paused";
     else if (
+      !outcomeExpired &&
       outcome?.type === "sold" &&
       currentPlayer &&
       outcome.playerId === Number(currentPlayer.id)
     )
       derivedState = "sold";
-    else if (currentPlayer?.status === "sold") derivedState = "sold";
-    else if (currentPlayer?.status === "unsold" || outcome?.type === "unsold")
+    else if (!outcomeExpired && currentPlayer?.status === "sold") derivedState = "sold";
+    else if (!outcomeExpired && (currentPlayer?.status === "unsold" || outcome?.type === "unsold"))
       derivedState = "unsold";
-    else if (awaitingNext) derivedState = "awaitingNext";
+    else if (!outcomeExpired && awaitingNext) derivedState = "awaitingNext";
     else if (isBidding) derivedState = "bidding";
 
     const lastOutcome: LiveLastOutcome | null = outcome
@@ -852,6 +880,7 @@ export function useLedView(
     breakMeta.isBreakFlag,
     connectionStatus,
     currentPlayerId,
+    outcomeExpired,
     roleSpecMap,
   ]);
 
