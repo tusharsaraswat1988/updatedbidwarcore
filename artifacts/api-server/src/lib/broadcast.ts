@@ -4,13 +4,22 @@ import { formatSseFrame } from "./auction-events";
 
 interface SseClient {
   tournamentId: number;
+  isAuthorized: boolean;
   write: (frame: string) => boolean;
 }
 
 const clients: Set<SseClient> = new Set();
 
-export function addSseClient(tournamentId: number, res: Response): SseClient {
-  const client: SseClient = { tournamentId, write: (frame) => res.write(frame) };
+export function addSseClient(
+  tournamentId: number,
+  res: Response,
+  options?: { isAuthorized?: boolean },
+): SseClient {
+  const client: SseClient = {
+    tournamentId,
+    isAuthorized: Boolean(options?.isAuthorized),
+    write: (frame) => res.write(frame),
+  };
   clients.add(client);
   return client;
 }
@@ -25,9 +34,18 @@ export function writeSseToLocalClients(
   version: number,
   payload: AuctionEventEnvelope | Record<string, unknown>,
 ) {
-  const frame = formatSseFrame(version, payload as AuctionEventEnvelope);
+  const isPrivateEvent = (payload as { publicVisible?: boolean }).publicVisible === false;
+  let outboundPayload = payload;
+  if ("publicVisible" in payload) {
+    const { publicVisible: _omitted, ...rest } = payload as Record<string, unknown>;
+    outboundPayload = rest;
+  }
+  const frame = formatSseFrame(version, outboundPayload as AuctionEventEnvelope);
   for (const client of clients) {
     if (client.tournamentId === tournamentId) {
+      if (isPrivateEvent && !client.isAuthorized) {
+        continue;
+      }
       try {
         client.write(frame);
       } catch {

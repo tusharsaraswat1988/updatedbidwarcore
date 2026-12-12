@@ -233,6 +233,7 @@ async function bufferEvent(tournamentId: number, serialized: string): Promise<vo
 export async function publishAuctionEvent(
   tournamentId: number,
   event: Omit<AuctionEventEnvelope, "version" | "tournamentId" | "lastAuctionActivityAt"> & { type: string },
+  options?: { publicVisible?: boolean },
 ): Promise<AuctionEventEnvelope> {
   const version = await nextEventVersion(tournamentId);
   let lastAuctionActivityAt = await getLastAuctionActivityAt(tournamentId);
@@ -245,6 +246,7 @@ export async function publishAuctionEvent(
     version,
     tournamentId,
     lastAuctionActivityAt,
+    ...(options?.publicVisible === false ? { publicVisible: false } : {}),
   };
   const serialized = JSON.stringify(envelope);
 
@@ -268,6 +270,7 @@ export async function publishAuctionEvent(
 export async function getEventsAfter(
   tournamentId: number,
   afterVersion: number,
+  options?: { includePrivate?: boolean },
 ): Promise<AuctionEventEnvelope[]> {
   const redis = getRedisCommandClient();
   let raw: string[] = [];
@@ -287,7 +290,15 @@ export async function getEventsAfter(
   for (const line of raw) {
     try {
       const parsed = JSON.parse(line) as AuctionEventEnvelope;
-      if (parsed.version > afterVersion) events.push(parsed);
+      if (parsed.version > afterVersion) {
+        if (parsed.publicVisible === false && !options?.includePrivate) {
+          continue;
+        }
+        if ("publicVisible" in parsed) {
+          delete parsed.publicVisible;
+        }
+        events.push(parsed);
+      }
     } catch {
       // skip corrupt buffer entries
     }

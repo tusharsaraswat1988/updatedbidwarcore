@@ -8,9 +8,7 @@ import {
   Gavel,
   Users,
   Shield,
-  History,
   Tv,
-  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FanNavSection } from "./unified-module-nav";
@@ -60,7 +58,7 @@ export function MobileFanBottomNav({
 }: MobileFanBottomNavProps) {
   const isAuctionOnly = showAuctionTab && !showScoringTab;
 
-  // ── AUCTION-ONLY MOBILE THUMB BAR: Floor / Purses / Squads / Lots / Cheer ──
+  // ── AUCTION-ONLY MOBILE THUMB BAR: Floor / Purses / Squads / Sponsors ──
   if (isAuctionOnly) {
     const auctionItems: Array<{
       id: AuctionViewTab;
@@ -76,7 +74,7 @@ export function MobileFanBottomNav({
       },
       { id: "purses", label: "Purses", icon: Users },
       { id: "squads", label: "Squads", icon: Shield },
-      { id: "lots", label: "Lots", icon: History },
+      { id: "sponsors", label: "Sponsors", icon: Award },
     ];
 
     return (
@@ -127,23 +125,6 @@ export function MobileFanBottomNav({
               </motion.button>
             );
           })}
-
-          {onOpenCheer && (
-            <button
-              type="button"
-              onClick={onOpenCheer}
-              className="relative flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl text-orange-500 hover:text-orange-400 transition cursor-pointer min-h-[48px] min-w-[52px] whitespace-nowrap"
-              title="Open Fan Cheer Arena"
-            >
-              <div className="relative">
-                <Flame className="h-4 w-4 fill-orange-500 text-orange-500" />
-                {hasUnreadCheer && (
-                  <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-amber-400 animate-ping" />
-                )}
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-wider">Cheer</span>
-            </button>
-          )}
 
           {!isCompleted && streamEnabled && onOpenStream && (
             <button
@@ -257,23 +238,6 @@ export function MobileFanBottomNav({
               )}
             </div>
             <span className="text-[10px] font-bold">{isCompleted ? "Recap" : "Auction"}</span>
-          </button>
-        )}
-
-        {onOpenCheer && (
-          <button
-            type="button"
-            onClick={onOpenCheer}
-            className="relative flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-xl text-orange-500 hover:text-orange-400 transition cursor-pointer min-h-[48px] min-w-[48px] whitespace-nowrap"
-            title="Open Fan Cheer Arena"
-          >
-            <div className="relative">
-              <Flame className="h-4 w-4 fill-orange-500 text-orange-500" />
-              {hasUnreadCheer && (
-                <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-amber-400 animate-ping" />
-              )}
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-wider">Cheer</span>
           </button>
         )}
 

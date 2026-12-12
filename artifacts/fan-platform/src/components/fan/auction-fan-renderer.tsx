@@ -37,13 +37,14 @@ import {
 } from "@/lib/format";
 import {
   AnimatedNumberDisplay,
-  BroadcastRadarCrest,
   BroadcastSignalBars,
   HammerTimerRing,
   PlayerAvatar,
   fanPublicAsset,
 } from "./broadcast-primitives";
 import { useFanNavigation } from "./fan-navigation-context";
+import { AuctionSponsorsView } from "./auction-sponsors-view";
+import { parseSponsorLogos } from "@workspace/api-base/sponsor-priority";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +55,8 @@ import {
 
 export interface AuctionFanRendererProps {
   tournamentId: number;
+  sponsorLogos?: string | null;
+  tournamentName?: string;
 }
 
 export interface AuctionPlayer {
@@ -544,7 +547,7 @@ export function TeamSquadDialog({
   );
 }
 
-export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
+export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName }: AuctionFanRendererProps) {
   const nav = useFanNavigation();
   // 1. Polled fallback / initial snapshot
   const { data: polledData, error, loading } = usePolledJson<AuctionSnapshot>(
@@ -556,14 +559,14 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   const [liveData, setLiveData] = useState<AuctionSnapshot | null>(null);
   const [isSseConnected, setIsSseConnected] = useState(false);
 
-  // 3. Tournament player pool for squads & lot history
+  // 3. Tournament player pool for squads
   const [players, setPlayers] = useState<TournamentPlayer[]>([]);
 
   // 4. Active view tab & UI states (synced with FanNavigationContext in Auction-Only mode)
-  const [localView, setLocalView] = useState<"floor" | "purses" | "lots" | "squads">("floor");
+  const [localView, setLocalView] = useState<"floor" | "purses" | "squads" | "sponsors">("floor");
   const activeView = nav.isAuctionOnly ? nav.activeAuctionView : localView;
   const setActiveView = useCallback(
-    (view: "floor" | "purses" | "lots" | "squads") => {
+    (view: "floor" | "purses" | "squads" | "sponsors") => {
       if (nav.isAuctionOnly) {
         nav.onAuctionViewChange(view);
       } else {
@@ -573,10 +576,9 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
     [nav]
   );
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
-  const [lotStatusFilter, setLotStatusFilter] = useState<"all" | "sold" | "retained" | "unsold">("all");
+  const [expandedPurseIds, setExpandedPurseIds] = useState<Record<number, boolean>>({});
   const [dismissedOutcomeKey, setDismissedOutcomeKey] = useState<string | null>(null);
   const [autoExpiredOutcomeKey, setAutoExpiredOutcomeKey] = useState<string | null>(null);
-  const [isScrolledPastStage, setIsScrolledPastStage] = useState(false);
   const [bidDelta, setBidDelta] = useState<{ key: number; amount: number } | null>(null);
   const prevBidRef = useRef<{ playerId?: number | null; bid?: number | null }>({});
   const prefersReduced = useReducedMotion();
@@ -584,11 +586,27 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   // 5. Squad sheet dialog state
   const [squadModalTeamId, setSquadModalTeamId] = useState<number | null>(null);
 
-  // Keep liveData synced with polled fallback when newer
+  // Clear stale state immediately when switching tournaments
+  useEffect(() => {
+    setLiveData(null);
+    setPlayers([]);
+    setBidDelta(null);
+    setDismissedOutcomeKey(null);
+    setAutoExpiredOutcomeKey(null);
+    prevBidRef.current = {};
+  }, [tournamentId]);
+
+  // Keep liveData synced with polled fallback when newer or when public visibility is gated
   useEffect(() => {
     if (polledData) {
+      if ((polledData as any).publicVisibilityGated) {
+        setLiveData(polledData);
+        setBidDelta(null);
+        prevBidRef.current = {};
+        return;
+      }
       setLiveData((prev) => {
-        if (!prev) return polledData;
+        if (!prev || (prev as any).publicVisibilityGated) return polledData;
         if ((polledData.revision ?? 0) >= (prev.revision ?? 0)) {
           return { ...prev, ...polledData };
         }
@@ -651,11 +669,17 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
           const payload = JSON.parse(event.data);
 
           if (payload?.type === "auction_state" && payload?.state) {
-            setLiveData((prev) => ({
-              ...(prev || {}),
-              ...payload.state,
-              revision: payload.version ?? payload.state?.revision ?? prev?.revision,
-            }));
+            if (payload.state.publicVisibilityGated) {
+              setLiveData(payload.state);
+              setBidDelta(null);
+              prevBidRef.current = {};
+            } else {
+              setLiveData((prev) => ({
+                ...((prev && !(prev as any).publicVisibilityGated) ? prev : {}),
+                ...payload.state,
+                revision: payload.version ?? payload.state?.revision ?? prev?.revision,
+              }));
+            }
             fetchPlayers();
           } else if (payload?.type === "bid") {
             setLiveData((prev) => {
@@ -716,14 +740,23 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   const isPaused = !isCompleted && data?.status === "paused";
   const currentPlayer = data?.currentPlayer;
 
-  // Track scroll depth so mobile mini-bar ONLY docks when scrolled past the Hammer Stage
+  // Lock document vertical scroll on mobile when live/idle Floor view is active
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolledPastStage(window.scrollY > 340);
+    if (typeof window === "undefined") return;
+    const syncScrollLock = () => {
+      const isMobile = window.innerWidth < 640;
+      const shouldLock = isMobile && activeView === "floor" && !isCompleted;
+      document.documentElement.style.overflowY = shouldLock ? "hidden" : "";
+      document.body.style.overflowY = shouldLock ? "hidden" : "";
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    syncScrollLock();
+    window.addEventListener("resize", syncScrollLock);
+    return () => {
+      window.removeEventListener("resize", syncScrollLock);
+      document.documentElement.style.overflowY = "";
+      document.body.style.overflowY = "";
+    };
+  }, [activeView, isCompleted]);
 
   // Track bid jump deltas for shockwave & floating +Bid animation
   useEffect(() => {
@@ -824,14 +857,7 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
     return map;
   }, [players]);
 
-  // Completed lots history (Sold & Unsold)
-  const completedLotsList = useMemo(() => {
-    return players
-      .filter((p) => p.status === "sold" || p.status === "unsold" || p.status === "retained")
-      .sort((a, b) => (b.serialNo ?? 0) - (a.serialNo ?? 0));
-  }, [players]);
-
-  // Top Buys Leaderboard for Completed Summary & Analytics (Top 6 fills 2x3 grid cleanly)
+  // Top Buys Leaderboard for Completed Summary & Analytics
   const topBuys = useMemo(() => {
     return players
       .filter((p) => (p.status === "sold" || p.status === "retained") && p.soldPrice && p.soldPrice > 0)
@@ -853,14 +879,14 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
 
   // Publish live auction counts to UnifiedModuleNav / MobileFanBottomNav
   const setNavAuctionCounts = nav.setAuctionCounts;
-  const currentCompletedLotsCount = completedLotsList.length || completedLots;
+  const sponsorsCount = useMemo(() => parseSponsorLogos(sponsorLogos).length, [sponsorLogos]);
   useEffect(() => {
     setNavAuctionCounts?.({
       teamsCount: teamPurses.length,
-      completedLotsCount: currentCompletedLotsCount,
+      sponsorsCount,
       isLive: live,
     });
-  }, [teamPurses.length, currentCompletedLotsCount, live, setNavAuctionCounts]);
+  }, [teamPurses.length, sponsorsCount, live, setNavAuctionCounts]);
 
   // Selected team squad for inspector view
   const currentSelectedTeam = selectedTeamId ? teamMap.get(selectedTeamId) : null;
@@ -909,39 +935,13 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
   }
 
   return (
-    <div className="w-full flex flex-col gap-3 sm:gap-5" data-testid="auction-fan-renderer">
-      {/* ── Fixed Floating Mobile Scorebug (ONLY shown when scrolled past Floor Hammer Stage, never covers Purses/Squads headers) ── */}
-      {live && currentPlayer && activeView === "floor" && isScrolledPastStage && (
-        <div
-          onClick={() => {
-            setActiveView("floor");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          className="sm:hidden fixed top-[62px] inset-x-3 z-30 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-white/95 dark:bg-slate-950/95 px-3 py-2 text-slate-900 dark:text-white shadow-xl backdrop-blur-md cursor-pointer"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
-            <span className="font-display text-[11px] font-black uppercase leading-tight line-clamp-2 break-words">
-              Lot #{currentPlayer.serialNo || currentPlayer.id} · {currentPlayer.name}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-display text-sm font-black text-amber-600 dark:text-amber-400 tabular-nums">
-              {inr(data?.currentBid || currentPlayer.basePrice)}
-            </span>
-            {secondsLeft != null && (
-              <span
-                className={cn(
-                  "rounded-lg px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums",
-                  secondsLeft <= 5 ? "bg-rose-500 text-white" : "bg-slate-100 text-amber-700 dark:bg-white/10 dark:text-amber-300"
-                )}
-              >
-                {secondsLeft}s
-              </span>
-            )}
-          </div>
-        </div>
+    <div
+      className={cn(
+        "w-full flex flex-col gap-3 sm:gap-5",
+        activeView === "floor" && !isCompleted && "flex-1 min-h-0 overflow-hidden sm:overflow-visible"
       )}
+      data-testid="auction-fan-renderer"
+    >
 
       {/* ── Sub-Navigation Bar (In Hybrid mode shows tabs; in Auction-Only floor hides extra row) ── */}
       {(!nav.isAuctionOnly || activeView !== "floor") && (
@@ -1005,16 +1005,16 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
 
           <button
             type="button"
-            onClick={() => setActiveView("lots")}
+            onClick={() => setActiveView("sponsors")}
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
-              activeView === "lots"
+              activeView === "sponsors"
                 ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
-            <History className="h-3.5 w-3.5 shrink-0" />
-            <span>Lots ({completedLotsList.length || completedLots})</span>
+            <Award className="h-3.5 w-3.5 shrink-0" />
+            <span>Sponsors{sponsorsCount > 0 ? ` (${sponsorsCount})` : ""}</span>
           </button>
         </div>
         )}
@@ -1060,7 +1060,13 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
 
       {/* ── Main Auction Floor View ───────────────────────────────────── */}
       {activeView === "floor" && (
-        <>
+        <div
+          className={cn(
+            "flex flex-col gap-2 sm:gap-4",
+            !isCompleted &&
+              "flex-1 min-h-0 justify-between overflow-hidden sm:overflow-visible"
+          )}
+        >
           {/* HAMMER DROP OUTCOME BANNER (5s Broadcast Stinger -> Auto-Collapses) */}
           <AnimatePresence mode="wait">
             {activeOutcome && (
@@ -1497,305 +1503,78 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
               </motion.section>
             </AnimatePresence>
           ) : !isCompleted && !activeOutcome ? (
-            /* ── BETWEEN LOTS / IPL BROADCAST INTERMISSION STAGE ─────────── */
+            /* ── BETWEEN LOTS / WAITING FOR ACTIVATION STAGE ─────────────── */
             <motion.section
-              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-b from-white via-slate-50/90 to-amber-50/40 p-5 sm:p-7 text-center shadow-xl dark:border-white/10 dark:from-[#0B1222] dark:via-[#090F1D] dark:to-[#070B14]"
+              transition={{ duration: 0.2 }}
+              className="relative flex-1 sm:flex-none flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0B1222]"
             >
-              {/* Atmospheric Auction Gala Lighting */}
-              <img
-                src={fanPublicAsset("assets/branding/auction-stage-backdrop.jpg")}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none hidden dark:block absolute inset-0 h-full w-full object-cover opacity-22"
-              />
-              {/* Subtle top floodlight hairline */}
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
-
-              <div className="relative z-10">
-                <BroadcastRadarCrest live={live} />
-
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
-                  {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
-                  <span>{live ? "Next Lot Incoming" : "Floor Standing By"}</span>
-                </div>
-
-                <h3 className="mt-2 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
-                  {live ? "Auctioneer Preparing Next Player" : "Auction Floor Ready"}
-                </h3>
-                <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                  {live
-                    ? "Teams are locking strategy. The next player enters the spotlight momentarily."
-                    : "As soon as the auctioneer opens the first lot, live bids and team battles appear here."}
-                </p>
-
-                {/* Live Excitement Telemetry inside Intermission Stage (Real Data Only) */}
-                {(richestPurseTeam || topBuys[0] || poolRoleCounts.length > 0) && (
-                  <div className="mt-4 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2.5 text-left">
-                    {richestPurseTeam && (
-                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                          Deepest War Chest
-                        </p>
-                        <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white flex items-start gap-1.5 leading-snug">
-                          <span
-                            className="mt-1 h-2 w-2 rounded-full shrink-0"
-                            style={{ backgroundColor: richestPurseTeam.color || "#f59e0b" }}
-                          />
-                          <span className="break-words">{richestPurseTeam.teamName}</span>
-                        </p>
-                        <p className="font-display text-sm font-black text-amber-600 dark:text-amber-400 tabular-nums">
-                          {inr(richestPurseTeam.purseRemaining)} left
-                        </p>
-                      </div>
-                    )}
-
-                    {topBuys[0] ? (
-                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                          Top Buy So Far
-                        </p>
-                        <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white leading-snug break-words">
-                          {topBuys[0].name}
-                        </p>
-                        <p className="font-display text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {inr(topBuys[0].soldPrice)}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                          Player Pool Ready
-                        </p>
-                        <p className="mt-0.5 font-display text-base font-black text-sky-600 dark:text-sky-400 tabular-nums">
-                          {remainingCount} Lots Waiting
-                        </p>
-                      </div>
-                    )}
-
-                    {poolRoleCounts.length > 0 && (
-                      <div className="xs:col-span-2 sm:col-span-1 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                          Up Next in Pool
-                        </p>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {poolRoleCounts.map(([role, count]) => (
-                            <span
-                              key={role}
-                              className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold capitalize text-slate-700 dark:bg-white/10 dark:text-slate-200 tabular-nums"
-                            >
-                              {role} · {count}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-amber-600 dark:bg-white/[0.06] dark:text-amber-400">
+                <Gavel className="h-6 w-6" />
               </div>
+
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
+                <span>
+                  {(data as any)?.publicVisibilityGated
+                    ? "Standing By"
+                    : live
+                      ? "Next Lot Incoming"
+                      : isPaused
+                        ? "Auction Paused"
+                        : "Floor Standing By"}
+                </span>
+              </div>
+
+              <h3 className="mt-2 font-display text-lg sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
+                {(data as any)?.publicVisibilityGated
+                  ? "Waiting for Official Activation"
+                  : live
+                    ? "Auctioneer Preparing Next Lot"
+                    : isPaused
+                      ? "Auction Temporarily Paused"
+                      : "Auction Will Appear Here Once Live"}
+              </h3>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                {(data as any)?.publicVisibilityGated
+                  ? "Live bidding and player lots will appear here as soon as the tournament is officially activated."
+                  : live
+                    ? "The next player enters the spotlight momentarily."
+                    : "Stay tuned — live bids and player lots update automatically."}
+              </p>
             </motion.section>
           ) : null}
 
-          {/* ── LAST SOLD PLAYER ALERT (Shown ONLY if not already shown by collapsedOutcome) ── */}
-          {data?.lastSoldPlayer?.name &&
-            (!collapsedOutcome || collapsedOutcome.playerName !== data.lastSoldPlayer.name) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 shadow-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500 font-bold text-[11px]">
-                  ✓
+          {/* ── MINIMAL COMPACT AUCTION PROGRESS STRIP (Only when officially active/paused with real counts) ── */}
+          {!isCompleted && !(data as any)?.publicVisibilityGated && totalLots > 0 && (
+            <section
+              aria-label="Auction progress"
+              className="shrink-0 rounded-2xl border border-slate-200/90 bg-white pl-3.5 pr-16 sm:pr-3.5 py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#0D1526]"
+            >
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                  Progress · {completedLots}/{totalLots}
                 </span>
-                <span className="leading-snug break-words">
-                  Previous Sold: <strong className="font-black text-emerald-950 dark:text-white">{data.lastSoldPlayer.name}</strong>
-                  {data.lastSoldPlayer.soldToTeamName ? ` → ${data.lastSoldPlayer.soldToTeamName}` : ""}
-                </span>
-              </div>
-              {data.lastSoldPlayer.soldAmount != null && (
-                <span className="font-display font-black text-emerald-700 dark:text-emerald-300 tabular-nums shrink-0">
-                  {inr(data.lastSoldPlayer.soldAmount)}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* ── PROGRESS & LOT TELEMETRY ─────────────────────────────────── */}
-          <section className="rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-sm dark:border-white/10 dark:bg-[#0D1526]">
-            <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold">
-              <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <TrendingUp className="h-3.5 w-3.5 text-amber-500" />
-                Auction Progress · {completedLots}/{totalLots} ({progressPercent}%)
-              </span>
-              <span className="text-slate-400 tabular-nums">{remainingCount} left</span>
-            </div>
-
-            {/* Multi-segment progress bar with live broadcast shimmer */}
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08] flex">
-              <div
-                style={{ width: `${totalLots > 0 ? (soldCount / totalLots) * 100 : 0}%` }}
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500 animate-progress-shimmer"
-                title={`Sold: ${soldCount}`}
-              />
-              <div
-                style={{ width: `${totalLots > 0 ? (unsoldCount / totalLots) * 100 : 0}%` }}
-                className="h-full bg-rose-500 transition-all duration-500"
-                title={`Unsold: ${unsoldCount}`}
-              />
-            </div>
-
-            <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Sold
+                <div className="flex items-center gap-3 tabular-nums">
+                  <span className="text-emerald-700 dark:text-emerald-400">Sold {soldCount}</span>
+                  <span className="text-rose-600 dark:text-rose-400">Unsold {unsoldCount}</span>
+                  <span className="text-slate-600 dark:text-slate-300">Left {remainingCount}</span>
                 </div>
-                <p className="mt-0.5 font-display text-2xl font-black text-emerald-950 dark:text-white tabular-nums">
-                  {soldCount}
-                </p>
               </div>
-              <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.07] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                  Unsold
-                </div>
-                <p className="mt-0.5 font-display text-2xl font-black text-rose-950 dark:text-white tabular-nums">
-                  {unsoldCount}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.08] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-                  Pool Left
-                </div>
-                <p className="mt-0.5 font-display text-2xl font-black text-slate-900 dark:text-white tabular-nums">
-                  {remainingCount}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* ── QUICK FRANCHISE PURSE BATTLE CARDS ───────────────────────── */}
-          {teamPurses.length > 0 && (
-            <section>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
-                    <Users className="h-3.5 w-3.5 stroke-[2.3]" />
-                  </span>
-                  <span>Franchise Purses &amp; Squads</span>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (teamPurses[0]) {
-                      setSquadModalTeamId(teamPurses[0].teamId);
-                    }
-                  }}
-                  className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline transition cursor-pointer"
-                >
-                  All Squads →
-                </button>
-              </div>
-
-              <div
-                className={cn(
-                  "grid gap-2.5",
-                  teamPurses.length === 1
-                    ? "grid-cols-1"
-                    : teamPurses.length === 2
-                    ? "grid-cols-1 sm:grid-cols-2"
-                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                )}
-              >
-                {teamPurses.map((team) => {
-                  const isHighBidder = Boolean(
-                    data?.currentBidTeamId && data.currentBidTeamId === team.teamId
-                  );
-                  const teamColor = team.color || "#f59e0b";
-                  const totalBudget = team.effectiveCapacity || team.purse || team.originalPurse || 1;
-                  const rem = Math.max(0, team.purseRemaining ?? totalBudget);
-                  const remPct = Math.max(0, Math.min(100, Math.round((rem / totalBudget) * 100)));
-
-                  return (
-                  <motion.article
-                    key={team.teamId}
-                    whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-                    onClick={() => {
-                      setSquadModalTeamId(team.teamId);
-                    }}
-                    className={cn(
-                      "group relative overflow-hidden cursor-pointer rounded-2xl border bg-white p-3.5 sm:p-4 transition-all hover:shadow-lg dark:bg-[#0D1526]",
-                      isHighBidder
-                        ? "border-amber-500 ring-2 ring-amber-500/30 shadow-lg shadow-amber-500/15"
-                        : "border-slate-200/90 hover:border-amber-500/40 dark:border-white/10"
-                    )}
-                  >
-                    {/* Left signature team color accent bar */}
-                    <div
-                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
-                      style={{ backgroundColor: teamColor }}
-                    />
-
-                    <div className="pl-2 flex items-start justify-between gap-2.5">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        {team.logoUrl ? (
-                          <img
-                            src={cldUrl(team.logoUrl, "teamLogo")}
-                            alt=""
-                            className="h-9 w-9 rounded-xl object-cover ring-2 shrink-0 bg-white mt-0.5"
-                            style={{ borderColor: teamColor, boxShadow: `0 0 12px ${teamColor}30` }}
-                          />
-                        ) : (
-                          <span
-                            className="flex h-9 w-9 rounded-xl items-center justify-center text-xs font-black text-white shrink-0 shadow mt-0.5"
-                            style={{ backgroundColor: teamColor }}
-                          >
-                            {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition uppercase tracking-tight leading-snug break-words">
-                            {team.teamName}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {team.playersBought ?? 0} {(team.playersBought ?? 0) === 1 ? "Player" : "Players"} · {remPct}% Purse Left
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-end shrink-0">
-                        {isHighBidder ? (
-                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-950 animate-pulse">
-                            Leading
-                          </span>
-                        ) : (
-                          <strong className="font-display font-black text-amber-600 dark:text-amber-400 text-base tabular-nums">
-                            {inr(team.purseRemaining)}
-                          </strong>
-                        )}
-                        <span className="text-[10px] font-bold text-slate-400 group-hover:text-amber-500 flex items-center gap-0.5 mt-0.5">
-                          Squad <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Mini franchise-colored remaining fuel bar */}
-                    <div className="ml-2 mt-2.5 h-1.5 w-[calc(100%-0.5rem)] overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08]">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${remPct}%`,
-                          backgroundColor: rem <= 0 ? "#64748b" : teamColor,
-                        }}
-                      />
-                    </div>
-                  </motion.article>
-                  );
-                })}
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08] flex">
+                <div
+                  style={{ width: `${(soldCount / totalLots) * 100}%` }}
+                  className="h-full bg-emerald-500 transition-all duration-500"
+                />
+                <div
+                  style={{ width: `${(unsoldCount / totalLots) * 100}%` }}
+                  className="h-full bg-rose-500 transition-all duration-500"
+                />
               </div>
             </section>
           )}
-        </>
+        </div>
       )}
 
       {/* ── VIEW 2: TEAM PURSES DETAILED BREAKDOWN ────────────────────── */}
@@ -1842,102 +1621,117 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                 ? "bg-amber-500"
                 : "bg-emerald-500";
 
+              const isExpanded = Boolean(expandedPurseIds[team.teamId]);
+
               return (
                 <div
                   key={team.teamId}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-amber-500/40 dark:border-white/10 dark:bg-[#11192B]"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#11192B]"
                 >
-                  <div className="flex items-center gap-3">
-                    {team.logoUrl ? (
-                      <img
-                        src={cldUrl(team.logoUrl, "teamLogo")}
-                        alt=""
-                        className="h-10 w-10 rounded-2xl object-cover border border-white/10"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-black text-white"
-                        style={{ background: team.color || "#f59e0b" }}
-                      >
-                        {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {team.logoUrl ? (
+                        <img
+                          src={cldUrl(team.logoUrl, "teamLogo")}
+                          alt={team.teamName}
+                          className="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0 bg-white"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
+                          style={{ background: team.color || "#f59e0b" }}
+                        >
+                          {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug truncate">
+                          {team.teamName}
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {boughtCount} {boughtCount === 1 ? "Player" : "Players"}
+                        </p>
                       </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug break-words">
-                        {team.teamName}
-                      </h4>
-                      <p className="text-xs text-slate-400">
-                        {boughtCount} {boughtCount === 1 ? "Player" : "Players"} Bought
-                      </p>
                     </div>
-                  </div>
 
-                  <div className="my-4 space-y-2">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-500">Purse Remaining</span>
-                      <div className="flex items-center gap-1.5">
+                    <div className="text-right shrink-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Remaining</p>
+                      <div className="flex items-center justify-end gap-1.5">
                         {isExhausted && (
-                          <span className="rounded-md bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                            Exhausted
+                          <span className="rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-600 dark:text-slate-300">
+                            Out
                           </span>
                         )}
                         <span
                           className={cn(
-                            "font-display text-xl font-black tabular-nums",
+                            "font-display text-lg font-black tabular-nums",
                             isExhausted
                               ? "text-slate-400 dark:text-slate-500"
                               : remainingPercent < 15
                               ? "text-rose-500"
-                              : "text-amber-500"
+                              : "text-amber-600 dark:text-amber-400"
                           )}
                         >
                           {inr(remaining)}
                         </span>
                       </div>
                     </div>
-
-                    {/* Remaining purse fuel bar (empty when ₹0, full when 100% left) */}
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                      <div
-                        style={{ width: `${remainingPercent}%` }}
-                        className={cn("h-full rounded-full transition-all duration-500", fuelBarColor)}
-                      />
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] text-slate-400">
-                      <span>Spent: {inr(used)}</span>
-                      <span>
-                        Total: {inr(totalBudget)}
-                        {hasBooster && (
-                          <span className="ml-1 text-[9px] text-amber-500 font-semibold" title={`Base ${inr(team.originalPurse)} + Booster ${inr(team.boosterTotal)}`}>
-                            (incl. booster)
-                          </span>
-                        )}
-                      </span>
-                    </div>
                   </div>
 
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs dark:border-white/5">
-                    <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>Max Allowed Bid:</span>
-                      <strong>{inr(team.maxAllowedBid)}</strong>
-                    </div>
-                    {team.topPlayerName && (
-                      <div className="flex items-start justify-between gap-2 text-slate-600 dark:text-slate-300">
-                        <span className="leading-snug break-words">Top Buy ({team.topPlayerName}):</span>
-                        <strong className="text-emerald-500 shrink-0">{inr(team.topPlayerAmount)}</strong>
+                  {/* Slim usage bar */}
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                    <div
+                      style={{ width: `${remainingPercent}%` }}
+                      className={cn("h-full rounded-full transition-all duration-500", fuelBarColor)}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedPurseIds((prev) => ({ ...prev, [team.teamId]: !prev[team.teamId] }))
+                      }
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                    >
+                      {isExpanded ? "Hide details" : "Details"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSquadModalTeamId(team.teamId)}
+                      className="text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 cursor-pointer"
+                    >
+                      Squad ({boughtCount}) →
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-xs dark:border-white/5">
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Spent</span>
+                        <span className="font-semibold tabular-nums">{inr(used)}</span>
                       </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSquadModalTeamId(team.teamId);
-                    }}
-                    className="mt-4 w-full rounded-xl bg-slate-100 py-2 text-center text-xs font-bold text-slate-700 transition hover:bg-amber-500 hover:text-slate-950 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-amber-500 dark:hover:text-slate-950 cursor-pointer"
-                  >
-                    Inspect Bought Squad ({boughtCount}) →
-                  </button>
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Total Budget</span>
+                        <span className="font-semibold tabular-nums">
+                          {inr(totalBudget)}
+                          {hasBooster ? " (incl. booster)" : ""}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Max Allowed Bid</span>
+                        <span className="font-semibold tabular-nums">{inr(team.maxAllowedBid)}</span>
+                      </div>
+                      {team.topPlayerName && (
+                        <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
+                          <span className="truncate">Top Buy ({team.topPlayerName})</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">
+                            {inr(team.topPlayerAmount)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -1987,30 +1781,25 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
                   {currentSelectedTeam.logoUrl ? (
                     <img
                       src={cldUrl(currentSelectedTeam.logoUrl, "teamLogo")}
-                      alt=""
-                      className="h-10 w-10 rounded-2xl object-cover"
+                      alt={currentSelectedTeam.teamName}
+                      className="h-10 w-10 rounded-xl object-cover bg-white border border-slate-200 dark:border-white/10"
                     />
                   ) : (
                     <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-black text-white"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
                       style={{ background: currentSelectedTeam.color || "#f59e0b" }}
                     >
                       {currentSelectedTeam.shortCode || currentSelectedTeam.teamName.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <h4 className="font-display font-black text-lg text-slate-900 dark:text-white">
+                    <h4 className="font-display font-black text-base sm:text-lg text-slate-900 dark:text-white">
                       {currentSelectedTeam.teamName}
                     </h4>
-                    <p className="text-xs text-slate-500">
-                      {currentSelectedSquad.length} {currentSelectedSquad.length === 1 ? "Player" : "Players"} in Roster · Purse Left: {inr(currentSelectedTeam.purseRemaining)}
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {currentSelectedSquad.length} {currentSelectedSquad.length === 1 ? "Player" : "Players"} · Purse Left: {inr(currentSelectedTeam.purseRemaining)}
                     </p>
                   </div>
-                </div>
-
-                <div className="text-right">
-                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Spent</p>
-                  <p className="font-display text-lg font-black text-amber-500">{inr(currentSelectedTeam.purseUsed)}</p>
                 </div>
               </div>
 
@@ -2070,151 +1859,12 @@ export function AuctionFanRenderer({ tournamentId }: AuctionFanRendererProps) {
         </section>
       )}
 
-      {/* ── VIEW 4: LOT HISTORY & COMPLETED FEED ───────────────────────── */}
-      {activeView === "lots" && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <History className="h-5 w-5 text-amber-500" />
-                Completed Lots & Auction Stream
-              </h3>
-              <p className="text-xs text-slate-400">Chronological activity of concluded player lots</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setLotStatusFilter("all")}
-                className={cn(
-                  "rounded-xl px-3 min-h-[38px] text-xs font-bold cursor-pointer transition whitespace-nowrap",
-                  lotStatusFilter === "all"
-                    ? "bg-amber-500 text-slate-950 font-black"
-                    : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
-                )}
-              >
-                All ({completedLotsList.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setLotStatusFilter("sold")}
-                className={cn(
-                  "rounded-xl px-3 min-h-[38px] text-xs font-bold cursor-pointer transition whitespace-nowrap",
-                  lotStatusFilter === "sold"
-                    ? "bg-emerald-500 text-white font-black"
-                    : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
-                )}
-              >
-                Sold ({boughtOnlyCount})
-              </button>
-              {retainedCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setLotStatusFilter("retained")}
-                  className={cn(
-                    "rounded-xl px-3 min-h-[38px] text-xs font-bold cursor-pointer transition whitespace-nowrap",
-                    lotStatusFilter === "retained"
-                      ? "bg-sky-500 text-white font-black"
-                      : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
-                  )}
-                >
-                  Retained ({retainedCount})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setLotStatusFilter("unsold")}
-                className={cn(
-                  "rounded-xl px-3 min-h-[38px] text-xs font-bold cursor-pointer transition whitespace-nowrap",
-                  lotStatusFilter === "unsold"
-                    ? "bg-rose-500 text-white font-black"
-                    : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
-                )}
-              >
-                Unsold ({unsoldCount})
-              </button>
-            </div>
-          </div>
-
-          {completedLotsList.length > 0 ? (
-            <div className="space-y-2">
-              {completedLotsList
-                .filter((p) => {
-                  if (lotStatusFilter === "sold") return p.status === "sold";
-                  if (lotStatusFilter === "retained") return p.status === "retained";
-                  if (lotStatusFilter === "unsold") return p.status === "unsold";
-                  return true;
-                })
-                .map((player) => {
-                  const buyer = player.teamId ? teamMap.get(player.teamId) : null;
-                  const isRetained = player.status === "retained";
-                  const isSold = player.status === "sold" || isRetained;
-
-                  return (
-                    <div
-                      key={player.id}
-                      className="flex items-start sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-amber-500/30 dark:border-white/10 dark:bg-[#11192B]"
-                    >
-                      <div className="flex items-start sm:items-center gap-3 min-w-0">
-                        <PlayerAvatar
-                          src={player.photoUrl ? cldUrl(player.photoUrl, "thumbnail") : null}
-                          name={player.name}
-                          jerseyNumber={player.jerseyNumber}
-                          accentColor={buyer?.color}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
-                            {player.serialNo && (
-                              <span className="text-[10px] font-mono text-slate-400 shrink-0">Lot #{player.serialNo}</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-500 capitalize">{player.role || "Player"}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-right shrink-0 max-w-[46%] sm:max-w-none">
-                        {isSold ? (
-                          <div>
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1 text-[11px] font-black uppercase",
-                                isRetained
-                                  ? "text-sky-600 dark:text-sky-400"
-                                  : "text-emerald-600 dark:text-emerald-400"
-                              )}
-                            >
-                              <CheckCircle2 className="h-3 w-3" /> {isRetained ? "RETAINED" : "SOLD"}
-                            </span>
-                            <p className="font-display font-black text-sm text-slate-900 dark:text-white">
-                              {inr(player.soldPrice || player.retainedPrice || player.basePrice)}
-                            </p>
-                            {buyer && (
-                              <p className="text-[11px] text-slate-500 leading-snug break-words">to {buyer.teamName}</p>
-                            )}
-                          </div>
-                        ) : (
-                          <div>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-rose-600 dark:text-rose-400">
-                              <XCircle className="h-3 w-3" /> UNSOLD
-                            </span>
-                            <p className="text-xs text-slate-400">Base {inr(player.basePrice)}</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
-              {isCompleted
-                ? "This auction concluded with no player lot logs recorded in the public archive."
-                : "No auction lots have concluded yet. Finished results will automatically flow here."}
-            </div>
-          )}
-        </section>
+      {/* ── VIEW 4: SPONSORS DIRECTORY ────────────────────────────────── */}
+      {activeView === "sponsors" && (
+        <AuctionSponsorsView
+          sponsorLogos={sponsorLogos}
+          tournamentName={tournamentName}
+        />
       )}
 
       {/* ── INTERACTIVE SQUAD SHEET DIALOG ────────────────────────────── */}

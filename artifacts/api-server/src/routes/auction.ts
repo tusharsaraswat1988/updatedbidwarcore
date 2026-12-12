@@ -33,6 +33,13 @@ import {
   type SoldDeltaFields,
 } from "../lib/auction-broadcast";
 import {
+  buildPublicGatedAuctionState,
+  canViewUnactivatedAuctionState,
+  invalidatePublicAuctionVisibilityCache,
+  isTournamentAuctionPubliclyVisible,
+  isTournamentAuctionPubliclyVisibleById,
+} from "../lib/public-auction-visibility";
+import {
   applyRememberedLedOverlayPatch,
   ledOverlaySessionPatch,
   liveAuctionSessionWrite,
@@ -1047,6 +1054,7 @@ let _cacheMisses = 0;
 
 function invalidateStateCache(tournamentId: number) {
   _stateCache.delete(tournamentId);
+  invalidatePublicAuctionVisibilityCache(tournamentId);
 }
 
 function resetAuctionStateCacheForTests() {
@@ -1125,7 +1133,8 @@ async function broadcastLedOverlayPatch(
     extra ?? {},
   ) as AuctionState;
   writeAuctionStateCache(tournamentId, state);
-  return (await emitAuctionStateEvent(tournamentId, state, [])) as AuctionState;
+  const publicVisible = await isTournamentAuctionPubliclyVisibleById(tournamentId);
+  return (await emitAuctionStateEvent(tournamentId, state, [], { publicVisible })) as AuctionState;
 }
 
 // Log cache hit rate every 5 minutes
@@ -1146,13 +1155,15 @@ async function broadcastState(tournamentId: number, invalidate: string[] = []) {
   const buildScope = resolveBuildCacheInvalidation(invalidate);
   if (buildScope) invalidateAuctionBuildCache(tournamentId, buildScope);
   const state = await getCachedOrBuildState(tournamentId);
-  await emitAuctionStateEvent(tournamentId, state, invalidate);
+  const publicVisible = await isTournamentAuctionPubliclyVisibleById(tournamentId);
+  await emitAuctionStateEvent(tournamentId, state, invalidate, { publicVisible });
   return state;
 }
 
 async function broadcastBidDelta(tournamentId: number, delta: BidDeltaFields) {
   invalidateStateCache(tournamentId);
-  const eventVersion = await emitBidEvent(tournamentId, delta);
+  const publicVisible = await isTournamentAuctionPubliclyVisibleById(tournamentId);
+  const eventVersion = await emitBidEvent(tournamentId, delta, { publicVisible });
   // Warm the state cache in the background. The bid ACK must not wait on a full
   // buildAuctionState rebuild — that path was blocking the HTTP response under
   // load and left owner/operator bid buttons spinning until the rebuild finished.
@@ -1184,6 +1195,7 @@ async function broadcastSoldDelta(
   invalidateStateCache(tournamentId);
   invalidateAuctionBuildCache(tournamentId, "roster");
   const state = await getCachedOrBuildState(tournamentId);
+  const publicVisible = await isTournamentAuctionPubliclyVisibleById(tournamentId);
   await emitSoldEvent(
     tournamentId,
     {
@@ -1204,6 +1216,7 @@ async function broadcastSoldDelta(
       lastSoldPlayer: state.lastSoldPlayer as SoldDeltaFields["lastSoldPlayer"],
     },
     invalidate,
+    { publicVisible },
   );
   return state;
 }
@@ -1216,6 +1229,9 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
   const [tournament] = await db.select().from(tournamentsTable).where(eq(tournamentsTable.id, tid));
   if (!requireAuctionModule(res, tournament)) return;
 
+  const canViewPrivate = canViewUnactivatedAuctionState(req, tournament);
+  const publicVisible = isTournamentAuctionPubliclyVisible(tournament);
+
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
@@ -1223,15 +1239,24 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
   res.flushHeaders();
   res.write(": connected\n\n");
 
-  const client = addSseClient(tid, res);
+  const client = addSseClient(tid, res, { isAuthorized: canViewPrivate });
   logger.info({ tournamentId: tid, clientCount: getSseClientCount(tid) }, "SSE client connected");
 
   const lastEventHeader = req.headers["last-event-id"];
   const afterVersion = lastEventHeader ? parseInt(String(lastEventHeader), 10) : 0;
 
   try {
-    if (afterVersion > 0) {
-      const missed = await getEventsAfter(tid, afterVersion);
+    if (!canViewPrivate && !publicVisible) {
+      const gatedEnvelope = {
+        type: "auction_state",
+        version: 0,
+        tournamentId: tid,
+        state: buildPublicGatedAuctionState(tid),
+        invalidate: [] as string[],
+      };
+      res.write(`data: ${JSON.stringify(gatedEnvelope)}\n\n`);
+    } else if (afterVersion > 0) {
+      const missed = await getEventsAfter(tid, afterVersion, { includePrivate: canViewPrivate });
       const latestVersion = await getCurrentEventVersion(tid);
       const gap = latestVersion - afterVersion;
 
@@ -1300,6 +1325,12 @@ router.get("/tournaments/:tournamentId/auction", async (req, res) => {
   if (isNaN(tid)) { res.status(400).json({ error: "Invalid ID" }); return; }
   const [tournament] = await db.select().from(tournamentsTable).where(eq(tournamentsTable.id, tid));
   if (!requireAuctionModule(res, tournament)) return;
+  const canViewPrivate = canViewUnactivatedAuctionState(req, tournament);
+  const publicVisible = isTournamentAuctionPubliclyVisible(tournament);
+  if (!canViewPrivate && !publicVisible) {
+    res.json(buildPublicGatedAuctionState(tid));
+    return;
+  }
   res.json(await getCachedOrBuildState(tid));
 });
 

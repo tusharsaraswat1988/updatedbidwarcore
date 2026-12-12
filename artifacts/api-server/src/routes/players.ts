@@ -1,5 +1,10 @@
 import { Router } from "express";
 import { canAccessPrivateTournamentData, requireTournamentOrganizer } from "../middleware/require-organizer";
+import {
+  hasAuthorizedTournamentOwnerSession,
+  isTournamentAuctionPubliclyVisible,
+  sanitizePreActivationPublicPlayers,
+} from "../lib/public-auction-visibility";
 import { publicPlayerSerializer, privatePlayerSerializer } from "../lib/serializers/player";
 import { validateTeamBelongsToTournament } from "../lib/team-tournament-guard";
 import { validateCategoryBelongsToTournament } from "../lib/category-tournament-guard";
@@ -522,7 +527,28 @@ router.get("/tournaments/:tournamentId/players", async (req, res) => {
     .from(playersTable)
     .where(eq(playersTable.tournamentId, tid))
     .orderBy(asc(playersTable.serialNo));
-  res.json(await serializePlayersWithSpecifications(players, isOrganizer ? "private" : "public"));
+  const serialized = await serializePlayersWithSpecifications(players, isOrganizer ? "private" : "public");
+  if (!isOrganizer && !hasAuthorizedTournamentOwnerSession(req, tid)) {
+    const [tournament] = await db
+      .select({
+        id: tournamentsTable.id,
+        auctionEnabled: tournamentsTable.auctionEnabled,
+        scoringEnabled: tournamentsTable.scoringEnabled,
+        licenseStatus: tournamentsTable.licenseStatus,
+        adminLocked: tournamentsTable.adminLocked,
+        officialActivatedAt: tournamentsTable.officialActivatedAt,
+        status: tournamentsTable.status,
+        name: tournamentsTable.name,
+        featuresJson: tournamentsTable.featuresJson,
+      })
+      .from(tournamentsTable)
+      .where(eq(tournamentsTable.id, tid));
+    if (tournament && isAuctionEnabled(tournament) && !isTournamentAuctionPubliclyVisible(tournament)) {
+      res.json(sanitizePreActivationPublicPlayers(serialized));
+      return;
+    }
+  }
+  res.json(serialized);
 });
 
 router.post("/tournaments/:tournamentId/players", async (req, res) => {

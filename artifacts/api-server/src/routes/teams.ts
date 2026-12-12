@@ -12,6 +12,11 @@ import {
   recordVerifyAccessFailure,
 } from "../lib/verify-access-guard";
 import { publicTeamSerializer, privateTeamSerializer } from "../lib/serializers/team";
+import {
+  hasAuthorizedTournamentOwnerSession,
+  isTournamentAuctionPubliclyVisible,
+  sanitizePreActivationPublicTeams,
+} from "../lib/public-auction-visibility";
 import { db } from "@workspace/db";
 import { teamsTable, tournamentsTable, organizersTable, playersTable, categoriesTable, auctionSessionsTable } from "@workspace/db";
 import { CURRENT_CONSENT_NOTICE_VERSION } from "@workspace/api-base";
@@ -119,13 +124,32 @@ router.get("/tournaments/:tournamentId/teams", async (req, res) => {
     .from(teamsTable)
     .where(eq(teamsTable.tournamentId, tid))
     .orderBy(teamsTable.name);
-  res.json(
-    teams.map((t) => {
-      const base = serializer(t);
-      if (!isOrganizer) return base;
-      return { ...base, ...getTeamAccessLockoutStatus(tid, t.id) };
-    }),
-  );
+  const mapped = teams.map((t) => {
+    const base = serializer(t);
+    if (!isOrganizer) return base;
+    return { ...base, ...getTeamAccessLockoutStatus(tid, t.id) };
+  });
+  if (!isOrganizer && !hasAuthorizedTournamentOwnerSession(req, tid)) {
+    const [tournament] = await db
+      .select({
+        id: tournamentsTable.id,
+        auctionEnabled: tournamentsTable.auctionEnabled,
+        scoringEnabled: tournamentsTable.scoringEnabled,
+        licenseStatus: tournamentsTable.licenseStatus,
+        adminLocked: tournamentsTable.adminLocked,
+        officialActivatedAt: tournamentsTable.officialActivatedAt,
+        status: tournamentsTable.status,
+        name: tournamentsTable.name,
+        featuresJson: tournamentsTable.featuresJson,
+      })
+      .from(tournamentsTable)
+      .where(eq(tournamentsTable.id, tid));
+    if (tournament && isAuctionEnabled(tournament) && !isTournamentAuctionPubliclyVisible(tournament)) {
+      res.json(sanitizePreActivationPublicTeams(mapped));
+      return;
+    }
+  }
+  res.json(mapped);
 });
 
 router.post("/tournaments/:tournamentId/teams", async (req, res) => {

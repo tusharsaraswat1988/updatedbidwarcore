@@ -397,187 +397,95 @@ export const HomePage = ({
           <ActivityTicker tournaments={items} />
         </div>
 
-        <main className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
-          {/* 3. Broadcast Fan Arena Hero & Integrated Search (Light & Dark Parity) */}
+        <main className="mx-auto max-w-7xl px-3 sm:px-6 pb-12">
+          {/* 3. Compact Single-Line Fan Arena Identity Strip */}
+          <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5 py-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <Trophy size={15} className="text-amber-500 shrink-0" />
+              <span className="font-display text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white truncate">
+                Fan Arena
+              </span>
+              <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">
+                Live Auctions &amp; Match Center
+              </span>
+            </div>
+            {summary.live > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 shrink-0">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {summary.live} Live Now
+              </span>
+            )}
+          </div>
+
+          {/* 4. Featured Tournament Spotlight (First Above the Fold) */}
+          {!loading && !error && !isFiltered && featuredTournaments.length > 0 && (
+            <FeaturedTournamentHero tournaments={featuredTournaments} theme={theme} />
+          )}
+
+          {/* 5. Compact One-Row Search & City Filter */}
           <section
-            className={`relative mb-4 sm:mb-5 overflow-hidden rounded-2xl sm:rounded-3xl border p-3.5 sm:p-5 shadow-xl transition-colors ${
-              theme === 'light'
-                ? 'border-amber-500/30 bg-gradient-to-br from-white via-slate-50 to-amber-50/70 text-slate-900 shadow-slate-200/70'
-                : 'border-amber-500/30 bg-[#070D1A] text-white shadow-black/30'
-            }`}
+            aria-label="Search tournaments"
+            className="mb-4 grid grid-cols-2 sm:grid-cols-[1fr_200px] gap-2"
           >
-            {/* Atmospheric Stadium Backdrop */}
-            <img
-              src={fanPublicAsset('assets/branding/stadium-cricket-floodlights.jpg')}
-              alt=""
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center ${
-                theme === 'light' ? 'opacity-[0.07]' : 'opacity-[0.24]'
-              }`}
-            />
-            <div
-              className={`pointer-events-none absolute inset-0 ${
-                theme === 'light'
-                  ? 'bg-gradient-to-r from-white/95 via-white/85 to-amber-50/80'
-                  : 'bg-gradient-to-r from-[#070D1A]/95 via-[#070D1A]/80 to-[#0A1224]/88'
-              }`}
-            />
-            <div className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
-
-            <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              {/* Headline & Identity */}
-              <div className="max-w-2xl min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.15em] shadow-xs ${
-                      theme === 'light'
-                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-800'
-                        : 'border-amber-400/40 bg-amber-400/10 text-amber-400'
-                    }`}
-                  >
-                    <Sparkles size={11} className="text-amber-500 dark:text-amber-400" />
-                    Fan Arena
-                  </span>
-
-                  {summary.live > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 shadow-xs">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      </span>
-                      {summary.live} Live Now
-                    </span>
-                  ) : (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                        theme === 'light'
-                          ? 'border-slate-200 bg-white/80 text-slate-700'
-                          : 'border-white/10 bg-white/5 text-slate-300'
-                      }`}
-                    >
-                      Matchday &amp; Auction Hub
-                    </span>
-                  )}
-                </div>
-
-                <h1
-                  className={`mt-1.5 font-display text-xl sm:text-2xl lg:text-[28px] font-black uppercase tracking-tight leading-tight ${
-                    theme === 'light' ? 'text-slate-900' : 'text-white'
-                  }`}
+            <div className="relative min-w-0">
+              <Search
+                size={14}
+                className={`pointer-events-none absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 ${
+                  theme === 'light' ? 'text-slate-500' : 'text-slate-300'
+                }`}
+              />
+              <input
+                id="hero-search-input"
+                className={`w-full min-h-[42px] rounded-xl border py-2 pl-8 sm:pl-9 pr-7 text-xs sm:text-sm shadow-2xs transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                  theme === 'light'
+                    ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
+                    : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
+                }`}
+                placeholder="Search event, venue..."
+                aria-label="Search tournament, venue or team"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 rounded-full p-1 text-slate-400 hover:text-amber-500 cursor-pointer"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
                 >
-                  Live Auctions &amp;{' '}
-                  <span className="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 bg-clip-text text-transparent">
-                    Match Center
-                  </span>
-                </h1>
-                <p
-                  className={`mt-0.5 text-xs font-normal max-w-xl ${
-                    theme === 'light' ? 'text-slate-600' : 'text-slate-300/85'
-                  }`}
-                >
-                  Follow real-time player bidding wars, ball-by-ball cricket scorecards, and live badminton courts across India.
-                </p>
-              </div>
-
-              {/* Compact Metrics Strip (Visible on Mobile & Desktop) */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold shrink-0">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
-                    theme === 'light'
-                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300'
-                  }`}
-                >
-                  <Radio size={12} className={summary.live > 0 ? 'text-emerald-500 animate-pulse' : 'text-slate-400'} />
-                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.live}</span> Live
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
-                    theme === 'light'
-                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300'
-                  }`}
-                >
-                  <Calendar size={12} className="text-amber-500 dark:text-amber-400" />
-                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.upcoming + summary.today}</span> Soon
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] tabular-nums ${
-                    theme === 'light'
-                      ? 'border-slate-200 bg-white/90 text-slate-700 shadow-2xs'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300'
-                  }`}
-                >
-                  <Trophy size={12} className="text-sky-500 dark:text-sky-400" />
-                  <span className={theme === 'light' ? 'text-slate-900 font-black' : 'text-white font-black'}>{summary.total}</span> Arenas
-                </span>
-              </div>
+                  <X size={13} />
+                </button>
+              )}
             </div>
 
-            {/* Integrated Streamlined Search Bar (z-10 icons above input) */}
-            <div
-              className={`relative z-10 mt-3 pt-2.5 border-t grid gap-2 sm:grid-cols-[1fr_200px] ${
-                theme === 'light' ? 'border-slate-200/80' : 'border-white/10'
-              }`}
-            >
-              <div className="relative">
-                <Search
-                  size={15}
-                  className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${
-                    theme === 'light' ? 'text-slate-500' : 'text-slate-300'
-                  }`}
-                />
-                <input
-                  id="hero-search-input"
-                  className={`w-full min-h-[44px] rounded-xl border py-2 pl-9 pr-9 text-xs sm:text-sm shadow-inner transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                    theme === 'light'
-                      ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
-                      : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
-                  }`}
-                  placeholder="Search tournament, venue or team..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                {search && (
-                  <button
-                    type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 rounded-full p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
-                    onClick={() => setSearch('')}
-                    aria-label="Clear search"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              <div className="relative">
-                <MapPin
-                  size={14}
-                  className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${
-                    theme === 'light' ? 'text-slate-500' : 'text-slate-300'
-                  }`}
-                />
-                <input
-                  className={`w-full min-h-[44px] rounded-xl border py-2 pl-8 pr-8 text-xs sm:text-sm shadow-inner transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                    theme === 'light'
-                      ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
-                      : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
-                  }`}
-                  placeholder="Filter by city..."
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-                {city && (
-                  <button
-                    type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 rounded-full p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
-                    onClick={() => setCity('')}
-                    aria-label="Clear city"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
+            <div className="relative min-w-0">
+              <MapPin
+                size={14}
+                className={`pointer-events-none absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 ${
+                  theme === 'light' ? 'text-slate-500' : 'text-slate-300'
+                }`}
+              />
+              <input
+                className={`w-full min-h-[42px] rounded-xl border py-2 pl-8 sm:pl-9 pr-7 text-xs sm:text-sm shadow-2xs transition focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                  theme === 'light'
+                    ? 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
+                    : 'border-white/15 bg-white/10 text-white placeholder:text-slate-400 focus:bg-white/15'
+                }`}
+                placeholder="City..."
+                aria-label="Filter by city"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
+              {city && (
+                <button
+                  type="button"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 rounded-full p-1 text-slate-400 hover:text-amber-500 cursor-pointer"
+                  onClick={() => setCity('')}
+                  aria-label="Clear city"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
           </section>
 
@@ -604,12 +512,7 @@ export const HomePage = ({
           {/* Main Content Sections */}
           {!loading && !error && (
             <>
-              {/* 4. Featured Tournament Spotlight Carousel (up to 3 tournaments) */}
-              {!isFiltered && featuredTournaments.length > 0 && (
-                <FeaturedTournamentHero tournaments={featuredTournaments} theme={theme} />
-              )}
-
-              {/* 5. Live Now (High priority live tournament action) */}
+              {/* 6. Live Now (High priority live tournament action) */}
               {!isFiltered && live.length > 0 && (
                 <TournamentSection
                   title="Live Now"
@@ -728,49 +631,60 @@ export const HomePage = ({
                   </div>
                 </div>
 
-                {/* Mobile Quick Status & Sport Pills (Wraps cleanly so zero counts/labels get cut off) */}
-                <div className="md:hidden flex flex-wrap items-center gap-1.5 pt-1">
-                  {STATUS_TABS.map((tab) => {
-                    const count =
-                      tab === 'Live'
-                        ? summary.live
-                        : tab === 'Upcoming'
-                        ? summary.upcoming + summary.today
-                        : tab === 'Completed'
-                        ? summary.completed
-                        : summary.total;
-                    const label = tab === 'Completed' ? 'Results' : tab;
+                {/* Mobile Quick Status & Sport Pills (Single non-wrapping row per group) */}
+                <div className="md:hidden space-y-1.5 pt-1">
+                  <div
+                    role="tablist"
+                    aria-label="Filter tournaments by status"
+                    className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+                  >
+                    {STATUS_TABS.map((tab) => {
+                      const count =
+                        tab === 'Live'
+                          ? summary.live
+                          : tab === 'Upcoming'
+                          ? summary.upcoming + summary.today
+                          : tab === 'Completed'
+                          ? summary.completed
+                          : summary.total;
+                      const label = tab === 'Completed' ? 'Results' : tab;
 
-                    return (
+                      return (
+                        <button
+                          key={tab}
+                          type="button"
+                          role="tab"
+                          aria-selected={statusTab === tab}
+                          onClick={() => handleStatusChange(tab)}
+                          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full px-3 min-h-[36px] text-xs font-bold transition-all cursor-pointer ${
+                            statusTab === tab
+                              ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 dark:font-black'
+                              : 'bg-white text-slate-600 border border-slate-200/80 dark:bg-white/5 dark:text-slate-300 dark:border-white/10'
+                          }`}
+                        >
+                          <span>{label}</span>
+                          <span className="text-[10px] font-black opacity-80 tabular-nums">({count})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                    {SPORTS.filter((s) => s.value !== 'All').map((sport) => (
                       <button
-                        key={tab}
+                        key={sport.value}
                         type="button"
-                        onClick={() => handleStatusChange(tab)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 min-h-[38px] text-xs font-bold transition-all cursor-pointer ${
-                          statusTab === tab
-                            ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 dark:font-black'
-                            : 'bg-white text-slate-600 border border-slate-200/80 dark:bg-white/5 dark:text-slate-300 dark:border-white/10'
+                        onClick={() => handleSportChange(sportFilter === sport.value ? 'All' : sport.value)}
+                        className={`shrink-0 whitespace-nowrap inline-flex items-center rounded-full px-3 min-h-[34px] text-xs font-bold border transition-all cursor-pointer ${
+                          sportFilter === sport.value
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'border-slate-200/80 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                         }`}
                       >
-                        <span>{label}</span>
-                        <span className="text-[10px] font-black opacity-80 tabular-nums">({count})</span>
+                        {sport.label}
                       </button>
-                    );
-                  })}
-                  {SPORTS.filter((s) => s.value !== 'All').map((sport) => (
-                    <button
-                      key={sport.value}
-                      type="button"
-                      onClick={() => handleSportChange(sportFilter === sport.value ? 'All' : sport.value)}
-                      className={`inline-flex items-center rounded-full px-3 min-h-[38px] text-xs font-bold border transition-all cursor-pointer ${
-                        sportFilter === sport.value
-                          ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                          : 'border-slate-200/80 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-                      }`}
-                    >
-                      {sport.label}
-                    </button>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
 

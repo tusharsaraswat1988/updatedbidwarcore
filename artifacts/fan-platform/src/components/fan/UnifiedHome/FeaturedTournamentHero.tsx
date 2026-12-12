@@ -433,7 +433,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                       >
                         <div
                           className={cn(
-                            'h-7 w-10 sm:h-7.5 sm:w-11 rounded-lg bg-white p-1 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105 border',
+                            'h-10 w-14 sm:h-11 sm:w-16 rounded-lg bg-white p-1.5 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105 border',
                             isTitle
                               ? 'border-amber-400 border-b-2 shadow-amber-500/20'
                               : isCo
@@ -442,9 +442,9 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
                           )}
                         >
                           <img
-                            src={cldUrl(sp.url, 'headerLogo') || sp.url}
-                            alt={sp.name || 'Sponsor'}
-                            className="max-h-full max-w-full object-contain filter drop-shadow-xs"
+                            src={cldUrl(sp.url, 'teamLogo') || sp.url}
+                            alt={`${sp.name || 'Sponsor'}${sp.type ? ` — ${sp.type}` : ''}`}
+                            className="max-h-full max-w-full object-contain"
                           />
                         </div>
                       </div>

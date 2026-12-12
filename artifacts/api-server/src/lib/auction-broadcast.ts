@@ -37,16 +37,21 @@ export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltA
   tournamentId: number,
   state: BuiltAuctionState,
   invalidate: string[] = [],
+  options?: { publicVisible?: boolean },
 ): Promise<T> {
   const sseInvalidate = state.teamPurses?.length
     ? invalidate.filter((key) => key !== "purses")
     : invalidate;
 
-  const envelope = await publishAuctionEvent(tournamentId, {
-    type: "auction_state",
-    state: compactAuctionStateForSse(state),
-    invalidate: sseInvalidate,
-  });
+  const envelope = await publishAuctionEvent(
+    tournamentId,
+    {
+      type: "auction_state",
+      state: compactAuctionStateForSse(state),
+      invalidate: sseInvalidate,
+    },
+    options,
+  );
 
   return { ...state, eventVersion: envelope.version } as unknown as T;
 }
@@ -54,12 +59,17 @@ export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltA
 export async function emitBidEvent(
   tournamentId: number,
   delta: BidDeltaFields,
+  options?: { publicVisible?: boolean },
 ): Promise<number> {
-  const envelope = await publishAuctionEvent(tournamentId, {
-    type: "bid",
-    ...delta,
-    invalidate: [],
-  });
+  const envelope = await publishAuctionEvent(
+    tournamentId,
+    {
+      type: "bid",
+      ...delta,
+      invalidate: [],
+    },
+    options,
+  );
   return envelope.version;
 }
 
@@ -67,26 +77,36 @@ export async function emitSoldEvent(
   tournamentId: number,
   delta: SoldDeltaFields,
   invalidate: string[] = ["bids", "players"],
+  options?: { publicVisible?: boolean },
 ): Promise<void> {
   const sseInvalidate = delta.teamPurses?.length
     ? invalidate.filter((key) => key !== "purses")
     : invalidate;
 
-  await publishAuctionEvent(tournamentId, {
-    type: "sold",
-    ...delta,
-    invalidate: sseInvalidate,
-  });
+  await publishAuctionEvent(
+    tournamentId,
+    {
+      type: "sold",
+      ...delta,
+      invalidate: sseInvalidate,
+    },
+    options,
+  );
 }
 
 export async function emitUnsoldEvent(
   tournamentId: number,
   delta: Omit<SoldDeltaFields, "teamId" | "amount"> & { playerId: number },
   invalidate: string[] = ["players"],
+  options?: { publicVisible?: boolean },
 ): Promise<void> {
-  await publishAuctionEvent(tournamentId, {
-    type: "unsold",
-    ...delta,
-    invalidate,
-  });
+  await publishAuctionEvent(
+    tournamentId,
+    {
+      type: "unsold",
+      ...delta,
+      invalidate,
+    },
+    options,
+  );
 }

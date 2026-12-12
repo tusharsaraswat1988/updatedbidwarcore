@@ -2,11 +2,11 @@ import React, { createContext, useContext } from "react";
 import type { FanNavSection } from "./unified-module-nav";
 import type { AuctionUnit } from "@/lib/format";
 
-export type AuctionViewTab = "floor" | "purses" | "squads" | "lots";
+export type AuctionViewTab = "floor" | "purses" | "squads" | "sponsors";
 
 export interface AuctionNavCounts {
   teamsCount: number;
-  completedLotsCount: number;
+  sponsorsCount?: number;
   isLive: boolean;
 }
 

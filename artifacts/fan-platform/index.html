@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>BidWar Fan Platform</title>
     <meta name="description" content="Official live spectator fan platform for BidWar tournaments. Real-time cricket and badminton scoring, live player auctions, and team purses." />
-    <meta name="theme-color" content="#0B101B" />
+    <meta name="theme-color" content="#f4f6fb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="google-site-verification" content="YMq945swDMCEyo1vcxXqlp9ijR_U7T2413i33dj7TKA" />
@@ -24,11 +24,17 @@
     <script>
       (function() {
         try {
-          var t =
-            localStorage.getItem('bidwar_fan_theme') ||
-            localStorage.getItem('bidwar_theme') ||
-            localStorage.getItem('theme');
-          var theme = (t === 'light' || t === 'dark') ? t : 'dark';
+          try { localStorage.removeItem('bidwar_fan_theme'); } catch (e) {}
+          var theme = 'light';
+          var raw = localStorage.getItem('bidwar_fan_theme_pref');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.theme === 'dark' && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
+              theme = 'dark';
+            } else {
+              localStorage.removeItem('bidwar_fan_theme_pref');
+            }
+          }
           document.documentElement.className = theme;
           document.documentElement.setAttribute('data-theme', theme);
           if (theme === 'light') {
@@ -38,7 +44,14 @@
             document.documentElement.classList.add('dark');
             document.documentElement.classList.remove('light');
           }
-        } catch (e) {}
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', theme === 'dark' ? '#070B14' : '#f4f6fb');
+          }
+        } catch (e) {
+          document.documentElement.className = 'light';
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
       })();
     </script>
   </head>

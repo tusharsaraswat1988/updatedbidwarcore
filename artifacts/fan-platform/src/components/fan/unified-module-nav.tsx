@@ -8,8 +8,6 @@ import {
   Gavel,
   Users,
   Shield,
-  History,
-  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AuctionViewTab, AuctionNavCounts } from "./fan-navigation-context";
@@ -69,7 +67,7 @@ export function UnifiedModuleNav({
 
   // ── AUCTION-ONLY INTELLIGENT BROADCAST NAVIGATION ──────────────────────────
   // Never show scoring tabs (Overview/Matches/Standings/Leaders) for auction-only tournaments.
-  // Surface Floor / Purses / Squads / Lots / Cheer directly in one clean primary bar.
+  // Surface Floor / Purses / Squads / Sponsors directly in one clean primary bar.
   if (showAuctionTab && !showScoringTab) {
     const auctionTabs: Array<{
       id: AuctionViewTab;
@@ -88,7 +86,7 @@ export function UnifiedModuleNav({
         id: "purses",
         label: "Team Purses",
         icon: Users,
-        count: auctionCounts?.teamsCount,
+        count: auctionCounts?.teamsCount && auctionCounts.teamsCount > 0 ? auctionCounts.teamsCount : undefined,
       },
       {
         id: "squads",
@@ -96,10 +94,10 @@ export function UnifiedModuleNav({
         icon: Shield,
       },
       {
-        id: "lots",
-        label: "Lot History",
-        icon: History,
-        count: auctionCounts?.completedLotsCount,
+        id: "sponsors",
+        label: "Sponsors",
+        icon: Award,
+        count: auctionCounts?.sponsorsCount && auctionCounts.sponsorsCount > 0 ? auctionCounts.sponsorsCount : undefined,
       },
     ];
 
@@ -171,17 +169,6 @@ export function UnifiedModuleNav({
             );
           })}
 
-          {onOpenCheer && (
-            <button
-              type="button"
-              onClick={onOpenCheer}
-              className="flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl font-display text-xs sm:text-sm font-black tracking-wide text-orange-600 dark:text-orange-400 hover:bg-orange-500/15 border border-orange-500/25 transition-all min-h-[40px] cursor-pointer whitespace-nowrap shrink-0"
-              aria-label="Open Cheer Arena"
-            >
-              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-orange-500 text-orange-500" />
-              <span>Cheer</span>
-            </button>
-          )}
         </div>
       </nav>
     );

@@ -4,6 +4,11 @@ import { HomePage } from './pages/HomePage';
 import UnifiedFanPage from './pages/unified-fan-page';
 import { useBranding } from './hooks/use-branding';
 import { applyPwaHeadBranding } from './lib/branding-pwa';
+import {
+  applyFanDocumentTheme,
+  persistFanThemePreference,
+  resolveFanThemePreference,
+} from './lib/fan-theme';
 import './styles/global.css';
 
 /**
@@ -59,54 +64,18 @@ function FanPageRoute({
   );
 }
 
-function applyDocumentTheme(next: 'dark' | 'light') {
-  if (typeof document === 'undefined') return;
-  const targets = [document.documentElement, document.body].filter(Boolean);
-  for (const el of targets) {
-    el.setAttribute('data-theme', next);
-    if (next === 'light') {
-      el.classList.add('light');
-      el.classList.remove('dark');
-    } else {
-      el.classList.add('dark');
-      el.classList.remove('light');
-    }
-  }
-}
-
 export default function App() {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    try {
-      const persisted =
-        localStorage.getItem('bidwar_fan_theme') ||
-        localStorage.getItem('bidwar_theme') ||
-        localStorage.getItem('theme');
-      if (persisted === 'light' || persisted === 'dark') {
-        return persisted;
-      }
-    } catch {}
-    return 'dark';
-  });
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => resolveFanThemePreference());
 
   useEffect(() => {
-    try {
-      localStorage.setItem('bidwar_fan_theme', theme);
-      localStorage.setItem('bidwar_theme', theme);
-      localStorage.setItem('theme', theme);
-    } catch {}
-    applyDocumentTheme(theme);
+    applyFanDocumentTheme(theme);
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
     setTheme(prev => {
       const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('bidwar_fan_theme', next);
-        localStorage.setItem('bidwar_theme', next);
-        localStorage.setItem('theme', next);
-      } catch {}
-      applyDocumentTheme(next);
+      persistFanThemePreference(next);
+      applyFanDocumentTheme(next);
       return next;
     });
   }, []);

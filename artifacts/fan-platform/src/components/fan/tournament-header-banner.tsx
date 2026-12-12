@@ -48,13 +48,13 @@ export function TournamentHeaderBanner({
     return (
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 text-slate-900 shadow-xs mb-2 transition-all dark:border-white/[0.08] dark:bg-[#0D1526]/95 dark:text-white",
+          "relative shrink-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 text-slate-900 shadow-xs mb-2 transition-all dark:border-white/[0.08] dark:bg-[#0D1526]/95 dark:text-white",
           className
         )}
         data-testid="tournament-header-banner"
       >
         <div className="flex items-center justify-between gap-2.5 px-3 py-2 sm:px-4 sm:py-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="h-8 w-8 shrink-0 rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-white/15 dark:bg-slate-900 flex items-center justify-center overflow-hidden">
               {tournament.logoUrl ? (
                 <img
@@ -66,9 +66,9 @@ export function TournamentHeaderBanner({
                 <Trophy className="h-4 w-4 text-amber-500" />
               )}
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-display font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-snug break-words uppercase tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="min-w-0 truncate font-display font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-snug uppercase tracking-tight">
                   {tournament.name}
                 </h1>
                 {isLive && (
@@ -78,7 +78,7 @@ export function TournamentHeaderBanner({
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug break-words mt-0.5">
+              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                 <span className="capitalize">{tournament.sport || "Sports"}</span>
                 {tournament.city ? ` · ${tournament.city}` : ""}
               </p>

@@ -171,12 +171,13 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
   const showStandingsTab = showScoringTab && sport === "cricket";
   const showLeadersTab = showScoringTab && sport === "cricket";
 
-  // Auction sub-view state (?view=floor|purses|squads|lots) for unified single-bar navigation
+  // Auction sub-view state (?view=floor|purses|squads|sponsors), safely migrating legacy ?view=lots
   const [activeAuctionView, setActiveAuctionView] = useState<AuctionViewTab>(() => {
     if (typeof window === "undefined") return "floor";
     try {
       const v = (new URLSearchParams(window.location.search).get("view") || "").toLowerCase();
-      if (v === "purses" || v === "squads" || v === "lots" || v === "floor") return v;
+      if (v === "purses" || v === "squads" || v === "sponsors" || v === "floor") return v;
+      if (v === "lots") return "sponsors";
     } catch {}
     return "floor";
   });
@@ -301,8 +302,10 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const urlView = (urlParams.get("view") || "").toLowerCase();
-        if (urlView === "purses" || urlView === "squads" || urlView === "lots" || urlView === "floor") {
+        if (urlView === "purses" || urlView === "squads" || urlView === "sponsors" || urlView === "floor") {
           setActiveAuctionView(urlView);
+        } else if (urlView === "lots") {
+          setActiveAuctionView("sponsors");
         }
 
         if (isAuctionOnly) {
@@ -447,7 +450,11 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
       >
         {/* ── Active Module Spectator Renderer (Zero Duplicate Connection Lifecycle) ── */}
         {activeTab === "auction" && showAuctionTab && (
-          <AuctionFanRenderer tournamentId={tournamentId} />
+          <AuctionFanRenderer
+            tournamentId={tournamentId}
+            sponsorLogos={(tournament as any)?.sponsorLogos}
+            tournamentName={tournament.name}
+          />
         )}
 
         {activeTab !== "auction" && showScoringTab && sport === "cricket" && (

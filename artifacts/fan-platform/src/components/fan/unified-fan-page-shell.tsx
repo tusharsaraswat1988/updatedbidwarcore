@@ -177,10 +177,18 @@ export function UnifiedFanPageShell({
   }, [theme]);
 
   const isLiveAuctionView = activeTab === "auction" && !isCompleted;
+  const isMobileFloorLocked =
+    productMode === "auction_only" && activeAuctionView === "floor" && !isCompleted;
 
   return (
     <div
-      className={cn("min-h-screen overflow-x-hidden bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black", className)}
+      className={cn(
+        "overflow-x-hidden bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black",
+        isMobileFloorLocked
+          ? "h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible"
+          : "min-h-screen",
+        className
+      )}
       data-surface="unified-fan-page"
     >
       {/* ── Offline Reconnection Status Banner ─────────────────────────── */}
@@ -281,7 +289,15 @@ export function UnifiedFanPageShell({
       </header>
 
       {/* ── Main Tournament Fan Shell Container ─────────────────────────── */}
-      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-24 flex-1 flex flex-col" role="main">
+      <main
+        className={cn(
+          "max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 flex-1 flex flex-col",
+          isMobileFloorLocked
+            ? "min-h-0 overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-24 sm:overflow-visible"
+            : "pb-24"
+        )}
+        role="main"
+      >
         {/* Tournament Identity Banner (Compact 1-line during Live Auction so action sits above the fold) */}
         <TournamentHeaderBanner
           tournament={tournament}
@@ -290,8 +306,8 @@ export function UnifiedFanPageShell({
           compact={isLiveAuctionView}
         />
 
-        {/* On non-live-auction screens, show partners above content; during live auction, show below the stage */}
-        {!isLiveAuctionView && (
+        {/* On scoring/hybrid non-live-auction screens, show partners above content; auction-only uses the dedicated Sponsors tab */}
+        {!isLiveAuctionView && productMode !== "auction_only" && (
           <TournamentSponsorStrip
             sponsorLogos={tournament.sponsorLogos}
             tournamentName={tournament.name}
@@ -323,13 +339,16 @@ export function UnifiedFanPageShell({
           id={`fan-panel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`fan-tab-${activeTab}`}
-          className="w-full flex-1 flex flex-col focus:outline-none"
+          className={cn(
+            "w-full flex-1 flex flex-col focus:outline-none",
+            isMobileFloorLocked && "min-h-0 overflow-hidden sm:overflow-visible"
+          )}
         >
           {children}
         </div>
 
-        {/* During Live Auction, show Official Partners cleanly below the live stage */}
-        {isLiveAuctionView && (
+        {/* During Live Auction in hybrid mode, show Official Partners below the live stage */}
+        {isLiveAuctionView && productMode !== "auction_only" && (
           <div className="mt-5">
             <TournamentSponsorStrip
               sponsorLogos={tournament.sponsorLogos}
