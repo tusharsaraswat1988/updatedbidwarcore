@@ -116,7 +116,7 @@ function PlayerPortrait({
     .join("")
     .toUpperCase();
 
-  const src = photoUrl ? cldUrl(photoUrl, "thumbnail") || photoUrl : null;
+  const src = photoUrl ? cldUrl(photoUrl, "portrait") || photoUrl : null;
 
   if (src && !imgFailed) {
     return (
@@ -334,6 +334,8 @@ export function AuctionPlayersView({
             const statusLower = normalizeStatus(player.status);
             const acquired = isAcquiredPlayerStatus(statusLower);
             const isRetained = statusLower === "retained";
+            const isUpcoming = statusLower === "available" || statusLower === "upcoming";
+            const showRightStatus = !isUpcoming;
             const badge = getStatusBadgeMeta(statusLower);
             const buyer = acquired && player.teamId != null ? teamMap.get(player.teamId) : undefined;
             const highlightKind = resolvePlayerHighlightKind(player.playerTag);
@@ -357,9 +359,9 @@ export function AuctionPlayersView({
               <article
                 key={player.id}
                 className={cn(
-                  "flex items-start gap-3 rounded-2xl border bg-white p-2.5 sm:p-3 transition-colors dark:bg-[#11192B]",
+                  "flex items-center gap-3 rounded-2xl border bg-white p-2.5 sm:p-3 transition-colors dark:bg-[#11192B]",
                   isPremiumTag
-                    ? "border-amber-400/70 bg-gradient-to-r from-amber-50/60 via-white to-white dark:border-amber-400/45 dark:from-amber-500/[0.08] dark:via-[#11192B] dark:to-[#11192B]"
+                    ? "border-amber-400/70 bg-gradient-to-r from-amber-50/50 via-white to-white dark:border-amber-400/40 dark:from-amber-500/[0.07] dark:via-[#11192B] dark:to-[#11192B]"
                     : "border-slate-200/90 dark:border-white/10",
                 )}
               >
@@ -369,71 +371,63 @@ export function AuctionPlayersView({
                   accentColor={buyer?.color}
                 />
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  {/* Name + optional Star/Icon tag */}
-                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">
-                      {displayPlayerName}
-                    </h3>
-                    {highlightKind && (
-                      <span
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  {/* Name + inline Star / Icon marker (no box) */}
+                  <h3 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">
+                    <span>{displayPlayerName}</span>
+                    {highlightKind === "star" && (
+                      <Star
+                        aria-label={formatPlayerTagLabel(player.playerTag)}
                         className={cn(
-                          "shrink-0 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider border",
-                          isPremiumTag
-                            ? "border-amber-400/60 bg-amber-400/20 text-amber-800 dark:text-amber-300"
-                            : "border-sky-400/40 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+                          "h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500",
+                          !prefersReducedMotion && "animate-pulse",
                         )}
-                      >
-                        {highlightKind === "icon" ? (
-                          <Crown className={cn("h-3 w-3 shrink-0", !prefersReducedMotion && "animate-pulse")} />
-                        ) : highlightKind === "star" ? (
-                          <Star className={cn("h-3 w-3 shrink-0 fill-amber-500 text-amber-500", !prefersReducedMotion && "animate-pulse")} />
-                        ) : (
-                          <Shield className="h-3 w-3 shrink-0" />
-                        )}
-                        <span>{formatPlayerTagLabel(player.playerTag)}</span>
-                      </span>
+                      />
                     )}
-                  </div>
+                    {highlightKind === "icon" && (
+                      <Crown
+                        aria-label={formatPlayerTagLabel(player.playerTag)}
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0 text-amber-500",
+                          !prefersReducedMotion && "animate-pulse",
+                        )}
+                      />
+                    )}
+                    {highlightKind === "captain" && (
+                      <Shield
+                        aria-label={formatPlayerTagLabel(player.playerTag)}
+                        className="h-3.5 w-3.5 shrink-0 text-sky-500"
+                      />
+                    )}
+                  </h3>
 
-                  {/* Role / City */}
+                  {/* Role · City (only when present) */}
                   {metaParts.length > 0 && (
                     <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug break-words">
                       {metaParts.join(" · ")}
                     </p>
                   )}
 
-                  {/* Status + Team acquired by */}
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider shrink-0",
-                        badge.className,
+                  {/* Team acquired by (for sold/retained players) */}
+                  {acquired && displayTeamName && (
+                    <p className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 min-w-0">
+                      {buyer?.logoUrl ? (
+                        <img
+                          src={cldUrl(buyer.logoUrl, "teamLogo") || buyer.logoUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 rounded-full object-contain bg-white border border-slate-200 dark:border-white/15"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: buyer?.color || "#f59e0b" }}
+                        />
                       )}
-                    >
-                      {badge.label}
-                    </span>
-
-                    {acquired && displayTeamName && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 min-w-0">
-                        {buyer?.logoUrl ? (
-                          <img
-                            src={cldUrl(buyer.logoUrl, "teamLogo") || buyer.logoUrl}
-                            alt=""
-                            aria-hidden="true"
-                            className="h-4 w-4 shrink-0 rounded-full object-contain bg-white border border-slate-200 dark:border-white/15"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: buyer?.color || "#f59e0b" }}
-                          />
-                        )}
-                        <span className="break-words">{displayTeamName}</span>
-                      </span>
-                    )}
-                  </div>
+                      <span className="break-words">{displayTeamName}</span>
+                    </p>
+                  )}
 
                   {/* Authoritative price line */}
                   {acquired && authoritativeAmount ? (
@@ -446,6 +440,18 @@ export function AuctionPlayersView({
                     </p>
                   ) : null}
                 </div>
+
+                {/* Right-side vertically centered status badge (omitted for upcoming/available) */}
+                {showRightStatus && (
+                  <span
+                    className={cn(
+                      "shrink-0 inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-black uppercase tracking-wider",
+                      badge.className,
+                    )}
+                  >
+                    {badge.label}
+                  </span>
+                )}
               </article>
             );
           })}

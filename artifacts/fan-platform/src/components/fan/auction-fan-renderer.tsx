@@ -950,8 +950,8 @@ export function AuctionFanRenderer({
       data-testid="auction-fan-renderer"
     >
 
-      {/* ── Sub-Navigation Bar (In Hybrid mode shows tabs; in Auction-Only floor hides extra row) ── */}
-      {(!nav.isAuctionOnly || activeView !== "floor") && (
+      {/* ── Sub-Navigation Bar (Only in Hybrid mode; hidden in Auction-Only to avoid noisy LIVE SYNC / WAITING pills) ── */}
+      {!nav.isAuctionOnly && (
       <div
         className={cn(
           "flex flex-col sm:flex-row sm:items-center gap-2.5",
@@ -1515,24 +1515,14 @@ export function AuctionFanRenderer({
               transition={{ duration: 0.2 }}
               className="relative flex-1 sm:flex-none flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0B1222]"
             >
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-amber-600 dark:bg-white/[0.06] dark:text-amber-400">
-                <Gavel className="h-6 w-6" />
-              </div>
+              {(live || isPaused) && (
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                  {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
+                  <span>{live ? "Next Lot Incoming" : "Auction Paused"}</span>
+                </div>
+              )}
 
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
-                {live && <BroadcastSignalBars color="amber" className="h-2.5" />}
-                <span>
-                  {(data as any)?.publicVisibilityGated
-                    ? "Standing By"
-                    : live
-                      ? "Next Lot Incoming"
-                      : isPaused
-                        ? "Auction Paused"
-                        : "Floor Standing By"}
-                </span>
-              </div>
-
-              <h3 className="mt-2 font-display text-lg sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
+              <h3 className="font-display text-lg sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
                 {(data as any)?.publicVisibilityGated
                   ? "Waiting for Official Activation"
                   : live
@@ -1565,7 +1555,7 @@ export function AuctionFanRenderer({
           {!isCompleted && !(data as any)?.publicVisibilityGated && totalLots > 0 && (
             <section
               aria-label="Auction progress"
-              className="shrink-0 rounded-2xl border border-slate-200/90 bg-white pl-3.5 pr-16 sm:pr-3.5 py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#0D1526]"
+              className="shrink-0 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#0D1526]"
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider">

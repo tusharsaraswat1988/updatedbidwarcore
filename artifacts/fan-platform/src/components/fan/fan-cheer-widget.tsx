@@ -479,30 +479,7 @@ export function FanCheerWidget({
         </div>
       )}
 
-      {/* Persistent Circular Floating Action Button */}
-      <button
-        ref={fabButtonRef}
-        type="button"
-        onClick={() => {
-          setIsOpen((prev) => !prev);
-          setHasUnread(false);
-        }}
-        aria-label="Open Cheer"
-        aria-expanded={isOpen}
-        className={cn(
-          "fixed z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 shadow-lg shadow-orange-500/30 border border-white/40 cursor-pointer",
-          !prefersReducedMotion && "transition-transform hover:scale-105 active:scale-95",
-          "right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-5 sm:right-5",
-        )}
-      >
-        <Flame className="h-5 w-5 fill-slate-950 text-slate-950" />
-        {hasUnread && (
-          <span
-            aria-label="New cheers available"
-            className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#070B14]"
-          />
-        )}
-      </button>
+      {/* Cheer is now triggered from the clean header toolbar button (no floating circle overlapping cards) */}
 
       {/* Top-Down Live Fan Cheer Drawer */}
       {isOpen && (

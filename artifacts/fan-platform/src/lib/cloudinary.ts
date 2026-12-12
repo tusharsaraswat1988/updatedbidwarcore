@@ -23,6 +23,9 @@ const PRESETS = {
   /** 160×160 px — medium avatars (operator panel, sold-to chips) */
   avatar: "w_160,h_160,c_fill,g_face,f_auto,q_auto",
 
+  /** 220×275 px — crisp 4:5 Retina portrait for Players directory cards */
+  portrait: "w_220,h_275,c_fill,g_face,f_auto,q_auto:good",
+
   /** 1200×1500 px — large player portrait on LED / 4K venue displays (c_fill + g_face guarantees head/face protection) */
   playerCard: "w_1200,h_1500,c_fill,g_face,f_auto,q_auto:good",
 

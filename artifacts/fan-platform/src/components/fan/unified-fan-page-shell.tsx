@@ -15,6 +15,7 @@ import {
   Gavel,
   Trophy,
   Tv,
+  Flame,
 } from "lucide-react";
 import { WatchLiveModal } from "./watch-live-modal";
 import { BrandLogoImage } from "@/components/brand-logo-image";
@@ -245,6 +246,25 @@ export function UnifiedFanPageShell({
               >
                 <Tv className={cn("w-3.5 h-3.5", !isCompleted && "animate-pulse")} />
                 <span className="hidden sm:inline">{isCompleted ? "Watch Replay" : "Watch Live"}</span>
+              </button>
+            )}
+
+            {/* Live Fan Cheer Button (native header placement, zero overlap with content) */}
+            {((tournament as any)?.cheerMessagesEnabled ?? true) && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("bidwar_open_cheer"))}
+                className="relative p-2.5 rounded-xl border border-slate-200 bg-white text-amber-600 hover:bg-amber-50 hover:border-amber-300 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center dark:border-white/10 dark:bg-white/[0.04] dark:text-amber-400 dark:hover:bg-white/[0.08]"
+                title="Open Live Fan Cheer"
+                aria-label="Open Cheer"
+              >
+                <Flame className="w-4 h-4" />
+                {hasUnreadCheer && (
+                  <span
+                    aria-label="New cheers available"
+                    className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0B101B]"
+                  />
+                )}
               </button>
             )}
 
