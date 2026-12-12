@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Route, Switch, Router as WouterRouter, useParams } from 'wouter';
 import { HomePage } from './pages/HomePage';
 import UnifiedFanPage from './pages/unified-fan-page';
+import { FanBroadcastBackdrop } from './components/fan/fan-broadcast-backdrop';
 import { useBranding } from './hooks/use-branding';
 import { applyPwaHeadBranding } from './lib/branding-pwa';
 import {
@@ -83,7 +84,8 @@ export default function App() {
   return (
     <WouterRouter base={BASE}>
       <BrandingEffects />
-      <div className="min-h-screen bg-[#f4f6fb] text-slate-900 transition-colors duration-300 dark:bg-[#070B14] dark:text-slate-100">
+      <FanBroadcastBackdrop />
+      <div className="relative z-10 min-h-screen bg-transparent text-slate-900 transition-colors duration-300 dark:text-slate-100">
         <Switch>
           <Route path="/">
             <HomePage toggleTheme={toggleTheme} theme={theme} />

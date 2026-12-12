@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <!-- Soft cool-blue architectural stadium recess at tile center -->
+    <radialGradient id="bw-cool-recess-light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#176B9A" stop-opacity="0.065" />
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#F4F6FB" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <circle cx="120" cy="120" r="110" fill="url(#bw-cool-recess-light)" />
+
+  <!-- Architectural emboss highlight pass (+1.1, +1.1) in crisp white -->
+  <g transform="translate(1.1 1.1)" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.15">
+    <path d="M0 120 L120 0 L240 120 L120 240 Z" />
+    <path d="M0 0 L240 240" />
+    <path d="M240 0 L0 240" />
+    <path d="M60 0 L240 180" />
+    <path d="M0 60 L180 240" />
+    <path d="M180 0 L0 180" />
+    <path d="M240 60 L60 240" />
+  </g>
+
+  <!-- Geometric stadium mesh: cool navy & sky-blue hairline pass -->
+  <g stroke="#176B9A" stroke-opacity="0.085" stroke-width="1">
+    <path d="M0 120 L120 0 L240 120 L120 240 Z" />
+    <path d="M0 0 L240 240" />
+    <path d="M240 0 L0 240" />
+    <path d="M60 0 L240 180" stroke="#2563EB" stroke-opacity="0.07" />
+    <path d="M0 60 L180 240" stroke="#2563EB" stroke-opacity="0.07" />
+    <path d="M180 0 L0 180" stroke="#2563EB" stroke-opacity="0.07" />
+    <path d="M240 60 L60 240" stroke="#2563EB" stroke-opacity="0.07" />
+  </g>
+
+  <!-- Orthogonal broadcast micro-grid -->
+  <g stroke="#64748B" stroke-opacity="0.08" stroke-width="0.75" stroke-dasharray="2 6">
+    <line x1="120" y1="0" x2="120" y2="240" />
+    <line x1="0" y1="120" x2="240" y2="120" />
+  </g>
+
+  <!-- Center concentric stadium rings: white emboss pass -->
+  <g transform="translate(1.1 1.1)" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.2">
+    <circle cx="120" cy="120" r="26" />
+    <circle cx="120" cy="120" r="50" stroke-dasharray="7 5" />
+    <circle cx="120" cy="120" r="76" />
+    <circle cx="120" cy="120" r="102" stroke-dasharray="3 7" />
+  </g>
+
+  <!-- Center concentric stadium rings: cool-blue / slate pass -->
+  <g stroke="#176B9A" stroke-opacity="0.11" stroke-width="1.05">
+    <circle cx="120" cy="120" r="26" />
+    <circle cx="120" cy="120" r="50" stroke-dasharray="7 5" stroke="#0284C7" stroke-opacity="0.1" />
+    <circle cx="120" cy="120" r="76" stroke="#475569" stroke-opacity="0.075" />
+    <circle cx="120" cy="120" r="102" stroke-dasharray="3 7" stroke-opacity="0.09" />
+  </g>
+
+  <!-- Corner concentric quarter-arcs (seamless across tile edges) -->
+  <g transform="translate(1.1 1.1)" stroke="#FFFFFF" stroke-opacity="0.68" stroke-width="1.15">
+    <circle cx="0" cy="0" r="26" />
+    <circle cx="240" cy="0" r="26" />
+    <circle cx="0" cy="240" r="26" />
+    <circle cx="240" cy="240" r="26" />
+    <circle cx="0" cy="0" r="50" stroke-dasharray="7 5" />
+    <circle cx="240" cy="0" r="50" stroke-dasharray="7 5" />
+    <circle cx="0" cy="240" r="50" stroke-dasharray="7 5" />
+    <circle cx="240" cy="240" r="50" stroke-dasharray="7 5" />
+    <circle cx="0" cy="0" r="76" />
+    <circle cx="240" cy="0" r="76" />
+    <circle cx="0" cy="240" r="76" />
+    <circle cx="240" cy="240" r="76" />
+  </g>
+  <g stroke="#176B9A" stroke-opacity="0.1" stroke-width="1">
+    <circle cx="0" cy="0" r="26" />
+    <circle cx="240" cy="0" r="26" />
+    <circle cx="0" cy="240" r="26" />
+    <circle cx="240" cy="240" r="26" />
+    <circle cx="0" cy="0" r="50" stroke-dasharray="7 5" stroke="#0284C7" stroke-opacity="0.09" />
+    <circle cx="240" cy="0" r="50" stroke-dasharray="7 5" stroke="#0284C7" stroke-opacity="0.09" />
+    <circle cx="0" cy="240" r="50" stroke-dasharray="7 5" stroke="#0284C7" stroke-opacity="0.09" />
+    <circle cx="240" cy="240" r="50" stroke-dasharray="7 5" stroke="#0284C7" stroke-opacity="0.09" />
+    <circle cx="0" cy="0" r="76" stroke="#475569" stroke-opacity="0.07" />
+    <circle cx="240" cy="0" r="76" stroke="#475569" stroke-opacity="0.07" />
+    <circle cx="0" cy="240" r="76" stroke="#475569" stroke-opacity="0.07" />
+    <circle cx="240" cy="240" r="76" stroke="#475569" stroke-opacity="0.07" />
+  </g>
+
+  <!-- Chamfered octagonal broadcast reticles -->
+  <g stroke="#176B9A" stroke-opacity="0.11" stroke-width="1">
+    <polygon points="112,102 128,102 138,112 138,128 128,138 112,138 102,128 102,112" />
+    <polygon points="116,112 124,112 128,116 128,124 124,128 116,128 112,124 112,116" stroke="#0EA5E9" stroke-opacity="0.12" />
+  </g>
+
+  <!-- Edge-midpoint registration ticks -->
+  <g stroke-width="1.2" stroke-linecap="square">
+    <line x1="114" y1="0" x2="126" y2="0" stroke="#0284C7" stroke-opacity="0.14" />
+    <line x1="114" y1="240" x2="126" y2="240" stroke="#0284C7" stroke-opacity="0.14" />
+    <line x1="0" y1="114" x2="0" y2="126" stroke="#176B9A" stroke-opacity="0.14" />
+    <line x1="240" y1="114" x2="240" y2="126" stroke="#176B9A" stroke-opacity="0.14" />
+  </g>
+</svg>

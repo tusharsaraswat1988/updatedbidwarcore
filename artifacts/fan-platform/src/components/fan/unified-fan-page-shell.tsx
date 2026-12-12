@@ -184,7 +184,7 @@ export function UnifiedFanPageShell({
   return (
     <div
       className={cn(
-        "overflow-x-hidden bg-[#f4f6fb] text-slate-900 dark:bg-[#070B14] dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black",
+        "overflow-x-hidden bg-transparent text-slate-900 dark:text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-black",
         isMobileFloorLocked
           ? "h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible"
           : "min-h-screen",
@@ -465,7 +465,7 @@ export function UnifiedFanPageLoadingSkeleton() {
 
   return (
     <div
-      className="min-h-screen bg-[#f4f6fb] dark:bg-[#070B14] flex flex-col p-4 sm:p-6 lg:p-8 space-y-6"
+      className="min-h-screen bg-transparent flex flex-col p-4 sm:p-6 lg:p-8 space-y-6"
       aria-busy="true"
       aria-label="Loading tournament fan page"
     >
@@ -519,7 +519,7 @@ export function UnifiedFanPageErrorState({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] dark:bg-[#070B14] flex flex-col items-center justify-center p-6 text-center">
+    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-6 text-center">
       <div className="max-w-md w-full p-8 rounded-3xl bg-white border border-slate-200 shadow-lg dark:bg-[#131B2E] dark:border-white/10 dark:shadow-2xl space-y-5">
         <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-600 dark:text-amber-400">
           <AlertTriangle className="w-7 h-7" />

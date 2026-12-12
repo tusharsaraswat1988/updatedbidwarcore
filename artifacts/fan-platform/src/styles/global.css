@@ -148,7 +148,121 @@
   .animate-progress-shimmer::after,
   .animate-eq-bar-1,
   .animate-eq-bar-2,
-  .animate-eq-bar-3 {
+  .animate-eq-bar-3,
+  .fan-backdrop-texture,
+  .fan-backdrop-sweep,
+  .fan-backdrop-floodlights {
     animation: none !important;
   }
+}
+
+/* ── Fan Platform Global Stadium Backdrop (Light Emboss + Dark LED Blue) ── */
+@keyframes fan-texture-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(240px, 240px, 0);
+  }
+}
+
+@keyframes fan-light-sweep {
+  0%, 100% {
+    transform: translate3d(-22%, 0, 0);
+  }
+  50% {
+    transform: translate3d(22%, 0, 0);
+  }
+}
+
+@keyframes fan-floodlight-breath {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fan-backdrop-canvas {
+  background-color: #f4f6fb;
+  background-image: radial-gradient(
+    ellipse 95% 70% at 50% 24%,
+    #ffffff 0%,
+    #f4f6fb 56%,
+    #e9eef7 100%
+  );
+}
+
+.dark .fan-backdrop-canvas {
+  background-color: #060b24;
+  background-image: radial-gradient(
+    ellipse 95% 70% at 50% 30%,
+    #13256b 0%,
+    #0b1442 48%,
+    #060b24 100%
+  );
+}
+
+.fan-backdrop-floodlights {
+  background:
+    radial-gradient(ellipse 52% 48% at 14% 0%, rgba(56, 189, 248, 0.1) 0%, rgba(23, 107, 154, 0.04) 45%, transparent 72%),
+    radial-gradient(ellipse 52% 48% at 86% 0%, rgba(37, 99, 235, 0.08) 0%, rgba(23, 107, 154, 0.03) 45%, transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(245, 158, 11, 0.045) 0%, transparent 68%);
+  animation: fan-floodlight-breath 28s ease-in-out infinite;
+}
+
+.dark .fan-backdrop-floodlights {
+  background:
+    radial-gradient(ellipse 52% 48% at 14% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 72%),
+    radial-gradient(ellipse 52% 48% at 86% 0%, rgba(59, 130, 246, 0.24) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(249, 115, 22, 0.09) 0%, transparent 68%);
+}
+
+.fan-backdrop-texture {
+  position: absolute;
+  inset: -240px;
+  background-image: var(--fan-bg-pattern-light);
+  background-repeat: repeat;
+  background-size: 240px 240px;
+  opacity: 0.95;
+  will-change: transform;
+  animation: fan-texture-drift 40s linear infinite;
+}
+
+.dark .fan-backdrop-texture {
+  background-image: var(--fan-bg-pattern-dark);
+  opacity: 0.9;
+}
+
+.fan-backdrop-sweep {
+  position: absolute;
+  inset: 0;
+  left: -50%;
+  width: 200%;
+  will-change: transform;
+  background: linear-gradient(
+    112deg,
+    transparent 12%,
+    rgba(255, 255, 255, 0.42) 30%,
+    rgba(56, 189, 248, 0.055) 40%,
+    transparent 52%,
+    rgba(23, 107, 154, 0.035) 70%,
+    rgba(14, 165, 233, 0.045) 82%,
+    transparent 94%
+  );
+  animation: fan-light-sweep 34s ease-in-out infinite;
+}
+
+.dark .fan-backdrop-sweep {
+  background: linear-gradient(
+    112deg,
+    transparent 12%,
+    rgba(37, 99, 235, 0.13) 30%,
+    rgba(163, 230, 53, 0.04) 39%,
+    transparent 52%,
+    rgba(2, 1, 16, 0.22) 68%,
+    rgba(59, 130, 246, 0.1) 82%,
+    transparent 94%
+  );
 }

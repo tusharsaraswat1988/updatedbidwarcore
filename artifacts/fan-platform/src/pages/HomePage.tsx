@@ -387,7 +387,7 @@ export const HomePage = ({
   );
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-900 transition-colors duration-300 dark:bg-[#0B101B] dark:text-slate-100 flex flex-col justify-between">
+    <div className="min-h-screen bg-transparent text-slate-900 transition-colors duration-300 dark:text-slate-100 flex flex-col justify-between">
       <div>
         {/* 1. Compact BidWar Header */}
         <Header toggleTheme={toggleTheme} theme={theme} />
