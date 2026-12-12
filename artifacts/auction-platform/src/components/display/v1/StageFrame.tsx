@@ -1,11 +1,18 @@
 import type { ReactNode, CSSProperties } from "react";
 import { useStageTheme } from "./StageThemeProvider";
+import { WaitingStadiumAtmosphere } from "../waiting-stage-visuals";
 
 /**
  * Full-bleed stage surface inside DisplayStageViewport (16:9 canvas).
  * Applies the active theme via CSS custom properties.
  */
-export function StageFrame({ children }: { children: ReactNode }) {
+export function StageFrame({
+  children,
+  isWaiting = false,
+}: {
+  children: ReactNode;
+  isWaiting?: boolean;
+}) {
   const { theme } = useStageTheme();
   const styleVars = theme.vars as unknown as CSSProperties;
   const isIplStyle = theme.designSystem === "ipl-style";
@@ -24,6 +31,7 @@ export function StageFrame({ children }: { children: ReactNode }) {
         color: "var(--stage-text)",
       }}
     >
+      {isWaiting ? <WaitingStadiumAtmosphere /> : null}
       {patternImage ? (
         <div
           aria-hidden="true"

@@ -85,8 +85,15 @@ describe("LED outcome auto-dismiss", () => {
       "utf-8",
     );
 
-    expect(v1BidCenter).toContain("WAITING FOR NEXT AVAILABLE PLAYER");
-    expect(iplBidPlate).toContain("WAITING FOR NEXT AVAILABLE PLAYER");
+    const waitingVisuals = readFileSync(
+      resolve(__dirname, "../../../components/display/waiting-stage-visuals.tsx"),
+      "utf-8",
+    );
+
+    expect(v1BidCenter).toContain("WaitingBroadcastCenter");
+    expect(iplBidPlate).toContain("WaitingBroadcastCenter");
+    expect(waitingVisuals).toContain("WAITING FOR NEXT AVAILABLE PLAYER");
+    expect(waitingVisuals).toContain("Awaiting operator to introduce the next player.");
     expect(v1Effects).not.toContain("Player Deferred");
     expect(iplEffects).not.toContain("Player Deferred");
   });

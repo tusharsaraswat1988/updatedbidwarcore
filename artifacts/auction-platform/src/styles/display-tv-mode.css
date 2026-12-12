@@ -1653,16 +1653,130 @@
   animation: ipl-outcome-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ── Live Auction Waiting State (GPU-safe: opacity + transform only) ─────── */
+@keyframes led-waiting-sweep {
+  0%, 100% {
+    transform: translate3d(-18%, -4%, 0) rotate(-6deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(18%, 4%, 0) rotate(6deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes led-waiting-grid-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(64px, 64px, 0);
+  }
+}
+
+@keyframes led-waiting-ring-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes led-waiting-ring-spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes led-waiting-breath {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes led-waiting-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes led-player-intro-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.led-waiting-sweep {
+  animation: led-waiting-sweep 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.led-waiting-grid {
+  animation: led-waiting-grid-drift 28s linear infinite;
+  will-change: transform;
+}
+
+.led-waiting-ring-spin {
+  animation: led-waiting-ring-spin 14s linear infinite;
+  will-change: transform;
+}
+
+.led-waiting-ring-spin-slow {
+  animation: led-waiting-ring-spin 22s linear infinite;
+  will-change: transform;
+}
+
+.led-waiting-ring-spin-reverse {
+  animation: led-waiting-ring-spin-reverse 26s linear infinite;
+  will-change: transform;
+}
+
+.led-waiting-breath {
+  animation: led-waiting-breath 4.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.led-waiting-enter {
+  animation: led-waiting-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.led-player-intro-enter {
+  animation: led-player-intro-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ipl-signature-texture,
   .ipl-signature-sweep,
   .ipl-stadium-floodlights,
-  [data-led-design-system="ipl-style"] h1 {
-  color: var(--stage-text, #F8FAFC) !important;
-}
-
-.ipl-outcome-enter {
-    animation: none;
-    transform: none;
+  .ipl-outcome-enter,
+  .led-waiting-sweep,
+  .led-waiting-grid,
+  .led-waiting-ring-spin,
+  .led-waiting-ring-spin-slow,
+  .led-waiting-ring-spin-reverse,
+  .led-waiting-breath,
+  .led-waiting-enter,
+  .led-player-intro-enter {
+    animation: none !important;
+    transform: none !important;
   }
 }

@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from "react";
 import type { LedView } from "@/lib/led-view/types";
 import { EyesMascot } from "./EyesMascot";
 import { TeamsPurseBoard } from "./TeamsPurseBoard";
+import { WaitingHammerIndicator } from "../waiting-stage-visuals";
 
 function fmt(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -57,10 +58,11 @@ function useIntermittentAwaiting(suppressed: boolean) {
  * When idle, an awaiting eyes overlay occasionally fades in over the placeholder.
  */
 export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) {
-  const { state, nextMinLabel, incrementLabel, timerCeiling } = view;
+  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState } = view;
   const countdown = state.countdown;
   const hammerActive = state.isBidding;
-  const awaitingPeek = useIntermittentAwaiting(hammerActive);
+  const isWaiting = !hammerActive && derivedState === "awaitingNext";
+  const awaitingPeek = useIntermittentAwaiting(hammerActive || isWaiting);
   const urgent = hammerActive && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
   const pct = Math.max(0, Math.min(100, (countdown / ceiling) * 100));
@@ -79,36 +81,44 @@ export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) 
         </span>
 
         <div className="relative w-full min-h-[8.1cqh] flex items-end justify-end">
-          <div
-            className="led-timer font-mono text-[clamp(2.75rem,8cqw,5rem)] font-extrabold leading-none tabular-nums"
-            style={{
-              color: hammerActive
-                ? urgent
-                  ? "#ef4444"
-                  : "var(--accent)"
-                : "rgba(255,255,255,0.2)",
-              animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
-              opacity: hammerActive ? 1 : awaitingPeek ? 0.1 : 1,
-              transition: hammerActive ? "none" : `opacity ${AWAITING_FADE_MS}ms ease-in-out`,
-            }}
-          >
-            {hammerActive ? fmt(countdown) : "--:--"}
-          </div>
-
-          {!hammerActive ? (
-            <div
-              className="absolute inset-0 flex items-center justify-end gap-2 pointer-events-none"
-              style={{
-                opacity: awaitingPeek ? 1 : 0,
-                transition: `opacity ${AWAITING_FADE_MS}ms ease-in-out`,
-              }}
-            >
-              <EyesMascot idle={awaitingPeek} />
-              <span className="led-label text-[clamp(0.9rem,1.2cqw,1.35rem)] font-bold uppercase tracking-[0.06em] text-white/80">
-                Awaiting
-              </span>
+          {isWaiting ? (
+            <div className="flex w-full items-center justify-end py-1">
+              <WaitingHammerIndicator sizeClass="w-[8.8cqh] h-[8.8cqh]" innerSizeClass="w-[7.1cqh] h-[7.1cqh]" />
             </div>
-          ) : null}
+          ) : (
+            <>
+              <div
+                className="led-timer font-mono text-[clamp(2.75rem,8cqw,5rem)] font-extrabold leading-none tabular-nums"
+                style={{
+                  color: hammerActive
+                    ? urgent
+                      ? "#ef4444"
+                      : "var(--accent)"
+                    : "rgba(255,255,255,0.2)",
+                  animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
+                  opacity: hammerActive ? 1 : awaitingPeek ? 0.1 : 1,
+                  transition: hammerActive ? "none" : `opacity ${AWAITING_FADE_MS}ms ease-in-out`,
+                }}
+              >
+                {hammerActive ? fmt(countdown) : "--:--"}
+              </div>
+
+              {!hammerActive ? (
+                <div
+                  className="absolute inset-0 flex items-center justify-end gap-2 pointer-events-none"
+                  style={{
+                    opacity: awaitingPeek ? 1 : 0,
+                    transition: `opacity ${AWAITING_FADE_MS}ms ease-in-out`,
+                  }}
+                >
+                  <EyesMascot idle={awaitingPeek} />
+                  <span className="led-label text-[clamp(0.9rem,1.2cqw,1.35rem)] font-bold uppercase tracking-[0.06em] text-white/80">
+                    Awaiting
+                  </span>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
 
         <div className="mt-2 h-1.5 w-full bg-white/15 overflow-hidden rounded-full">

@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { User, UserRound } from "lucide-react";
+import { WaitingPlayerSilhouette } from "../waiting-stage-visuals";
 import type { LedView } from "@/lib/led-view/types";
 import type { PlayerGender } from "@/lib/led-view/player-gender";
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
@@ -169,13 +170,8 @@ export const PlayerPortrait = memo(function PlayerPortrait({
 
   if (!currentPlayer) {
     return (
-      <div className="@container/portrait flex flex-col h-full min-h-0 overflow-hidden bg-black/60 border-2 border-white/15 items-center justify-center p-6 text-center">
-        <div className="flex flex-col items-center gap-3 text-white/35">
-          <User className="w-[clamp(3rem,40cqw,6rem)] h-[clamp(3rem,40cqw,6rem)]" strokeWidth={1.1} aria-hidden />
-          <span className="led-label font-['Space_Grotesk'] text-[clamp(0.8rem,1.1cqw,1.25rem)] font-bold uppercase tracking-[0.12em] text-white/55">
-            Next Lot Standby
-          </span>
-        </div>
+      <div className="@container/portrait flex flex-col h-full min-h-0 overflow-hidden bg-black/60 border-2 border-sky-400/20">
+        <WaitingPlayerSilhouette />
       </div>
     );
   }
@@ -187,7 +183,8 @@ export const PlayerPortrait = memo(function PlayerPortrait({
 
   return (
     <div
-      className="@container/portrait flex flex-col h-full min-h-0 overflow-hidden bg-black/60 border-2"
+      key={`portrait-${currentPlayer.id}`}
+      className="led-player-intro-enter @container/portrait flex flex-col h-full min-h-0 overflow-hidden bg-black/60 border-2"
       style={frameStyle}
     >
       {/* 1. Unobstructed photo section with Dual-Layer Broadcast Framing */}

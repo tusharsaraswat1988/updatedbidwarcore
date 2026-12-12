@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useStageTheme } from "../v1/StageThemeProvider";
+import { WaitingStadiumAtmosphere } from "../waiting-stage-visuals";
 
 export const IPL_CHAMFER_CLIP =
   "polygon(1.15cqw 0, 100% 0, 100% calc(100% - 1.15cqw), calc(100% - 1.15cqw) 100%, 0 100%, 0 1.15cqw)";
@@ -64,7 +65,13 @@ export function IplHybridFrame({
  * Plane 1: Deep navy / royal-blue stadium horizon + floodlight depth cones +
  * matte-embossed Broadcast Texture C drift + gentle moving light/shadow sweep.
  */
-export function IplStageFrame({ children }: { children: ReactNode }) {
+export function IplStageFrame({
+  children,
+  isWaiting = false,
+}: {
+  children: ReactNode;
+  isWaiting?: boolean;
+}) {
   const { theme } = useStageTheme();
   const styleVars = theme.vars as unknown as CSSProperties;
   const patternImage = theme.vars["--led-pattern-image"];
@@ -111,6 +118,7 @@ export function IplStageFrame({ children }: { children: ReactNode }) {
         </>
       ) : null}
 
+      {isWaiting ? <WaitingStadiumAtmosphere /> : null}
       {children}
     </div>
   );

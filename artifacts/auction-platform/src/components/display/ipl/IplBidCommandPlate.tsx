@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { LedView } from "@/lib/led-view/types";
 import { IPL_CHAMFER_SM_CLIP, IplHybridFrame } from "./IplStageFrame";
 import { IplOrangeWave } from "./IplOrangeWave";
+import { WaitingBroadcastCenter } from "../waiting-stage-visuals";
 
 /**
  * IPL BID COMMAND PLATE — Dominant tabular current bid (inline whitespace-nowrap),
@@ -15,12 +16,7 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
   if (derivedState === "awaitingNext" || !currentPlayer) {
     return (
       <IplHybridFrame className="h-full w-full">
-        <div className="relative flex h-full w-full flex-col items-center justify-center px-[2cqw] py-[2cqh] text-center">
-          <IplOrangeWave variant="deck-accent" className="w-[8cqw] h-[1cqh] mb-[1.2cqh]" />
-          <div className="led-status font-['Barlow_Condensed'] text-[clamp(1.75rem,3.1cqw,3.6rem)] font-extrabold uppercase tracking-[0.06em] text-[#FDE68A] leading-[1.05]">
-            WAITING FOR NEXT AVAILABLE PLAYER
-          </div>
-        </div>
+        <WaitingBroadcastCenter compact />
       </IplHybridFrame>
     );
   }

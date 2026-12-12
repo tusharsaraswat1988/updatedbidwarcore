@@ -124,7 +124,7 @@ export function IplStageContent({
   }
 
   return (
-    <IplStageFrame>
+    <IplStageFrame isWaiting={view.derivedState === "awaitingNext"}>
       <div className={`relative z-[2] grid ${STAGE_GRID_ROWS} h-full w-full font-['Barlow_Condensed']`}>
         <IplTopRail view={view} />
 

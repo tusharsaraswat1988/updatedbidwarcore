@@ -13,6 +13,7 @@ import {
 import { LedPlayerHistoryBanner } from "../v1/PlayerPortrait";
 import { IPL_CHAMFER_SM_CLIP, IplHybridFrame } from "./IplStageFrame";
 import { IplOrangeWave } from "./IplOrangeWave";
+import { WaitingPlayerSilhouette } from "../waiting-stage-visuals";
 
 function GenderFallbackIcon({ gender }: { gender: PlayerGender }) {
   const Icon = gender === "female" ? UserRound : User;
@@ -34,11 +35,7 @@ export const IplPlayerMonolith = memo(function IplPlayerMonolith({ view }: { vie
   if (!currentPlayer) {
     return (
       <IplHybridFrame className="h-full w-full">
-        <div className="h-full w-full flex flex-col items-center justify-center text-center p-[2cqw]">
-          <span className="led-label text-[clamp(0.9rem,1.2cqw,1.4rem)] text-slate-400">
-            Awaiting Next Player
-          </span>
-        </div>
+        <WaitingPlayerSilhouette />
       </IplHybridFrame>
     );
   }
@@ -51,7 +48,8 @@ export const IplPlayerMonolith = memo(function IplPlayerMonolith({ view }: { vie
   return (
     <IplHybridFrame className="h-full w-full">
       <div
-        className="relative grid h-full w-full grid-rows-[1fr_auto_auto] overflow-hidden"
+        key={`ipl-monolith-${currentPlayer.id}`}
+        className="led-player-intro-enter relative grid h-full w-full grid-rows-[1fr_auto_auto] overflow-hidden"
         style={resolvedTag ? portraitTagFrameStyle(resolvedTag) : undefined}
       >
         {/* Clean Portrait Area */}

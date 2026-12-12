@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { LedView } from "@/lib/led-view/types";
 import { IPL_CHAMFER_SM_CLIP, IplHybridFrame } from "./IplStageFrame";
 import { IplOrangeWave } from "./IplOrangeWave";
+import { WaitingHammerIndicator } from "../waiting-stage-visuals";
 
 function fmt(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -14,9 +15,10 @@ function fmt(secs: number): string {
  * paired with stacked NEXT MIN and INCREMENT telemetry tiles.
  */
 export const IplHammerChronometer = memo(function IplHammerChronometer({ view }: { view: LedView }) {
-  const { state, nextMinLabel, incrementLabel, timerCeiling } = view;
+  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState } = view;
   const countdown = state.countdown;
   const hammerActive = state.isBidding;
+  const isWaiting = !hammerActive && derivedState === "awaitingNext";
   const urgent = hammerActive && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
   const pct = hammerActive ? Math.max(0, Math.min(100, (countdown / ceiling) * 100)) : 0;
@@ -38,46 +40,50 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
             </span>
           </div>
 
-          <div
-            className="relative flex items-center justify-center rounded-full p-[2px]"
-            style={{
-              width: "13.8cqh",
-              height: "13.8cqh",
-              background:
-                "linear-gradient(135deg, #E2E8F0 0%, #64748B 45%, #38BDF8 100%)",
-              boxShadow: urgent
-                ? "0 0 24px rgba(239, 68, 68, 0.45)"
-                : hammerActive
-                  ? "0 0 20px rgba(163, 230, 53, 0.22)"
-                  : "none",
-              animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
-            }}
-          >
+          {isWaiting ? (
+            <WaitingHammerIndicator />
+          ) : (
             <div
-              className="flex items-center justify-center rounded-full h-full w-full"
+              className="relative flex items-center justify-center rounded-full p-[2px]"
               style={{
-                background: `conic-gradient(${ringColor} 0deg ${deg}deg, rgba(148, 163, 184, 0.2) ${deg}deg 360deg)`,
+                width: "13.8cqh",
+                height: "13.8cqh",
+                background:
+                  "linear-gradient(135deg, #E2E8F0 0%, #64748B 45%, #38BDF8 100%)",
+                boxShadow: urgent
+                  ? "0 0 24px rgba(239, 68, 68, 0.45)"
+                  : hammerActive
+                    ? "0 0 20px rgba(163, 230, 53, 0.22)"
+                    : "none",
+                animation: urgent ? "auction-urgency-pulse 0.8s ease-in-out infinite" : undefined,
               }}
             >
               <div
-                className="flex flex-col items-center justify-center rounded-full bg-[#060B24] border border-blue-400/35"
-                style={{ width: "11.2cqh", height: "11.2cqh" }}
+                className="flex items-center justify-center rounded-full h-full w-full"
+                style={{
+                  background: `conic-gradient(${ringColor} 0deg ${deg}deg, rgba(148, 163, 184, 0.2) ${deg}deg 360deg)`,
+                }}
               >
-                {hammerActive ? (
-                  <span
-                    className="led-timer font-mono text-[clamp(1.35rem,2.1cqw,2.5rem)] font-extrabold tabular-nums leading-none"
-                    style={{ color: urgent ? "#FCA5A5" : "#F8FAFC" }}
-                  >
-                    {fmt(countdown)}
-                  </span>
-                ) : (
-                  <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-slate-300 tracking-[0.12em]">
-                    AWAITING
-                  </span>
-                )}
+                <div
+                  className="flex flex-col items-center justify-center rounded-full bg-[#060B24] border border-blue-400/35"
+                  style={{ width: "11.2cqh", height: "11.2cqh" }}
+                >
+                  {hammerActive ? (
+                    <span
+                      className="led-timer font-mono text-[clamp(1.35rem,2.1cqw,2.5rem)] font-extrabold tabular-nums leading-none"
+                      style={{ color: urgent ? "#FCA5A5" : "#F8FAFC" }}
+                    >
+                      {fmt(countdown)}
+                    </span>
+                  ) : (
+                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-slate-300 tracking-[0.12em]">
+                      AWAITING
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </IplHybridFrame>
 

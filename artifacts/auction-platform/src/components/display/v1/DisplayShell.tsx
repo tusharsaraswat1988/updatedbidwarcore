@@ -118,7 +118,7 @@ export function LedStageContent({ view, tournamentId }: { view: LedView; tournam
   }
 
   return (
-    <StageFrame>
+    <StageFrame isWaiting={view.derivedState === "awaitingNext"}>
       {view.currentPlayer || view.derivedState === "awaitingNext" ? (
         <div className={`absolute inset-0 grid ${STAGE_GRID_ROWS_LIVE} font-['Barlow_Condensed']`}>
           <TopStrip view={view} />
