@@ -205,42 +205,45 @@ const IplPlayerPoolCard = memo(function IplPlayerPoolCard({
         ) : (
           <FallbackIcon className="h-[44%] w-[44%] text-slate-300/60" strokeWidth={1.5} />
         )}
-
-        {player.serialNo != null && (
-          <div className="absolute top-[0.5cqh] left-[0.4cqw] px-[0.45cqw] py-[0.22cqh] rounded-[3px] bg-[#060B24]/92 border border-white/30 font-mono text-[clamp(0.74rem,0.92cqw,1.12rem)] font-extrabold text-white tabular-nums leading-none shadow-sm">
-            #{player.serialNo}
-          </div>
-        )}
       </div>
 
       {/* Info Column */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between px-[0.85cqw] pt-[1.05cqh] pb-[0.65cqh]">
-        {/* Top Row: Name + Status Pill */}
-        <div className="flex items-start justify-between gap-[0.55cqw] min-w-0">
-          <div className="min-w-0 flex-1">
-            <div
-              className="led-player text-[clamp(1.05rem,1.42cqw,1.72rem)] font-extrabold text-[#F8FAFC] leading-[1.2] tracking-[0.015em] line-clamp-2"
-              title={player.name}
-            >
-              {player.name}
-            </div>
-            {primaryRole && (
-              <div className="mt-[0.38cqh] text-[clamp(0.78rem,0.98cqw,1.18rem)] font-semibold leading-[1.18] text-slate-200 truncate">
-                {primaryRole}
-              </div>
+      <div className="flex-1 min-w-0 flex flex-col justify-between px-[0.85cqw] pt-[0.75cqh] pb-[0.65cqh]">
+        <div className="min-w-0 flex flex-col">
+          {/* Top Row: Player Number Badge + Status Pill */}
+          <div className="flex items-center justify-between gap-[0.5cqw] min-w-0">
+            {player.serialNo != null ? (
+              <span className="shrink-0 px-[0.45cqw] py-[0.22cqh] rounded-[3px] bg-[#060B24]/92 border border-white/30 font-mono text-[clamp(0.7rem,0.86cqw,1.04rem)] font-extrabold text-white tabular-nums leading-none">
+                #{player.serialNo}
+              </span>
+            ) : (
+              <span />
             )}
+
+            <span
+              className="shrink-0 px-[0.58cqw] py-[0.28cqh] rounded-[3px] font-['Space_Grotesk'] text-[clamp(0.7rem,0.86cqw,1.04rem)] font-extrabold uppercase tracking-[0.06em] leading-none"
+              style={{
+                backgroundColor: visual.badgeBg,
+                color: visual.badgeText,
+                border: `1px solid ${visual.accent}66`,
+              }}
+            >
+              {visual.label}
+            </span>
           </div>
 
-          <span
-            className="mt-[0.15cqh] shrink-0 px-[0.58cqw] py-[0.32cqh] rounded-[3px] font-['Space_Grotesk'] text-[clamp(0.7rem,0.86cqw,1.04rem)] font-extrabold uppercase tracking-[0.06em] leading-none"
-            style={{
-              backgroundColor: visual.badgeBg,
-              color: visual.badgeText,
-              border: `1px solid ${visual.accent}66`,
-            }}
+          {/* Second & Third Rows: Player Name + Role */}
+          <div
+            className="mt-[0.45cqh] led-player text-[clamp(1.02rem,1.38cqw,1.68rem)] font-extrabold text-[#F8FAFC] leading-[1.16] tracking-[0.015em] line-clamp-2"
+            title={player.name}
           >
-            {visual.label}
-          </span>
+            {player.name}
+          </div>
+          {primaryRole && (
+            <div className="mt-[0.28cqh] text-[clamp(0.78rem,0.98cqw,1.18rem)] font-semibold leading-[1.16] text-slate-200 truncate">
+              {primaryRole}
+            </div>
+          )}
         </div>
 
         {/* Bottom Financial / Franchise Row */}
