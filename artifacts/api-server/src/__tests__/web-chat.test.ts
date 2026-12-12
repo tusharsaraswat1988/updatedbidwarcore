@@ -260,7 +260,7 @@ describe("Talk to us ! Web Chat System", () => {
     expect(howTo.card?.links?.some((l) => l.href === "/how-to-use")).toBe(true);
 
     const fan = buildActionReply("fan_pages", "english");
-    expect(fan.card?.links?.some((l) => l.href === "/upcoming-auctions")).toBe(true);
+    expect(fan.card?.links?.some((l) => l.href === "/fan/")).toBe(true);
 
     expect(detectQuickActionFromText("Pricing kitna hai?")).toBe("pricing");
     expect(detectQuickActionFromText("How to use live LED?")).toBe("how_to_use");

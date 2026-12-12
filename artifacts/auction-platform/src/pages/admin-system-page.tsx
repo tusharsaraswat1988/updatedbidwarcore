@@ -4,7 +4,6 @@ import { useAdminPageGuard } from "@/components/admin/use-admin-page-guard";
 import { AdminSessionLockPanel } from "@/components/admin-session-lock-panel";
 import {
   BuildTriggerPanel,
-  DisplayAuctionsPanel,
   InstallerSettingsPanel,
   ShowcasePanel,
   SmsSettingsPanel,
@@ -24,7 +23,6 @@ const systemTabs = [
   { id: "installer", label: "Local App Installer", href: "/admin/settings/system/installer" },
   { id: "builds", label: "Windows Build Pipeline", href: "/admin/settings/system/builds" },
   { id: "default-audio", label: "Default Audio", href: "/admin/settings/system/default-audio" },
-  { id: "upcoming-display", label: "Upcoming Display", href: "/admin/settings/system/upcoming-display" },
   { id: "showcase", label: "Showcase Events", href: "/admin/settings/system/showcase" },
   { id: "search-console", label: "Search Console", href: "/admin/settings/system/search-console" },
 ] as const;
@@ -37,7 +35,6 @@ function getSection(pathname: string) {
   if (pathname.includes("/installer")) return "installer";
   if (pathname.includes("/builds")) return "builds";
   if (pathname.includes("/default-audio")) return "default-audio";
-  if (pathname.includes("/upcoming-display")) return "upcoming-display";
   if (pathname.includes("/showcase")) return "showcase";
   if (pathname.includes("/search-console")) return "search-console";
   return "sms";
@@ -78,7 +75,6 @@ export default function AdminSystemPage() {
           {section === "installer" && <InstallerSettingsPanel />}
           {section === "builds" && <BuildTriggerPanel />}
           {section === "default-audio" && <DefaultAudioSettingsPanel />}
-          {section === "upcoming-display" && <DisplayAuctionsPanel />}
           {section === "showcase" && <ShowcasePanel />}
           {section === "search-console" && <SearchConsolePanel />}
         </div>

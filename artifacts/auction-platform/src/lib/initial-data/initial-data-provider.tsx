@@ -14,11 +14,9 @@ import { brandingPayloadToSettings } from "./branding-from-payload";
 import { writeBrandingCache } from "@/lib/branding-cache";
 import {
   brandingKeys,
-  displayAuctionKeys,
   showcaseKeys,
   clientKeys,
 } from "./query-keys";
-import type { DisplayAuction } from "@/lib/auth";
 import type { ShowcaseEventRecord, ClientRecord } from "./types";
 
 type InitialDataContextValue = {
@@ -35,7 +33,6 @@ export function seedHomepageQueryCache(
   queryClient: QueryClient,
   data: HomeInitialData,
 ): DehydratedState {
-  queryClient.setQueryData<DisplayAuction[]>(displayAuctionKeys.landing, data.auctions);
   queryClient.setQueryData<ShowcaseEventRecord[]>(showcaseKeys.active, data.showcaseEvents);
   queryClient.setQueryData<ClientRecord[]>(clientKeys.active, data.clients);
   queryClient.setQueryData(brandingKeys.public, data.branding);
@@ -67,7 +64,6 @@ export function InitialDataProvider({
 
     writeBrandingCache(pageData.home.branding);
 
-    void queryClient.invalidateQueries({ queryKey: displayAuctionKeys.landing });
     void queryClient.invalidateQueries({ queryKey: showcaseKeys.active });
     void queryClient.invalidateQueries({ queryKey: clientKeys.active });
     void queryClient.invalidateQueries({ queryKey: brandingKeys.public });
@@ -94,7 +90,6 @@ export function useHasServerSnapshot(): boolean {
 
 /** Normalize server-side homepage bundle into client initial data. */
 export function normalizeHomepageBundle(bundle: {
-  auctions: DisplayAuction[];
   showcaseEvents: ShowcaseEventRecord[];
   clients?: ClientRecord[];
   branding: Record<string, unknown>;
@@ -102,7 +97,6 @@ export function normalizeHomepageBundle(bundle: {
   generatedAt: string;
 }): HomeInitialData {
   return {
-    auctions: bundle.auctions,
     showcaseEvents: bundle.showcaseEvents,
     clients: bundle.clients || [],
     branding: brandingPayloadToSettings(bundle.branding),

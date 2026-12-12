@@ -553,7 +553,7 @@ export function TalkToUsWidget({
   }
 
   function handleNavigateLink(href: string) {
-    if (href === "/upcoming-auctions" && liveFanPagesUrl.startsWith("http")) {
+    if (href === "/fan/" && liveFanPagesUrl.startsWith("http")) {
       window.open(liveFanPagesUrl, "_blank", "noopener,noreferrer");
       return;
     }

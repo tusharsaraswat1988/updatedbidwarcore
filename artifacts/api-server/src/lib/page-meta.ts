@@ -267,23 +267,6 @@ const STATIC_PAGES: Record<string, PageMeta> = {
     })],
   },
 
-  "/upcoming-auctions": {
-    title: "Upcoming Live Sports Auctions in India | BidWar",
-    description: "Browse upcoming IPL-style sports auctions powered by BidWar across India. Cricket, football, kabaddi franchise auctions — register as a player or follow your team's auction live.",
-    canonical: `${BASE_URL}/upcoming-auctions`,
-    keywords: "upcoming cricket auctions, upcoming sports auctions India, live auction events, franchise player auction schedule, cricket league auction dates",
-    ogTitle: "Upcoming Live Sports Auctions | BidWar Platform",
-    ogDescription: "Discover live franchise player auctions happening across India. Cricket, football, kabaddi, and more — powered by BidWar.",
-    schemas: [graph(ORGANIZATION_SCHEMA, {
-      "@type": "WebPage",
-      "name": "Upcoming Live Sports Auctions",
-      "url": `${BASE_URL}/upcoming-auctions`,
-      "description": "Browse upcoming IPL-style sports auctions powered by BidWar across India.",
-      "isPartOf": { "@type": "WebSite", "url": BASE_URL },
-      "breadcrumb": breadcrumb("Upcoming Auctions", `${BASE_URL}/upcoming-auctions`),
-    })],
-  },
-
   "/contact": {
     title: "Contact BidWar | Sports Auction Software Support & Demo",
     description: "Get in touch with BidWar for auction software demos, setup help, pricing, or technical support. Reach us on WhatsApp, email, or phone — we respond same day.",

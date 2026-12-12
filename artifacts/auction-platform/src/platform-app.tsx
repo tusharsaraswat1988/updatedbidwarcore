@@ -14,6 +14,7 @@ import { readWindowAcademyData } from "@/lib/academy-public";
 import { lazyWithRetry } from "@/lib/lazy-with-retry";
 
 import { isOrganizerRoute, syncDocumentSurfaceTheme } from "@/lib/portal-theme";
+import { getLiveFanPagesUrl } from "@/lib/public-site-links";
 import { GlobalLoadingScreen } from "@/components/global-loading-screen";
 import AdminLogin from "@/pages/admin-login";
 
@@ -141,7 +142,14 @@ function LegacyLiveRedirect() {
   if (auction && /^\d+$/.test(auction)) {
     return <Redirect to={`/live/${auction}`} />;
   }
-  return <Redirect to="/upcoming-auctions" />;
+  return <RedirectToFanPages />;
+}
+
+function RedirectToFanPages() {
+  useEffect(() => {
+    window.location.replace(getLiveFanPagesUrl());
+  }, []);
+  return <GlobalLoadingScreen fullScreen={false} theme="light" label="Redirecting…" />;
 }
 
 function OrganizerPageFallback() {
@@ -220,7 +228,7 @@ function PlatformRouter() {
         <Route path="/live" component={LegacyLiveRedirect} />
         <Route path="/tournament/:id/liveviewer" component={LiveViewer} />
         <Route path="/register/:code" component={PlayerRegister} />
-        <Route path="/register">{() => <Redirect to="/upcoming-auctions" />}</Route>
+        <Route path="/register">{() => <RedirectToFanPages />}</Route>
         <Route path="/tournament/:id/register" component={PlayerRegisterLegacy} />
         <Route path="/tournament/:id/display" component={DisplayView} />
         <Route path="/tournament/:id/side-display" component={SideDisplayView} />
@@ -347,7 +355,6 @@ function PlatformRouter() {
         <Route path="/admin/settings/system/installer" component={AdminSystemPage} />
         <Route path="/admin/settings/system/builds" component={AdminSystemPage} />
         <Route path="/admin/settings/system/default-audio" component={AdminSystemPage} />
-        <Route path="/admin/settings/system/upcoming-display" component={AdminSystemPage} />
         <Route path="/admin/settings/system/showcase" component={AdminSystemPage} />
         <Route path="/admin/settings/system/search-console" component={AdminSystemPage} />
         <Route path="/admin/clients">{() => <Redirect to="/admin/settings/system/clients" />}</Route>

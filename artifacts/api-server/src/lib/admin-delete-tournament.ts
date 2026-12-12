@@ -17,7 +17,6 @@ import {
   commLogsTable,
   consentBlastLogTable,
   consentTokensTable,
-  displayAuctionsTable,
   masterPlayerIdMappingsTable,
   notificationLogsTable,
   playerImportLogsTable,
@@ -159,9 +158,6 @@ export async function adminDeleteTournamentCascade(tournamentId: number): Promis
     await tx
       .delete(ownerSessionsTable)
       .where(eq(ownerSessionsTable.tournamentId, tournamentId));
-    await tx
-      .delete(displayAuctionsTable)
-      .where(eq(displayAuctionsTable.tournamentId, tournamentId));
     await tx
       .delete(playerImportLogsTable)
       .where(

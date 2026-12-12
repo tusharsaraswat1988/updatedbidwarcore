@@ -28,7 +28,6 @@ export function isOrganizerRoute(pathname?: string): boolean {
     p === "/legal" ||
     p.startsWith("/legal/") ||
     p === "/auction-tips" ||
-    p === "/upcoming-auctions" ||
     p === "/academy" ||
     p.startsWith("/academy/") ||
     p === "/blog" ||

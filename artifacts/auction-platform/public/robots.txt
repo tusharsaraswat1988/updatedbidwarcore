@@ -16,7 +16,6 @@ Disallow: /owner-app/
 Disallow: /scoring-app/
 
 # Core marketing pages
-Allow: /upcoming-auctions
 Allow: /contact
 Allow: /auction-tips
 Allow: /legal/

@@ -70,7 +70,6 @@ export const MORE_NAV_LINKS = [
   { label: "Our Clients", href: "/#our-clients", sectionId: "our-clients" },
   { label: "Blog & Articles", href: "/blog" },
   { label: "Organizer Reviews", href: "/#reviews", sectionId: "reviews" },
-  { label: "Upcoming Auctions", href: "/upcoming-auctions" },
   { label: "Auction Tips & Guides", href: "/auction-tips" },
   { label: "Frequently Asked Questions", href: "/#faq", sectionId: "faq" },
 ] as const;

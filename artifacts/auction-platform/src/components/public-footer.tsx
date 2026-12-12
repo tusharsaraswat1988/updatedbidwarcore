@@ -38,7 +38,6 @@ const FOOTER_COLUMNS: Array<{ h: string; items: FooterItem[] }> = [
       { label: "How to Use BidWar", href: "/how-to-use" },
       { label: "Blog", href: "/blog" },
       { label: "Organizer Reviews", href: "/#reviews" },
-      { label: "Upcoming Auctions", href: "/upcoming-auctions" },
     ],
   },
   {

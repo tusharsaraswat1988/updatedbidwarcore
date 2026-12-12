@@ -60,7 +60,7 @@ describe("P2 Optimization Verification (SEO, Performance & Accessibility)", () =
 
   describe("P2-3: Dynamic Open Graph & Social Sharing", () => {
     it("guarantees absolute og:image, 1200x630 dimensions, and summary_large_image for all public marketing routes", () => {
-      const routes = ["/", "/pricing", "/bpl", "/bpl/2026", "/upcoming-auctions", "/contact", "/auction-tips", "/how-to-use", "/academy"];
+      const routes = ["/", "/pricing", "/bpl", "/bpl/2026", "/contact", "/auction-tips", "/how-to-use", "/academy"];
 
       for (const route of routes) {
         const meta = getPageMeta(route);

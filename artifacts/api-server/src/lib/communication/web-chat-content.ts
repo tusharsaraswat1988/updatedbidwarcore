@@ -210,9 +210,9 @@ export function buildActionReply(
         title: "Explore Live Tournaments & Fan Pages",
         links: [
           {
-            label: "Upcoming & Live Auctions",
+            label: "Live Fan Pages",
             subtitle: "Browse active public tournaments & live events",
-            href: "/upcoming-auctions",
+            href: "/fan/",
           },
           {
             label: "BPL Live Hub",

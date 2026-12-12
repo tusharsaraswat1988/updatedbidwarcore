@@ -55,7 +55,6 @@ export function PublicNavbar() {
   const isHome = useMemo(() => path === "/", [path]);
   const isBlogPath = useMemo(() => path === "/blog" || path.startsWith("/blog/"), [path]);
   const isPricingPath = useMemo(() => path === "/pricing", [path]);
-  const isUpcomingPath = useMemo(() => path === "/upcoming-auctions", [path]);
   const isContactPath = useMemo(() => path === "/contact", [path]);
   const isAuctionTipsPath = useMemo(() => path === "/auction-tips", [path]);
   const isAcademyPath = useMemo(
@@ -65,8 +64,8 @@ export function PublicNavbar() {
   const isSolutionsPath = useMemo(() => ALL_SOLUTION_HREFS.has(path), [path]);
   const [navBlogPosts, setNavBlogPosts] = useState<NavBlogPost[]>([]);
   const isMorePath = useMemo(
-    () => isUpcomingPath || isContactPath || isAuctionTipsPath || path.startsWith("/legal/"),
-    [isUpcomingPath, isContactPath, isAuctionTipsPath, path],
+    () => isContactPath || isAuctionTipsPath || path.startsWith("/legal/"),
+    [isContactPath, isAuctionTipsPath, path],
   );
 
   const closeMobileMenu = useCallback(() => {
@@ -506,7 +505,6 @@ export function PublicNavbar() {
                 { label: "Blog", href: "/blog" },
                 { label: "Organizer Reviews", href: "/#reviews", sectionId: "reviews" },
                 { label: "Live Simulator", href: "/#simulator", sectionId: "simulator" },
-                { label: "Upcoming Auctions", href: "/upcoming-auctions" },
                 { label: "Auction Tips", href: "/auction-tips" },
                 { label: "Contact Us", href: "/contact" },
                 { label: "FAQs", href: "/#faq", sectionId: "faq" },
@@ -525,7 +523,6 @@ export function PublicNavbar() {
                     (item.label === "Blog" && isBlogPath)
                     || (item.label === "Pricing" && isPricingPath)
                     || (item.href === "/how-to-use" && isAcademyPath)
-                    || (item.label === "Upcoming Auctions" && isUpcomingPath)
                     || (item.label === "Contact Us" && isContactPath)
                     || (item.label === "Auction Tips" && isAuctionTipsPath)
                       ? "bg-slate-100 text-slate-900"

@@ -368,7 +368,6 @@ async function main() {
           newTournamentId,
           (r) => r,
         );
-        await copySimpleTable(client, "display_auctions", SOURCE_TOURNAMENT_ID, newTournamentId, (r) => r);
       }
 
       const badmintonPlayerMap = client

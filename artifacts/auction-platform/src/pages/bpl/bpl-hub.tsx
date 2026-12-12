@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { PublicWebsiteLayout } from "@/components/public-website-layout";
 import { useBranding } from "@/hooks/use-branding";
+import { useLiveFanPagesUrl } from "@/lib/initial-data/use-live-fan-pages-url";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BplEditionView } from "@/components/bpl/bpl-edition-view";
@@ -19,6 +20,7 @@ import {
 
 export default function BplHubPage() {
   const { brandName } = useBranding();
+  const liveFanPagesUrl = useLiveFanPagesUrl();
 
   const [activeEdition, setActiveEdition] = useState<BplEdition | null>(null);
   const [allEditions, setAllEditions] = useState<BplEdition[]>([]);
@@ -106,11 +108,11 @@ export default function BplHubPage() {
               </p>
             </div>
             <div className="pt-2">
-              <Link href="/upcoming-auctions">
+              <a href={liveFanPagesUrl}>
                 <Button variant="outline" className="gap-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-50">
-                  Explore Upcoming Tournaments <ChevronRight className="w-4 h-4" />
+                  Explore Live Fan Pages <ChevronRight className="w-4 h-4" />
                 </Button>
-              </Link>
+              </a>
             </div>
           </div>
         ) : (

@@ -23,8 +23,17 @@ import { readWindowDehydratedState, readWindowInitialData, normalizeHomeInitialD
 import { GlobalLoadingScreen } from "@/components/global-loading-screen";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { isOrganizerRoute, syncDocumentSurfaceTheme } from "@/lib/portal-theme";
+import { getLiveFanPagesUrl } from "@/lib/public-site-links";
 import Landing from "@/pages/lovable-home";
 import AdminLogin from "@/pages/admin-login";
+
+function RedirectToFanPages() {
+  useEffect(() => {
+    const target = getLiveFanPagesUrl();
+    window.location.replace(target);
+  }, []);
+  return <GlobalLoadingScreen />;
+}
 
 const PlatformApp = lazyWithRetry(() => import("./platform-app"));
 
@@ -32,7 +41,6 @@ const LegalPage = lazyWithRetry(() => import("@/pages/legal"));
 const AcademyIndex = lazyWithRetry(() => import("@/pages/academy/index"));
 const AcademyLesson = lazyWithRetry(() => import("@/pages/academy/lesson"));
 const SeoSportLanding = lazyWithRetry(() => import("@/pages/seo-sport-landing"));
-const UpcomingAuctions = lazyWithRetry(() => import("@/pages/upcoming-auctions"));
 const ContactPage = lazyWithRetry(() => import("@/pages/contact"));
 const PricingPage = lazyWithRetry(() => import("@/pages/pricing"));
 const AuctionTipsPage = lazyWithRetry(() => import("@/pages/auction-tips"));
@@ -203,7 +211,7 @@ function Router() {
         <Route path="/bpl/:edition">
           {(params) => <BplEdition edition={params?.edition ?? ""} />}
         </Route>
-        <Route path="/upcoming-auctions" component={UpcomingAuctions} />
+        <Route path="/upcoming-auctions" component={RedirectToFanPages} />
         <Route path="/contact" component={ContactPage} />
         <Route path="/pricing" component={PricingPage} />
         <Route path="/auction-tips" component={AuctionTipsPage} />

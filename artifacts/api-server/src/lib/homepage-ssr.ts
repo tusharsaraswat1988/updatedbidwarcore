@@ -26,7 +26,6 @@ import { resolveFanPlatformUrl } from "@workspace/platform-core/fan-urls";
 import { logger } from "./logger.js";
 
 type HomeInitialDataWire = {
-  auctions: HomepagePageData["auctions"];
   showcaseEvents: HomepagePageData["showcaseEvents"];
   clients: HomepagePageData["clients"];
   branding: Record<string, unknown>;
@@ -144,7 +143,6 @@ function resolveRequestFanPlatformUrl(req?: RequestLike): string {
 
 function toHomeInitialData(page: HomepagePageData, req?: RequestLike): HomeInitialDataWire {
   return {
-    auctions: page.auctions,
     showcaseEvents: page.showcaseEvents,
     clients: page.clients,
     branding: page.branding,

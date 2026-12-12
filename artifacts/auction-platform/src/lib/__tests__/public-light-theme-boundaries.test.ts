@@ -18,7 +18,6 @@ describe("unified public light theme boundaries", () => {
     for (const path of [
       "pages/bpl/bpl-hub.tsx",
       "pages/bpl/bpl-edition.tsx",
-      "pages/upcoming-auctions.tsx",
       "pages/auction-tips.tsx",
       "pages/seo-sport-landing.tsx",
     ]) {

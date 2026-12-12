@@ -218,11 +218,7 @@ const SHOWCASE_PILLARS: ShowcasePillar[] = [
   },
 ];
 
-export function ProductExperienceShowcase({
-  onViewAllAuctions,
-}: {
-  onViewAllAuctions?: () => void;
-}) {
+export function ProductExperienceShowcase() {
   const [, navigate] = useLocation();
   const liveFanPagesUrl = useLiveFanPagesUrl();
   const [activeTab, setActiveTab] = useState<ShowcasePillarId>("auctions");
@@ -279,16 +275,6 @@ export function ProductExperienceShowcase({
               <span>Explore Fan Arena</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-70" aria-hidden />
             </a>
-            {onViewAllAuctions && (
-              <button
-                type="button"
-                onClick={onViewAllAuctions}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-card/60 text-muted-foreground hover:text-foreground hover:border-border/80 font-semibold text-sm transition-colors"
-              >
-                <span>Upcoming Calendar</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden />
-              </button>
-            )}
           </div>
         </div>
 

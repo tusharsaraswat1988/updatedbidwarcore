@@ -1,6 +1,5 @@
 import type { DehydratedState } from "@tanstack/react-query";
 import type { BrandingSettings } from "@/hooks/use-branding";
-import type { DisplayAuction } from "@/lib/auth";
 import { brandingPayloadToSettings } from "./branding-from-payload";
 
 export type ShowcaseEventRecord = {
@@ -27,7 +26,6 @@ export type ClientRecord = {
 
 /** Wire format embedded in window.__BIDWAR_INITIAL_DATA__ */
 export type HomeInitialDataWire = {
-  auctions: DisplayAuction[];
   showcaseEvents: ShowcaseEventRecord[];
   clients?: ClientRecord[];
   branding: Record<string, unknown>;
@@ -37,7 +35,6 @@ export type HomeInitialDataWire = {
 
 /** Normalized homepage payload for React Query + UI. */
 export type HomeInitialData = {
-  auctions: DisplayAuction[];
   showcaseEvents: ShowcaseEventRecord[];
   clients: ClientRecord[];
   branding: BrandingSettings;
@@ -65,7 +62,6 @@ export function readWindowInitialData(): HomeInitialDataWire | undefined {
 
 export function normalizeHomeInitialData(wire: HomeInitialDataWire): HomeInitialData {
   return {
-    auctions: wire.auctions,
     showcaseEvents: wire.showcaseEvents,
     clients: wire.clients || [],
     branding: brandingPayloadToSettings(wire.branding),

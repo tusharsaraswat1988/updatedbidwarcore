@@ -6,11 +6,7 @@ import type { PaymentPlan } from "@/components/payment-modal";
 import { PublicNavbar } from "@/components/public-navbar";
 import { usePublicBranding } from "@/lib/initial-data/use-public-branding";
 import { useIsHydrated } from "@/lib/initial-data/use-is-hydrated";
-import { displayAuctionKeys, showcaseKeys } from "@/lib/initial-data/query-keys";
-import {
-  fetchDisplayAuctions,
-  mapDisplayAuctionsToUpcoming,
-} from "@/lib/initial-data/homepage-queries";
+import { showcaseKeys } from "@/lib/initial-data/query-keys";
 import type { ShowcaseEventRecord } from "@/lib/initial-data/types";
 import { DEFAULT_GALLERY_ITEMS } from "@/data/homepage-content";
 import { LazyWhenVisible } from "@/components/home/lazy-when-visible";
@@ -128,13 +124,6 @@ export default function Landing() {
     };
   }, []);
 
-  const { data: displayAuctions = [] } = useQuery({
-    queryKey: displayAuctionKeys.landing,
-    queryFn: fetchDisplayAuctions,
-    select: mapDisplayAuctionsToUpcoming,
-    staleTime: 20_000,
-  });
-
   const { data: showcaseItems } = useQuery({
     queryKey: showcaseKeys.active,
     queryFn: fetchShowcaseEvents,
@@ -188,7 +177,7 @@ export default function Landing() {
         onOperatorLogin={() => navigate("/organizer")}
       />
 
-      <ProductExperienceShowcase onViewAllAuctions={() => navigate("/upcoming-auctions")} />
+      <ProductExperienceShowcase />
 
       <TrustStrip />
 
