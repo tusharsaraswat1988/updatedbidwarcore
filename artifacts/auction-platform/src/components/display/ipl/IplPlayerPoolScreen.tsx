@@ -10,6 +10,10 @@ import {
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
 import { formatAuctionAmount, normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
 import { cldUrl } from "@/lib/cloudinary";
+import {
+  isPreloadedImageReady,
+  usePlayerPoolImagePreloader,
+} from "@/lib/led-view/player-pool-image-preloader";
 import { EyesMascot } from "../v1/EyesMascot";
 import { IplTopRail } from "./IplTopRail";
 import { IplSponsorChyron } from "./IplSponsorChyron";
@@ -144,7 +148,14 @@ const IplPlayerPoolCard = memo(function IplPlayerPoolCard({
 }) {
   const visual = getIplStatusVisual(player.status);
   const usablePhoto = hasUsablePortrait(player.portrait);
-  const portraitSrc = usablePhoto ? cldUrl(player.portrait, "thumbnail") : "";
+  const portraitSrc = usablePhoto ? cldUrl(player.portrait, "poolPortrait") : "";
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [portraitSrc]);
+
+  const showPhoto = usablePhoto && !imgFailed && Boolean(portraitSrc);
   const FallbackIcon = player.gender === "female" ? UserRound : User;
 
   const primaryRole = player.roleRaw?.trim() || null;
@@ -177,12 +188,13 @@ const IplPlayerPoolCard = memo(function IplPlayerPoolCard({
             "radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.36) 0%, rgba(7, 11, 38, 0.94) 80%)",
         }}
       >
-        {usablePhoto ? (
+        {showPhoto ? (
           <img
             src={portraitSrc}
             alt={player.name}
             loading="eager"
-            decoding="async"
+            decoding={isPreloadedImageReady(portraitSrc) ? "sync" : "async"}
+            onError={() => setImgFailed(true)}
             className="h-full w-full object-cover object-[center_15%]"
           />
         ) : (
@@ -349,17 +361,42 @@ export const IplPlayerPoolScreen = memo(function IplPlayerPoolScreen({ view }: {
     setPageIndex(activePlayerPage);
   }, [activePlayerPage, currentPlayerId]);
 
+  const { firstPageImageUrls, remainingImageUrls } = useMemo(() => {
+    const first: string[] = [];
+    const rest: string[] = [];
+    const collect = (p: LedPlayer, target: string[]) => {
+      if (hasUsablePortrait(p.portrait)) {
+        const src = cldUrl(p.portrait, "poolPortrait");
+        if (src) target.push(src);
+      }
+      if (p.soldToTeamId != null) {
+        const t = teamById.get(String(p.soldToTeamId));
+        if (t?.logoUrl) {
+          const logoSrc = cldUrl(t.logoUrl, "teamLogo");
+          if (logoSrc) target.push(logoSrc);
+        }
+      }
+    };
+    const splitIdx = layout.pageSize;
+    for (let i = 0; i < players.length; i += 1) {
+      collect(players[i]!, i < splitIdx ? first : rest);
+    }
+    return { firstPageImageUrls: first, remainingImageUrls: rest };
+  }, [players, teamById, layout.pageSize]);
+
+  const preload = usePlayerPoolImagePreloader(firstPageImageUrls, remainingImageUrls);
+
   const isPaused = purseBoosterOverlay != null;
 
   useEffect(() => {
-    if (isPaused || totalPages <= 1) return;
+    if (isPaused || !preload.firstPageReady || totalPages <= 1) return;
 
     const id = window.setInterval(() => {
       setPageIndex((prev) => (prev + 1) % totalPages);
     }, PAGE_INTERVAL_MS);
 
     return () => window.clearInterval(id);
-  }, [isPaused, totalPages]);
+  }, [isPaused, preload.firstPageReady, totalPages]);
 
   const filterKey = `${playerFilterLabel}|${displayPlayerFilter?.status ?? ""}|${displayPlayerFilter?.teamId ?? ""}|${displayPlayerFilter?.categoryId ?? ""}`;
   const prevFilterKeyRef = useRef(filterKey);
@@ -470,6 +507,18 @@ export const IplPlayerPoolScreen = memo(function IplPlayerPoolScreen({ view }: {
                       <span className="font-mono text-[clamp(0.7rem,0.88cqw,1.02rem)] font-bold text-[#A3E635] tabular-nums">
                         0 / {totalPlayers}
                       </span>
+                    </div>
+                  </div>
+                </div>
+              ) : !preload.firstPageReady ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center gap-[1.2cqh]">
+                  <div
+                    className="px-[2.8cqw] py-[2.2cqh] bg-[#060B24]/78 border border-blue-400/30 flex flex-col items-center gap-[0.9cqh]"
+                    style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
+                  >
+                    <div className="h-[3.2cqh] w-[3.2cqh] rounded-full border-2 border-[#38BDF8]/30 border-t-[#38BDF8] animate-spin" />
+                    <div className="font-['Space_Grotesk'] text-[clamp(0.8rem,1.05cqw,1.2rem)] font-bold uppercase tracking-[0.12em] text-slate-200">
+                      Preparing Player Portraits…
                     </div>
                   </div>
                 </div>

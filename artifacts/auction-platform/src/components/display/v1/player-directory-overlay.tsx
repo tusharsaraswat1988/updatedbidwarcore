@@ -156,9 +156,9 @@ function PlayerDirectoryCard({
     >
       {player.portrait ? (
         <img
-          src={cldUrl(player.portrait, "thumbnail")}
+          src={cldUrl(player.portrait, "avatar")}
           alt=""
-          className="shrink-0 object-cover rounded-sm border border-white/15"
+          className="shrink-0 object-cover object-[center_15%] rounded-sm border border-white/15"
           style={{ width: "clamp(3rem, 5vw, 4.25rem)", height: "clamp(3rem, 5vw, 4.25rem)" }}
         />
       ) : (

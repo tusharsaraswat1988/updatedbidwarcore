@@ -23,6 +23,9 @@ const PRESETS = {
   /** 160×160 px — medium avatars (operator panel, sold-to chips) */
   avatar: "w_160,h_160,c_fill,g_face,f_auto,q_auto",
 
+  /** 320×480 px — crisp 2:3 portrait for IPL Player Pool LED grid cards (92×180 CSS px, sharp at 2x HiDPI) */
+  poolPortrait: "w_320,h_480,c_fill,g_face,f_auto,q_auto:good",
+
   /** 1200×1500 px — large player portrait on LED / 4K venue displays (c_fill + g_face guarantees head/face protection) */
   playerCard: "w_1200,h_1500,c_fill,g_face,f_auto,q_auto:good",
 
