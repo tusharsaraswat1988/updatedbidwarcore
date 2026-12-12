@@ -1,10 +1,12 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   parseSponsorLogos,
   getSponsorsByPriority,
+  sanitizeSponsorWebsiteUrl,
   SponsorPriorityType,
   type PrioritizedSponsor,
 } from "@workspace/api-base/sponsor-priority";
+import { SponsorRedirectDialog } from "@/components/fan/sponsor-redirect-dialog";
 import { cldUrl } from "@/lib/cloudinary";
 import {
   ExternalLink,
@@ -153,6 +155,7 @@ export function TournamentSponsorStrip({
   className,
   variant = "header",
 }: TournamentSponsorStripProps) {
+  const [selectedSponsor, setSelectedSponsor] = useState<PrioritizedSponsor | null>(null);
   const sponsors = useMemo(() => {
     if (!sponsorLogos) return [];
     const parsed = parseSponsorLogos(sponsorLogos);
@@ -240,13 +243,9 @@ export function TournamentSponsorStrip({
               sponsor.type
             );
             const TierIcon = meta.icon;
-            const website = (sponsor as any).websiteUrl as string | undefined;
+            const website = sanitizeSponsorWebsiteUrl(sponsor.websiteUrl);
             const logoSrc = cldUrl(sponsor.url, "headerLogo") || sponsor.url;
-            const hasWebsite = Boolean(
-              website &&
-                typeof website === "string" &&
-                website.startsWith("http")
-            );
+            const hasWebsite = Boolean(website);
 
             // ── Render Card per Tier (NO BOX-IN-BOX for standard, Glamour VIP for Title/Co) ──
             let contentNode: React.ReactNode;
@@ -356,15 +355,15 @@ export function TournamentSponsorStrip({
             return (
               <React.Fragment key={`${sponsor.url}-${idx}`}>
                 {hasWebsite ? (
-                  <a
-                    href={website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-2xl"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSponsor(sponsor)}
+                    className="shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-2xl"
                     title={`Visit ${sponsor.name || "sponsor"} website`}
+                    aria-label={`Visit ${sponsor.name || "sponsor"} website`}
                   >
                     {contentNode}
-                  </a>
+                  </button>
                 ) : (
                   contentNode
                 )}
@@ -381,6 +380,14 @@ export function TournamentSponsorStrip({
           })}
         </div>
       </div>
+
+      <SponsorRedirectDialog
+        sponsor={selectedSponsor}
+        open={Boolean(selectedSponsor)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedSponsor(null);
+        }}
+      />
     </section>
   );
 }

@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Tv,
   X,
+  ExternalLink,
 } from "lucide-react";
 import { useBranding } from "@/hooks/use-branding";
 import {
@@ -27,6 +28,14 @@ import {
   getBrandWordmarkSrc,
 } from "@/lib/brand-assets";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SponsorRedirectDialog } from "@/components/scoring/sponsor-redirect-dialog";
+import {
+  getSponsorsByPriority,
+  normalizeSponsorLogos,
+  parseSponsorLogos,
+  sanitizeSponsorWebsiteUrl,
+  type SponsorLogo,
+} from "@/lib/sponsor-logo";
 import type { PublicTournamentMeta, PublicMatch } from "@/lib/public-tournament-types";
 import type { CricketScoreboardState } from "@workspace/scoring-core";
 import { cn } from "@/lib/utils";
@@ -110,20 +119,17 @@ export function TournamentFanHeader({
     return "/assets/branding/bidwar-reverse-logo-official.png";
   }, [logos, miniLogoSrc, mainWordmarkSrc]);
 
-  // Parse sponsor logo for top-right slot
-  const topSponsor = useMemo(() => {
-    try {
-      if (!tournament.sponsorLogos) return null;
-      const parsed =
-        typeof tournament.sponsorLogos === "string"
-          ? JSON.parse(tournament.sponsorLogos)
-          : tournament.sponsorLogos;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed[0];
-      }
-    } catch {}
-    return null;
+  // Parse sponsor logo for top-right slot (priority-ordered, preserving websiteUrl)
+  const topSponsor = useMemo<SponsorLogo | null>(() => {
+    if (!tournament.sponsorLogos) return null;
+    const list =
+      typeof tournament.sponsorLogos === "string"
+        ? parseSponsorLogos(tournament.sponsorLogos)
+        : normalizeSponsorLogos(tournament.sponsorLogos);
+    return getSponsorsByPriority(list)[0] ?? null;
   }, [tournament.sponsorLogos]);
+  const [sponsorDialogOpen, setSponsorDialogOpen] = useState(false);
+  const topSponsorHasLink = Boolean(sanitizeSponsorWebsiteUrl(topSponsor?.websiteUrl));
 
   // Ephemeral Match Moments State ("Moments should not stick. it should come and go")
   const [activeMoment, setActiveMoment] = useState<{
@@ -267,16 +273,36 @@ export function TournamentFanHeader({
                 {/* Right: Sponsor Logo (if any) + Small Share Icon */}
                 <div className="flex items-center justify-end gap-2 flex-1">
                   {topSponsor?.url ? (
-                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
-                      <span className="text-[9px] uppercase tracking-widest font-black text-amber-400 hidden sm:inline-block">
-                        Sponsor
-                      </span>
-                      <img
-                        src={topSponsor.url}
-                        alt={topSponsor.name || "Sponsor"}
-                        className="h-4 sm:h-5 max-w-[65px] object-contain"
-                      />
-                    </div>
+                    topSponsorHasLink ? (
+                      <button
+                        type="button"
+                        onClick={() => setSponsorDialogOpen(true)}
+                        className="group flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-white/5 border border-white/10 hover:border-amber-400/50 hover:bg-white/10 backdrop-blur-md transition-colors cursor-pointer"
+                        title={topSponsor.name ? `Visit ${topSponsor.name}` : "Visit sponsor website"}
+                        aria-label={topSponsor.name ? `Visit ${topSponsor.name} website` : "Visit sponsor website"}
+                      >
+                        <span className="text-[9px] uppercase tracking-widest font-black text-amber-400 hidden sm:inline-block">
+                          Sponsor
+                        </span>
+                        <img
+                          src={topSponsor.url}
+                          alt={topSponsor.name || "Sponsor"}
+                          className="h-4 sm:h-5 max-w-[65px] object-contain"
+                        />
+                        <ExternalLink className="h-2.5 w-2.5 text-amber-400/75 group-hover:text-amber-300 hidden sm:inline-block" />
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
+                        <span className="text-[9px] uppercase tracking-widest font-black text-amber-400 hidden sm:inline-block">
+                          Sponsor
+                        </span>
+                        <img
+                          src={topSponsor.url}
+                          alt={topSponsor.name || "Sponsor"}
+                          className="h-4 sm:h-5 max-w-[65px] object-contain"
+                        />
+                      </div>
+                    )
                   ) : null}
 
                   {/* Small Share Icon Button (Opens 2-field dialog) */}
@@ -501,6 +527,12 @@ export function TournamentFanHeader({
           </div>
         </DialogContent>
       </Dialog>
+
+      <SponsorRedirectDialog
+        sponsor={topSponsor}
+        open={sponsorDialogOpen}
+        onOpenChange={setSponsorDialogOpen}
+      />
     </>
   );
 }

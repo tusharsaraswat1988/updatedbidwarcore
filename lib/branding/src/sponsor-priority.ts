@@ -73,6 +73,53 @@ export interface SponsorLogo {
   priorityType?: SponsorPriorityType | string;
   /** Cloudinary public_id — stored on upload for safe cleanup on replace/remove. */
   publicId?: string;
+  /** Optional external URL (website, Facebook/Instagram page, etc.) for Fan Page links. */
+  websiteUrl?: string;
+}
+
+/**
+ * Sanitize and normalize a sponsor's optional external URL.
+ * Allows only `http:` and `https:` URLs (blocking `javascript:`, `data:`, etc.).
+ * Automatically prepends `https://` when a bare domain like `example.com` is entered.
+ * Returns `undefined` when blank or invalid.
+ */
+export function sanitizeSponsorWebsiteUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  // Reject dangerous or non-http(s) explicit schemes (e.g. javascript:, data:, vbscript:, mailto:, ftp:)
+  const schemeMatch = trimmed.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (schemeMatch && schemeMatch[1].toLowerCase() !== "http" && schemeMatch[1].toLowerCase() !== "https") {
+    return undefined;
+  }
+
+  const candidate = schemeMatch ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return undefined;
+    }
+    // Require a valid hostname with at least one dot (or localhost) to avoid nonsense strings
+    const host = parsed.hostname.toLowerCase();
+    if (!host || (!host.includes(".") && host !== "localhost")) {
+      return undefined;
+    }
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+/** Extract a human-readable hostname (without leading `www.`) for redirect confirmations. */
+export function getSponsorWebsiteHostname(raw: unknown): string | null {
+  const safe = sanitizeSponsorWebsiteUrl(raw);
+  if (!safe) return null;
+  try {
+    return new URL(safe).hostname.replace(/^www\./i, "");
+  } catch {
+    return null;
+  }
 }
 
 /** Master sponsor row shape (subset used by validation). */
@@ -172,6 +219,8 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
       ? e.priorityType
       : undefined;
 
+  const websiteUrl = sanitizeSponsorWebsiteUrl(e.websiteUrl);
+
   return {
     url,
     name: typeof e.name === "string" ? e.name : "",
@@ -181,6 +230,7 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
     isLiveStreamingPartner,
     sponsorPriority,
     priorityType,
+    ...(websiteUrl ? { websiteUrl } : {}),
   };
 }
 

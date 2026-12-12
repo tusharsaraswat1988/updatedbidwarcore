@@ -13,6 +13,7 @@ import {
   Calendar,
   ArrowRight,
   ShieldCheck,
+  ExternalLink,
 } from "lucide-react";
 import { apiFetch } from "@workspace/api-base/api-fetch";
 import { getPublicSchedule } from "@/lib/scoring-foundation-api";
@@ -30,6 +31,8 @@ import { LeaderboardTable } from "@/components/scoring/leaderboard-table";
 import { ShareButtons } from "@/components/scoring/share-buttons";
 import { PublicMatchCard } from "@/components/scoring/public-match-card";
 import { PublicSponsorsStrip, parseTournamentSponsors } from "@/components/scoring/public-sponsors-strip";
+import { SponsorRedirectDialog } from "@/components/scoring/sponsor-redirect-dialog";
+import { sanitizeSponsorWebsiteUrl, type SponsorLogo } from "@/lib/sponsor-logo";
 import { LiveMiniScoreboard } from "@/components/scoring/live-mini-scoreboard";
 import { FanLiveStreamEditor } from "@/components/scoring/fan-live-stream-editor";
 import {
@@ -210,6 +213,7 @@ export default function ScoringPublicPage({
     !!tournamentId && live.length > 0,
   );
   const sponsors = parseTournamentSponsors(data?.tournament?.sponsorLogos);
+  const [selectedSponsor, setSelectedSponsor] = useState<SponsorLogo | null>(null);
   const stage =
     currentStageFromDraws(data?.draws ?? [], live[0]?.roundName) ??
     tournamentStageLabel(data?.tournament ?? { id: 0, name: "", sport: "cricket", scoringEnabled: true });
@@ -626,27 +630,56 @@ export default function ScoringPublicPage({
 
               {sponsors.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-6">
-                  {sponsors.map((s, idx) => (
-                    <div
-                      key={idx}
-                      className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-black/30 p-4 hover:border-amber-400/40 transition-colors"
-                    >
-                      {s.url ? (
-                        <img
-                          src={s.url}
-                          alt={s.name || "Sponsor"}
-                          className="h-14 max-w-full object-contain mb-2"
-                        />
-                      ) : (
-                        <div className="h-14 w-14 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs text-white/60 mb-2">
-                          {s.name?.slice(0, 2).toUpperCase() || "SP"}
-                        </div>
-                      )}
-                      <span className="text-xs font-semibold text-white/90 text-center truncate max-w-full">
-                        {s.name || "Official Partner"}
-                      </span>
-                    </div>
-                  ))}
+                  {sponsors.map((s, idx) => {
+                    const hasLink = Boolean(sanitizeSponsorWebsiteUrl(s.websiteUrl));
+                    const inner = (
+                      <>
+                        {s.url ? (
+                          <img
+                            src={s.url}
+                            alt={s.name || "Sponsor"}
+                            className="h-14 max-w-full object-contain mb-2"
+                          />
+                        ) : (
+                          <div className="h-14 w-14 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs text-white/60 mb-2">
+                            {s.name?.slice(0, 2).toUpperCase() || "SP"}
+                          </div>
+                        )}
+                        <span className="text-xs font-semibold text-white/90 text-center truncate max-w-full">
+                          {s.name || "Official Partner"}
+                        </span>
+                        {hasLink ? (
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-amber-400/85 group-hover:text-amber-300">
+                            Visit site
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </span>
+                        ) : null}
+                      </>
+                    );
+
+                    if (hasLink) {
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedSponsor(s)}
+                          className="group relative flex flex-col items-center justify-center rounded-xl border border-white/10 bg-black/30 p-4 hover:border-amber-400/50 hover:bg-black/45 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+                          aria-label={s.name ? `Visit ${s.name} website` : "Visit sponsor website"}
+                        >
+                          {inner}
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={idx}
+                        className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-black/30 p-4 hover:border-amber-400/40 transition-colors"
+                      >
+                        {inner}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-sm text-white/50 text-center py-8">
@@ -654,6 +687,14 @@ export default function ScoringPublicPage({
                 </p>
               )}
             </div>
+
+            <SponsorRedirectDialog
+              sponsor={selectedSponsor}
+              open={Boolean(selectedSponsor)}
+              onOpenChange={(open) => {
+                if (!open) setSelectedSponsor(null);
+              }}
+            />
           </div>
         )}
 

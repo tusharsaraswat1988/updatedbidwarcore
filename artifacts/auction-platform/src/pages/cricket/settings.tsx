@@ -159,6 +159,7 @@ function buildBrandingPatchPayload(
           priorityType: l.priorityType || undefined,
           sponsorPriority: l.sponsorPriority ?? idx,
           priority: (l as unknown as { priority?: number }).priority ?? idx,
+          websiteUrl: l.websiteUrl?.trim() || undefined,
         })),
     ),
     venue: form.venue.trim() || null,

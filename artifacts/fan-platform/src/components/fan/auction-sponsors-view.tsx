@@ -2,9 +2,11 @@ import React, { useMemo, useState } from "react";
 import {
   parseSponsorLogos,
   getSponsorsByPriority,
+  sanitizeSponsorWebsiteUrl,
   SponsorPriorityType,
   type PrioritizedSponsor,
 } from "@workspace/api-base/sponsor-priority";
+import { SponsorRedirectDialog } from "@/components/fan/sponsor-redirect-dialog";
 import { cldUrl } from "@/lib/cloudinary";
 import { Award, Crown, ExternalLink, Radio, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -79,32 +81,19 @@ const TIER_ORDER: Array<{
   },
 ];
 
-function normalizeSponsorUrl(raw?: string | null): string | null {
-  if (!raw || typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.toString();
-    }
-  } catch {
-    // ignore invalid URLs
-  }
-  return null;
-}
-
 function SponsorShowcaseItem({
   sponsor,
   tierMeta,
   variant,
+  onSelectSponsor,
 }: {
   sponsor: PrioritizedSponsor;
   tierMeta: (typeof TIER_ORDER)[number];
   variant: "title" | "co" | "standard";
+  onSelectSponsor: (sponsor: PrioritizedSponsor) => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const safeHref = normalizeSponsorUrl((sponsor as { websiteUrl?: string }).websiteUrl);
+  const safeHref = sanitizeSponsorWebsiteUrl(sponsor.websiteUrl);
   const logoSrc = sponsor.url ? cldUrl(sponsor.url, "banner") || sponsor.url : null;
   const showLogo = Boolean(logoSrc && !imgFailed);
   const typeLabel = sponsor.type?.trim() || tierMeta.badgeText;
@@ -183,14 +172,14 @@ function SponsorShowcaseItem({
 
   if (safeHref) {
     return (
-      <a
-        href={safeHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+      <button
+        type="button"
+        onClick={() => onSelectSponsor(sponsor)}
+        className="block w-full rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        aria-label={`Visit ${displayName} website`}
       >
         {inner}
-      </a>
+      </button>
     );
   }
 
@@ -201,6 +190,7 @@ export function AuctionSponsorsView({
   sponsorLogos,
   tournamentName,
 }: AuctionSponsorsViewProps) {
+  const [selectedSponsor, setSelectedSponsor] = useState<PrioritizedSponsor | null>(null);
   const groupedSponsors = useMemo(() => {
     const parsed = parseSponsorLogos(sponsorLogos);
     if (parsed.length === 0) return [];
@@ -274,6 +264,7 @@ export function AuctionSponsorsView({
                     sponsor={sponsor}
                     tierMeta={meta}
                     variant={variant}
+                    onSelectSponsor={setSelectedSponsor}
                   />
                 ))}
               </div>
@@ -281,6 +272,14 @@ export function AuctionSponsorsView({
           );
         })}
       </div>
+
+      <SponsorRedirectDialog
+        sponsor={selectedSponsor}
+        open={Boolean(selectedSponsor)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedSponsor(null);
+        }}
+      />
     </section>
   );
 }

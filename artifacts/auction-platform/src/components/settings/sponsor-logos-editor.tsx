@@ -37,6 +37,8 @@ import {
   ChevronUp,
   Wrench,
   Check,
+  Link2,
+  ExternalLink,
 } from "lucide-react";
 import {
   type SponsorLogo,
@@ -45,6 +47,7 @@ import {
   SponsorPriorityType,
   LIVE_STREAMING_PARTNER_LABEL,
   isLiveStreamingPartnerLogo,
+  sanitizeSponsorWebsiteUrl,
 } from "@/lib/sponsor-logo";
 
 const TITLE_SPONSOR_INFO =
@@ -997,6 +1000,81 @@ export function SponsorLogosEditor({
                     </Button>
                   </div>
                 </div>
+
+                {/* Optional External Website / Social Page URL */}
+                {(() => {
+                  const rawUrl = logo.websiteUrl ?? "";
+                  const hasInput = rawUrl.trim().length > 0;
+                  const safeUrl = sanitizeSponsorWebsiteUrl(rawUrl);
+                  const isInvalidUrl = hasInput && !safeUrl;
+
+                  return (
+                    <div className="mt-2.5 pt-2.5 border-t border-border/30 flex flex-col sm:flex-row sm:items-center gap-2">
+                      <label
+                        htmlFor={`sponsor-website-url-${i}`}
+                        className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground shrink-0 sm:w-36"
+                      >
+                        <Link2 className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0" />
+                        Website / Page URL
+                      </label>
+                      <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                        <Input
+                          id={`sponsor-website-url-${i}`}
+                          type="url"
+                          inputMode="url"
+                          className={`h-8 text-xs ${
+                            isInvalidUrl ? "border-destructive/60 focus-visible:ring-destructive/40" : ""
+                          }`}
+                          placeholder="https://example.com or facebook.com/brand (optional)"
+                          aria-label={`Website or social page URL for ${logo.name || `sponsor ${i + 1}`}`}
+                          aria-invalid={isInvalidUrl}
+                          value={rawUrl}
+                          onChange={e => {
+                            const next = [...logos];
+                            next[i] = { ...next[i], websiteUrl: e.target.value };
+                            onChange(next);
+                          }}
+                          onBlur={() => {
+                            const trimmed = (logo.websiteUrl ?? "").trim();
+                            if (!trimmed) {
+                              if (logo.websiteUrl !== undefined) {
+                                const next = [...logos];
+                                const updated = { ...next[i] };
+                                delete updated.websiteUrl;
+                                next[i] = updated;
+                                onChange(next);
+                              }
+                              return;
+                            }
+                            const normalized = sanitizeSponsorWebsiteUrl(trimmed);
+                            if (normalized && normalized !== logo.websiteUrl) {
+                              const next = [...logos];
+                              next[i] = { ...next[i], websiteUrl: normalized };
+                              onChange(next);
+                            }
+                          }}
+                        />
+                        {safeUrl ? (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-border/60 bg-background/60 text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors shrink-0"
+                            title={`Test link: ${safeUrl}`}
+                            aria-label={`Open ${logo.name || `sponsor ${i + 1}`} website in new tab`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        ) : null}
+                      </div>
+                      {isInvalidUrl ? (
+                        <span className="text-[11px] text-destructive shrink-0">
+                          Enter a valid http(s) URL
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}
