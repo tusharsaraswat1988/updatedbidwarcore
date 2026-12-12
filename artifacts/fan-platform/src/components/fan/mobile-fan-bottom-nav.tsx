@@ -86,6 +86,7 @@ export function MobileFanBottomNav({
           {auctionItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeAuctionView === item.id;
+            const isSponsorsTab = item.id === "sponsors";
             return (
               <motion.button
                 key={item.id}
@@ -95,7 +96,9 @@ export function MobileFanBottomNav({
                 className={cn(
                   "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-2.5 rounded-xl transition-colors cursor-pointer min-h-[50px] min-w-[54px] whitespace-nowrap",
                   isActive
-                    ? "text-amber-600 font-black dark:text-amber-400"
+                    ? isSponsorsTab
+                      ? "text-[#176B9A] font-semibold dark:text-sky-300"
+                      : "text-amber-600 font-black dark:text-amber-400"
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 )}
               >
@@ -104,12 +107,22 @@ export function MobileFanBottomNav({
                     <motion.span
                       layoutId="mobile-auction-active-bg"
                       transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-amber-500/12 border border-amber-500/25"
+                      className={cn(
+                        "absolute inset-0 rounded-xl border",
+                        isSponsorsTab
+                          ? "bg-[#EAF3FA] border-[#176B9A]/20 dark:bg-sky-500/15 dark:border-sky-400/25"
+                          : "bg-amber-500/12 border-amber-500/25"
+                      )}
                     />
                     <motion.span
                       layoutId="mobile-auction-active-bar"
                       transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                      className="absolute top-0 inset-x-3 h-[2.5px] rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_8px_rgba(245,158,11,0.8)]"
+                      className={cn(
+                        "absolute top-0 inset-x-3 h-[2.5px] rounded-full",
+                        isSponsorsTab
+                          ? "bg-gradient-to-r from-[#176B9A] to-sky-400 shadow-[0_0_8px_rgba(23,107,154,0.45)]"
+                          : "bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_8px_rgba(245,158,11,0.8)]"
+                      )}
                     />
                   </>
                 )}
