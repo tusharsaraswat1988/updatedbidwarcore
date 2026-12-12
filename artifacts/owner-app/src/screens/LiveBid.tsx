@@ -18,6 +18,7 @@ import { useBranding } from "@/hooks/useBranding";
 import { TeamLogo } from "@/components/TeamLogo";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { InterLotCommandCenter } from "@/components/InterLotCommandCenter";
+import { AuctionOutcomeCard } from "@/components/AuctionOutcomeCard";
 import { PreAuctionCountdownCard } from "@/components/PreAuctionCountdownCard";
 import { PlayerTagBadge } from "@/components/PlayerTagBadge";
 import { Toast } from "@/components/Toast";
@@ -202,20 +203,20 @@ function TimerBar({
 
   return (
     <div className="flex items-center gap-4 px-1">
-      <div className="flex-1 h-3 bg-[#4a4478] rounded-full overflow-hidden">
+      <div className="flex-1 h-2.5 bg-[#17233B] border border-slate-400/15 rounded-full overflow-hidden">
         <motion.div
           className="h-full rounded-full"
-          style={{ backgroundColor: color }}
+          style={{ backgroundColor: timerExpired || urgent ? "#ef4444" : "#22d3ee" }}
           animate={{ width: timerExpired ? "0%" : `${Math.max(0, (secondsLeft / 30) * 100)}%` }}
           transition={{ duration: 0.5 }}
         />
       </div>
       <motion.span
         key={secondsLeft}
-        animate={urgent && !timerExpired ? { scale: [1, 1.15, 1] } : {}}
+        animate={urgent && !timerExpired ? { scale: [1, 1.12, 1] } : {}}
         transition={{ duration: 0.3 }}
-        className="font-display font-black text-4xl tabular-nums w-16 text-right leading-none"
-        style={{ color }}
+        className="font-display font-black text-3xl sm:text-4xl tabular-nums w-16 text-right leading-none"
+        style={{ color: timerExpired || urgent ? "#ef4444" : "#22d3ee" }}
       >
         {secondsLeft}s
       </motion.span>
@@ -473,19 +474,17 @@ function PlayerCard({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         onClick={onOpenBio}
-        className="rounded-2xl border bg-[#2a2458] p-3 shadow-md flex items-center justify-between gap-2.5 relative cursor-pointer active:scale-[0.99] transition-transform select-none"
-        style={
-          tagTheme
-            ? { borderColor: tagTheme.color, boxShadow: `0 0 16px ${tagTheme.glow}` }
-            : { borderColor: "#4a4478" }
-        }
+        className="rounded-2xl border bg-[#111A2E]/95 p-3.5 shadow-md flex items-center justify-between gap-3 relative cursor-pointer active:scale-[0.99] transition-transform select-none"
+        style={{
+          borderColor: tagTheme ? `${tagTheme.color}88` : "rgba(148, 163, 184, 0.2)",
+        }}
       >
         <div className="relative flex-shrink-0">
           <PlayerAvatar
             name={player.name ?? "Player"}
             photoUrl={player.photoUrl}
             accentColor={tagTheme?.color ?? teamColor}
-            className="w-14 h-16 rounded-xl object-cover shadow-sm"
+            className="w-16 h-20 rounded-xl object-cover shadow-sm border border-white/10"
           />
           {player.playerTag ? (
             <div className="absolute -top-1 -left-1 z-10 scale-90 origin-top-left">
@@ -496,45 +495,45 @@ function PlayerCard({
 
         <div className="flex-1 min-w-0 pr-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-mono text-xs text-[#a8a0c4] shrink-0">#{player.serialNo ?? player.id}</span>
-            <h2 className="font-display font-black leading-tight text-white text-base uppercase truncate">{player.name}</h2>
+            <span className="font-mono text-xs text-slate-400 shrink-0">#{player.serialNo ?? player.id}</span>
+            <h2 className="font-display font-bold leading-tight text-slate-50 text-lg uppercase truncate">{player.name}</h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
             {isTargetPlayer && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-yellow-500/30 text-amber-300 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.35)] animate-pulse">
-                ⭐ YOUR TARGET PLAYER
+              <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                ★ TARGET
               </span>
             )}
             {isRecognizedRole(player.role) ? (
-              <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-[#18123a] text-amber-300 border border-amber-400/30">
+              <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                 {player.role}
               </span>
             ) : null}
             {player.basePrice != null ? (
-              <span className="text-[11px] font-bold text-[#faf8ff]">
-                Base <span className="text-emerald-400 font-extrabold">{formatIndianRupee(player.basePrice, unit)}</span>
+              <span className="text-[11px] font-semibold text-slate-200">
+                Base <span className="text-emerald-400 font-bold">{formatIndianRupee(player.basePrice, unit)}</span>
               </span>
             ) : null}
             {isRecognizedRole(player.role || categoryName) && squadRoleCount !== undefined && squadRoleCount !== null && (() => {
               const rName = (player.role || categoryName) ?? "Player";
               const rPlural = rName.endsWith("s") ? rName : `${rName}s`;
               return squadRoleCount === 0 ? (
-                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                  <Sparkles className="w-2.5 h-2.5 text-rose-400" />
-                  High Priority: 0 {rPlural} on roster
+                <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                  Need: 0 {rPlural}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                  <Users className="w-2.5 h-2.5 text-indigo-400" />
-                  Surplus: Already hold {squadRoleCount} {squadRoleCount === 1 ? rName : rPlural}
+                <span className="inline-flex items-center gap-1 text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-600/50">
+                  <Users className="w-2.5 h-2.5 text-slate-400" />
+                  Hold {squadRoleCount} {squadRoleCount === 1 ? rName : rPlural}
                 </span>
               );
             })()}
           </div>
 
           {(keySpecs || player.jerseyNumber) && (
-            <p className="text-[10px] text-[#a8a0c4] mt-1 truncate">
+            <p className="text-[11px] text-slate-400 mt-1 truncate">
               {player.jerseyNumber ? `#${player.jerseyNumber} · ` : ""}{keySpecs || (player.city ? player.city : "")}
             </p>
           )}
@@ -546,57 +545,61 @@ function PlayerCard({
             e.stopPropagation();
             onOpenBio?.();
           }}
-          className="flex-shrink-0 flex flex-col items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-[#3d3670]/90 hover:bg-[#4a4478] border border-[#5d568e] text-amber-300 active:scale-95 transition-all text-center shadow-xs"
+          className="flex-shrink-0 flex flex-col items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-[#17233B] hover:bg-[#1E2D4A] border border-slate-400/20 text-cyan-300 active:scale-95 transition-all text-center cursor-pointer"
           aria-label="Open player bio and stats"
         >
-          <Sparkles className="w-4 h-4 text-amber-400" />
-          <span className="text-[9px] font-black uppercase tracking-wider leading-none">Bio & Stats</span>
+          <Info className="w-4 h-4 text-cyan-400" />
+          <span className="text-[9px] font-bold uppercase tracking-wider leading-none">Details</span>
         </button>
       </motion.div>
     );
   }
 
   const cardPad = "p-5 gap-5";
-  const photoClass = tier === "tablet" ? "w-20 h-28" : "w-24 h-32";
-  const nameClass = "text-3xl";
+  const photoClass = tier === "tablet" ? "w-24 h-32" : "w-32 h-40";
+  const nameClass = "text-3xl sm:text-4xl";
   const metaCols = "grid-cols-2 sm:grid-cols-3";
 
   return (
     <motion.div
       key={player.id}
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      className={`flex items-start rounded-2xl border bg-[#2a2458] ${cardPad}`}
-      style={
-        tagTheme
-          ? {
-              borderColor: tagTheme.color,
-              boxShadow: `0 0 16px ${tagTheme.glow}`,
-            }
-          : { borderColor: "#4a4478" }
-      }
+      exit={{ opacity: 0, y: -12 }}
+      className={`flex items-start rounded-2xl border bg-[#111A2E]/95 shadow-lg relative overflow-hidden ${cardPad}`}
+      style={{
+        borderColor: tagTheme ? `${tagTheme.color}88` : "rgba(148, 163, 184, 0.2)",
+      }}
     >
+      <div
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ backgroundColor: tagTheme?.color ?? teamColor }}
+      />
       <div className="relative flex-shrink-0">
         <PlayerAvatar
           name={player.name ?? "Player"}
           photoUrl={player.photoUrl}
           accentColor={tagTheme?.color ?? teamColor}
-          className={`${photoClass} rounded-xl`}
+          className={`${photoClass} rounded-xl border border-white/10 shadow-md`}
         />
         {player.playerTag ? (
-          <div className="absolute left-1 top-1 z-10 max-w-[calc(100%-0.25rem)]">
+          <div className="absolute left-1.5 top-1.5 z-10 max-w-[calc(100%-0.5rem)]">
             <PlayerTagBadge tagKey={player.playerTag} />
           </div>
         ) : null}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-          <span className="font-mono text-sm text-[#a8a0c4] shrink-0">#{player.serialNo ?? player.id}</span>
-          <h2 className={`font-display font-black leading-tight text-white uppercase truncate ${nameClass}`}>{player.name}</h2>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
+          <span className="font-mono text-sm text-slate-400 shrink-0">#{player.serialNo ?? player.id}</span>
+          <h2 className={`font-display font-bold leading-tight text-slate-50 uppercase truncate ${nameClass}`}>{player.name}</h2>
+          {isRecognizedRole(player.role) ? (
+            <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">
+              {player.role}
+            </span>
+          ) : null}
           {isTargetPlayer && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/30 to-yellow-500/30 text-amber-300 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.35)] animate-pulse">
-              ⭐ YOUR TARGET PLAYER
+            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">
+              ★ TARGET
             </span>
           )}
           {player.playerTag ? <PlayerTagBadge tagKey={player.playerTag} size="md" className="shrink-0" /> : null}
@@ -604,25 +607,25 @@ function PlayerCard({
             const rName = (player.role || categoryName) ?? "Player";
             const rPlural = rName.endsWith("s") ? rName : `${rName}s`;
             return squadRoleCount === 0 ? (
-              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                <Sparkles className="w-3.5 h-3.5 text-rose-400" />
-                High Priority: 0 {rPlural} on roster
+              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                Need: 0 {rPlural} on roster
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                <Users className="w-3.5 h-3.5 text-indigo-400" />
-                Surplus: Already hold {squadRoleCount} {squadRoleCount === 1 ? rName : rPlural}
+              <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-md bg-[#17233B] text-slate-300 border border-slate-400/20">
+                <Users className="w-3.5 h-3.5 text-slate-400" />
+                Surplus: {squadRoleCount} {squadRoleCount === 1 ? rName : rPlural} in squad
               </span>
             );
           })()}
         </div>
 
         {metaItems.length > 0 && (
-          <div className={`grid ${metaCols} gap-x-4 gap-y-1.5 mt-3`}>
+          <div className={`grid ${metaCols} gap-x-4 gap-y-2 mt-3.5`}>
             {metaItems.map(({ label, value }) => (
               <div key={label} className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b6490]">{label}</p>
-                <p className="text-sm text-[#d4d4d8] capitalize truncate">{value}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                <p className="text-sm text-slate-100 font-medium capitalize truncate">{value}</p>
               </div>
             ))}
           </div>
@@ -638,25 +641,25 @@ function PlayerCard({
         ) : null}
 
         {specs.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-3 pt-3 border-t border-[#4a4478]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mt-3.5 pt-3 border-t border-slate-400/15">
             {specs.map((spec) => (
               <div key={`${spec.specGroupId ?? spec.label}-${spec.value}`} className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b6490]">{spec.label}</p>
-                <p className="text-sm text-white font-semibold truncate">{spec.value}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{spec.label}</p>
+                <p className="text-sm text-slate-50 font-semibold truncate">{spec.value}</p>
               </div>
             ))}
           </div>
         )}
 
         {player.achievements?.trim() && (
-          <p className="text-sm text-[#a8a0c4] mt-3 pt-3 border-t border-[#4a4478] line-clamp-2">
+          <p className="text-sm text-slate-300 mt-3 pt-3 border-t border-slate-400/15 line-clamp-2">
             {player.achievements.trim()}
           </p>
         )}
 
         {player.basePrice != null && (
-          <p className="text-sm text-[#a8a0c4] mt-3">
-            Base <span className="text-white font-bold text-base">{formatIndianRupee(player.basePrice, unit)}</span>
+          <p className="text-sm text-slate-400 mt-3.5">
+            Base Price <span className="text-emerald-400 font-bold text-base tabular-nums ml-1">{formatIndianRupee(player.basePrice, unit)}</span>
           </p>
         )}
       </div>
@@ -755,65 +758,65 @@ function TeamSquadSnapshot({
     2 + (squadDue.minDue != null ? 1 : 0) + (squadDue.maxDue != null ? 1 : 0);
 
   return (
-    <div className="rounded-2xl border border-[#4a4478] bg-[#2a2458] overflow-hidden">
+    <div className="rounded-2xl border border-slate-400/15 bg-[#111A2E]/95 overflow-hidden">
       <div
-        className="grid divide-x divide-[#4a4478]"
+        className="grid divide-x divide-slate-400/15"
         style={{ gridTemplateColumns: `repeat(${squadCols}, minmax(0, 1fr))` }}
       >
         {squadDue.minDue != null ? (
           <div className={`${cellPad} text-center min-w-0`}>
-            <p className={`font-display font-black leading-none ${statValueClass}`} style={{ color: BIDWAR_AMBER }}>
+            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-amber-400`}>
               {squadDue.minDue}
             </p>
-            <p className={`font-bold uppercase tracking-wider text-[#6b6490] mt-1.5 ${statLabelClass}`}>
+            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
               Min Squad
             </p>
-            <p className="text-[10px] text-[#a8a0c4] mt-0.5">{ownerSquadMinSubline(squadDue.minDue)}</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMinSubline(squadDue.minDue)}</p>
           </div>
         ) : null}
 
         {squadDue.maxDue != null ? (
           <div className={`${cellPad} text-center min-w-0`}>
-            <p className={`font-display font-black leading-none ${statValueClass}`} style={{ color: BIDWAR_AMBER }}>
+            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-amber-400`}>
               {squadDue.maxDue}
             </p>
-            <p className={`font-bold uppercase tracking-wider text-[#6b6490] mt-1.5 ${statLabelClass}`}>
+            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
               Max Squad
             </p>
-            <p className="text-[10px] text-[#a8a0c4] mt-0.5">{ownerSquadMaxSubline(squadDue.maxDue)}</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMaxSubline(squadDue.maxDue)}</p>
           </div>
         ) : null}
 
         <button
           type="button"
           onClick={() => toggleCategory("retained")}
-          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] ${
-            expanded === "retained" ? "bg-[#4a4478]" : "hover:bg-[#1f1f23]"
+          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
+            expanded === "retained" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
           }`}
         >
-          <p className={`font-display font-black leading-none ${statValueClass}`} style={{ color: teamColor }}>
+          <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
             {retainedCount}
           </p>
-          <p className={`font-bold uppercase tracking-wider text-[#6b6490] mt-1.5 ${statLabelClass}`}>
+          <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
             Retained
           </p>
-          <p className="text-[10px] text-[#a8a0c4] mt-0.5">Tap to view</p>
+          <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
         </button>
 
         <button
           type="button"
           onClick={() => toggleCategory("bought")}
-          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] ${
-            expanded === "bought" ? "bg-[#4a4478]" : "hover:bg-[#1f1f23]"
+          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
+            expanded === "bought" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
           }`}
         >
-          <p className={`font-display font-black leading-none ${statValueClass}`} style={{ color: teamColor }}>
+          <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
             {boughtCount}
           </p>
-          <p className={`font-bold uppercase tracking-wider text-[#6b6490] mt-1.5 ${statLabelClass}`}>
+          <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
             Bought
           </p>
-          <p className="text-[10px] text-[#a8a0c4] mt-0.5">Tap to view</p>
+          <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
         </button>
       </div>
 
@@ -1074,8 +1077,10 @@ function TeamPurseFooter({
   const cellPad = tier === "mobile" ? "px-0.5 py-2" : "px-1 py-2.5";
 
   const items = useMemo(() => {
-    const teamNum = teamColor;
-    const bidwarNum = (active = true) => (active ? BIDWAR_AMBER : "#a8a0c4");
+    const primaryCyan = "#22d3ee";
+    const secondarySlate = "#cbd5e1";
+    const emerald = "#10b981";
+    const bidwarNum = (active = true) => (active ? BIDWAR_AMBER : "#94a3b8");
 
     const cols: {
       key: string;
@@ -1083,12 +1088,13 @@ function TeamPurseFooter({
       value: string;
       accent: string;
       pulseOnBoost?: boolean;
+      isPriority?: boolean;
     }[] = [
       {
         key: "total-purse",
         label: tier === "mobile" ? "Purse" : "Total Purse",
         value: fmtFooter(totalPurse, true),
-        accent: teamNum,
+        accent: secondarySlate,
         pulseOnBoost: true,
       },
     ];
@@ -1098,7 +1104,7 @@ function TeamPurseFooter({
         key: "retained",
         label: "Retained",
         value: fmtFooter(retainedSpend),
-        accent: teamNum,
+        accent: secondarySlate,
       });
     }
 
@@ -1107,14 +1113,15 @@ function TeamPurseFooter({
         key: "spent",
         label: tier === "mobile" ? "Spent" : "Total Spent",
         value: fmtFooter(totalSpent),
-        accent: teamNum,
+        accent: secondarySlate,
       },
       {
         key: "purse-left",
         label: "Purse Left",
         value: fmtFooter(purseRemaining, true),
-        accent: teamNum,
+        accent: emerald,
         pulseOnBoost: true,
+        isPriority: true,
       },
       {
         key: "reserve",
@@ -1138,8 +1145,9 @@ function TeamPurseFooter({
       key: "max-bid",
       label: "Max Bid",
       value: fmtOrDash(maxBid, true),
-      accent: teamNum,
+      accent: primaryCyan,
       pulseOnBoost: true,
+      isPriority: true,
     });
 
     return cols;
@@ -1152,7 +1160,6 @@ function TeamPurseFooter({
     reserve,
     boosterTotal,
     maxBid,
-    teamColor,
     unit,
     syncBoostValues,
   ]);
@@ -1170,10 +1177,9 @@ function TeamPurseFooter({
       <>
         <div
           onClick={() => setShowBreakdown(true)}
-          className={`grid grid-cols-3 divide-x divide-[#4a4478] transition-all rounded-xl border border-[#4a4478]/80 bg-[#251f4f]/90 py-1.5 px-0.5 cursor-pointer active:scale-[0.99] select-none ${
+          className={`grid grid-cols-3 divide-x divide-slate-400/15 transition-all rounded-xl border border-slate-400/20 bg-[#111A2E]/95 py-1.5 px-0.5 cursor-pointer active:scale-[0.99] select-none ${
             highlightBoost ? "ring-2 ring-amber-400/70" : ""
           }`}
-          style={highlightBoost ? { boxShadow: `0 0 24px ${BIDWAR_AMBER}40` } : undefined}
           title="Tap to view purse breakdown"
         >
           {/* Pillar 1: Purse Left */}
@@ -1236,13 +1242,12 @@ function TeamPurseFooter({
 
   return (
     <div
-      className={`grid divide-x divide-[#4a4478] transition-shadow duration-500 ${highlightBoost ? "rounded-xl ring-2 ring-amber-400/70" : ""}`}
+      className={`grid divide-x divide-slate-400/15 transition-shadow duration-500 ${highlightBoost ? "rounded-xl ring-2 ring-amber-400/70" : ""}`}
       style={{
         gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
-        ...(highlightBoost ? { boxShadow: `0 0 24px ${BIDWAR_AMBER}40` } : {}),
       }}
     >
-      {items.map(({ key, label, value, accent, pulseOnBoost }) => (
+      {items.map(({ key, label, value, accent, pulseOnBoost, isPriority }) => (
         <div key={key} className={`text-center min-w-0 ${cellPad}`}>
           <motion.p
             animate={
@@ -1251,12 +1256,14 @@ function TeamPurseFooter({
                 : { scale: 1 }
             }
             transition={{ duration: 0.55, repeat: highlightBoost ? 2 : 0 }}
-            className={`font-display font-black leading-none ${valueClass}`}
+            className={`font-display leading-none tabular-nums ${
+              isPriority ? `font-black ${valueClass}` : "font-semibold text-sm sm:text-base"
+            }`}
             style={{ color: accent }}
           >
             {value}
           </motion.p>
-          <p className={`text-[#a8a0c4] font-bold uppercase tracking-wide leading-tight ${labelClass}`}>
+          <p className={`text-slate-400 font-bold uppercase tracking-wide leading-tight ${labelClass}`}>
             {label}
           </p>
         </div>
@@ -1284,30 +1291,30 @@ function BidAmount({
 }) {
   if (!hasPlayer) {
     return (
-      <div className="text-center py-2 px-4 rounded-xl bg-[#201a47]/60 border border-[#4a4478]/70 max-w-xs mx-auto my-1 shadow-inner">
-        <p className="text-[10px] font-bold text-[#a8a0c4] uppercase tracking-widest">Stage Status</p>
-        <p className="font-display font-bold text-sm text-[#e2dff5] mt-0.5">Awaiting Next Lot Draw</p>
+      <div className="text-center py-2.5 px-4 rounded-xl bg-[#111A2E]/90 border border-slate-400/15 max-w-xs mx-auto my-1">
+        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Stage Status</p>
+        <p className="font-display font-bold text-sm text-cyan-300 mt-0.5">Awaiting Next Lot Draw</p>
       </div>
     );
   }
-  const amountClass = tier === "mobile" ? "text-4xl sm:text-5xl" : tier === "tablet" ? "text-6xl" : "text-7xl";
+  const amountClass = tier === "mobile" ? "text-4xl sm:text-5xl" : tier === "tablet" ? "text-5xl" : "text-6xl";
   return (
     <div className="text-center py-1 sm:py-2">
-      <p className={`font-bold text-[#a8a0c4] uppercase tracking-widest mb-1.5 sm:mb-2 ${tier === "mobile" ? "text-[11px]" : "text-sm"}`}>
+      <p className={`font-bold text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 ${tier === "mobile" ? "text-[11px]" : "text-sm"}`}>
         {isLeading ? "Your Bid — You Are Leading" : "Current Bid"}
       </p>
       <motion.p
         key={amount}
-        initial={{ scale: 0.85, opacity: 0 }}
+        initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className={`font-display font-black leading-none ${amountClass}`}
-        style={{ color: isLeading ? teamColor : "#ffffff" }}
+        className={`font-display font-black leading-none tabular-nums ${amountClass}`}
+        style={{ color: isLeading ? "#10b981" : "#f8fafc" }}
       >
         {formatIndianRupee(amount || 0, unit)}
       </motion.p>
       {!isLeading && leadingTeam && (
-        <p className="text-sm sm:text-base text-[#a8a0c4] mt-1 sm:mt-2">
-          Leading: <span className="font-bold text-white text-base sm:text-lg">{leadingTeam}</span>
+        <p className="text-sm sm:text-base text-slate-400 mt-1.5 sm:mt-2">
+          Leading: <span className="font-bold text-cyan-300 text-base sm:text-lg">{leadingTeam}</span>
         </p>
       )}
     </div>
@@ -1657,43 +1664,43 @@ function BidButton({
 }) {
   const isSplit = layout === "split";
   const buttonH = dock
-    ? tier === "mobile" ? "h-20 sm:h-24" : tier === "tablet" ? "h-40" : "h-36"
+    ? tier === "mobile" ? "h-16 sm:h-20" : tier === "tablet" ? "h-24" : "h-24"
     : isSplit
-      ? tier === "mobile" ? "min-h-[42vh] h-full" : tier === "tablet" ? "min-h-[44vh] h-full" : "min-h-[40vh] h-full"
-      : tier === "mobile" ? "h-full min-h-[22vh]" : "h-full min-h-[18vh]";
+      ? tier === "mobile" ? "h-24" : tier === "tablet" ? "h-28" : "h-28 lg:h-32"
+      : tier === "mobile" ? "h-20" : "h-24";
   const dockIdleH = dock
-    ? tier === "mobile" ? "h-20 sm:h-24" : tier === "tablet" ? "h-40" : "h-36"
-    : isSplit ? "h-16" : "h-14";
-  const dockStatusH = tier === "mobile" ? "h-20 sm:h-24" : tier === "tablet" ? "h-40" : "h-36";
+    ? tier === "mobile" ? "h-16 sm:h-20" : tier === "tablet" ? "h-24" : "h-24"
+    : isSplit ? "h-24" : "h-20";
+  const dockStatusH = tier === "mobile" ? "h-16 sm:h-20" : tier === "tablet" ? "h-24" : "h-24";
   const bidFontSize = dock
     ? tier === "mobile"
-      ? "clamp(1.5rem, 6.5vw, 2.25rem)"
+      ? "clamp(1.35rem, 5.5vw, 1.85rem)"
       : tier === "tablet"
-        ? "clamp(2.25rem, 5.5vw, 3.35rem)"
-        : "clamp(2rem, 3vw, 3rem)"
+        ? "clamp(1.75rem, 4vw, 2.25rem)"
+        : "clamp(1.75rem, 2.5vw, 2.25rem)"
     : isSplit
       ? tier === "laptop"
-        ? "clamp(2.25rem, 4.5vw, 4rem)"
+        ? "clamp(1.75rem, 2.5vw, 2.4rem)"
         : tier === "tablet"
-          ? "clamp(2.15rem, 5.5vw, 3.5rem)"
-          : "clamp(2rem, 6vw, 3.25rem)"
+          ? "clamp(1.65rem, 3.5vw, 2.15rem)"
+          : "clamp(1.5rem, 4.5vw, 2rem)"
       : tier === "mobile"
-        ? "clamp(2rem, 10vw, 3rem)"
-        : "clamp(2.25rem, 8vw, 3.5rem)";
+        ? "clamp(1.5rem, 6vw, 2rem)"
+        : "clamp(1.75rem, 5vw, 2.25rem)";
 
   if (isOnBreak) {
     const clock = hasLiveCountdown
       ? `${String(breakMins).padStart(2, "0")}:${String(breakSecs).padStart(2, "0")}`
       : "--:--";
     const clockClass = dock
-      ? tier === "mobile" ? "text-3xl" : "text-5xl"
-      : tier === "mobile" ? "text-5xl" : "text-6xl";
+      ? tier === "mobile" ? "text-3xl" : "text-4xl"
+      : tier === "mobile" ? "text-4xl" : "text-5xl";
 
     return (
       <div
-        className={`w-full ${dock ? dockStatusH : buttonH} rounded-3xl border-2 border-amber-400/35 bg-amber-500/10 flex items-center justify-center px-4`}
+        className={`w-full ${dock ? dockStatusH : buttonH} rounded-2xl border border-amber-500/35 bg-amber-500/10 flex items-center justify-center px-4`}
       >
-        <p className={`font-display font-black tabular-nums ${clockClass}`} style={{ color: BIDWAR_AMBER }}>
+        <p className={`font-display font-bold tabular-nums ${clockClass} text-amber-400`}>
           {clock}
         </p>
       </div>
@@ -1704,15 +1711,16 @@ function BidButton({
     return (
       <motion.div
         key="leading"
-        initial={{ scale: 0.95, opacity: 0 }}
+        initial={{ scale: 0.98, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className={`w-full ${dock ? dockStatusH : buttonH} rounded-3xl border-4 flex flex-col items-center justify-center ${dock && tier === "mobile" ? "gap-1 px-3" : "gap-4 px-6"}`}
-        style={{ borderColor: `${teamColor}80`, backgroundColor: `${teamColor}18` }}
+        className={`w-full ${dock ? dockStatusH : buttonH} rounded-2xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center ${dock && tier === "mobile" ? "gap-2 px-3" : "gap-3.5 px-5"}`}
       >
-        <Trophy className={dock ? (tier === "mobile" ? "w-6 h-6" : "w-10 h-10") : "w-16 h-16"} style={{ color: teamColor }} />
-        <div className="text-center">
-          <p className={`font-display font-black ${dock ? (tier === "mobile" ? "text-lg" : "text-xl") : "text-3xl"}`} style={{ color: teamColor }}>HIGHEST BIDDER</p>
-          {!dock && <p className="text-base text-[#a8a0c4] mt-2">Waiting for other teams...</p>}
+        <Trophy className={dock ? (tier === "mobile" ? "w-5 h-5" : "w-7 h-7") : "w-8 h-8"} style={{ color: "#10b981" }} />
+        <div className="text-left">
+          <p className={`font-display font-bold tracking-wide text-emerald-400 ${dock ? (tier === "mobile" ? "text-base" : "text-lg") : "text-xl sm:text-2xl"}`}>
+            HIGHEST BIDDER
+          </p>
+          {!dock && <p className="text-xs text-slate-400 mt-0.5">You hold the current bid</p>}
         </div>
       </motion.div>
     );
@@ -1724,14 +1732,14 @@ function BidButton({
         key="owner-bidding-disabled"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className={`w-full ${dock ? dockStatusH : buttonH} rounded-3xl border-2 border-red-500/30 bg-red-500/10 flex flex-col items-center justify-center ${dock && tier === "mobile" ? "gap-1 px-2" : "gap-2 px-4"} text-center`}
+        className={`w-full ${dock ? dockStatusH : buttonH} rounded-2xl border border-red-500/30 bg-red-500/10 flex flex-col items-center justify-center ${dock && tier === "mobile" ? "gap-1 px-2" : "gap-1.5 px-4"} text-center`}
       >
-        <XCircle className={`${dock ? (tier === "mobile" ? "w-6 h-6" : "w-8 h-8") : "w-12 h-12"} text-red-400`} />
+        <XCircle className={`${dock ? (tier === "mobile" ? "w-5 h-5" : "w-6 h-6") : "w-7 h-7"} text-red-400`} />
         <div>
-          <p className={`font-display font-black text-red-400 ${dock ? (tier === "mobile" ? "text-sm" : "text-lg") : "text-2xl"}`}>
+          <p className={`font-display font-bold text-red-400 ${dock ? (tier === "mobile" ? "text-sm" : "text-base") : "text-lg"}`}>
             BIDDING DISABLED
           </p>
-          <p className={`text-[#a8a0c4] font-medium ${dock ? (tier === "mobile" ? "text-[10px]" : "text-xs") : "text-sm"} mt-0.5`}>
+          <p className={`text-slate-400 font-medium ${dock ? (tier === "mobile" ? "text-[10px]" : "text-xs") : "text-xs"} mt-0.5`}>
             Online bidding is disabled by the organizer.
           </p>
         </div>
@@ -1743,14 +1751,16 @@ function BidButton({
     return (
       <motion.div
         key="expired"
-        initial={{ scale: 0.95, opacity: 0 }}
+        initial={{ scale: 0.98, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className={`w-full ${dock ? dockStatusH : buttonH} rounded-3xl border-2 border-red-500/30 bg-red-500/10 flex flex-col items-center justify-center ${dock && tier === "mobile" ? "gap-1.5 px-3" : "gap-4 px-6"}`}
+        className={`w-full ${dock ? dockStatusH : buttonH} rounded-2xl border border-red-500/30 bg-red-500/10 flex items-center justify-center ${dock && tier === "mobile" ? "gap-2 px-3" : "gap-3 px-5"}`}
       >
-        <AlertTriangle className={`${dock ? (tier === "mobile" ? "w-6 h-6" : "w-10 h-10") : "w-14 h-14"} text-red-400`} />
-        <div className="text-center">
-          <p className={`font-display font-black text-red-400 ${dock ? (tier === "mobile" ? "text-lg" : "text-xl") : "text-3xl"}`}>BIDDING CLOSED</p>
-          {!dock && <p className="text-base text-[#a8a0c4] mt-2">Timer expired — awaiting operator</p>}
+        <AlertTriangle className={`${dock ? (tier === "mobile" ? "w-5 h-5" : "w-6 h-6") : "w-7 h-7"} text-red-400 shrink-0`} />
+        <div className="text-left">
+          <p className={`font-display font-bold text-red-400 ${dock ? (tier === "mobile" ? "text-base" : "text-lg") : "text-xl"}`}>
+            BIDDING CLOSED
+          </p>
+          {!dock && <p className="text-xs text-slate-400 mt-0.5">Timer expired — awaiting operator</p>}
         </div>
       </motion.div>
     );
@@ -1764,10 +1774,10 @@ function BidButton({
           key="timer-waiting-dock"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className={`w-full ${dockIdleH} rounded-3xl border-2 border-dashed border-[#3d3670] bg-[#2a2458] flex flex-col items-center justify-center gap-0.5 px-4`}
+          className={`w-full ${dockIdleH} rounded-2xl border border-slate-400/20 bg-[#17233B] flex flex-col items-center justify-center gap-0.5 px-4`}
         >
-          <p className={`font-display font-black text-[#6b6490] ${tier === "mobile" ? "text-2xl" : tier === "tablet" ? "text-[2rem]" : "text-2xl"}`}>BID</p>
-          <p className="text-[11px] text-[#a8a0c4] font-medium text-center">{idleMessage}</p>
+          <p className="font-display font-bold text-slate-400 text-lg tracking-wide">STANDBY</p>
+          <p className="text-[11px] text-slate-400 font-medium text-center">{idleMessage}</p>
         </motion.div>
       );
     }
@@ -1776,10 +1786,10 @@ function BidButton({
         key="timer-waiting"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className={`w-full ${buttonH} rounded-3xl border border-dashed border-[#3d3670] bg-[#2a2458] flex flex-col items-center justify-center gap-3`}
+        className={`w-full ${buttonH} rounded-2xl border border-slate-400/20 bg-[#17233B]/80 flex items-center justify-center gap-3 px-4`}
       >
-        <div className="w-10 h-10 border-2 border-[#3d3670] border-t-[#a8a0c4] rounded-full animate-spin" />
-        <p className="text-base text-[#a8a0c4] font-semibold">{idleMessage}</p>
+        <div className="w-5 h-5 border-2 border-slate-500 border-t-amber-400 rounded-full animate-spin shrink-0" />
+        <p className="text-sm text-slate-300 font-medium">{idleMessage}</p>
       </motion.div>
     );
   }
@@ -1798,10 +1808,10 @@ function BidButton({
           key="waiting-dock"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className={`w-full ${dockIdleH} rounded-3xl border-2 border-dashed border-[#3d3670] bg-[#2a2458] flex flex-col items-center justify-center gap-0.5 px-4`}
+          className={`w-full ${dockIdleH} rounded-2xl border border-slate-400/20 bg-[#17233B] flex flex-col items-center justify-center gap-0.5 px-4`}
         >
-          <p className={`font-display font-black text-[#6b6490] ${tier === "mobile" ? "text-2xl" : tier === "tablet" ? "text-[2rem]" : "text-2xl"}`}>BID</p>
-          <p className="text-[11px] text-[#a8a0c4] font-medium text-center">{idleMessage}</p>
+          <p className="font-display font-bold text-slate-400 text-lg tracking-wide">STANDBY</p>
+          <p className="text-[11px] text-slate-400 font-medium text-center">{idleMessage}</p>
         </motion.div>
       );
     }
@@ -1810,14 +1820,14 @@ function BidButton({
         key="waiting"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className={`w-full ${buttonH} rounded-3xl border border-dashed border-[#3d3670] bg-[#2a2458] flex flex-col items-center justify-center gap-3`}
+        className={`w-full ${buttonH} rounded-2xl border border-slate-400/20 bg-[#17233B]/80 flex items-center justify-center gap-3 px-4`}
       >
         {isPreAuction ? (
-          <Calendar className="w-8 h-8 text-amber-400 opacity-60" />
+          <Calendar className="w-5 h-5 text-amber-400 shrink-0" />
         ) : (
-          <div className="w-10 h-10 border-2 border-[#3d3670] border-t-[#a8a0c4] rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-slate-500 border-t-cyan-400 rounded-full animate-spin shrink-0" />
         )}
-        <p className="text-base text-[#a8a0c4] font-semibold text-center px-4">
+        <p className="text-sm text-slate-300 font-medium text-center">
           {isPaused
             ? "Auction paused by operator."
             : isPreAuction
@@ -1835,181 +1845,38 @@ function BidButton({
       key="bid-btn"
       onClick={onBid}
       disabled={!canBid || bidding}
-      whileTap={canBid ? { scale: 0.95 } : {}}
-      animate={bidFeedback === "success" ? { scale: [1, 1.04, 1] } : {}}
-      className={`w-full ${buttonH} rounded-3xl font-display font-black text-black disabled:opacity-50 disabled:cursor-not-allowed transition-all select-none active:scale-[0.98]`}
+      whileTap={canBid ? { scale: 0.98 } : {}}
+      animate={bidFeedback === "success" ? { scale: [1, 1.02, 1] } : {}}
+      className={`w-full ${buttonH} rounded-2xl font-display font-bold transition-all select-none cursor-pointer relative overflow-hidden flex items-center justify-center ${
+        canBid
+          ? "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-950/50 border border-cyan-200/50"
+          : "bg-[#17233B] text-slate-500 border border-slate-400/15 opacity-70 cursor-not-allowed"
+      }`}
       style={{
-        backgroundColor: canBid ? teamColor : "#374151",
-        boxShadow: canBid ? `0 0 60px ${teamColor}50, 0 8px 32px rgba(0,0,0,0.5)` : "none",
-        color: canBid ? "black" : "#6b7280",
         fontSize: bidFontSize,
       }}
     >
+      {/* Subtle team identity accent bar */}
+      {canBid && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-1.5"
+          style={{ backgroundColor: teamColor }}
+        />
+      )}
       {bidding ? (
-        <div className="w-12 h-12 border-4 border-black border-t-transparent rounded-full animate-spin mx-auto" />
+        <div className="w-8 h-8 border-3 border-slate-950 border-t-transparent rounded-full animate-spin mx-auto" />
       ) : bidFeedback === "success" ? (
-        <span>BID PLACED!</span>
+        <span className="tracking-wide">BID PLACED</span>
       ) : (
-        <div className="flex flex-col items-center leading-none gap-1 sm:gap-2">
-          <span>BID</span>
-          <span style={{ fontSize: "0.42em", fontWeight: 700, opacity: 0.85 }}>
+        <div className="flex flex-col items-center leading-none gap-1">
+          <span className="tracking-wider">BID</span>
+          <span className="font-mono tabular-nums" style={{ fontSize: "0.48em", fontWeight: 700, opacity: 0.9 }}>
             {formatIndianRupee(nextBidAmount, unit)}
           </span>
         </div>
       )}
     </motion.button>
-  );
-}
-
-// ── Half-screen unsold overlay (bottom half only) ─────────────────────────────
-function UnsoldOverlay({ name }: { name: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="absolute inset-x-0 bottom-0 h-1/2 z-40 flex flex-col items-center justify-center gap-3 px-6 border-t border-red-500/25 pointer-events-none"
-      style={{ backgroundColor: "rgba(9,9,11,0.9)", backdropFilter: "blur(8px)" }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
-        transition={{ duration: 0.22 }}
-        className="text-center max-w-md"
-      >
-        <XCircle className="w-14 h-14 text-red-400 mx-auto" />
-        <p className="font-display font-black text-3xl sm:text-4xl text-red-400 mt-3">UNSOLD</p>
-        <p className="text-lg sm:text-xl font-bold text-white mt-2 truncate">{name}</p>
-        <p className="text-sm text-[#a8a0c4] mt-1">Player goes to UNSOLD Pool</p>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-// ── Unsold player card ────────────────────────────────────────────────────────
-function UnsoldPlayerCard({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
-  return (
-    <motion.div
-      key="last-unsold"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      className="flex items-center gap-5 p-5 rounded-2xl border bg-[#2a2458] relative overflow-hidden"
-      style={{ borderColor: "rgba(239,68,68,0.35)" }}
-    >
-      <PlayerAvatar
-        name={name}
-        photoUrl={photoUrl}
-        accentColor="#ef4444"
-        grayscale={true}
-        className="w-20 h-28 rounded-xl"
-      />
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold uppercase tracking-widest mb-1 text-red-400">Unsold</p>
-        <h2 className="font-display font-bold text-2xl leading-tight text-white uppercase truncate">{name}</h2>
-        <p className="text-sm text-[#a8a0c4] mt-1">Player goes to UNSOLD Pool</p>
-      </div>
-      <div className="text-right flex-shrink-0">
-        <div className="inline-flex items-center px-2 py-1 rounded-lg mt-1 border text-xs font-black uppercase tracking-wider bg-red-500/15 border-red-500/35 text-red-400">
-          UNSOLD
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-// ── Last sold player card ─────────────────────────────────────────────────────
-function LastSoldPlayerCard({
-  player,
-  teamColor,
-  wonByThisTeam,
-  unit,
-  planBPivot,
-  onViewWarRoom,
-}: {
-  player: NonNullable<AuctionState["lastSoldPlayer"]>;
-  teamColor: string;
-  wonByThisTeam: boolean;
-  unit: ReturnType<typeof resolveAuctionUnit>;
-  planBPivot?: PlanBPivotResult | null;
-  onViewWarRoom?: () => void;
-}) {
-  const soldColor = wonByThisTeam ? teamColor : "#22c55e";
-  return (
-    <motion.div
-      key="last-sold"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      className="flex flex-col gap-3 p-4 sm:p-6 rounded-2xl border bg-[#2a2458]/90 backdrop-blur-sm relative overflow-hidden"
-      style={{ borderColor: `${soldColor}40` }}
-    >
-      <div className="flex items-center gap-4 sm:gap-6">
-        <PlayerAvatar
-          name={player.name}
-          photoUrl={player.photoUrl}
-          accentColor={wonByThisTeam ? "#10b981" : teamColor}
-          className="w-20 h-26 sm:w-24 sm:h-32 rounded-xl shrink-0"
-        />
-        <div className="flex-1 min-w-0">
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: wonByThisTeam ? "#10b981" : soldColor }}>
-            {wonByThisTeam ? (
-              <>
-                <Trophy className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400 font-black">YOUR TEAM WON!</span>
-              </>
-            ) : (
-              "LAST SOLD"
-            )}
-          </p>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl leading-tight text-white uppercase truncate">{player.name}</h2>
-          {player.role && <p className="text-sm sm:text-base text-[#a8a0c4] capitalize mt-1">{player.role}</p>}
-          {!wonByThisTeam && player.soldToTeamName && (
-            <p className="text-sm sm:text-base text-[#a8a0c4] mt-1">
-              Won by <span className="text-white font-bold">{player.soldToTeamName}</span>
-            </p>
-          )}
-        </div>
-        {player.soldAmount != null && (
-          <div className="text-right flex-shrink-0">
-            <p className="font-display font-black text-2xl sm:text-3xl leading-none" style={{ color: soldColor }}>
-              {formatIndianRupee(player.soldAmount, unit)}
-            </p>
-            <div
-              className="inline-flex items-center px-2.5 py-1 rounded-lg mt-2 border text-xs sm:text-sm font-black uppercase tracking-wider"
-              style={{ backgroundColor: `${soldColor}20`, borderColor: `${soldColor}40`, color: soldColor }}
-            >
-              SOLD
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Plan-B Pivot Active Notice */}
-      {!wonByThisTeam && planBPivot?.isTargetLost && (
-        <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-left space-y-1">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-              <span>{planBPivot.headline}</span>
-            </span>
-            {onViewWarRoom && (
-              <button
-                type="button"
-                onClick={onViewWarRoom}
-                className="px-2 py-0.5 rounded bg-amber-400 text-black text-[9px] font-bold shrink-0 hover:bg-amber-300 transition-all active:scale-95 cursor-pointer"
-              >
-                Strategy Desk
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-[#e4e4e7] leading-relaxed">{planBPivot.message}</p>
-          <p className="text-[10px] text-amber-300 font-semibold">💡 {planBPivot.recommendedAction}</p>
-        </div>
-      )}
-    </motion.div>
   );
 }
 
@@ -2891,21 +2758,30 @@ export function LiveBid({
     state?.status === "paused"  ? "PAUSED" :
     state?.status               ? state.status.toUpperCase() : "IDLE";
 
-  // ── Unified won/unsold notification ─────────────────────────────────────────
-  const [wonBanner,    setWonBanner]    = useState<{ name: string; soldAmount?: number | null } | null>(null);
-  const [unsoldBanner, setUnsoldBanner] = useState<{ name: string } | null>(null);
-  const lastOutcomeKeyRef = useRef<string | null>(null);
-  const outcomeHydratedRef = useRef(false);
-
+  // ── Unified outcome resolution (Sold / Unsold / Deferred) ─────────────────
   const resolvedOutcome = (() => {
-    const raw = state?.outcome;
-    if (raw?.type === "sold" || raw?.type === "unsold") {
+    const raw = state?.outcome as
+      | {
+          type?: string | null;
+          playerId?: number | null;
+          playerName?: string | null;
+          photoUrl?: string | null;
+          teamId?: number | null;
+          teamName?: string | null;
+          teamColor?: string | null;
+          amount?: number | null;
+        }
+      | null
+      | undefined;
+    if (raw?.type === "sold" || raw?.type === "unsold" || raw?.type === "deferred") {
       return {
-        type: raw.type as "sold" | "unsold",
+        type: raw.type as "sold" | "unsold" | "deferred",
         playerId: raw.playerId ?? null,
         playerName: raw.playerName ?? null,
         photoUrl: raw.photoUrl ?? null,
         teamId: raw.teamId ?? null,
+        teamName: raw.teamName ?? null,
+        teamColor: raw.teamColor ?? null,
         amount: raw.amount ?? null,
         action: state?.lastAction ?? raw.type,
       };
@@ -2918,6 +2794,21 @@ export function LiveBid({
         playerName: action.replace(/^UNSOLD:\s*/, "") || "Player",
         photoUrl: null,
         teamId: null,
+        teamName: null,
+        teamColor: null,
+        amount: null,
+        action,
+      };
+    }
+    if (action?.startsWith("DEFERRED:")) {
+      return {
+        type: "deferred" as const,
+        playerId: null,
+        playerName: action.replace(/^DEFERRED:\s*/, "") || "Player",
+        photoUrl: null,
+        teamId: null,
+        teamName: null,
+        teamColor: null,
         amount: null,
         action,
       };
@@ -2929,6 +2820,8 @@ export function LiveBid({
         playerName: null,
         photoUrl: null,
         teamId: state?.lastSoldPlayer?.soldToTeamId ?? null,
+        teamName: state?.lastSoldPlayer?.soldToTeamName ?? null,
+        teamColor: state?.lastSoldPlayer?.soldToTeamColor ?? null,
         amount: state?.lastSoldPlayer?.soldAmount ?? null,
         action,
       };
@@ -2936,14 +2829,58 @@ export function LiveBid({
     return null;
   })();
 
-  const showUnsoldResult = !hasPlayer && resolvedOutcome?.type === "unsold";
-  const showLastSoldResult = !hasPlayer && !showUnsoldResult && !!state?.lastSoldPlayer;
+  const showLastSoldResult = !hasPlayer && (resolvedOutcome?.type === "sold" || (!resolvedOutcome && !!state?.lastSoldPlayer));
+
+  const outcomeCardNode = !hasPlayer && !isPreAuction ? (() => {
+    if (resolvedOutcome?.type === "unsold") {
+      return (
+        <AuctionOutcomeCard
+          outcomeType="unsold"
+          playerName={resolvedOutcome.playerName ?? "Player"}
+          photoUrl={resolvedOutcome.photoUrl}
+          unit={unit}
+          teamColor={teamColor}
+          compact={tier === "mobile"}
+        />
+      );
+    }
+    if (resolvedOutcome?.type === "deferred") {
+      return (
+        <AuctionOutcomeCard
+          outcomeType="deferred"
+          playerName={resolvedOutcome.playerName ?? "Player"}
+          photoUrl={resolvedOutcome.photoUrl}
+          unit={unit}
+          teamColor={teamColor}
+          compact={tier === "mobile"}
+        />
+      );
+    }
+    if (resolvedOutcome?.type === "sold" || state?.lastSoldPlayer) {
+      const lsp = state?.lastSoldPlayer;
+      const soldTeamId = resolvedOutcome?.teamId ?? lsp?.soldToTeamId;
+      return (
+        <AuctionOutcomeCard
+          outcomeType="sold"
+          playerName={resolvedOutcome?.playerName ?? lsp?.name ?? "Player"}
+          playerRole={lsp?.role}
+          photoUrl={resolvedOutcome?.photoUrl ?? lsp?.photoUrl}
+          winningTeamName={resolvedOutcome?.teamName ?? lsp?.soldToTeamName}
+          winningTeamColor={resolvedOutcome?.teamColor ?? lsp?.soldToTeamColor}
+          wonByThisTeam={soldTeamId === teamId}
+          soldAmount={resolvedOutcome?.amount ?? lsp?.soldAmount}
+          unit={unit}
+          teamColor={teamColor}
+          compact={tier === "mobile"}
+        />
+      );
+    }
+    return null;
+  })() : null;
 
   const outcomeBannerKey = useMemo(() => {
     if (!resolvedOutcome) return null;
-    return resolvedOutcome.type === "sold"
-      ? `sold:${resolvedOutcome.playerId ?? resolvedOutcome.playerName ?? ""}:${resolvedOutcome.teamId ?? ""}:${resolvedOutcome.amount ?? 0}:${resolvedOutcome.action}`
-      : `unsold:${resolvedOutcome.playerId ?? resolvedOutcome.playerName ?? ""}:${resolvedOutcome.action}`;
+    return `${resolvedOutcome.type}:${resolvedOutcome.playerId ?? resolvedOutcome.playerName ?? ""}:${resolvedOutcome.teamId ?? ""}:${resolvedOutcome.amount ?? 0}:${resolvedOutcome.action}`;
   }, [resolvedOutcome]);
 
   const bidActivityKey = useMemo(
@@ -3023,44 +2960,6 @@ export function LiveBid({
     fmt,
   ]);
 
-  // Only react to outcomes that arrive after mount — skip stale state from login/sync.
-  useEffect(() => {
-    if (!outcomeBannerKey) return;
-
-    if (!outcomeHydratedRef.current) {
-      outcomeHydratedRef.current = true;
-      lastOutcomeKeyRef.current = outcomeBannerKey;
-      return;
-    }
-
-    if (outcomeBannerKey === lastOutcomeKeyRef.current) return;
-    lastOutcomeKeyRef.current = outcomeBannerKey;
-
-    if (resolvedOutcome?.type === "unsold") {
-      setUnsoldBanner({ name: resolvedOutcome.playerName ?? "Player" });
-      return;
-    }
-
-    if (resolvedOutcome?.type === "sold" && resolvedOutcome.teamId === teamId) {
-      setWonBanner({
-        name: resolvedOutcome.playerName ?? state?.lastSoldPlayer?.name ?? "Player",
-        soldAmount: resolvedOutcome.amount,
-      });
-    }
-  }, [outcomeBannerKey, teamId, resolvedOutcome, state?.lastSoldPlayer?.name]);
-
-  useEffect(() => {
-    if (!wonBanner) return;
-    const t = setTimeout(() => setWonBanner(null), 5500);
-    return () => clearTimeout(t);
-  }, [wonBanner]);
-
-  useEffect(() => {
-    if (!unsoldBanner) return;
-    const t = setTimeout(() => setUnsoldBanner(null), 4000);
-    return () => clearTimeout(t);
-  }, [unsoldBanner]);
-
   // ── Stacked layout (mobile portrait, narrow screens) ───────────────────────
   if (!isSplit) {
     return (
@@ -3135,22 +3034,8 @@ export function LiveBid({
                 onOpenBio={() => setShowPlayerBioDrawer(true)}
                 isTargetPlayer={isTargetPlayer}
               />
-            ) : showUnsoldResult ? (
-              <UnsoldPlayerCard
-                key="last-unsold"
-                name={resolvedOutcome?.playerName ?? "Player"}
-                photoUrl={resolvedOutcome?.photoUrl}
-              />
-            ) : showLastSoldResult ? (
-              <LastSoldPlayerCard
-                key="last-sold"
-                player={state!.lastSoldPlayer!}
-                teamColor={teamColor}
-                wonByThisTeam={state!.lastSoldPlayer!.soldToTeamId === teamId}
-                unit={unit}
-                planBPivot={planBPivot}
-                onViewWarRoom={onViewWarRoom}
-              />
+            ) : outcomeCardNode ? (
+              outcomeCardNode
             ) : isPreAuction ? (
               <PreAuctionCountdownCard
                 key="pre-auction-countdown"
@@ -3302,34 +3187,6 @@ export function LiveBid({
           )}
         </div>
 
-        {/* ── Won banner ── */}
-        <AnimatePresence>
-          {wonBanner && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-5 z-40 px-8"
-              style={{ backgroundColor: `${teamColor}28`, backdropFilter: "blur(8px)" }}
-            >
-              <motion.div
-                initial={{ scale: 0.5 }}
-                animate={{ scale: [0.5, 1.2, 1] }}
-                transition={{ duration: 0.5, times: [0, 0.7, 1] }}
-              >
-                <Trophy className="w-28 h-28" style={{ color: teamColor }} />
-              </motion.div>
-              <div className="text-center">
-                <p className="font-display font-black text-5xl" style={{ color: teamColor }}>YOU WON!</p>
-                <p className="text-2xl font-bold text-white mt-3">{wonBanner.name}</p>
-                {wonBanner.soldAmount != null && (
-                  <p className="text-xl text-[#a8a0c4] mt-2">{fmt(wonBanner.soldAmount)}</p>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         <AnimatePresence>
           {purseBoosterBanner && (
             <PurseBoosterCelebration
@@ -3340,11 +3197,6 @@ export function LiveBid({
               onDismiss={dismissPurseBooster}
             />
           )}
-        </AnimatePresence>
-
-        {/* ── Unsold notice ── */}
-        <AnimatePresence>
-          {unsoldBanner && <UnsoldOverlay name={unsoldBanner.name} />}
         </AnimatePresence>
 
         <AuctionConnectionBanner
@@ -3477,22 +3329,6 @@ export function LiveBid({
                 onOpenBio={() => setShowPlayerBioDrawer(true)}
                 isTargetPlayer={isTargetPlayer}
               />
-            ) : showUnsoldResult ? (
-              <UnsoldPlayerCard
-                key="last-unsold-ls"
-                name={resolvedOutcome?.playerName ?? "Player"}
-                photoUrl={resolvedOutcome?.photoUrl}
-              />
-            ) : showLastSoldResult ? (
-              <LastSoldPlayerCard
-                key="last-sold-ls"
-                player={state!.lastSoldPlayer!}
-                teamColor={teamColor}
-                wonByThisTeam={state!.lastSoldPlayer!.soldToTeamId === teamId}
-                unit={unit}
-                planBPivot={planBPivot}
-                onViewWarRoom={onViewWarRoom}
-              />
             ) : isPreAuction ? (
               <PreAuctionCountdownCard
                 key="pre-auction-countdown-split"
@@ -3578,36 +3414,98 @@ export function LiveBid({
           />
         )}
 
-        <div className={`flex-1 flex flex-col ${tier === "mobile" ? "min-h-[42vh]" : tier === "tablet" ? "min-h-[44vh]" : "min-h-[40vh]"}`}>
+        <div className="flex-1 flex flex-col min-h-0">
           <AnimatePresence mode="wait">
             {hasPlayer || isOnBreak ? (
-              <BidButton
-                key={`split-${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
-                ownerBiddingEnabled={ownerBiddingEnabled}
-                canBid={canBid}
-                isLeading={isLeading}
-                timerExpired={expired}
-                timerActive={timerActive}
-                hasPlayer={hasPlayer}
-                isActive={isActive}
-                isPaused={isPaused}
-                isIdle={isIdle}
-                isOnBreak={isOnBreak}
-                hasLiveCountdown={hasLiveCountdown}
-                breakMins={breakMins}
-                breakSecs={breakSecs}
-                breakMessage={breakMessage}
-                breakLabel={breakLabel}
-                bidding={bidding}
-                bidFeedback={bidFeedback}
-                nextBidAmount={nextBidAmount}
-                teamColor={teamColor}
-                onBid={handleBidTap}
-                layout="split"
-                tier={tier}
-                unit={unit}
-                isPreAuction={isPreAuction}
-              />
+              <motion.div
+                key="live-action-container"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="w-full h-full rounded-2xl bg-[#111A2E]/95 border border-slate-400/15 p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-lg"
+              >
+                <div className="flex-shrink-0 border-b border-slate-400/15 pb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${timerActive ? "bg-cyan-400 animate-pulse" : "bg-amber-400"}`} />
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      {isOnBreak ? "Auction Break" : timerActive ? "Live Bidding Action" : "Operator Standby"}
+                    </span>
+                  </div>
+                  {hasPlayer && state?.currentPlayer && (
+                    <span className="text-xs font-mono text-slate-400">
+                      Lot #{state.currentPlayer.serialNo ?? state.currentPlayer.id}
+                    </span>
+                  )}
+                </div>
+
+                {hasPlayer && state?.currentPlayer && (
+                  <div className="rounded-xl bg-[#17233B]/80 border border-slate-400/15 p-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {isLeading ? "You Hold Highest Bid" : "Current Bid"}
+                      </p>
+                      <p className={`font-display font-bold text-2xl sm:text-3xl tabular-nums mt-0.5 ${isLeading ? "text-emerald-400" : "text-slate-50"}`}>
+                        {formatIndianRupee(state?.currentBid || 0, unit)}
+                      </p>
+                      {!isLeading && state?.currentBidTeamName && (
+                        <p className="text-xs text-slate-400 truncate mt-0.5">
+                          Leading: <span className="text-cyan-300 font-semibold">{state.currentBidTeamName}</span>
+                        </p>
+                      )}
+                    </div>
+                    {!isLeading && !isOnBreak && timerActive && (
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Next Bid</p>
+                        <p className="font-display font-bold text-lg text-cyan-300 tabular-nums mt-0.5">
+                          {formatIndianRupee(nextBidAmount, unit)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex-1 flex flex-col justify-center">
+                  <BidButton
+                    key={`split-${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
+                    ownerBiddingEnabled={ownerBiddingEnabled}
+                    canBid={canBid}
+                    isLeading={isLeading}
+                    timerExpired={expired}
+                    timerActive={timerActive}
+                    hasPlayer={hasPlayer}
+                    isActive={isActive}
+                    isPaused={isPaused}
+                    isIdle={isIdle}
+                    isOnBreak={isOnBreak}
+                    hasLiveCountdown={hasLiveCountdown}
+                    breakMins={breakMins}
+                    breakSecs={breakSecs}
+                    breakMessage={breakMessage}
+                    breakLabel={breakLabel}
+                    bidding={bidding}
+                    bidFeedback={bidFeedback}
+                    nextBidAmount={nextBidAmount}
+                    teamColor={teamColor}
+                    onBid={handleBidTap}
+                    layout="split"
+                    tier={tier}
+                    unit={unit}
+                    isPreAuction={isPreAuction}
+                  />
+                </div>
+
+                {hasPlayer && state?.currentPlayer && (
+                  <LivePursePreservationSimulator
+                    nextBidAmount={nextBidAmount}
+                    postBidPurse={postBidPurse}
+                    futureSlots={futureMandatorySlots}
+                    avgPerPlayer={avgPerPlayerNeeded}
+                    unit={unit}
+                    tier={tier}
+                    aiRadarEnabled={aiRadarEnabled}
+                  />
+                )}
+              </motion.div>
             ) : (
               <InterLotCommandCenter
                 key="inter-lot-war-room"
@@ -3628,24 +3526,10 @@ export function LiveBid({
                 isPreAuction={isPreAuction}
                 auctionDate={tournament?.auctionDate}
                 auctionTime={tournament?.auctionTime}
+                outcomeCard={outcomeCardNode}
               />
             )}
           </AnimatePresence>
-
-          {/* Live Purse Preservation Simulator (P2) */}
-          {hasPlayer && state?.currentPlayer && (
-            <div className="mt-2">
-              <LivePursePreservationSimulator
-                nextBidAmount={nextBidAmount}
-                postBidPurse={postBidPurse}
-                futureSlots={futureMandatorySlots}
-                avgPerPlayer={avgPerPlayerNeeded}
-                unit={unit}
-                tier={tier}
-                aiRadarEnabled={aiRadarEnabled}
-              />
-            </div>
-          )}
         </div>
 
         {bidFeedback === "error" && (
@@ -3670,26 +3554,6 @@ export function LiveBid({
         )}
       </div>
 
-      {/* ── Won banner ── */}
-      <AnimatePresence>
-        {wonBanner && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }}
-            className="absolute inset-0 flex flex-col items-center justify-center gap-5 z-40"
-            style={{ backgroundColor: `${teamColor}28`, backdropFilter: "blur(8px)" }}
-          >
-            <motion.div initial={{ scale: 0.5 }} animate={{ scale: [0.5, 1.2, 1] }} transition={{ duration: 0.5, times: [0, 0.7, 1] }}>
-              <Trophy className="w-28 h-28" style={{ color: teamColor }} />
-            </motion.div>
-            <div className="text-center">
-              <p className="font-display font-black text-5xl" style={{ color: teamColor }}>YOU WON!</p>
-              <p className="text-2xl font-bold text-white mt-2">{wonBanner.name}</p>
-              {wonBanner.soldAmount != null && <p className="text-xl text-[#a8a0c4] mt-1">{fmt(wonBanner.soldAmount)}</p>}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <AnimatePresence>
         {purseBoosterBanner && (
           <PurseBoosterCelebration
@@ -3700,11 +3564,6 @@ export function LiveBid({
             onDismiss={dismissPurseBooster}
           />
         )}
-      </AnimatePresence>
-
-      {/* ── Unsold notice ── */}
-      <AnimatePresence>
-        {unsoldBanner && <UnsoldOverlay name={unsoldBanner.name} />}
       </AnimatePresence>
 
       <AuctionConnectionBanner

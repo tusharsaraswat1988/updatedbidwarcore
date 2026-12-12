@@ -1,25 +1,43 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* BidWar lovable navy — never near-black product chrome */
+/* BidWar Owner Command Center — Unified Deep Navy Design System */
 @theme inline {
   --font-display: "Oswald", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
-  --color-background: #1e1845;
-  --color-foreground: #faf8ff;
-  --color-card: #2a2458;
-  --color-card-foreground: #faf8ff;
-  --color-border: #4a4478;
-  --color-input: #3d3670;
-  --color-muted: #2a2458;
-  --color-muted-foreground: #a8a0c4;
-  --color-primary: #f5c518;
-  --color-primary-foreground: #1e1845;
+  --color-background: #0b1220;
+  --color-foreground: #f8fafc;
+  --color-card: #111a2e;
+  --color-card-foreground: #f8fafc;
+  --color-border: rgba(148, 163, 184, 0.18);
+  --color-input: #17233b;
+  --color-muted: #17233b;
+  --color-muted-foreground: #94a3b8;
+  --color-primary: #22d3ee;
+  --color-primary-foreground: #0b1220;
   --color-destructive: #ef4444;
-  --color-destructive-foreground: #faf8ff;
-  --color-stage: #18123a;
-  --color-panel: #2a2458;
-  --color-panel-2: #342e66;
+  --color-destructive-foreground: #f8fafc;
+  --color-stage: #080e1a;
+  --color-panel: #111a2e;
+  --color-panel-2: #17233b;
+}
+
+:root {
+  --bw-bg-primary: #0b1220;
+  --bw-surface-secondary: rgba(17, 26, 46, 0.9);
+  --bw-surface-elevated: #17233b;
+  --bw-surface-hover: #1e2d4a;
+  --bw-border-subtle: rgba(148, 163, 184, 0.16);
+  --bw-border-strong: rgba(148, 163, 184, 0.28);
+  --bw-text-primary: #f8fafc;
+  --bw-text-secondary: #94a3b8;
+  --bw-text-muted: #64748b;
+  --bw-status-live: #22d3ee;
+  --bw-status-success: #10b981;
+  --bw-status-warning: #f59e0b;
+  --bw-status-danger: #ef4444;
+  --bw-radius-card: 1rem;
+  --bw-radius-control: 0.75rem;
 }
 
 * {
@@ -39,8 +57,8 @@ html, body, #root {
 }
 
 body {
-  background: #1e1845;
-  color: #faf8ff;
+  background: var(--bw-bg-primary, #0b1220);
+  color: var(--bw-text-primary, #f8fafc);
   font-family: "Inter", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

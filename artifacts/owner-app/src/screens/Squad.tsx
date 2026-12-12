@@ -98,16 +98,16 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Header */}
-      <div className="border-b border-[#4a4478] flex-shrink-0">
-        <div className="flex items-center justify-center px-4 py-2.5 bg-[#18123a] border-b border-[#4a4478]/70">
+      <div className="border-b border-slate-400/15 flex-shrink-0 bg-[#0B1220]/90 backdrop-blur-md">
+        <div className="flex items-center justify-center px-4 py-2 border-b border-slate-400/10">
           <img
             src={brandLogoSrc}
             alt={brandName}
-            className="h-10 w-auto max-w-[min(280px,70vw)] object-contain object-center"
+            className="h-9 w-auto max-w-[min(260px,70vw)] object-contain object-center"
             decoding="async"
           />
         </div>
-        <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-3 bg-[#18123a] border-b border-[#4a4478]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3 min-w-0">
             <TeamLogo
               logoUrl={team.logoUrl}
@@ -119,25 +119,25 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="font-display font-bold text-lg leading-none truncate" style={{ color: teamColor }}>
+                <p className="font-display font-bold text-lg leading-none truncate text-slate-50">
                   {team.name}
                 </p>
-                <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#4a4478] text-[#a8a0c4]">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#17233B] text-cyan-300 border border-cyan-500/25">
                   ROSTER
                 </span>
               </div>
-              <p className="text-xs text-[#a8a0c4] mt-0.5">My Squad</p>
+              <p className="text-xs text-slate-400 mt-0.5">My Squad</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border-2 border-red-500/50 text-red-200 font-black text-xs transition-all active:scale-95 shrink-0 shadow-lg cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111A2E] hover:bg-[#17233B] border border-slate-400/20 text-slate-100 font-semibold text-xs transition-all active:scale-95 shrink-0 cursor-pointer"
             title="Close roster and return to live auction (ESC)"
           >
-            <X className="w-4 h-4 text-red-300 stroke-[3]" />
+            <X className="w-4 h-4 text-slate-400" />
             <span>CLOSE</span>
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono bg-black/60 rounded border border-red-500/40 text-red-200 ml-1">
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono bg-[#0B1220] rounded border border-slate-400/20 text-slate-400 ml-1">
               ESC
             </kbd>
           </button>
@@ -145,78 +145,69 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
       </div>
 
       {/* Stats bar */}
-      <div className="grid grid-cols-3 border-b border-[#4a4478] flex-shrink-0">
+      <div className="grid grid-cols-3 border-b border-slate-400/15 bg-[#111A2E]/90 flex-shrink-0">
         {[
-          { label: "Players", value: String(count) },
-          { label: "Spent",   value: formatShortIndianRupee(purseUsed) },
-          { label: "Max Bid", value: formatShortIndianRupee(maxAllowedBid) },
-        ].map(({ label, value }) => (
-          <div key={label} className="text-center py-4 border-r border-[#4a4478] last:border-r-0">
-            <p
-              className="font-display font-black text-3xl leading-none"
-              style={{ color: teamColor }}
-            >
+          { label: "Players", value: String(count), colorClass: "text-slate-50" },
+          { label: "Spent", value: formatShortIndianRupee(purseUsed), colorClass: "text-emerald-400" },
+          { label: "Max Bid", value: formatShortIndianRupee(maxAllowedBid), colorClass: "text-cyan-300" },
+        ].map(({ label, value, colorClass }) => (
+          <div key={label} className="text-center py-3.5 border-r border-slate-400/15 last:border-r-0">
+            <p className={`font-display font-bold text-2xl sm:text-3xl leading-none tabular-nums ${colorClass}`}>
               {value}
             </p>
-            <p className="text-xs text-[#6b6490] uppercase tracking-wider mt-1.5">{label}</p>
+            <p className="text-[11px] text-slate-400 uppercase tracking-wider mt-1.5 font-semibold">{label}</p>
           </div>
         ))}
       </div>
 
-      <div className="px-4 py-3 border-b border-[#4a4478] flex-shrink-0">
-        <div className="rounded-xl border border-[#4a4478] bg-[#2a2458] p-4 grid grid-cols-3 gap-3 text-center">
+      <div className="px-4 py-3 border-b border-slate-400/15 flex-shrink-0 bg-[#0B1220]/60">
+        <div className="rounded-xl border border-slate-400/15 bg-[#111A2E]/95 p-3 grid grid-cols-3 gap-3 text-center">
           <div>
-            <p className="text-[10px] text-[#6b6490] uppercase tracking-wider">Original</p>
-            <p className="text-sm font-mono font-semibold mt-1" style={{ color: teamColor }}>{formatShortIndianRupee(originalPurse)}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Original</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-slate-200">{formatShortIndianRupee(originalPurse)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-[#6b6490] uppercase tracking-wider">Boosters</p>
-            <p className="text-sm font-mono font-semibold mt-1" style={{ color: BIDWAR_AMBER }}>+{formatShortIndianRupee(boosterTotal)}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Boosters</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-amber-400">+{formatShortIndianRupee(boosterTotal)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-[#6b6490] uppercase tracking-wider">Total Purse</p>
-            <p className="text-sm font-mono font-semibold mt-1" style={{ color: teamColor }}>{formatShortIndianRupee(capacity)}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Total Purse</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-cyan-300">{formatShortIndianRupee(capacity)}</p>
           </div>
         </div>
         {reserve > 0 && (
-          <p className="text-[10px] text-[#a8a0c4] mt-2 text-center">
+          <p className="text-[11px] text-slate-400 mt-2 text-center">
             {formatShortIndianRupee(reserve)} reserved after next purchase · {formatShortIndianRupee(maxAllowedBid)} max bid
           </p>
         )}
       </div>
 
       {/* Player list — scrolls inside fixed header/footer when squad grows */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y bg-[#0B1220]/50">
         {isLoading ? (
           <div className="flex items-center justify-center h-48">
-            <div
-              className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-              style={{ borderColor: `${teamColor}40`, borderTopColor: teamColor }}
-            />
+            <div className="w-8 h-8 border-2 border-slate-600 border-t-cyan-400 rounded-full animate-spin" />
           </div>
         ) : myPlayers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-[#6b6490] px-8 text-center">
-            <User className="w-16 h-16 mb-4 opacity-20" />
-            <p className="text-lg font-semibold">No players yet</p>
-            <p className="text-sm text-[#3d3670] mt-1">Players you win will appear here</p>
+          <div className="flex flex-col items-center justify-center h-64 text-slate-400 px-8 text-center">
+            <User className="w-14 h-14 mb-3 opacity-25" />
+            <p className="text-base font-semibold text-slate-200">No players yet</p>
+            <p className="text-xs text-slate-400 mt-1">Players you win will appear here</p>
           </div>
         ) : (
-          <ul className="py-2">
+          <ul className="p-3 sm:p-4 space-y-2 max-w-4xl mx-auto">
             {myPlayers.map((player, idx) => (
               <li
                 key={player.id}
-                className="squad-player-row flex items-center gap-4 px-5 py-4 border-b border-[#2a2458] active:bg-[#2a2458] transition-colors"
+                className="squad-player-row flex items-center gap-3.5 px-3.5 py-3 rounded-xl border border-slate-400/15 bg-[#111A2E]/95 transition-colors"
               >
                 {/* Rank */}
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-base font-black flex-shrink-0 tabular-nums"
-                  style={{ backgroundColor: `${teamColor}20`, color: teamColor }}
-                >
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0 tabular-nums bg-[#17233B] text-cyan-300 border border-slate-400/15">
                   {idx + 1}
                 </div>
 
                 {/* Photo placeholder or initial */}
-                <div className="w-12 h-14 rounded-xl bg-[#4a4478] border border-[#3d3670] flex-shrink-0 overflow-hidden flex items-center justify-center">
+                <div className="w-11 h-12 rounded-xl bg-[#17233B] border border-slate-400/20 flex-shrink-0 overflow-hidden flex items-center justify-center">
                   {(player as { photoUrl?: string | null }).photoUrl ? (
                     <img
                       src={(player as { photoUrl?: string | null }).photoUrl!}
@@ -224,7 +215,7 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="font-display font-black text-lg text-[#6b6490]">
+                    <span className="font-display font-bold text-base text-slate-400">
                       {player.name?.charAt(0) || "?"}
                     </span>
                   )}
@@ -232,11 +223,11 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-lg font-bold text-white uppercase truncate leading-tight">{player.name}</p>
-                  <p className="text-sm text-[#a8a0c4] capitalize mt-0.5 flex items-center gap-2">
+                  <p className="text-base font-bold text-slate-50 uppercase truncate leading-tight">{player.name}</p>
+                  <p className="text-xs text-slate-400 capitalize mt-0.5 flex items-center gap-2">
                     {player.role || "Player"}
                     {player.status === "retained" && (
-                      <span className="text-xs font-bold text-amber-400 uppercase tracking-wide bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/30">
+                      <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wide bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
                         Retained
                       </span>
                     )}
@@ -246,7 +237,7 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
                 {/* Price */}
                 {playerAcquisitionAmount(player) > 0 && (
                   <div className="text-right flex-shrink-0">
-                    <p className="text-lg font-black" style={{ color: teamColor }}>
+                    <p className="text-base font-mono font-bold text-emerald-400">
                       {formatIndianRupee(playerAcquisitionAmount(player))}
                     </p>
                   </div>
@@ -257,17 +248,16 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
         )}
       </div>
 
-      <div className="p-3 bg-[#161036] border-t border-[#4a4478] flex items-center justify-between gap-3 shrink-0">
-        <p className="text-[11px] text-[#a8a0c4] uppercase tracking-wider font-semibold">
+      <div className="p-3 bg-[#0B1220]/95 border-t border-slate-400/15 flex items-center justify-between gap-3 shrink-0">
+        <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
           {count} Players in Roster
         </p>
         <button
           type="button"
           onClick={onBack}
-          className="py-2 px-4 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 font-bold text-xs transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer shadow-md"
+          className="py-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer"
         >
-          <X className="w-4 h-4 text-red-400 stroke-[2.5]" />
-          <span>Close & Return to Auction</span>
+          <span>Return to Auction</span>
         </button>
       </div>
     </div>
