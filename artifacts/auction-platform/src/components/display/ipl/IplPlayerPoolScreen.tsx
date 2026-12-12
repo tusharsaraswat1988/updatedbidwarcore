@@ -11,6 +11,7 @@ import { hasUsablePortrait } from "@/lib/led-view/player-gender";
 import { formatAuctionAmount, normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
 import { cldUrl } from "@/lib/cloudinary";
 import {
+  isPreloadedImageFailed,
   isPreloadedImageReady,
   usePlayerPoolImagePreloader,
 } from "@/lib/led-view/player-pool-image-preloader";
@@ -21,7 +22,7 @@ import { IPL_CHAMFER_SM_CLIP, IplHybridFrame } from "./IplStageFrame";
 import { IplOrangeWave } from "./IplOrangeWave";
 
 const GRID_COLS = 3;
-const PAGE_INTERVAL_MS = 10_000;
+const PAGE_INTERVAL_MS = 8_000;
 const MIN_CARD_HEIGHT_PX = 136;
 const MAX_CARD_HEIGHT_PX = 180;
 
@@ -155,7 +156,11 @@ const IplPlayerPoolCard = memo(function IplPlayerPoolCard({
     setImgFailed(false);
   }, [portraitSrc]);
 
-  const showPhoto = usablePhoto && !imgFailed && Boolean(portraitSrc);
+  const showPhoto =
+    usablePhoto &&
+    !imgFailed &&
+    Boolean(portraitSrc) &&
+    !isPreloadedImageFailed(portraitSrc);
   const FallbackIcon = player.gender === "female" ? UserRound : User;
 
   const primaryRole = player.roleRaw?.trim() || null;
@@ -182,7 +187,7 @@ const IplPlayerPoolCard = memo(function IplPlayerPoolCard({
     >
       {/* Portrait Column */}
       <div
-        className="relative h-full w-[24%] max-w-[92px] shrink-0 overflow-hidden flex items-center justify-center border-r border-white/10"
+        className="relative h-full w-[29%] max-w-[110px] shrink-0 overflow-hidden flex items-center justify-center border-r border-white/10"
         style={{
           background:
             "radial-gradient(circle at 50% 35%, rgba(37, 99, 235, 0.36) 0%, rgba(7, 11, 38, 0.94) 80%)",
@@ -361,42 +366,64 @@ export const IplPlayerPoolScreen = memo(function IplPlayerPoolScreen({ view }: {
     setPageIndex(activePlayerPage);
   }, [activePlayerPage, currentPlayerId]);
 
-  const { firstPageImageUrls, remainingImageUrls } = useMemo(() => {
-    const first: string[] = [];
-    const rest: string[] = [];
-    const collect = (p: LedPlayer, target: string[]) => {
+  const pagesImageUrls = useMemo(() => {
+    const pages: string[][] = Array.from({ length: totalPages }, () => []);
+    for (let i = 0; i < players.length; i += 1) {
+      const p = players[i]!;
+      const pageIdx = Math.floor(i / layout.pageSize);
+      const bucket = pages[pageIdx];
+      if (!bucket) continue;
       if (hasUsablePortrait(p.portrait)) {
         const src = cldUrl(p.portrait, "poolPortrait");
-        if (src) target.push(src);
+        if (src) bucket.push(src);
       }
       if (p.soldToTeamId != null) {
         const t = teamById.get(String(p.soldToTeamId));
         if (t?.logoUrl) {
           const logoSrc = cldUrl(t.logoUrl, "teamLogo");
-          if (logoSrc) target.push(logoSrc);
+          if (logoSrc) bucket.push(logoSrc);
         }
       }
-    };
-    const splitIdx = layout.pageSize;
-    for (let i = 0; i < players.length; i += 1) {
-      collect(players[i]!, i < splitIdx ? first : rest);
     }
-    return { firstPageImageUrls: first, remainingImageUrls: rest };
-  }, [players, teamById, layout.pageSize]);
+    return pages;
+  }, [players, teamById, layout.pageSize, totalPages]);
 
-  const preload = usePlayerPoolImagePreloader(firstPageImageUrls, remainingImageUrls);
+  const preload = usePlayerPoolImagePreloader(pagesImageUrls);
 
   const isPaused = purseBoosterOverlay != null;
+  const safePage = pageIndex % totalPages;
+  const nextPage = (safePage + 1) % totalPages;
+  const nextPageReady = preload.pages[nextPage]?.ready ?? true;
+  const nextPageReadyRef = useRef(nextPageReady);
+  nextPageReadyRef.current = nextPageReady;
+
+  const [waitingForNextPage, setWaitingForNextPage] = useState(false);
 
   useEffect(() => {
-    if (isPaused || !preload.firstPageReady || totalPages <= 1) return;
+    if (isPaused || !preload.firstPageReady || totalPages <= 1) {
+      setWaitingForNextPage(false);
+      return;
+    }
 
-    const id = window.setInterval(() => {
-      setPageIndex((prev) => (prev + 1) % totalPages);
+    const id = window.setTimeout(() => {
+      if (nextPageReadyRef.current) {
+        setWaitingForNextPage(false);
+        setPageIndex((prev) => (prev + 1) % totalPages);
+      } else {
+        setWaitingForNextPage(true);
+      }
     }, PAGE_INTERVAL_MS);
 
-    return () => window.clearInterval(id);
-  }, [isPaused, preload.firstPageReady, totalPages]);
+    return () => window.clearTimeout(id);
+  }, [safePage, isPaused, preload.firstPageReady, totalPages]);
+
+  useEffect(() => {
+    if (!waitingForNextPage || !nextPageReady || isPaused || !preload.firstPageReady || totalPages <= 1) {
+      return;
+    }
+    setWaitingForNextPage(false);
+    setPageIndex((prev) => (prev + 1) % totalPages);
+  }, [waitingForNextPage, nextPageReady, isPaused, preload.firstPageReady, totalPages]);
 
   const filterKey = `${playerFilterLabel}|${displayPlayerFilter?.status ?? ""}|${displayPlayerFilter?.teamId ?? ""}|${displayPlayerFilter?.categoryId ?? ""}`;
   const prevFilterKeyRef = useRef(filterKey);
@@ -405,10 +432,10 @@ export const IplPlayerPoolScreen = memo(function IplPlayerPoolScreen({ view }: {
     if (prevFilterKeyRef.current === filterKey) return;
     prevFilterKeyRef.current = filterKey;
     pinnedLivePlayerIdRef.current = null;
+    setWaitingForNextPage(false);
     setPageIndex(0);
   }, [filterKey]);
 
-  const safePage = pageIndex % totalPages;
   const pagePlayers = useMemo(() => {
     const start = safePage * layout.pageSize;
     return players.slice(start, start + layout.pageSize);

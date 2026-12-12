@@ -3,8 +3,12 @@ import { cldUrl } from "@/lib/cloudinary";
 import {
   clearPreloadedImageRegistry,
   deduplicateImageUrls,
+  evaluatePageReadiness,
   getPreloadedImageStatus,
+  getPreloadedRegistrySize,
+  isPreloadedImageFailed,
   isPreloadedImageReady,
+  MAX_REGISTRY_ENTRIES,
   preloadPlayerPoolImages,
   preloadSingleImage,
 } from "@/lib/led-view/player-pool-image-preloader";
@@ -150,6 +154,100 @@ describe("player-pool-image-preloader", () => {
     await new Promise((r) => setTimeout(r, 80));
     expect(firstReady).toBe(true);
     controller.abort();
-    await promise;
+    const settled = await promise;
+    expect(settled.firstPageTimedOut).toBe(true);
+    expect(settled.readyCount).toBe(1);
+    expect(isPreloadedImageReady("https://cdn.example/slow.jpg")).toBe(false);
+  });
+
+  it("preloads a full 96-player (8 pages x 12) Cloudinary dataset with per-page readiness and team logos", async () => {
+    const teamLogos = Array.from(
+      { length: 8 },
+      (_, t) =>
+        `https://res.cloudinary.com/dja0upxxe/image/upload/v178000000${t}/bidwar/team_${t}.png`,
+    );
+    const players96 = Array.from({ length: 96 }, (_, i) => ({
+      id: String(i + 1),
+      portrait: `https://res.cloudinary.com/dja0upxxe/image/upload/v17825469${String(i).padStart(2, "0")}/bidwar/player_${i + 1}.jpg`,
+      teamLogo: i % 3 === 0 ? teamLogos[i % teamLogos.length]! : null,
+    }));
+
+    const pagesUrls: string[][] = Array.from({ length: 8 }, () => []);
+    for (let i = 0; i < players96.length; i += 1) {
+      const pageIdx = Math.floor(i / 12);
+      pagesUrls[pageIdx]!.push(cldUrl(players96[i]!.portrait, "poolPortrait"));
+      if (players96[i]!.teamLogo) {
+        pagesUrls[pageIdx]!.push(cldUrl(players96[i]!.teamLogo, "teamLogo"));
+      }
+    }
+
+    // Include one broken portrait on page 3 (index 2) to verify failure isolation
+    const brokenUrl = cldUrl(players96[27]!.portrait, "poolPortrait");
+    const tracker = installMockImage({
+      [brokenUrl]: { shouldFail: true, delayMs: 5 },
+    });
+
+    const page2Snapshots: boolean[] = [];
+    const result = await preloadPlayerPoolImages({
+      firstPageUrls: pagesUrls[0]!,
+      remainingUrls: pagesUrls.slice(1).flat(),
+      pagesUrls,
+      concurrency: 5,
+      firstPageTimeoutMs: 4_000,
+      onProgress: (p) => {
+        if (p.pages[1]) page2Snapshots.push(p.pages[1].ready);
+      },
+    });
+
+    // 96 unique portraits + 8 unique team logos = 104 unique URLs
+    expect(result.totalCount).toBe(104);
+    expect(tracker.requestedUrls.length).toBe(104);
+    expect(result.firstPageReady).toBe(true);
+    expect(result.firstPageTimedOut).toBe(false);
+    expect(result.failedCount).toBe(1);
+    expect(result.readyCount).toBe(103);
+    expect(result.pendingCount).toBe(0);
+
+    // Every page 0..7 must be marked ready (including page 2 with 1 failed image)
+    expect(result.pages).toHaveLength(8);
+    for (let p = 0; p < 8; p += 1) {
+      expect(result.pages[p]!.ready).toBe(true);
+      expect(result.pages[p]!.pendingCount).toBe(0);
+    }
+    expect(result.pages[2]!.failedCount).toBe(1);
+    expect(isPreloadedImageFailed(brokenUrl)).toBe(true);
+    expect(page2Snapshots).toContain(false);
+    expect(page2Snapshots[page2Snapshots.length - 1]).toBe(true);
+  });
+
+  it("caps in-memory image registry at MAX_REGISTRY_ENTRIES to prevent unbounded memory growth", async () => {
+    installMockImage({});
+    const urls = Array.from(
+      { length: MAX_REGISTRY_ENTRIES + 25 },
+      (_, i) => `https://cdn.example/bulk-${i}.jpg`,
+    );
+
+    await preloadPlayerPoolImages({
+      firstPageUrls: urls.slice(0, 12),
+      remainingUrls: urls.slice(12),
+      concurrency: 10,
+    });
+
+    expect(getPreloadedRegistrySize()).toBe(MAX_REGISTRY_ENTRIES);
+    // Page readiness helper still works accurately
+    const pageCheck = evaluatePageReadiness(0, urls.slice(-12));
+    expect(pageCheck.ready).toBe(true);
+  });
+
+  it("allows retrying a failed image when retryFailed is true", async () => {
+    const url = "https://cdn.example/flaky.jpg";
+    installMockImage({ [url]: { shouldFail: true } });
+    expect(await preloadSingleImage(url)).toBe("failed");
+    expect(isPreloadedImageFailed(url)).toBe(true);
+
+    // Recover on retry
+    installMockImage({ [url]: { shouldFail: false } });
+    expect(await preloadSingleImage(url, { retryFailed: true })).toBe("ready");
+    expect(isPreloadedImageReady(url)).toBe(true);
   });
 });

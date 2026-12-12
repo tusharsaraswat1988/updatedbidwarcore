@@ -6,34 +6,96 @@ export type PreloadImageEntry = {
   status: ImagePreloadStatus;
   img: HTMLImageElement | null;
   promise: Promise<ImagePreloadStatus> | null;
+  failedAt: number | null;
 };
 
-export type PoolPreloadProgress = {
-  firstPageReady: boolean;
+export type PageReadiness = {
+  pageIndex: number;
+  pendingCount: number;
   readyCount: number;
   failedCount: number;
   totalCount: number;
+  /** True when all images on this page are either decoded ("ready") or settled as "failed" (fallback). */
+  ready: boolean;
+};
+
+export type PoolPreloadProgress = {
+  /** True when page 1 is ready to display (either all page-1 images settled or firstPageTimeoutMs elapsed). */
+  firstPageReady: boolean;
+  /** True only if page 1 unblocked due to firstPageTimeoutMs while some images were still pending. */
+  firstPageTimedOut: boolean;
+  readyCount: number;
+  failedCount: number;
+  pendingCount: number;
+  totalCount: number;
+  pages: PageReadiness[];
 };
 
 export const DEFAULT_PRELOAD_CONCURRENCY = 5;
 export const DEFAULT_FIRST_PAGE_TIMEOUT_MS = 4_000;
 export const DEFAULT_IMAGE_TIMEOUT_MS = 8_000;
+export const MAX_REGISTRY_ENTRIES = 300;
+export const FAILED_RETRY_COOLDOWN_MS = 30_000;
 
 const imageRegistry = new Map<string, PreloadImageEntry>();
+
+function setRegistryEntry(url: string, entry: PreloadImageEntry): void {
+  if (imageRegistry.has(url)) {
+    imageRegistry.delete(url);
+  }
+  imageRegistry.set(url, entry);
+
+  if (imageRegistry.size > MAX_REGISTRY_ENTRIES) {
+    for (const [key, candidate] of imageRegistry) {
+      if (imageRegistry.size <= MAX_REGISTRY_ENTRIES) break;
+      if (candidate.status === "loading") continue;
+      if (candidate.img) {
+        candidate.img.onload = null;
+        candidate.img.onerror = null;
+        candidate.img = null;
+      }
+      imageRegistry.delete(key);
+    }
+  }
+}
 
 /** Returns the current preload status of a URL from the in-memory registry. */
 export function getPreloadedImageStatus(url: string): ImagePreloadStatus {
   if (!url) return "idle";
-  return imageRegistry.get(url)?.status ?? "idle";
+  const entry = imageRegistry.get(url);
+  if (!entry) return "idle";
+  // Touch on read for LRU ordering when ready
+  if (entry.status === "ready") {
+    imageRegistry.delete(url);
+    imageRegistry.set(url, entry);
+  }
+  return entry.status;
 }
 
 /** Returns true if the URL has been downloaded and decoded in memory. */
 export function isPreloadedImageReady(url: string): boolean {
-  return Boolean(url) && imageRegistry.get(url)?.status === "ready";
+  return Boolean(url) && getPreloadedImageStatus(url) === "ready";
+}
+
+/** Returns true if the URL has settled as failed (and should render its fallback). */
+export function isPreloadedImageFailed(url: string): boolean {
+  return Boolean(url) && getPreloadedImageStatus(url) === "failed";
+}
+
+/** Returns the number of entries currently held in the in-memory image registry. */
+export function getPreloadedRegistrySize(): number {
+  return imageRegistry.size;
 }
 
 /** Clears the in-memory image registry (intended for tests or hard resets). */
 export function clearPreloadedImageRegistry(): void {
+  for (const entry of imageRegistry.values()) {
+    if (entry.img) {
+      entry.img.onload = null;
+      entry.img.onerror = null;
+      entry.img = null;
+    }
+  }
   imageRegistry.clear();
 }
 
@@ -50,8 +112,36 @@ export function deduplicateImageUrls(urls: readonly string[]): string[] {
   return out;
 }
 
+/** Computes readiness for a single page from its deduplicated image URLs. */
+export function evaluatePageReadiness(
+  pageIndex: number,
+  pageUrls: readonly string[],
+): PageReadiness {
+  const unique = deduplicateImageUrls(pageUrls);
+  let readyCount = 0;
+  let failedCount = 0;
+  let pendingCount = 0;
+
+  for (const url of unique) {
+    const st = getPreloadedImageStatus(url);
+    if (st === "ready") readyCount += 1;
+    else if (st === "failed") failedCount += 1;
+    else pendingCount += 1;
+  }
+
+  return {
+    pageIndex,
+    pendingCount,
+    readyCount,
+    failedCount,
+    totalCount: unique.length,
+    ready: pendingCount === 0,
+  };
+}
+
 /**
  * Downloads and decodes a single image URL, reusing any in-flight or already-ready entry.
+ * Failed entries are retried if `retryFailed` is true or `FAILED_RETRY_COOLDOWN_MS` has elapsed.
  * Never throws; resolves to `"ready"` or `"failed"`.
  */
 export function preloadSingleImage(
@@ -63,10 +153,19 @@ export function preloadSingleImage(
 
   const existing = imageRegistry.get(trimmed);
   if (existing) {
-    if (existing.status === "ready") return Promise.resolve("ready");
-    if (existing.status === "loading" && existing.promise) return existing.promise;
-    if (existing.status === "failed" && !options.retryFailed) {
-      return Promise.resolve("failed");
+    if (existing.status === "ready") {
+      setRegistryEntry(trimmed, existing);
+      return Promise.resolve("ready");
+    }
+    if (existing.status === "loading" && existing.promise) {
+      return existing.promise;
+    }
+    if (existing.status === "failed") {
+      const cooldownElapsed =
+        existing.failedAt != null && Date.now() - existing.failedAt >= FAILED_RETRY_COOLDOWN_MS;
+      if (!options.retryFailed && !cooldownElapsed) {
+        return Promise.resolve("failed");
+      }
     }
   }
 
@@ -91,10 +190,11 @@ export function preloadSingleImage(
       }
       img.onload = null;
       img.onerror = null;
-      imageRegistry.set(trimmed, {
+      setRegistryEntry(trimmed, {
         status,
         img: status === "ready" ? img : null,
         promise: null,
+        failedAt: status === "failed" ? Date.now() : null,
       });
       resolve(status);
     };
@@ -122,7 +222,7 @@ export function preloadSingleImage(
     }
   });
 
-  imageRegistry.set(trimmed, { status: "loading", img, promise });
+  setRegistryEntry(trimmed, { status: "loading", img, promise, failedAt: null });
   return promise;
 }
 
@@ -150,6 +250,7 @@ async function runWithConcurrency<T>(
 export type PreloadPoolParams = {
   firstPageUrls: readonly string[];
   remainingUrls: readonly string[];
+  pagesUrls?: readonly (readonly string[])[];
   concurrency?: number;
   firstPageTimeoutMs?: number;
   imageTimeoutMs?: number;
@@ -160,7 +261,7 @@ export type PreloadPoolParams = {
 };
 
 /**
- * Two-phase all-page preloader:
+ * Two-phase all-page preloader with per-page readiness tracking:
  * 1. Loads and decodes all first-page images (subject to `firstPageTimeoutMs`).
  * 2. Signals `onFirstPageReady`, then background-preloads remaining pages with controlled concurrency.
  */
@@ -168,6 +269,7 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
   const {
     firstPageUrls,
     remainingUrls,
+    pagesUrls,
     concurrency = DEFAULT_PRELOAD_CONCURRENCY,
     firstPageTimeoutMs = DEFAULT_FIRST_PAGE_TIMEOUT_MS,
     imageTimeoutMs = DEFAULT_IMAGE_TIMEOUT_MS,
@@ -182,21 +284,40 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
   const remainingUnique = deduplicateImageUrls(remainingUrls).filter((u) => !firstSet.has(u));
   const allUrls = [...firstUnique, ...remainingUnique];
   const totalCount = allUrls.length;
+  const effectivePages: readonly (readonly string[])[] =
+    pagesUrls && pagesUrls.length > 0
+      ? pagesUrls
+      : remainingUnique.length > 0
+        ? [firstUnique, remainingUnique]
+        : [firstUnique];
 
   let firstPageReady = firstUnique.length === 0;
-  const computeCounts = () => {
+  let firstPageTimedOut = false;
+
+  const computeProgress = (): PoolPreloadProgress => {
     let readyCount = 0;
     let failedCount = 0;
+    let pendingCount = 0;
     for (const u of allUrls) {
       const st = getPreloadedImageStatus(u);
       if (st === "ready") readyCount += 1;
       else if (st === "failed") failedCount += 1;
+      else pendingCount += 1;
     }
-    return { firstPageReady, readyCount, failedCount, totalCount };
+    const pages = effectivePages.map((urls, idx) => evaluatePageReadiness(idx, urls));
+    return {
+      firstPageReady,
+      firstPageTimedOut,
+      readyCount,
+      failedCount,
+      pendingCount,
+      totalCount,
+      pages,
+    };
   };
 
   const emitProgress = () => {
-    onProgress?.(computeCounts());
+    onProgress?.(computeProgress());
   };
 
   if (firstPageReady) {
@@ -204,6 +325,8 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
     emitProgress();
   } else {
     let timerId: ReturnType<typeof setTimeout> | null = null;
+    let settledAllFirst = false;
+
     const firstPageAllSettled = runWithConcurrency(
       firstUnique,
       Math.max(concurrency, 6),
@@ -212,7 +335,9 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
         if (!signal?.aborted) emitProgress();
       },
       signal,
-    );
+    ).then(() => {
+      settledAllFirst = true;
+    });
 
     const timeoutPromise = new Promise<void>((resolve) => {
       timerId = setTimeout(resolve, firstPageTimeoutMs);
@@ -225,9 +350,10 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
     }
 
     if (signal?.aborted) {
-      return computeCounts();
+      return computeProgress();
     }
 
+    firstPageTimedOut = !settledAllFirst;
     firstPageReady = true;
     onFirstPageReady?.();
     emitProgress();
@@ -245,58 +371,66 @@ export async function preloadPlayerPoolImages(params: PreloadPoolParams): Promis
     );
   }
 
-  return computeCounts();
+  return computeProgress();
+}
+
+function buildSyncProgress(pagesUrls: readonly (readonly string[])[]): PoolPreloadProgress {
+  const firstUnique = deduplicateImageUrls(pagesUrls[0] ?? []);
+  const firstSet = new Set(firstUnique);
+  const remainingUnique = deduplicateImageUrls(pagesUrls.slice(1).flat()).filter(
+    (u) => !firstSet.has(u),
+  );
+  const allUrls = [...firstUnique, ...remainingUnique];
+  const pages = pagesUrls.map((urls, idx) => evaluatePageReadiness(idx, urls));
+  let readyCount = 0;
+  let failedCount = 0;
+  let pendingCount = 0;
+  for (const u of allUrls) {
+    const st = getPreloadedImageStatus(u);
+    if (st === "ready") readyCount += 1;
+    else if (st === "failed") failedCount += 1;
+    else pendingCount += 1;
+  }
+  return {
+    firstPageReady: pages[0]?.ready ?? true,
+    firstPageTimedOut: false,
+    readyCount,
+    failedCount,
+    pendingCount,
+    totalCount: allUrls.length,
+    pages,
+  };
 }
 
 /**
- * React hook that manages first-page priority loading and background all-page preloading.
- * Independent of `pageIndex` so pagination never restarts the loading lifecycle.
+ * React hook that manages first-page priority loading, background all-page preloading,
+ * and per-page readiness tracking. Independent of `pageIndex` so pagination never restarts loading.
  */
 export function usePlayerPoolImagePreloader(
-  firstPageUrlsInput: readonly string[],
-  remainingUrlsInput: readonly string[],
+  pagesUrlsInput: readonly (readonly string[])[],
 ): PoolPreloadProgress {
-  const firstPageUrls = useMemo(
-    () => deduplicateImageUrls(firstPageUrlsInput),
-    [firstPageUrlsInput],
-  );
-  const firstSet = useMemo(() => new Set(firstPageUrls), [firstPageUrls]);
-  const remainingUrls = useMemo(
-    () => deduplicateImageUrls(remainingUrlsInput).filter((u) => !firstSet.has(u)),
-    [remainingUrlsInput, firstSet],
-  );
-  const allUrls = useMemo(
-    () => [...firstPageUrls, ...remainingUrls],
-    [firstPageUrls, remainingUrls],
+  const pagesUrls = useMemo(
+    () => pagesUrlsInput.map((urls) => deduplicateImageUrls(urls)),
+    [pagesUrlsInput],
   );
   const signature = useMemo(
-    () => `${firstPageUrls.join("\0")}||${remainingUrls.join("\0")}`,
-    [firstPageUrls, remainingUrls],
+    () => pagesUrls.map((urls) => urls.join("\0")).join("||"),
+    [pagesUrls],
   );
 
-  const allFirstReadySync = firstPageUrls.every((u) => isPreloadedImageReady(u));
-
-  const [progress, setProgress] = useState<PoolPreloadProgress>(() => ({
-    firstPageReady: allFirstReadySync,
-    readyCount: allUrls.filter((u) => isPreloadedImageReady(u)).length,
-    failedCount: 0,
-    totalCount: allUrls.length,
-  }));
+  const [progress, setProgress] = useState<PoolPreloadProgress>(() => buildSyncProgress(pagesUrls));
 
   useEffect(() => {
     const controller = new AbortController();
-    const syncReady = firstPageUrls.every((u) => isPreloadedImageReady(u));
+    setProgress(buildSyncProgress(pagesUrls));
 
-    setProgress({
-      firstPageReady: syncReady,
-      readyCount: allUrls.filter((u) => isPreloadedImageReady(u)).length,
-      failedCount: 0,
-      totalCount: allUrls.length,
-    });
+    const firstPageUrls = pagesUrls[0] ?? [];
+    const remainingUrls = pagesUrls.slice(1).flat();
 
     void preloadPlayerPoolImages({
       firstPageUrls,
       remainingUrls,
+      pagesUrls,
       concurrency: DEFAULT_PRELOAD_CONCURRENCY,
       firstPageTimeoutMs: DEFAULT_FIRST_PAGE_TIMEOUT_MS,
       imageTimeoutMs: DEFAULT_IMAGE_TIMEOUT_MS,

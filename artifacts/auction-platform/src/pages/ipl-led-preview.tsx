@@ -69,6 +69,7 @@ function buildControlledLedView(
   const isTeamPurse = mode === "teamPurse";
   const isPlayerPool =
     mode === "playerPool" ||
+    mode === "playerPool96" ||
     mode === "playerPoolSold" ||
     mode === "playerPoolTeam" ||
     mode === "playerPoolEmpty" ||
@@ -120,14 +121,48 @@ function buildControlledLedView(
     { id: "114", name: "Saurabh Kulkarni", roleRaw: "All-Rounder", specs: [], basePrice: 2000000, city: "Nagpur", age: 29, serialNo: 114, portrait: "/assets/players/top-1.png", gender: "male", status: "live", soldToTeamId: null, soldPrice: null, achievements: "", categoryName: "Marquee", playerTag: null },
   ];
 
+  const pool96Roster: LedPlayer[] =
+    mode === "playerPool96"
+      ? Array.from({ length: 96 }, (_, idx) => {
+          const num = idx + 1;
+          const statuses: LedPlayer["status"][] = ["queue", "sold", "retained", "unsold"];
+          const status = statuses[idx % statuses.length]!;
+          const team = CONTROLLED_TEAMS[idx % CONTROLLED_TEAMS.length]!;
+          return {
+            id: `p96-${num}`,
+            name: `Player ${num} Sharma`,
+            roleRaw: idx % 3 === 0 ? "All-Rounder" : idx % 3 === 1 ? "Batsman" : "Bowler",
+            specs: [],
+            basePrice: 1000000,
+            city: "Varanasi",
+            age: 22 + (idx % 10),
+            serialNo: num,
+            // Index 14 (Page 2, #15) intentionally uses a 404 URL to verify broken-image fallback handling.
+            portrait:
+              idx === 14
+                ? "/assets/players/broken-404.png"
+                : `/assets/players/top-1.png?p=${num}`,
+            gender: idx % 7 === 0 ? "female" : "male",
+            status,
+            soldToTeamId: status === "sold" || status === "retained" ? team.id : null,
+            soldPrice: status === "sold" || status === "retained" ? 2500000 + idx * 100000 : null,
+            achievements: "",
+            categoryName: "Pool",
+            playerTag: null,
+          };
+        })
+      : [];
+
   const filteredPool =
-    mode === "playerPoolEmpty"
-      ? []
-      : mode === "playerPoolSold"
-        ? poolRoster.filter((p) => p.status === "sold")
-        : mode === "playerPoolTeam"
-          ? poolRoster.filter((p) => p.soldToTeamId === "1")
-          : poolRoster;
+    mode === "playerPool96"
+      ? pool96Roster
+      : mode === "playerPoolEmpty"
+        ? []
+        : mode === "playerPoolSold"
+          ? poolRoster.filter((p) => p.status === "sold")
+          : mode === "playerPoolTeam"
+            ? poolRoster.filter((p) => p.soldToTeamId === "1")
+            : poolRoster;
 
   const poolFilter =
     mode === "playerPoolSold"
