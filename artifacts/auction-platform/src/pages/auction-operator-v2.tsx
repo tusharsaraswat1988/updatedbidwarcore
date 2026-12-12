@@ -369,6 +369,8 @@ export default function AuctionOperatorV2() {
   const [timingSettingsOpen, setTimingSettingsOpen] = useState(false);
   const [openingTimerSecs, setOpeningTimerSecs] = useState("30");
   const [bidTimerSecs, setBidTimerSecs] = useState("15");
+  const openingTimerUserEdited = useRef(false);
+  const bidTimerUserEdited = useRef(false);
 
   // Filter & Queue States
   const [mobilePanel, setMobilePanel] = useState<"stage" | "queue" | "teams">("stage");
@@ -514,6 +516,18 @@ export default function AuctionOperatorV2() {
     (state as { ownerBiddingEnabled?: boolean } | undefined)?.ownerBiddingEnabled ??
     (tournament as { ownerBiddingEnabled?: boolean } | undefined)?.ownerBiddingEnabled ??
     true;
+
+  useEffect(() => {
+    if (!openingTimerUserEdited.current && state?.timerSeconds) {
+      setOpeningTimerSecs(String(state.timerSeconds));
+    }
+  }, [state?.timerSeconds]);
+
+  useEffect(() => {
+    if (!bidTimerUserEdited.current && state?.bidTimerSeconds != null) {
+      setBidTimerSecs(String(state.bidTimerSeconds));
+    }
+  }, [state?.bidTimerSeconds]);
 
   const auctionStatus = state?.status || "idle";
   const isPaused = auctionStatus === "paused";
@@ -775,6 +789,13 @@ export default function AuctionOperatorV2() {
     }
   }
 
+  function resolveTimerSecondsForPhase(): number {
+    const inBidPhase = Boolean(hasBid || state?.timerType === "bid");
+    return inBidPhase
+      ? parseOperatorTimerSeconds(bidTimerSecs, state?.bidTimerSeconds ?? 15)
+      : parseOperatorTimerSeconds(openingTimerSecs, state?.timerSeconds ?? 30);
+  }
+
   async function handleStartBiddingClick() {
     if (controlsLocked) {
       toast({
@@ -792,9 +813,7 @@ export default function AuctionOperatorV2() {
       return;
     }
     try {
-      const dur = hasBid
-        ? parseInt(bidTimerSecs, 10) || 15
-        : parseInt(openingTimerSecs, 10) || 30;
+      const dur = resolveTimerSecondsForPhase();
       const result = await startTimerMut.mutateAsync({
         tournamentId,
         data: { seconds: dur },
@@ -816,11 +835,7 @@ export default function AuctionOperatorV2() {
       return;
     }
     if (!hasPlayer || startTimerMut.isPending || isPlayerRevealing) return;
-    const inBidPhase = !!state?.currentBidTeamId || state?.timerType === "bid";
-    const baseSecs = inBidPhase
-      ? parseOperatorTimerSeconds(bidTimerSecs, state?.bidTimerSeconds ?? 15)
-      : parseOperatorTimerSeconds(openingTimerSecs, state?.timerSeconds ?? 30);
-    const secs = baseSecs + 30;
+    const secs = resolveTimerSecondsForPhase() + 30;
     try {
       const result = await startTimerMut.mutateAsync({ tournamentId, data: { seconds: secs } });
       applyMutationResult(result);
@@ -835,7 +850,7 @@ export default function AuctionOperatorV2() {
     setResumeBidDialogOpen(false);
     setCurrentBidPaused(false);
     try {
-      const dur = parseInt(bidTimerSecs, 10) || 15;
+      const dur = parseOperatorTimerSeconds(bidTimerSecs, state?.bidTimerSeconds ?? 15);
       const result = await startTimerMut.mutateAsync({ tournamentId, data: { seconds: dur } });
       applyMutationResult(result);
     } catch (err) {
@@ -981,7 +996,7 @@ export default function AuctionOperatorV2() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode, canReauctionLastSale]);
+  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode, canReauctionLastSale, openingTimerSecs, bidTimerSecs, currentBidPaused, state?.timerType, state?.timerSeconds, state?.bidTimerSeconds]);
 
   const tournamentCode = (tournament as any)?.auctionCode ?? (tournament as any)?.code;
 
@@ -1704,7 +1719,7 @@ export default function AuctionOperatorV2() {
                 <Input
                   type="number"
                   value={openingTimerSecs}
-                  onChange={(e) => setOpeningTimerSecs(e.target.value)}
+                  onChange={(e) => { openingTimerUserEdited.current = true; setOpeningTimerSecs(e.target.value); }}
                   className="h-8 text-xs bg-black/40 border-white/15 rounded-lg"
                 />
               </div>
@@ -1713,7 +1728,7 @@ export default function AuctionOperatorV2() {
                 <Input
                   type="number"
                   value={bidTimerSecs}
-                  onChange={(e) => setBidTimerSecs(e.target.value)}
+                  onChange={(e) => { bidTimerUserEdited.current = true; setBidTimerSecs(e.target.value); }}
                   className="h-8 text-xs bg-black/40 border-white/15 rounded-lg"
                 />
               </div>

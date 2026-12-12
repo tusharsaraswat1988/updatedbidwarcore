@@ -1426,7 +1426,7 @@ export default function AuctionOperator() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode]);
+  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode, openingTimerSecs, bidTimerSecs, currentBidPaused, state?.timerType, state?.timerSeconds, state?.bidTimerSeconds]);
 
   // Category-filtered available queue (used for category filter context)
   const filteredQueue = activeCategoryIds && activeCategoryIds.length > 0

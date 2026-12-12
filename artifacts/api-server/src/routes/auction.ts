@@ -20,6 +20,7 @@ import {
   categoriesTable,
   organizersTable,
   purseBoostersTable,
+  bidIdempotencyKeysTable,
 } from "@workspace/db";
 import { eq, and, asc, desc, inArray, notInArray, sql, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -1822,6 +1823,17 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
   const { teamId, amount, accessCode } = parsed.data;
+  const rawIdempotencyKey = req.header("idempotency-key")?.trim();
+  let idempotencyKey: string | undefined;
+  if (rawIdempotencyKey) {
+    const keyParse = z.string().uuid().safeParse(rawIdempotencyKey);
+    if (!keyParse.success) {
+      res.status(400).json({ error: "Invalid Idempotency-Key header (must be a UUID)" });
+      return;
+    }
+    idempotencyKey = keyParse.data;
+  }
+
   const session = await getOrCreateSession(tid);
   // Capture revision before any concurrent writes — used for the optimistic
   // concurrency check at the end of this handler to prevent two simultaneous
@@ -1834,30 +1846,6 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
       error: "OWNER_BIDDING_DISABLED",
       message: "Online owner bidding is currently disabled by the organizer.",
     });
-    return;
-  }
-
-  if (!session.currentPlayerId) { res.status(400).json({ error: "No player currently up for bid" }); return; }
-  if (session.status !== "active") { res.status(400).json({ error: "Auction is not active" }); return; }
-  if (!session.timerEndsAt || new Date(session.timerEndsAt).getTime() <= Date.now()) {
-    res.status(400).json({ error: "Bidding is not open — operator must start the timer first" });
-    return;
-  }
-
-  const bidIncrement = await resolveActiveBidIncrement(tid, session);
-  const bidValidation = validateBidAmount(amount, {
-    currentBid: session.currentBid,
-    bidIncrement,
-    currentBidTeamId: session.currentBidTeamId,
-  });
-  if (!bidValidation.ok) {
-    res.status(400).json({ error: bidValidation.error });
-    return;
-  }
-
-  // Double-bid prevention — same team can't bid if already leading
-  if (session.currentBidTeamId === teamId) {
-    res.status(409).json({ error: "Your team is already the highest bidder" });
     return;
   }
 
@@ -1903,6 +1891,71 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
       await createVerifiedOwnerSession(res, tid, teamId, req);
       isVerifiedOwner = true;
     }
+  }
+
+  // Durable idempotency check (after authentication, before bid-amount/leader guards
+  // so a lost-ACK retry for an already-committed bid replays cleanly).
+  const idempotencyFingerprint = idempotencyKey
+    ? JSON.stringify({
+        tournamentId: tid,
+        teamId,
+        playerId: session.currentPlayerId,
+        amount,
+      })
+    : undefined;
+
+  if (idempotencyKey && idempotencyFingerprint) {
+    const [existingIdempotency] = await db
+      .select({
+        status: bidIdempotencyKeysTable.status,
+        responseStatus: bidIdempotencyKeysTable.responseStatus,
+        responseBody: bidIdempotencyKeysTable.responseBody,
+        payloadFingerprint: bidIdempotencyKeysTable.payloadFingerprint,
+      })
+      .from(bidIdempotencyKeysTable)
+      .where(
+        and(
+          eq(bidIdempotencyKeysTable.tournamentId, tid),
+          eq(bidIdempotencyKeysTable.teamId, teamId),
+          eq(bidIdempotencyKeysTable.idempotencyKey, idempotencyKey),
+        ),
+      );
+
+    if (existingIdempotency && existingIdempotency.status === "committed") {
+      if (existingIdempotency.payloadFingerprint === idempotencyFingerprint) {
+        res.status(existingIdempotency.responseStatus).json(existingIdempotency.responseBody);
+        return;
+      }
+      res.status(409).json({
+        error: "Idempotency key already used with different bid parameters.",
+        hint: "stale_bid",
+      });
+      return;
+    }
+  }
+
+  if (!session.currentPlayerId) { res.status(400).json({ error: "No player currently up for bid" }); return; }
+  if (session.status !== "active") { res.status(400).json({ error: "Auction is not active" }); return; }
+  if (!session.timerEndsAt || new Date(session.timerEndsAt).getTime() <= Date.now()) {
+    res.status(400).json({ error: "Bidding is not open — operator must start the timer first" });
+    return;
+  }
+
+  const bidIncrement = await resolveActiveBidIncrement(tid, session);
+  const bidValidation = validateBidAmount(amount, {
+    currentBid: session.currentBid,
+    bidIncrement,
+    currentBidTeamId: session.currentBidTeamId,
+  });
+  if (!bidValidation.ok) {
+    res.status(400).json({ error: bidValidation.error });
+    return;
+  }
+
+  // Double-bid prevention — same team can't bid if already leading
+  if (session.currentBidTeamId === teamId) {
+    res.status(409).json({ error: "Your team is already the highest bidder" });
+    return;
   }
 
   // ── Conflict of Interest: Self-Bidding Prevention (P0-C) ─────────────────────
@@ -2015,7 +2068,7 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
   // If 0 rows are updated, a concurrent bid or auction state change won the race — return 409.
   const committed = await db.transaction(async (tx) => {
     await lockAuctionMutation(tx, tid);
-    return tx
+    const updated = await tx
       .update(auctionSessionsTable)
       .set({
         currentBid: amount,
@@ -2033,6 +2086,33 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
         eq(auctionSessionsTable.status, "active"),
       ))
       .returning({ id: auctionSessionsTable.id });
+
+    if (updated.length > 0 && idempotencyKey && idempotencyFingerprint) {
+      await tx
+        .insert(bidIdempotencyKeysTable)
+        .values({
+          tournamentId: tid,
+          teamId,
+          idempotencyKey,
+          payloadFingerprint: idempotencyFingerprint,
+          responseStatus: 200,
+          responseBody: {
+            bidAck: true,
+            playerId: session.currentPlayerId!,
+            currentBid: amount,
+            currentBidTeamId: teamId,
+            currentBidTeamName: team.name,
+            currentBidTeamColor: team.color ?? null,
+            currentBidTeamLogoUrl: team.logoUrl ?? null,
+            timerEndsAt: newTimerEndsAt,
+            timerType: "bid",
+          },
+          status: "committed",
+        })
+        .onConflictDoNothing();
+    }
+
+    return updated;
   });
 
   if (committed.length === 0) {
@@ -2199,6 +2279,7 @@ router.post("/tournaments/:tournamentId/auction/sell", async (req, res) => {
           currentBid: null,
           currentBidTeamId: null,
           timerEndsAt: null,
+          timerType: null,
           pausedTimeRemaining: null,
           // Bump revision so any in-flight bid (concurrent with this sell) returns
           // stale_bid instead of silently overwriting the sold state.
@@ -2601,6 +2682,7 @@ router.post("/tournaments/:tournamentId/auction/manual-sell", async (req, res) =
           currentBid: null,
           currentBidTeamId: null,
           timerEndsAt: null,
+          timerType: null,
           pausedTimeRemaining: null,
           revision: sql`COALESCE(revision, 0) + 1`,
           lastAction: `SOLD: ${txSoldPlayer?.name ?? "Player"} to ${txTeam?.name ?? "Team"} for ₹${amount.toLocaleString("en-IN")} (manual)`,
@@ -2851,6 +2933,7 @@ router.post("/tournaments/:tournamentId/auction/unsold", async (req, res) => {
           currentBid: null,
           currentBidTeamId: null,
           timerEndsAt: null,
+          timerType: null,
           pausedTimeRemaining: null,
           revision: sql`COALESCE(revision, 0) + 1`,
           lastAction: `UNSOLD: ${player?.name ?? "Player"}`,

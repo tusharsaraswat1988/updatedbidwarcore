@@ -19,7 +19,11 @@ export type BidUiPhase =
   | "success"
   | "error"
   | "leading"
-  | "timed_out";
+  | "timed_out"
+  | "connection_error"
+  | "reconciling"
+  | "retrying"
+  | "rejected";
 
 export type BidAmountSnapshot = {
   currentBid?: number | null;
@@ -200,6 +204,10 @@ export function reduceBidUiPhase(
     | { type: "success" }
     | { type: "error" }
     | { type: "leading" }
+    | { type: "connection_error" }
+    | { type: "rejected" }
+    | { type: "reconciling" }
+    | { type: "retrying" }
     | { type: "timeout" }
     | { type: "watchdog" }
     | { type: "clear_feedback" },
@@ -208,17 +216,25 @@ export function reduceBidUiPhase(
     case "submit":
       return phase === "submitting" ? phase : "submitting";
     case "success":
-      return phase === "submitting" ? "success" : phase === "timed_out" ? "success" : phase;
+      return phase === "submitting" || phase === "timed_out" || phase === "connection_error" || phase === "reconciling" || phase === "retrying" ? "success" : phase;
     case "error":
       return phase === "submitting" || phase === "timed_out" ? "error" : phase;
     case "leading":
-      return phase === "submitting" || phase === "timed_out" ? "leading" : phase;
+      return phase === "submitting" || phase === "timed_out" || phase === "connection_error" || phase === "reconciling" || phase === "retrying" ? "leading" : phase;
+    case "connection_error":
+      return phase === "submitting" || phase === "timed_out" ? "connection_error" : phase;
+    case "rejected":
+      return phase === "submitting" || phase === "timed_out" ? "rejected" : phase;
+    case "reconciling":
+      return phase === "connection_error" ? "reconciling" : phase;
+    case "retrying":
+      return phase === "connection_error" || phase === "reconciling" ? "retrying" : phase;
     case "timeout":
-      return phase === "submitting" ? "timed_out" : phase;
+      return phase === "submitting" ? "connection_error" : phase;
     case "watchdog":
-      return phase === "submitting" || phase === "timed_out" ? "idle" : phase;
+      return phase === "submitting" || phase === "timed_out" ? "connection_error" : phase;
     case "clear_feedback":
-      return phase === "success" || phase === "error" || phase === "leading" || phase === "timed_out"
+      return phase === "success" || phase === "error" || phase === "leading" || phase === "timed_out" || phase === "rejected"
         ? "idle"
         : phase;
     default:
@@ -228,7 +244,7 @@ export function reduceBidUiPhase(
 
 /** Busy = button must show spinner / be disabled. */
 export function isBidUiBusy(phase: BidUiPhase): boolean {
-  return phase === "submitting";
+  return phase === "submitting" || phase === "connection_error" || phase === "reconciling" || phase === "retrying";
 }
 
 /**

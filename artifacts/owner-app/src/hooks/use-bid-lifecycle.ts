@@ -8,7 +8,7 @@ import {
   type BidUiPhase,
 } from "@workspace/api-base/auction-bid-sync";
 
-export type BidSubmitResult = "success" | "leading" | "error";
+export type BidSubmitResult = "success" | "leading" | "error" | "connection_error" | "rejected";
 
 type UseBidLifecycleOptions = {
   tournamentId: number;
@@ -53,6 +53,13 @@ export function useBidLifecycle({
   }, []);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
+
+  useEffect(() => {
+    try {
+      const pending = localStorage.getItem(`bidwar:pending-bid:${tournamentId}:${teamId}`);
+      if (pending) setPhase("connection_error");
+    } catch { /* Storage may be disabled; the current request still has its in-memory state. */ }
+  }, [tournamentId, teamId]);
 
   // Hard watchdog — last resort if submitting somehow never settles.
   useEffect(() => {
@@ -147,8 +154,19 @@ export function useBidLifecycle({
       }, BID_ACK_TIMEOUT_MS);
 
       try {
+        const submitPromise = submit(amount);
+        void submitPromise.then((lateResult) => {
+          if (requestIdRef.current !== requestId) return;
+          setPhase((current) => {
+            if (current !== "connection_error" && current !== "reconciling" && current !== "retrying") return current;
+            const event = lateResult === "success" ? "success" : lateResult === "leading" ? "leading" : lateResult === "rejected" ? "rejected" : "connection_error";
+            return reduceBidUiPhase(current, { type: event });
+          });
+          logBidLifecycle({ event: lateResult === "success" ? "submit_success" : "submit_error", tournamentId, teamId, amount, requestId, detail: "late_http_result_after_connection_error" });
+          if (lateResult !== "connection_error") scheduleIdle(requestId);
+        }).catch(() => {});
         const result = await Promise.race([
-          submit(amount),
+          submitPromise,
           new Promise<never>((_, reject) => {
             setTimeout(() => reject(new Error("bid_ack_timeout")), BID_ACK_TIMEOUT_MS);
           }),
@@ -182,6 +200,12 @@ export function useBidLifecycle({
             requestId,
             elapsedMs,
           });
+        } else if (result === "connection_error") {
+          setPhase((p) => reduceBidUiPhase(p, { type: "connection_error" }));
+          logBidLifecycle({ event: "submit_error", tournamentId, teamId, amount, requestId, elapsedMs, detail: "connection_error" });
+        } else if (result === "rejected") {
+          setPhase((p) => reduceBidUiPhase(p, { type: "rejected" }));
+          logBidLifecycle({ event: "submit_error", tournamentId, teamId, amount, requestId, elapsedMs, detail: "rejected" });
         } else {
           setPhase((p) => reduceBidUiPhase(p, { type: "error" }));
           logBidLifecycle({
@@ -193,7 +217,7 @@ export function useBidLifecycle({
             elapsedMs,
           });
         }
-        scheduleIdle(requestId);
+        if (result !== "connection_error") scheduleIdle(requestId);
         return result;
       } catch (err) {
         if (requestIdRef.current !== requestId) return "error";
@@ -215,7 +239,7 @@ export function useBidLifecycle({
           elapsedMs: Date.now() - submitStartedAtRef.current,
           error: message,
         });
-        scheduleIdle(requestId);
+        if (!timedOut) scheduleIdle(requestId);
         return "error";
       }
     },
@@ -223,14 +247,35 @@ export function useBidLifecycle({
   );
 
   const bidding = isBidUiBusy(phase);
-  const bidFeedback: "success" | "error" | "leading" | null =
-    phase === "success" || phase === "error" || phase === "leading" ? phase : null;
+  const bidFeedback: "success" | "error" | "leading" | "connection_error" | "rejected" | null =
+    phase === "success" || phase === "error" || phase === "leading" || phase === "connection_error" || phase === "rejected" ? phase : null;
+
+  const runRecovery = useCallback(async (recover: () => Promise<BidSubmitResult>) => {
+    if (phase !== "connection_error") return "blocked" as const;
+    const requestId = requestIdRef.current;
+    setPhase((p) => reduceBidUiPhase(p, { type: "reconciling" }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    setPhase((p) => reduceBidUiPhase(p, { type: "retrying" }));
+    try {
+      const result = await recover();
+      if (result === "success") setPhase("success");
+      else if (result === "leading") setPhase("leading");
+      else if (result === "rejected") setPhase("rejected");
+      else setPhase("connection_error");
+      if (result !== "connection_error") scheduleIdle(requestId);
+      return result;
+    } catch {
+      setPhase("connection_error");
+      return "connection_error" as const;
+    }
+  }, [phase, scheduleIdle]);
 
   return {
     phase,
     bidding,
     bidFeedback,
     runBid,
+    runRecovery,
     ackTimeoutMs: BID_ACK_TIMEOUT_MS,
   };
 }

@@ -173,7 +173,8 @@ interface Props {
   tournamentId: number;
   connectionStatus: ConnectionStatus;
   bidErrorMsg?: string;
-  onBid: (amount: number) => Promise<"success" | "leading" | "error">;
+  onBid: (amount: number) => Promise<"success" | "leading" | "error" | "connection_error" | "rejected">;
+  onRetryBid: () => Promise<"success" | "leading" | "error" | "connection_error" | "rejected">;
   onViewSquad: () => void;
   onViewScout: () => void;
   onViewWarRoom?: () => void;
@@ -1644,7 +1645,7 @@ function BidButton({
   breakMessage?: string | null;
   breakLabel: string;
   bidding: boolean;
-  bidFeedback: "success" | "error" | "leading" | null;
+  bidFeedback: "success" | "error" | "leading" | "connection_error" | "rejected" | null;
   nextBidAmount: number;
   teamColor: string;
   onBid: () => void;
@@ -2593,6 +2594,7 @@ function LiveBidHeader({
 export function LiveBid({
   state, team, tournament, teamPurse, teamId, tournamentId,
   connectionStatus, bidErrorMsg, onBid, onViewSquad, onViewScout,
+  onRetryBid,
   onViewWarRoom,
   navToast, onNavToastDismiss, onSignOut, onSync, isSyncError,
 }: Props) {
@@ -2613,7 +2615,9 @@ export function LiveBid({
   const {
     bidding,
     bidFeedback,
+    phase,
     runBid,
+    runRecovery,
   } = useBidLifecycle({ tournamentId, teamId });
 
   const [showSignOutConfirm, setShowSignOutConfirm]  = useState(false);
@@ -3282,6 +3286,16 @@ export function LiveBid({
           {bidFeedback === "error" && (
             <p className="text-center text-red-400 text-sm font-semibold">{bidErrorMsg || "Bid failed. Please try again."}</p>
           )}
+          {bidFeedback === "connection_error" && (
+            <div role="alert" className="text-center space-y-2 text-red-300">
+              <p className="text-sm font-bold">CONNECTION_ERROR</p>
+              <p className="text-xs">Your bid may have committed. Reconcile the same request before bidding again.</p>
+              <button type="button" onClick={() => void runRecovery(onRetryBid)} disabled={phase === "reconciling" || phase === "retrying"} className="rounded-lg bg-red-500/20 px-4 py-2 text-sm font-bold text-red-100 disabled:opacity-60">{phase === "retrying" ? "RETRYING…" : phase === "reconciling" ? "RECONCILING…" : "RETRY BID"}</button>
+            </div>
+          )}
+          {bidFeedback === "rejected" && <p role="alert" className="text-center text-red-300 text-sm font-bold">REJECTED — {bidErrorMsg || "The bid was not accepted."}</p>}
+          {phase === "reconciling" && <p role="status" className="text-center text-amber-200 text-sm font-semibold">RECONCILING</p>}
+          {phase === "retrying" && <p role="status" className="text-center text-amber-200 text-sm font-semibold">RETRYING</p>}
 
           {showPoweredBy && (
             <p className="text-center text-xs text-[#3d3670] uppercase tracking-widest">{poweredByText}</p>
@@ -3637,6 +3651,16 @@ export function LiveBid({
         {bidFeedback === "error" && (
           <p className="text-center text-red-400 text-sm font-semibold">{bidErrorMsg || "Bid failed. Try again."}</p>
         )}
+        {bidFeedback === "connection_error" && (
+          <div role="alert" className="text-center space-y-2 text-red-300">
+            <p className="text-sm font-bold">CONNECTION_ERROR</p>
+            <p className="text-xs">Your bid may have committed. Reconcile the same request before bidding again.</p>
+            <button type="button" onClick={() => void runRecovery(onRetryBid)} disabled={phase === "reconciling" || phase === "retrying"} className="rounded-lg bg-red-500/20 px-4 py-2 text-sm font-bold text-red-100 disabled:opacity-60">{phase === "retrying" ? "RETRYING…" : phase === "reconciling" ? "RECONCILING…" : "RETRY BID"}</button>
+          </div>
+        )}
+        {bidFeedback === "rejected" && <p role="alert" className="text-center text-red-300 text-sm font-bold">REJECTED — {bidErrorMsg || "The bid was not accepted."}</p>}
+        {phase === "reconciling" && <p role="status" className="text-center text-amber-200 text-sm font-semibold">RECONCILING</p>}
+        {phase === "retrying" && <p role="status" className="text-center text-amber-200 text-sm font-semibold">RETRYING</p>}
         {bidDisabledHint && <BidDisabledMessage hint={bidDisabledHint} compact={tier !== "laptop"} />}
 
         {showPoweredBy && (

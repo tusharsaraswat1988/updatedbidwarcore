@@ -7,7 +7,7 @@ import {
   useGetTournament, getGetTournamentQueryKey,
   useGetAuctionState, getGetAuctionStateQueryKey,
   useGetTeamPurses, getGetTeamPursesQueryKey,
-  usePlaceBid,
+  placeBid as requestPlaceBid,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AccessCode } from "@/components/AccessCode";
@@ -246,7 +246,6 @@ export function OwnerRoute() {
   });
   const teamPurse = selectAuthoritativeTeamPurse(teamId, embeddedPurses, allPursesFromQuery) ?? null;
 
-  const placeBid = usePlaceBid();
   const [lastBidError, setLastBidError] = useState("");
 
   const teamColor = team?.color || "#F59E0B";
@@ -262,14 +261,35 @@ export function OwnerRoute() {
     setScreen(isCompleted ? "completed" : "live");
   }
 
-  async function handleBid(amount: number): Promise<"success" | "leading" | "error"> {
+  async function handleBid(amount: number): Promise<"success" | "leading" | "error" | "connection_error" | "rejected"> {
+    const pendingStorageKey = `bidwar:pending-bid:${tournamentId}:${teamId}`;
+    const payload = { teamId, amount };
+    const playerId = state?.currentPlayer?.id;
+    let idempotencyKey: string = crypto.randomUUID();
     try {
-      const result = await placeBid.mutateAsync({
-        tournamentId,
-        data: { teamId, amount },
+      const stored = localStorage.getItem(pendingStorageKey);
+      if (stored) {
+        const pending = JSON.parse(stored) as { idempotencyKey?: string; teamId?: number; amount?: number; playerId?: number };
+        if (pending.teamId !== teamId || pending.amount !== amount || pending.playerId !== playerId || !pending.idempotencyKey) {
+          setLastBidError("A previous bid still needs reconciliation. Resolve it before starting another bid.");
+          return "connection_error";
+        }
+        idempotencyKey = pending.idempotencyKey;
+      }
+      localStorage.setItem(pendingStorageKey, JSON.stringify({ ...payload, playerId, idempotencyKey }));
+    } catch {
+      // A new key still protects this submit if browser storage is unavailable.
+    }
+    try {
+      const result = await requestPlaceBid(tournamentId, payload, {
+        headers: { "Idempotency-Key": idempotencyKey },
       });
       applyMutationResult(result);
       setLastBidError("");
+      try {
+        const stored = localStorage.getItem(pendingStorageKey);
+        if (stored && JSON.parse(stored).idempotencyKey === idempotencyKey) localStorage.removeItem(pendingStorageKey);
+      } catch { /* Request already has an authoritative server acknowledgement. */ }
       return "success";
     } catch (err: unknown) {
       const msg = extractBidErrorMessage(err);
@@ -279,7 +299,48 @@ export function OwnerRoute() {
       if (/already the highest bidder/i.test(msg)) {
         return "leading";
       }
-      return "error";
+      const status = typeof err === "object" && err !== null && "status" in err ? Number((err as { status?: unknown }).status) : 0;
+      if (status >= 500 || status === 0) return "connection_error";
+      if (status >= 400 && status < 500 && status !== 409) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(pendingStorageKey) ?? "null");
+          if (stored?.idempotencyKey === idempotencyKey) localStorage.removeItem(pendingStorageKey);
+        } catch { /* A definitive HTTP rejection cannot have committed this bid. */ }
+      }
+      return "rejected";
+    }
+  }
+
+  async function retryPendingBid(): Promise<"success" | "leading" | "error" | "connection_error" | "rejected"> {
+    const pendingStorageKey = `bidwar:pending-bid:${tournamentId}:${teamId}`;
+    let pendingIdempotencyKey: string | undefined;
+    try {
+      const pending = JSON.parse(localStorage.getItem(pendingStorageKey) ?? "null") as { teamId?: number; amount?: number; playerId?: number; idempotencyKey?: string } | null;
+      if (!pending || pending.teamId !== teamId || !Number.isInteger(pending.amount) || !pending.idempotencyKey) return "rejected";
+      pendingIdempotencyKey = pending.idempotencyKey;
+      if (pending.playerId !== state?.currentPlayer?.id) {
+        setLastBidError("The auction has moved to another player. Sync the auction state before bidding again.");
+        handleSync();
+        return "connection_error";
+      }
+      const result = await requestPlaceBid(tournamentId, { teamId, amount: pending.amount! }, {
+        headers: { "Idempotency-Key": pending.idempotencyKey },
+      });
+      applyMutationResult(result);
+      setLastBidError("");
+      const stored = JSON.parse(localStorage.getItem(pendingStorageKey) ?? "null");
+      if (stored?.idempotencyKey === pending.idempotencyKey) localStorage.removeItem(pendingStorageKey);
+      return "success";
+    } catch (err: unknown) {
+      const msg = extractBidErrorMessage(err);
+      setLastBidError(msg || "Could not confirm the previous bid. Retry to reconcile.");
+      invalidateFallback();
+      const status = typeof err === "object" && err !== null && "status" in err ? Number((err as { status?: unknown }).status) : 0;
+      if (status >= 400 && status < 500 && status !== 409) {
+        const stored = JSON.parse(localStorage.getItem(pendingStorageKey) ?? "null");
+        if (stored?.idempotencyKey === pendingIdempotencyKey) localStorage.removeItem(pendingStorageKey);
+      }
+      return status >= 500 || status === 0 || status === 409 ? "connection_error" : "rejected";
     }
   }
 
@@ -389,6 +450,7 @@ export function OwnerRoute() {
       connectionStatus={connectionStatus}
       bidErrorMsg={lastBidError}
       onBid={handleBid}
+      onRetryBid={retryPendingBid}
       onViewSquad={handleViewSquad}
       onViewScout={handleViewScout}
       onViewWarRoom={() => handleViewWarRoom("live")}
