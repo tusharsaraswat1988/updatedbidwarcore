@@ -426,16 +426,14 @@ export function TeamSquadDialog({
   onClose,
   team,
   squad,
-  allTeams,
-  onSelectTeam,
   auctionUnit: auctionUnitProp,
 }: {
   isOpen: boolean;
   onClose: () => void;
   team: PurseRow | null;
   squad: TournamentPlayer[];
-  allTeams: PurseRow[];
-  onSelectTeam: (teamId: number) => void;
+  allTeams?: PurseRow[];
+  onSelectTeam?: (teamId: number) => void;
   auctionUnit?: AuctionUnit;
 }) {
   const nav = useFanNavigation();
@@ -471,27 +469,6 @@ export function TeamSquadDialog({
                 Official Squad Roster · {squad.length} {squad.length === 1 ? "Player" : "Players"} Acquired
               </DialogDescription>
             </div>
-          </div>
-
-          {/* Quick Team Switching Tabs (Wrapped so zero pills clip at edge) */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {allTeams.map((t) => (
-              <button
-                key={t.teamId}
-                type="button"
-                onClick={() => onSelectTeam(t.teamId)}
-                className={cn(
-                  "flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-xl text-xs font-semibold transition cursor-pointer",
-                  t.teamId === team.teamId
-                    ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/10 dark:border-transparent"
-                )}
-              >
-                <span className="h-2 w-2 rounded-full shrink-0" style={{ background: t.color || "#f59e0b" }} />
-                <span>{t.shortCode || formatTeamDisplayName(t.teamName)}</span>
-                <span className="text-[10px] opacity-75">({t.playersBought ?? 0})</span>
-              </button>
-            ))}
           </div>
         </DialogHeader>
 
@@ -1770,8 +1747,6 @@ export function AuctionFanRenderer({
         onClose={() => setSquadModalTeamId(null)}
         team={modalTargetTeam}
         squad={modalTargetSquad}
-        allTeams={teamPurses}
-        onSelectTeam={(id) => setSquadModalTeamId(id)}
         auctionUnit={auctionUnit}
       />
     </div>
