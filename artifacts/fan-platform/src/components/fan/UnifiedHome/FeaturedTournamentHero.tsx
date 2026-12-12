@@ -78,7 +78,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
   const isCompleted = t.status === 'COMPLETED';
   const isUpcoming = t.status === 'UPCOMING' || t.status === 'TODAY';
 
-  // Extract all featured tournament sponsors prioritized
+  // Extract all featured tournament sponsors prioritized (single-sponsor rotator)
   const allSponsors = useMemo(() => {
     if (!t.sponsorLogos) return [];
     try {
@@ -89,36 +89,52 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
     }
   }, [t.sponsorLogos]);
 
-  // Group sponsors into batches of 4 each
-  const sponsorBatches = useMemo(() => {
-    if (allSponsors.length === 0) return [];
-    const batches: PrioritizedSponsor[][] = [];
-    const batchSize = 4;
-    for (let i = 0; i < allSponsors.length; i += batchSize) {
-      batches.push(allSponsors.slice(i, i + batchSize));
-    }
-    return batches;
-  }, [allSponsors]);
+  // Respect prefers-reduced-motion for sponsor rotation transitions
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
-  // Dynamic 3-second sponsor rotation when > 4 sponsors exist
-  const [activeBatchIndex, setActiveBatchIndex] = useState(0);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Single-sponsor rotation state (clamped when list changes, static when <= 1 sponsor)
+  const [activeSponsorIndex, setActiveSponsorIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
   useEffect(() => {
-    if (sponsorBatches.length <= 1) return;
+    setActiveSponsorIndex((prev) => (allSponsors.length === 0 ? 0 : prev % allSponsors.length));
+    setIsFading(false);
+  }, [allSponsors.length, t.id]);
 
-    const interval = setInterval(() => {
+  useEffect(() => {
+    if (allSponsors.length <= 1) return;
+
+    let fadeTimer: number | null = null;
+    const interval = window.setInterval(() => {
+      if (prefersReducedMotion) {
+        setActiveSponsorIndex((prev) => (prev + 1) % allSponsors.length);
+        return;
+      }
       setIsFading(true);
-      setTimeout(() => {
-        setActiveBatchIndex((prev) => (prev + 1) % sponsorBatches.length);
+      fadeTimer = window.setTimeout(() => {
+        setActiveSponsorIndex((prev) => (prev + 1) % allSponsors.length);
         setIsFading(false);
-      }, 250);
+      }, 300);
     }, 3000);
 
-    return () => clearInterval(interval);
-  }, [sponsorBatches.length]);
+    return () => {
+      window.clearInterval(interval);
+      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+    };
+  }, [allSponsors.length, prefersReducedMotion, t.id]);
 
-  const currentBatchSponsors = sponsorBatches[activeBatchIndex] || [];
+  const activeSponsor = allSponsors.length > 0 ? allSponsors[activeSponsorIndex % allSponsors.length] : null;
 
   // Score display helper: parse main score (e.g. "0/0") and overs (e.g. "(0 ov)") to prevent awkward 2-row breaks
   const fullScoreStr = liveScore || t.liveMatchSummary?.scoreSummary || (isBadminton ? 'Game On' : '0/0 (0 ov)');
@@ -214,27 +230,26 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
       <div
         className={cn(
-          'relative z-10 grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center',
+          'relative z-10 grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-12 lg:items-center',
           hasMultipleSlides
-            ? 'p-4 sm:p-5 md:p-6 lg:p-7 sm:px-12 md:px-14 pb-12 sm:pb-14'
-            : 'p-4 sm:p-5 md:p-6 lg:p-7',
+            ? 'p-3.5 sm:p-5 md:p-6 lg:p-7 sm:px-12 md:px-14 pb-10 sm:pb-12'
+            : 'p-3.5 sm:p-5 md:p-6 lg:p-7',
         )}
       >
         {/* ── Left Column: Headline Tournament Identity ── */}
         <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
-          {/* Header pill / badge */}
-          <div className="mb-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Plain-text section eyebrow + distinct status indicator */}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-black uppercase tracking-widest shadow-sm',
-                isLight
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-800'
-                  : 'border-amber-400/60 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 text-amber-300',
+                'text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em]',
+                isLight ? 'text-amber-700' : 'text-amber-400',
               )}
             >
-              <Sparkles size={12} className={cn(isLight ? 'text-amber-600' : 'text-amber-300')} />
-              <span>Featured Spotlight</span>
+              Featured Tournament
             </span>
+
+            <div className="flex flex-wrap items-center gap-1.5">
 
             {isMatchLive ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 shadow-sm">
@@ -274,7 +289,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
             <span
               className={cn(
-                'rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest border',
+                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border',
                 isLight
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white/15 text-white border-white/20',
@@ -282,33 +297,34 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
             >
               {t.sport || 'Sports'}
             </span>
+            </div>
           </div>
 
-          {/* Foreground Tournament Logo & Name */}
-          <div className="mb-3.5 flex items-center gap-3.5 sm:gap-4">
+          {/* Foreground Tournament Logo & Name (compact, full title readable) */}
+          <div className="mb-2.5 flex items-start sm:items-center gap-3">
             <div
               className={cn(
-                'relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 p-1.5 sm:p-2 shadow-xl backdrop-blur-xl transition-transform hover:scale-105 duration-200',
+                'relative flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border p-1 shadow-sm',
                 isLight
-                  ? 'border-amber-500/60 bg-white ring-2 ring-amber-500/10'
-                  : 'border-amber-400/70 bg-slate-900/90 ring-2 ring-amber-400/15',
+                  ? 'border-amber-500/40 bg-white'
+                  : 'border-amber-400/50 bg-slate-900/90',
               )}
             >
               {t.logoUrl ? (
                 <img
                   src={t.logoUrl}
                   alt={t.name}
-                  className="h-full w-full object-contain filter drop-shadow-md"
+                  className="h-full w-full object-contain"
                 />
               ) : (
-                <Trophy size={32} className="text-amber-500 dark:text-amber-400" />
+                <Trophy size={24} className="text-amber-500 dark:text-amber-400" />
               )}
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2
                 className={cn(
-                  'font-display text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black leading-tight tracking-tight uppercase line-clamp-2',
+                  'font-display text-lg sm:text-2xl md:text-3xl font-black leading-tight tracking-tight uppercase break-words',
                   isLight
                     ? 'text-slate-900'
                     : 'text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]',
@@ -319,22 +335,22 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
 
               <div
                 className={cn(
-                  'mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs',
+                  'mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] sm:text-xs',
                   isLight ? 'text-slate-600' : 'text-slate-300',
                 )}
               >
                 {t.venue && (
-                  <div className="flex items-center gap-1">
-                    <MapPin size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                    <span className={cn('font-medium', isLight ? 'text-slate-700' : 'text-slate-200')}>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <MapPin size={12} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                    <span className={cn('font-medium break-words', isLight ? 'text-slate-700' : 'text-slate-200')}>
                       {t.venue}
                       {t.city ? `, ${t.city}` : ''}
                     </span>
                   </div>
                 )}
                 {t.auctionDate && (
-                  <div className="flex items-center gap-1">
-                    <Calendar size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Calendar size={12} className="text-amber-500 dark:text-amber-400 shrink-0" />
                     <span className="font-medium">
                       {new Date(t.auctionDate).toLocaleDateString(undefined, {
                         month: 'short',
@@ -350,7 +366,7 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
           </div>
 
           {/* Modules enabled */}
-          <div className="mb-3.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
+          <div className="mb-2.5 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider">
             {t.auctionEnabled && (
               <span
                 className={cn(
@@ -389,101 +405,68 @@ const SingleFeaturedHeroSlide: React.FC<SingleFeaturedSlideProps> = ({
             )}
           </div>
 
-          {/* ── Dynamic 3-Second Rotating Featured Sponsor Bar (Zero Mobile Clipping) ── */}
-          {allSponsors.length > 0 && (
+          {/* ── Single-Sponsor Priority Rotator (one sponsor at a time, no dots) ── */}
+          {activeSponsor && (
             <div
               className={cn(
-                'mb-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-2 px-3 rounded-xl border max-w-full backdrop-blur-xl shadow-sm',
-                isLight
-                  ? 'bg-white/90 border-slate-200/90'
-                  : 'bg-slate-900/80 border-white/10',
+                'mb-3 flex items-center gap-2.5 border-t pt-2.5',
+                isLight ? 'border-slate-200/80' : 'border-white/10',
               )}
+              aria-label="Featured tournament partners"
             >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div className="flex items-center gap-1 shrink-0">
-                  <Shield size={12} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                  <span
+              <span
+                className={cn(
+                  'shrink-0 text-[10px] font-black uppercase tracking-[0.14em]',
+                  isLight ? 'text-slate-500' : 'text-slate-400',
+                )}
+              >
+                Partners
+              </span>
+
+              <div
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-2.5',
+                  prefersReducedMotion ? '' : 'transition-opacity duration-300 ease-in-out',
+                  isFading && !prefersReducedMotion ? 'opacity-0' : 'opacity-100',
+                )}
+              >
+                {activeSponsor.url && (
+                  <img
+                    key={`${activeSponsor.url}-${activeSponsorIndex}`}
+                    src={cldUrl(activeSponsor.url, 'teamLogo') || activeSponsor.url}
+                    alt={`${activeSponsor.name || 'Sponsor'}${activeSponsor.type ? ` — ${activeSponsor.type}` : ''}`}
+                    className="h-8 max-w-[96px] shrink-0 object-contain"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p
                     className={cn(
-                      'text-[10px] font-black uppercase tracking-wider',
-                      isLight ? 'text-slate-600' : 'text-slate-300',
+                      'truncate text-xs font-bold leading-tight',
+                      isLight ? 'text-slate-900' : 'text-white',
                     )}
                   >
-                    Partners:
-                  </span>
-                </div>
-
-                <div
-                  className={cn(
-                    'flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-300 min-w-0',
-                    isFading ? 'opacity-0 scale-95' : 'opacity-100 scale-100',
+                    {activeSponsor.name || 'Official Partner'}
+                  </p>
+                  {activeSponsor.type && (
+                    <p
+                      className={cn(
+                        'truncate text-[10px] font-semibold uppercase tracking-wider leading-tight',
+                        isLight ? 'text-slate-500' : 'text-slate-400',
+                      )}
+                    >
+                      {activeSponsor.type}
+                    </p>
                   )}
-                >
-                  {currentBatchSponsors.map((sp, idx) => {
-                    const isTitle =
-                      sp.priorityType === SponsorPriorityType.TITLE ||
-                      (sp.type || '').toLowerCase().includes('title');
-                    const isCo =
-                      sp.priorityType === SponsorPriorityType.CO_SPONSOR ||
-                      (sp.type || '').toLowerCase().includes('co');
-                    return (
-                      <div
-                        key={`${sp.url}-${idx}`}
-                        className="flex items-center group/sp cursor-pointer shrink-0"
-                        title={`${sp.name || 'Sponsor'} (${sp.type || 'Partner'})`}
-                      >
-                        <div
-                          className={cn(
-                            'h-10 w-14 sm:h-11 sm:w-16 rounded-lg bg-white p-1.5 flex items-center justify-center shadow-sm transition-transform duration-200 group-hover/sp:scale-105 border',
-                            isTitle
-                              ? 'border-amber-400 border-b-2 shadow-amber-500/20'
-                              : isCo
-                              ? 'border-sky-400 border-b-2 shadow-sky-500/15'
-                              : 'border-slate-200/90',
-                          )}
-                        >
-                          <img
-                            src={cldUrl(sp.url, 'teamLogo') || sp.url}
-                            alt={`${sp.name || 'Sponsor'}${sp.type ? ` — ${sp.type}` : ''}`}
-                            className="max-h-full max-w-full object-contain"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
-
-              {/* Pagination Dots cleanly anchored outside logo track */}
-              {sponsorBatches.length > 1 && (
-                <div
-                  className={cn(
-                    'flex items-center gap-1 pl-2 border-l shrink-0',
-                    isLight ? 'border-slate-200' : 'border-white/15',
-                  )}
-                >
-                  {sponsorBatches.map((_, bIdx) => (
-                    <span
-                      key={bIdx}
-                      className={cn(
-                        'h-1.5 rounded-full transition-all duration-300',
-                        bIdx === activeBatchIndex
-                          ? 'w-3 bg-amber-500 dark:bg-amber-400'
-                          : isLight
-                          ? 'w-1.5 bg-slate-300'
-                          : 'w-1.5 bg-white/20',
-                      )}
-                    />
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/${t.slug}`}
-              className="relative overflow-hidden broadcast-cta-sheen inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-5 sm:px-6 min-h-[44px] font-black text-slate-950 uppercase tracking-wider text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition-all hover:shadow-amber-500/40 hover:scale-[1.02] cursor-pointer duration-200"
+              className="relative overflow-hidden broadcast-cta-sheen inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-4 sm:px-5 min-h-[42px] font-black text-slate-950 uppercase tracking-wider text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition-all hover:shadow-amber-500/35 hover:scale-[1.01] cursor-pointer duration-200"
             >
               <span>
                 {isMatchLive

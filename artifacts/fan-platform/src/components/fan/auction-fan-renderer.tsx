@@ -576,7 +576,6 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
     [nav]
   );
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
-  const [expandedPurseIds, setExpandedPurseIds] = useState<Record<number, boolean>>({});
   const [dismissedOutcomeKey, setDismissedOutcomeKey] = useState<string | null>(null);
   const [autoExpiredOutcomeKey, setAutoExpiredOutcomeKey] = useState<string | null>(null);
   const [bidDelta, setBidDelta] = useState<{ key: number; amount: number } | null>(null);
@@ -1621,8 +1620,6 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                 ? "bg-amber-500"
                 : "bg-emerald-500";
 
-              const isExpanded = Boolean(expandedPurseIds[team.teamId]);
-
               return (
                 <div
                   key={team.teamId}
@@ -1645,11 +1642,12 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                         </div>
                       )}
                       <div className="min-w-0">
-                        <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug truncate">
+                        <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug break-words">
                           {team.teamName}
                         </h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                           {boughtCount} {boughtCount === 1 ? "Player" : "Players"}
+                          {hasBooster ? " · Boosted" : ""}
                         </p>
                       </div>
                     </div>
@@ -1686,16 +1684,7 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedPurseIds((prev) => ({ ...prev, [team.teamId]: !prev[team.teamId] }))
-                      }
-                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
-                    >
-                      {isExpanded ? "Hide details" : "Details"}
-                    </button>
+                  <div className="mt-2.5 flex justify-end">
                     <button
                       type="button"
                       onClick={() => setSquadModalTeamId(team.teamId)}
@@ -1704,34 +1693,6 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                       Squad ({boughtCount}) →
                     </button>
                   </div>
-
-                  {isExpanded && (
-                    <div className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-xs dark:border-white/5">
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Spent</span>
-                        <span className="font-semibold tabular-nums">{inr(used)}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Total Budget</span>
-                        <span className="font-semibold tabular-nums">
-                          {inr(totalBudget)}
-                          {hasBooster ? " (incl. booster)" : ""}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Max Allowed Bid</span>
-                        <span className="font-semibold tabular-nums">{inr(team.maxAllowedBid)}</span>
-                      </div>
-                      {team.topPlayerName && (
-                        <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
-                          <span className="truncate">Top Buy ({team.topPlayerName})</span>
-                          <span className="font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">
-                            {inr(team.topPlayerAmount)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               );
             })}

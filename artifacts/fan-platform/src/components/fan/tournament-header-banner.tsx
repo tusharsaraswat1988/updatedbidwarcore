@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { MapPin, Calendar, Trophy, ChevronDown, ChevronUp } from "lucide-react";
+import React from "react";
+import { MapPin, Calendar, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fanPublicAsset } from "./broadcast-primitives";
 
@@ -32,7 +32,6 @@ export function TournamentHeaderBanner({
   compact = false,
   className,
 }: TournamentHeaderBannerProps) {
-  const [expanded, setExpanded] = useState(false);
   const sport = (tournament.sport || "cricket").toLowerCase();
   const isCompleted = (tournament.status || "").trim().toLowerCase() === "completed";
   const isLive = !isCompleted && (isAuctionLive || isScoringLive);
@@ -43,8 +42,8 @@ export function TournamentHeaderBanner({
       ? "from-sky-50 via-white to-indigo-50/70 dark:from-indigo-950 dark:via-slate-900 dark:to-sky-950"
       : "from-amber-50/70 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950";
 
-  // Compact 1-Line Broadcast Strip during Live Auction Floor (keeps action above the fold on mobile!)
-  if (compact && !expanded) {
+  // Compact header strip during Live Auction Floor (no expandable Details control; full title visible)
+  if (compact) {
     return (
       <div
         className={cn(
@@ -53,47 +52,35 @@ export function TournamentHeaderBanner({
         )}
         data-testid="tournament-header-banner"
       >
-        <div className="flex items-center justify-between gap-2.5 px-3 py-2 sm:px-4 sm:py-2.5">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="h-8 w-8 shrink-0 rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-white/15 dark:bg-slate-900 flex items-center justify-center overflow-hidden">
-              {tournament.logoUrl ? (
-                <img
-                  src={tournament.logoUrl}
-                  alt={tournament.name}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <Trophy className="h-4 w-4 text-amber-500" />
+        <div className="flex items-center gap-2.5 px-3 py-2 sm:px-4 sm:py-2.5">
+          <div className="h-8 w-8 shrink-0 rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-white/15 dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+            {tournament.logoUrl ? (
+              <img
+                src={tournament.logoUrl}
+                alt={tournament.name}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <Trophy className="h-4 w-4 text-amber-500" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <h1 className="font-display font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-tight uppercase tracking-tight break-words">
+                {tournament.name}
+              </h1>
+              {isLive && (
+                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500 text-white">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
+                  LIVE
+                </span>
               )}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <h1 className="min-w-0 truncate font-display font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-snug uppercase tracking-tight">
-                  {tournament.name}
-                </h1>
-                {isLive && (
-                  <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500 text-white">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
-                    LIVE
-                  </span>
-                )}
-              </div>
-              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                <span className="capitalize">{tournament.sport || "Sports"}</span>
-                {tournament.city ? ` · ${tournament.city}` : ""}
-              </p>
-            </div>
+            <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5 break-words">
+              <span className="capitalize">{tournament.sport || "Sports"}</span>
+              {tournament.city ? ` · ${tournament.city}` : ""}
+            </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:text-white cursor-pointer"
-            aria-label="Show tournament details"
-          >
-            <span>Details</span>
-            <ChevronDown className="h-3 w-3" />
-          </button>
         </div>
       </div>
     );
@@ -210,17 +197,6 @@ export function TournamentHeaderBanner({
           </div>
         </div>
 
-        {compact && expanded && (
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:text-white cursor-pointer"
-            aria-label="Collapse tournament details"
-          >
-            <span>Less</span>
-            <ChevronUp className="h-3 w-3" />
-          </button>
-        )}
       </div>
     </div>
   );

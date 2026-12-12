@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   parseSponsorLogos,
   getSponsorsByPriority,
@@ -19,63 +19,63 @@ const TIER_ORDER: Array<{
   heading: string;
   badgeText: string;
   icon: React.ElementType;
-  accentClass: string;
+  labelClass: string;
 }> = [
   {
     tier: SponsorPriorityType.TITLE,
     heading: "Title Sponsor",
     badgeText: "Title Sponsor",
     icon: Crown,
-    accentClass: "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-500/30",
+    labelClass: "text-amber-700 dark:text-amber-400",
   },
   {
     tier: SponsorPriorityType.CO_SPONSOR,
-    heading: "Co-Sponsor",
+    heading: "Co-Sponsors",
     badgeText: "Co-Sponsor",
     icon: Star,
-    accentClass: "text-sky-700 bg-sky-50 border-sky-200 dark:text-sky-300 dark:bg-sky-500/15 dark:border-sky-500/30",
+    labelClass: "text-sky-700 dark:text-sky-400",
   },
   {
     tier: SponsorPriorityType.LIVE_STREAMING_PARTNER,
     heading: "Live Streaming Partner",
     badgeText: "Live Streaming Partner",
     icon: Radio,
-    accentClass: "text-rose-700 bg-rose-50 border-rose-200 dark:text-rose-300 dark:bg-rose-500/15 dark:border-rose-500/30",
+    labelClass: "text-rose-700 dark:text-rose-400",
   },
   {
     tier: SponsorPriorityType.PLATINUM,
     heading: "Platinum",
     badgeText: "Platinum",
     icon: Sparkles,
-    accentClass: "text-indigo-700 bg-indigo-50 border-indigo-200 dark:text-indigo-300 dark:bg-indigo-500/15 dark:border-indigo-500/30",
+    labelClass: "text-indigo-700 dark:text-indigo-400",
   },
   {
     tier: SponsorPriorityType.GOLD,
     heading: "Gold",
     badgeText: "Gold",
     icon: Award,
-    accentClass: "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-500/30",
+    labelClass: "text-amber-700 dark:text-amber-400",
   },
   {
     tier: SponsorPriorityType.SILVER,
     heading: "Silver",
     badgeText: "Silver",
     icon: ShieldCheck,
-    accentClass: "text-slate-700 bg-slate-100 border-slate-300 dark:text-slate-300 dark:bg-white/10 dark:border-white/15",
+    labelClass: "text-slate-600 dark:text-slate-300",
   },
   {
     tier: SponsorPriorityType.BRONZE,
     heading: "Bronze",
     badgeText: "Bronze",
     icon: ShieldCheck,
-    accentClass: "text-orange-700 bg-orange-50 border-orange-200 dark:text-orange-300 dark:bg-orange-500/15 dark:border-orange-500/30",
+    labelClass: "text-orange-700 dark:text-orange-400",
   },
   {
     tier: SponsorPriorityType.NORMAL,
     heading: "Partners",
     badgeText: "Partner",
     icon: ShieldCheck,
-    accentClass: "text-slate-600 bg-slate-100 border-slate-200 dark:text-slate-300 dark:bg-white/10 dark:border-white/15",
+    labelClass: "text-slate-500 dark:text-slate-400",
   },
 ];
 
@@ -94,73 +94,89 @@ function normalizeSponsorUrl(raw?: string | null): string | null {
   return null;
 }
 
-function SponsorDirectoryCard({
+function SponsorShowcaseItem({
   sponsor,
   tierMeta,
-  featured = false,
+  variant,
 }: {
   sponsor: PrioritizedSponsor;
   tierMeta: (typeof TIER_ORDER)[number];
-  featured?: boolean;
+  variant: "title" | "co" | "standard";
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const safeHref = normalizeSponsorUrl((sponsor as { websiteUrl?: string }).websiteUrl);
-  const logoSrc = sponsor.url ? cldUrl(sponsor.url, "banner") : null;
+  const logoSrc = sponsor.url ? cldUrl(sponsor.url, "banner") || sponsor.url : null;
+  const showLogo = Boolean(logoSrc && !imgFailed);
   const typeLabel = sponsor.type?.trim() || tierMeta.badgeText;
+  const displayName = sponsor.name?.trim() || typeLabel;
   const TierIcon = tierMeta.icon;
 
-  const content = (
+  const inner = (
     <div
       className={cn(
-        "group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#131B2E] dark:hover:border-white/20",
-        featured && "sm:flex-row sm:items-center sm:gap-5 sm:p-5",
+        "group flex flex-col items-center text-center",
+        variant === "title" &&
+          "relative rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-50/70 via-white/80 to-transparent px-4 py-5 dark:border-amber-400/25 dark:from-amber-500/[0.08] dark:via-white/[0.02] dark:to-transparent",
+        variant === "co" &&
+          "rounded-xl border-b border-slate-200/80 px-2 pb-4 pt-2 dark:border-white/10",
+        variant === "standard" && "px-1 py-1.5",
       )}
     >
-      <div
-        className={cn(
-          "flex items-center justify-center rounded-xl border border-slate-200/90 bg-slate-100 p-3 dark:border-white/10 dark:bg-slate-800/80",
-          featured ? "h-24 w-full sm:h-24 sm:w-44 shrink-0" : "h-20 w-full",
-        )}
-      >
-        {logoSrc ? (
-          <img
-            src={logoSrc}
-            alt={sponsor.name || typeLabel}
-            className="max-h-full max-w-full object-contain"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center gap-1 text-slate-400">
-            <TierIcon className="h-6 w-6" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">No Logo</span>
-          </div>
-        )}
-      </div>
-
-      <div className={cn("mt-3 flex-1 min-w-0", featured && "sm:mt-0")}>
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-              tierMeta.accentClass,
-            )}
-          >
-            <TierIcon className="h-3 w-3 shrink-0" />
-            <span>{typeLabel}</span>
-          </span>
-          {safeHref && (
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:text-slate-700 dark:group-hover:text-white" />
+      {showLogo ? (
+        <div
+          className={cn(
+            "flex w-full items-center justify-center",
+            variant === "title" && "min-h-[84px] sm:min-h-[112px]",
+            variant === "co" && "min-h-[64px] sm:min-h-[80px]",
+            variant === "standard" && "min-h-[48px] sm:min-h-[56px]",
           )}
+        >
+          <img
+            src={logoSrc!}
+            alt={`${displayName} — ${typeLabel}`}
+            onError={() => setImgFailed(true)}
+            loading="lazy"
+            className={cn(
+              "object-contain transition-transform duration-200 group-hover:scale-[1.03]",
+              variant === "title" && "max-h-28 sm:max-h-36 max-w-[260px] sm:max-w-[340px]",
+              variant === "co" && "max-h-20 sm:max-h-24 max-w-[190px] sm:max-w-[220px]",
+              variant === "standard" && "max-h-14 sm:max-h-16 max-w-[140px] sm:max-w-[160px]",
+            )}
+          />
         </div>
+      ) : (
+        <div className="flex items-center justify-center py-2">
+          <TierIcon
+            className={cn(
+              tierMeta.labelClass,
+              variant === "title" ? "h-8 w-8" : variant === "co" ? "h-6 w-6" : "h-5 w-5",
+            )}
+          />
+        </div>
+      )}
 
-        <h4 className="mt-2 truncate font-display text-base font-bold text-slate-900 dark:text-white">
-          {sponsor.name || "Official Partner"}
-        </h4>
-
-        {safeHref && (
-          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-            {safeHref.replace(/^https?:\/\//i, "").replace(/\/$/, "")}
-          </p>
-        )}
+      <div className={cn("mt-2 w-full min-w-0", variant === "title" && "mt-3")}>
+        <p
+          className={cn(
+            "font-display font-bold text-slate-900 dark:text-white leading-snug break-words",
+            variant === "title" && "text-lg sm:text-2xl font-black tracking-tight",
+            variant === "co" && "text-sm sm:text-base font-extrabold",
+            variant === "standard" && "text-xs sm:text-sm font-bold",
+          )}
+        >
+          {displayName}
+          {safeHref && (
+            <ExternalLink className="ml-1 inline-block h-3 w-3 align-middle text-slate-400 group-hover:text-amber-500" />
+          )}
+        </p>
+        <p
+          className={cn(
+            "mt-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider leading-tight break-words",
+            tierMeta.labelClass,
+          )}
+        >
+          {typeLabel}
+        </p>
       </div>
     </div>
   );
@@ -171,14 +187,14 @@ function SponsorDirectoryCard({
         href={safeHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-2xl"
+        className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       >
-        {content}
+        {inner}
       </a>
     );
   }
 
-  return content;
+  return inner;
 }
 
 export function AuctionSponsorsView({
@@ -207,15 +223,13 @@ export function AuctionSponsorsView({
     return (
       <section
         aria-label="Tournament Sponsors"
-        className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-white/10 dark:bg-[#131B2E]"
+        className="py-10 text-center"
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400">
-          <Award className="h-6 w-6" />
-        </div>
-        <h3 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+        <Award className="mx-auto h-7 w-7 text-slate-400 dark:text-slate-500" />
+        <h3 className="mt-2.5 font-display text-base font-bold text-slate-900 dark:text-white">
           No Sponsors Listed Yet
         </h3>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           Official tournament partners{tournamentName ? ` for ${tournamentName}` : ""} will appear here once configured.
         </p>
       </section>
@@ -223,50 +237,43 @@ export function AuctionSponsorsView({
   }
 
   return (
-    <section aria-label="Tournament Sponsors" className="space-y-6 pb-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Official Sponsors & Partners
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ordered by official tournament partnership tier
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-6">
+    <section aria-label="Tournament Sponsors" className="space-y-6 pb-8">
+      <div className="space-y-7">
         {groupedSponsors.map(({ meta, items }) => {
-          const isTopTier =
-            meta.tier === SponsorPriorityType.TITLE ||
-            meta.tier === SponsorPriorityType.CO_SPONSOR ||
-            meta.tier === SponsorPriorityType.LIVE_STREAMING_PARTNER;
+          const isTitle = meta.tier === SponsorPriorityType.TITLE;
+          const isCo = meta.tier === SponsorPriorityType.CO_SPONSOR;
+          const variant = isTitle ? "title" : isCo ? "co" : "standard";
 
           return (
-            <div key={meta.tier} className="space-y-2.5">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div key={meta.tier} className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <h2
+                  className={cn(
+                    "text-[11px] font-black uppercase tracking-[0.16em] shrink-0",
+                    meta.labelClass,
+                  )}
+                >
                   {meta.heading}
-                </h3>
-                <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+                </h2>
+                <span className="h-px flex-1 bg-slate-200/90 dark:bg-white/10" />
               </div>
 
               <div
                 className={cn(
-                  "grid gap-3",
-                  meta.tier === SponsorPriorityType.TITLE
-                    ? "grid-cols-1"
-                    : isTopTier
-                      ? "grid-cols-1 sm:grid-cols-2"
-                      : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
+                  "grid items-start",
+                  isTitle
+                    ? "grid-cols-1 gap-4"
+                    : isCo
+                      ? "grid-cols-1 xs:grid-cols-2 gap-x-5 gap-y-4"
+                      : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-5",
                 )}
               >
                 {items.map((sponsor, idx) => (
-                  <SponsorDirectoryCard
+                  <SponsorShowcaseItem
                     key={`${meta.tier}-${sponsor.name}-${idx}`}
                     sponsor={sponsor}
                     tierMeta={meta}
-                    featured={meta.tier === SponsorPriorityType.TITLE}
+                    variant={variant}
                   />
                 ))}
               </div>
