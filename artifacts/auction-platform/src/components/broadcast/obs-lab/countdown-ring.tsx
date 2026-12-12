@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { getServerNowMs } from "@/lib/server-clock";
 
 type CountdownRingProps = {
   timerEndsAt?: string | null;
@@ -17,10 +18,10 @@ export const CountdownRing = memo(function CountdownRing({
       setRemaining(0);
       return;
     }
-    const fullMs = new Date(timerEndsAt).getTime() - Date.now();
+    const fullMs = new Date(timerEndsAt).getTime() - getServerNowMs();
     totalRef.current = Math.max(1, Math.ceil(fullMs / 1000));
     const tick = () => {
-      const ms = new Date(timerEndsAt).getTime() - Date.now();
+      const ms = new Date(timerEndsAt).getTime() - getServerNowMs();
       setRemaining(Math.max(0, Math.ceil(ms / 1000)));
     };
     tick();

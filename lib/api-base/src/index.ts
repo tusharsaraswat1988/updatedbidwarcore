@@ -275,3 +275,8 @@ export {
   buildSchemaOrgOffers,
   type CanonicalPricingTier,
 } from "./pricing-tiers";
+
+export {
+  syncServerClock,
+  getServerNowMs,
+} from "./server-clock";

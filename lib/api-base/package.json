@@ -59,7 +59,8 @@
     "./team-report-rules": "./src/team-report-rules.ts",
     "./auction-rules-pdf": "./src/auction-rules-pdf.ts",
     "./consent-notice": "./src/consent-notice.ts",
-    "./pricing-tiers": "./src/pricing-tiers.ts"
+    "./pricing-tiers": "./src/pricing-tiers.ts",
+    "./server-clock": "./src/server-clock.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",

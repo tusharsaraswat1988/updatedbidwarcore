@@ -11,17 +11,18 @@ import { AppLayout } from "@/components/layout";
 import { OrganizerSectionHeader } from "@/components/organizer-page-chrome";
 import { Coffee, Play, StopCircle, PlusCircle, ShieldAlert, Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getServerNowMs } from "@/lib/server-clock";
 
 function useRemainingTime(endsAt: string | null | undefined) {
   const [msLeft, setMsLeft] = useState(() =>
-    endsAt ? Math.max(0, new Date(endsAt).getTime() - Date.now()) : 0,
+    endsAt ? Math.max(0, new Date(endsAt).getTime() - getServerNowMs()) : 0,
   );
 
   useEffect(() => {
     if (!endsAt) { setMsLeft(0); return; }
-    setMsLeft(Math.max(0, new Date(endsAt).getTime() - Date.now()));
+    setMsLeft(Math.max(0, new Date(endsAt).getTime() - getServerNowMs()));
     const id = setInterval(() => {
-      setMsLeft(Math.max(0, new Date(endsAt).getTime() - Date.now()));
+      setMsLeft(Math.max(0, new Date(endsAt).getTime() - getServerNowMs()));
     }, 250);
     return () => clearInterval(id);
   }, [endsAt]);

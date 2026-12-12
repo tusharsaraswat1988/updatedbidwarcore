@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   useGetAuctionState,
   useGetTeamPurses,
@@ -27,6 +27,7 @@ import {
 } from "@/lib/sponsor-logo";
 import { computeNextBidAmount } from "@workspace/api-base/auction-bid";
 import { formatINR, formatINRFull, nextIncrement } from "./format-inr";
+import { syncServerClock } from "@/lib/server-clock";
 import { useCountdownSeconds } from "./use-countdown-seconds";
 import {
   applyBreakTimingToDerivedState,
@@ -372,7 +373,10 @@ export function useLedView(
 
   const brandingHook = useBranding();
 
-  const stateExt = state as (typeof state & LedAuctionStateSlice) | undefined;
+  const stateExt = state as (typeof state & LedAuctionStateSlice & { serverTimeMs?: number }) | undefined;
+  useEffect(() => {
+    syncServerClock(stateExt?.serverTimeMs);
+  }, [stateExt?.serverTimeMs]);
   const breakMeta = useMemo(
     () => resolveBreakMeta(stateExt, state?.displayCountdown),
     [stateExt, state?.displayCountdown],

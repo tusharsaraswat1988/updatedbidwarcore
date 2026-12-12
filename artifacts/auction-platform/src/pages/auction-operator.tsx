@@ -145,13 +145,13 @@ function playerMatchesSearch(
 
 function CountdownClock({ endsAt, className }: { endsAt: string; className?: string }) {
   const [display, setDisplay] = useState(() => {
-    const ms = Math.max(0, new Date(endsAt).getTime() - Date.now());
+    const ms = Math.max(0, new Date(endsAt).getTime() - getServerNowMs());
     const s = Math.ceil(ms / 1000);
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   });
   useEffect(() => {
     const tick = () => {
-      const ms = Math.max(0, new Date(endsAt).getTime() - Date.now());
+      const ms = Math.max(0, new Date(endsAt).getTime() - getServerNowMs());
       const s = Math.ceil(ms / 1000);
       setDisplay(`${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`);
     };

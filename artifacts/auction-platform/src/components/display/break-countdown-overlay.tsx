@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Coffee } from "lucide-react";
+import { getServerNowMs } from "@/lib/server-clock";
 
 interface BreakCountdownOverlayProps {
   endsAt: string;
@@ -15,12 +16,12 @@ interface BreakCountdownOverlayProps {
 }
 
 function useCountdown(endsAt: string) {
-  const [msLeft, setMsLeft] = useState(() => Math.max(0, new Date(endsAt).getTime() - Date.now()));
+  const [msLeft, setMsLeft] = useState(() => Math.max(0, new Date(endsAt).getTime() - getServerNowMs()));
 
   useEffect(() => {
-    setMsLeft(Math.max(0, new Date(endsAt).getTime() - Date.now()));
+    setMsLeft(Math.max(0, new Date(endsAt).getTime() - getServerNowMs()));
     const id = setInterval(() => {
-      const remaining = new Date(endsAt).getTime() - Date.now();
+      const remaining = new Date(endsAt).getTime() - getServerNowMs();
       setMsLeft(Math.max(0, remaining));
     }, 250);
     return () => clearInterval(id);

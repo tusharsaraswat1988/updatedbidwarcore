@@ -18,6 +18,7 @@ import {
   getListPlayersQueryKey,
   type TeamPurse,
 } from "@workspace/api-client-react";
+import { syncServerClock } from "@workspace/api-base/server-clock";
 
 type AuctionStateCache = Record<string, unknown> & {
   teamPurses?: TeamPurse[];
@@ -168,11 +169,11 @@ function mergeSoldDelta(
       unsoldPlayersCount: msg.unsoldPlayersCount ?? base.unsoldPlayersCount,
       remainingPlayersCount: msg.remainingPlayersCount ?? base.remainingPlayersCount,
       currentPlayer: msg.currentPlayerId == null ? null : base.currentPlayer,
-      currentPlayerId: msg.currentPlayerId ?? base.currentPlayerId,
-      currentBid: msg.currentBid ?? base.currentBid,
-      currentBidTeamId: msg.currentBidTeamId ?? base.currentBidTeamId,
-      timerEndsAt: msg.timerEndsAt ?? base.timerEndsAt,
-      timerType: msg.timerType ?? base.timerType,
+      currentPlayerId: msg.currentPlayerId !== undefined ? msg.currentPlayerId : base.currentPlayerId,
+      currentBid: msg.currentBid !== undefined ? msg.currentBid : base.currentBid,
+      currentBidTeamId: msg.currentBidTeamId !== undefined ? msg.currentBidTeamId : base.currentBidTeamId,
+      timerEndsAt: msg.timerEndsAt !== undefined ? msg.timerEndsAt : base.timerEndsAt,
+      timerType: msg.timerType !== undefined ? msg.timerType : base.timerType,
       lastSoldPlayer: msg.lastSoldPlayer ?? base.lastSoldPlayer,
     },
     msg.version,
@@ -186,6 +187,7 @@ export function applyAuctionSseMessage(
   msg: SseAuctionMessage,
 ): void {
   const key = getGetAuctionStateQueryKey(tournamentId);
+  syncServerClock(msg.serverTimeMs ?? msg.state?.serverTimeMs);
   const activityIso = touchAuctionActivity(tournamentId, msg);
 
   // Authoritative full state snapshots always apply and advance/reset the version cursor
@@ -250,10 +252,10 @@ export function applyAuctionSseMessage(
             unsoldPlayersCount: msg.unsoldPlayersCount ?? prev?.unsoldPlayersCount,
             remainingPlayersCount: msg.remainingPlayersCount ?? prev?.remainingPlayersCount,
             currentPlayer: msg.currentPlayerId == null ? null : prev?.currentPlayer,
-            currentBid: msg.currentBid ?? prev?.currentBid,
-            currentBidTeamId: msg.currentBidTeamId ?? prev?.currentBidTeamId,
-            timerEndsAt: msg.timerEndsAt ?? prev?.timerEndsAt,
-            timerType: msg.timerType ?? prev?.timerType,
+            currentBid: msg.currentBid !== undefined ? msg.currentBid : prev?.currentBid,
+            currentBidTeamId: msg.currentBidTeamId !== undefined ? msg.currentBidTeamId : prev?.currentBidTeamId,
+            timerEndsAt: msg.timerEndsAt !== undefined ? msg.timerEndsAt : prev?.timerEndsAt,
+            timerType: msg.timerType !== undefined ? msg.timerType : prev?.timerType,
           },
           msg.version,
         ),
@@ -279,6 +281,7 @@ export function applyMutationAuctionState(
   result: AuctionStateCache,
 ): void {
   const key = getGetAuctionStateQueryKey(tournamentId);
+  syncServerClock(result.serverTimeMs);
   const cachedVersion = getCachedVersion(tournamentId);
   const decision = decideBidMutationApply(cachedVersion, result);
 

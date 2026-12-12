@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { AuctionAudioManager, type AudioSettings } from "@/lib/audio-manager";
+import { getServerNowMs } from "@/lib/server-clock";
 
 /** Display shells pass deriveAuctionDisplayMode().phase ("live"); raw API status is "active". */
 function isLiveBiddingStatus(status: string | undefined): boolean {
@@ -27,7 +28,7 @@ function isBreakCountdownActive(
   endsAt: string | null | undefined,
 ): boolean {
   if (type !== "break" || !endsAt) return false;
-  return new Date(endsAt).getTime() > Date.now();
+  return new Date(endsAt).getTime() > getServerNowMs();
 }
 
 export function useBroadcastAudio({
@@ -170,7 +171,7 @@ export function useBroadcastAudio({
     if (!isAudioLeader || !isLiveBiddingStatus(status) || !timerEndsAt) return;
 
     const id = setInterval(() => {
-      const msLeft = new Date(timerEndsAt).getTime() - Date.now();
+      const msLeft = new Date(timerEndsAt).getTime() - getServerNowMs();
       const secsLeft = Math.ceil(msLeft / 1000);
       if (secsLeft >= 1 && secsLeft <= 5) {
         managerRef.current?.playCountdownTick(secsLeft);
@@ -199,7 +200,7 @@ export function useBroadcastAudio({
   // Stop music when break countdown expires (even if state update is delayed)
   useEffect(() => {
     if (!isAudioLeader || !breakActive || !displayCountdownEndsAt) return;
-    const msUntilExpiry = new Date(displayCountdownEndsAt).getTime() - Date.now();
+    const msUntilExpiry = new Date(displayCountdownEndsAt).getTime() - getServerNowMs();
     if (msUntilExpiry <= 0) return;
     const id = setTimeout(() => {
       managerRef.current?.stopBreakMusic();

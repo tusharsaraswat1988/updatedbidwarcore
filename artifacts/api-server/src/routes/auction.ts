@@ -1273,6 +1273,7 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
           type: "auction_state",
           version,
           tournamentId: tid,
+          serverTimeMs: state.serverTimeMs,
           state: compactAuctionStateForSse(state),
           invalidate: [] as string[],
         };
@@ -1295,6 +1296,7 @@ router.get("/tournaments/:tournamentId/auction/events", async (req, res) => {
         type: "auction_state",
         version,
         tournamentId: tid,
+        serverTimeMs: state.serverTimeMs,
         state: compactAuctionStateForSse(state),
         invalidate: [] as string[],
       };

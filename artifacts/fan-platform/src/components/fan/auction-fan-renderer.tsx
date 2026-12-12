@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePolledJson } from "@/lib/api/use-polled-json";
+import { getServerNowMs, syncServerClock } from "@workspace/api-base/server-clock";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import {
@@ -140,6 +141,7 @@ export interface AuctionSnapshot {
   timerSeconds?: number;
   bidTimerSeconds?: number;
   timerEndsAt?: string | null;
+  timerType?: string | null;
   pausedTimeRemaining?: number | null;
   soldPlayersCount?: number;
   unsoldPlayersCount?: number;
@@ -204,10 +206,11 @@ function statusLabel(status: string | undefined): string {
 }
 
 function useSecondsLeft(endsAt: string | null | undefined) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => getServerNowMs());
   useEffect(() => {
     if (!endsAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    setNow(getServerNowMs());
+    const timer = window.setInterval(() => setNow(getServerNowMs()), 250);
     return () => window.clearInterval(timer);
   }, [endsAt]);
   if (!endsAt) return null;
@@ -597,6 +600,7 @@ export function AuctionFanRenderer({
   // Keep liveData synced with polled fallback when newer or when public visibility is gated
   useEffect(() => {
     if (polledData) {
+      syncServerClock((polledData as { serverTimeMs?: number }).serverTimeMs);
       if ((polledData as any).publicVisibilityGated) {
         setLiveData(polledData);
         setBidDelta(null);
@@ -620,6 +624,7 @@ export function AuctionFanRenderer({
       const res = await fetch(`/api/tournaments/${tournamentId}/auction`);
       if (res.ok) {
         const json = await res.json();
+        syncServerClock(json?.serverTimeMs);
         setLiveData((prev) => ({ ...(prev || {}), ...json }));
       }
     } catch {
@@ -665,6 +670,7 @@ export function AuctionFanRenderer({
             return;
           }
           const payload = JSON.parse(event.data);
+          syncServerClock(payload?.serverTimeMs ?? payload?.state?.serverTimeMs);
 
           if (payload?.type === "auction_state" && payload?.state) {
             if (payload.state.publicVisibilityGated) {
@@ -689,6 +695,8 @@ export function AuctionFanRenderer({
                 currentBidTeamName: payload.currentBidTeamName ?? payload.teamName ?? prev.currentBidTeamName,
                 currentBidTeamColor: payload.currentBidTeamColor ?? payload.teamColor ?? prev.currentBidTeamColor,
                 currentBidTeamLogoUrl: payload.currentBidTeamLogoUrl ?? payload.teamLogoUrl ?? prev.currentBidTeamLogoUrl,
+                timerEndsAt: payload.timerEndsAt !== undefined ? payload.timerEndsAt : prev.timerEndsAt,
+                timerType: payload.timerType !== undefined ? payload.timerType : prev.timerType,
               };
             });
           } else if (payload?.type === "cheer_message") {

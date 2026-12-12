@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Coffee, Pause } from "lucide-react";
+import { getServerNowMs } from "@/lib/server-clock";
 
 export type AuctionStatusOverlayMode = "paused" | "break";
 
@@ -13,7 +14,7 @@ function useMmSsCountdown(endsAt: string | null | undefined) {
       return;
     }
     const tick = () => {
-      const secs = Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000));
+      const secs = Math.max(0, Math.ceil((new Date(endsAt).getTime() - getServerNowMs()) / 1000));
       const mins = Math.floor(secs / 60);
       const rem = secs % 60;
       setLabel(secs > 0 ? `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}` : null);
