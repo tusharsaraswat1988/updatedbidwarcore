@@ -18,7 +18,7 @@ import {
   getListPlayersQueryKey,
   type TeamPurse,
 } from "@workspace/api-client-react";
-import { syncServerClock } from "@workspace/api-base/server-clock";
+import { syncServerClock } from "@workspace/api-base";
 
 type AuctionStateCache = Record<string, unknown> & {
   teamPurses?: TeamPurse[];

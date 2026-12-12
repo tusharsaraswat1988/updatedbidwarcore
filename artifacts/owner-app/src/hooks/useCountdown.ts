@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getServerNowMs } from "@workspace/api-base/server-clock";
+import { getServerNowMs } from "@workspace/api-base";
 
 export function useCountdown(endsAt: string | null | undefined) {
   const [secondsLeft, setSecondsLeft] = useState<number>(() => {

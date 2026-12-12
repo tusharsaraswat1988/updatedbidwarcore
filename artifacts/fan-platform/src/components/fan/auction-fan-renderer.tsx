@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePolledJson } from "@/lib/api/use-polled-json";
-import { getServerNowMs, syncServerClock } from "@workspace/api-base/server-clock";
+import { getServerNowMs, syncServerClock } from "@workspace/api-base";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import {

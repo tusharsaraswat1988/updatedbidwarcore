@@ -1,1 +1,1 @@
-export { syncServerClock, getServerNowMs } from "@workspace/api-base/server-clock";
+export { syncServerClock, getServerNowMs } from "@workspace/api-base";
