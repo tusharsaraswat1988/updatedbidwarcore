@@ -1927,7 +1927,15 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
 
     if (existingIdempotency && existingIdempotency.status === "committed") {
       if (existingIdempotency.payloadFingerprint === idempotencyFingerprint) {
-        res.status(existingIdempotency.responseStatus).json(existingIdempotency.responseBody);
+        const storedBody =
+          existingIdempotency.responseBody &&
+          typeof existingIdempotency.responseBody === "object"
+            ? (existingIdempotency.responseBody as Record<string, unknown>)
+            : {};
+        res.status(existingIdempotency.responseStatus).json({
+          ...storedBody,
+          idempotentReplay: true,
+        });
         return;
       }
       res.status(409).json({
@@ -2089,9 +2097,13 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
         eq(auctionSessionsTable.currentPlayerId, session.currentPlayerId!),
         eq(auctionSessionsTable.status, "active"),
       ))
-      .returning({ id: auctionSessionsTable.id });
+      .returning({
+        id: auctionSessionsTable.id,
+        revision: auctionSessionsTable.revision,
+      });
 
     if (updated.length > 0 && idempotencyKey && idempotencyFingerprint) {
+      const committedRevision = updated[0].revision ?? currentRevision + 1;
       await tx
         .insert(bidIdempotencyKeysTable)
         .values({
@@ -2102,6 +2114,7 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
           responseStatus: 200,
           responseBody: {
             bidAck: true,
+            eventVersion: committedRevision,
             playerId: session.currentPlayerId!,
             currentBid: amount,
             currentBidTeamId: teamId,
@@ -2168,7 +2181,7 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
     },
   });
 
-  res.json(await broadcastBidDelta(tid, {
+  const responsePayload = await broadcastBidDelta(tid, {
     playerId: session.currentPlayerId!,
     currentBid: amount,
     currentBidTeamId: teamId,
@@ -2179,7 +2192,22 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
     timerType: "bid",
     lastAction: `${team.name} bid ₹${amount.toLocaleString("en-IN")}`,
     bidIncrement,
-  }));
+  });
+
+  if (idempotencyKey && idempotencyFingerprint) {
+    await db
+      .update(bidIdempotencyKeysTable)
+      .set({ responseBody: responsePayload })
+      .where(
+        and(
+          eq(bidIdempotencyKeysTable.tournamentId, tid),
+          eq(bidIdempotencyKeysTable.teamId, teamId),
+          eq(bidIdempotencyKeysTable.idempotencyKey, idempotencyKey),
+        ),
+      );
+  }
+
+  res.json(responsePayload);
 });
 
 // POST sell player (to highest bidder)

@@ -7,6 +7,7 @@
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
+    "verify:browser": "node ../../scripts/runtime-test/owner-ui-smoke.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
@@ -23,6 +24,7 @@
     "clsx": "catalog:",
     "framer-motion": "catalog:",
     "lucide-react": "catalog:",
+    "playwright": "^1.66.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwind-merge": "catalog:",

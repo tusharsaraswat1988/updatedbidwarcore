@@ -103,3 +103,4 @@ scripts/.lh*.json
 scripts/.lighthouse*.json
 public/simulation/
 .agents/teamwork/
+.pnpm-store/

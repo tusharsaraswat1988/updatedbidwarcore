@@ -1,0 +1,71 @@
+import { randomUUID, createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { Client, connectionString, repoRoot } from "./test-db.mjs";
+const require = createRequire(path.join(repoRoot, "artifacts", "owner-app", "package.json"));
+const { chromium } = require("playwright");
+const fixture = JSON.parse(await readFile(path.join(repoRoot, "tmp", "bidwar-runtime-test", "synthetic-auction-fixture.json"), "utf8"));
+if (fixture.database !== "bidwar_test" || fixture.server !== "127.0.0.1:55432" || !/^RUNTIME-[A-Z0-9-]+$/.test(fixture.marker)) throw new Error("Refusing R-006 outside the synthetic fixture.");
+const out = path.join(repoRoot, "tmp", "bidwar-runtime-test", "step2b-runtime", "R-006");
+await mkdir(out,{recursive:true});
+const db = new Client({connectionString}); await db.connect();
+const before=(await db.query(`SELECT current_database() db,current_user role,inet_server_addr() address,inet_server_port() port,s.revision,s.current_bid,s.current_bid_team_id FROM auction_sessions s JOIN tournaments t ON t.id=s.tournament_id WHERE s.tournament_id=$1 AND t.name LIKE $2`,[fixture.tournamentId,`${fixture.marker} - Step 2B synthetic auction%`])).rows[0];await db.end();
+if(!before||before.db!=="bidwar_test"||before.role!=="bidwar_test_app"||before.address!=="127.0.0.1"||Number(before.port)!==55432||Number(before.revision)!==1||before.current_bid_team_id!==null)throw new Error("R-006 fixture/database precondition failed.");
+const browser=await chromium.launch({headless:true,channel:process.env.BIDWAR_TEST_BROWSER_CHANNEL??"chrome"});
+const ctxA=await browser.newContext({viewport:{width:1440,height:1000}}),ctxB=await browser.newContext({viewport:{width:1440,height:1000}});
+const a=await ctxA.newPage(),b=await ctxB.newPage();
+const evidence={testId:"R-006",timestamp:new Date().toISOString(),fixtureMarker:fixture.marker,tournamentId:fixture.tournamentId,requestPath:"127.0.0.1:5290 -> 4102 -> 4100 -> bidwar_test",before:{revision:Number(before.revision),currentBid:Number(before.current_bid)}};
+const ownerUrl=team=>`http://127.0.0.1:5290/owner-app/tournament/${fixture.tournamentId}/owner/${team.id}`;
+async function login(page,team){await page.goto(ownerUrl(team),{waitUntil:"domcontentloaded"});await page.getByPlaceholder("ACCESS CODE").waitFor({state:"visible",timeout:20000});await page.getByPlaceholder("ACCESS CODE").fill(team.accessCode);await page.getByRole("button",{name:"ENTER",exact:true}).click();await page.getByText("Current Bid",{exact:true}).waitFor({state:"visible",timeout:30000});}
+try{
+  await login(a,fixture.teams[0]);
+  evidence.readyScreenshot=path.join(out,"READY.png");await a.screenshot({path:evidence.readyScreenshot,fullPage:true});
+  const validCorrelation=`R006-VALID-${randomUUID()}`;
+  let validKey;
+  const bidRoute=new RegExp(`/api/tournaments/${fixture.tournamentId}/auction/bid$`);
+  await a.route(bidRoute,async r=>{const h=await r.request().allHeaders();validKey=h["idempotency-key"];h["x-test-correlation-id"]=validCorrelation;h["x-test-fault-mode"]="slow-network";h["x-test-fault-delay-ms"]="3000";await r.continue({headers:h});});
+  const validResponse=a.waitForResponse(r=>r.url().includes(`/api/tournaments/${fixture.tournamentId}/auction/bid`),{timeout:15000});
+  const bidButton=a.getByRole("button",{name:/^BID/}).first();
+  await bidButton.click();
+  await a.waitForTimeout(200);
+  evidence.submittingScreenshot=path.join(out,"SUBMITTING.png");
+  await a.screenshot({path:evidence.submittingScreenshot,fullPage:true});
+  evidence.submittingButtonDisabled=await a.locator("button:has(.animate-spin)").first().isVisible().catch(()=>false);
+  const validRes=await validResponse; await a.unroute(bidRoute);
+  evidence.acceptedHttpStatus=validRes.status();
+  evidence.acceptedScreenshot=path.join(out,"ACCEPTED.png");
+  await a.getByText("BID PLACED!",{exact:true}).waitFor({state:"visible",timeout:10000});
+  await a.screenshot({path:evidence.acceptedScreenshot,fullPage:true});
+  await a.getByText("HIGHEST BIDDER",{exact:true}).first().waitFor({state:"visible",timeout:10000}).catch(()=>{});
+  evidence.leadingScreenshot=path.join(out,"LEADING.png");await a.screenshot({path:evidence.leadingScreenshot,fullPage:true});
+
+  await login(b,fixture.teams[1]);
+  await b.reload({waitUntil:"domcontentloaded"});
+  await b.getByPlaceholder("ACCESS CODE").waitFor({state:"visible",timeout:3000}).catch(()=>{});
+  if(await b.getByPlaceholder("ACCESS CODE").isVisible().catch(()=>false)){
+    await b.getByPlaceholder("ACCESS CODE").fill(fixture.teams[1].accessCode);
+    await b.getByRole("button",{name:"ENTER",exact:true}).click();
+  }
+  await b.getByRole("button",{name:/BID\s+2,00,000 Pt\./}).waitFor({state:"visible",timeout:15000});
+  const rejectedCorrelation=`R006-REJECT-${randomUUID()}`;
+  let rejectedInfo;
+  await b.route(bidRoute,async r=>{const h=await r.request().allHeaders();const source=JSON.parse(r.request().postData()??"{}");const payload={...source,amount:1};rejectedInfo={key:h["idempotency-key"],redacted:h["idempotency-key"]?`${h["idempotency-key"].slice(0,4)}…${h["idempotency-key"].slice(-4)}`:null,payloadFingerprint:createHash("sha256").update(JSON.stringify({tournamentId:fixture.tournamentId,teamId:payload.teamId,playerId:fixture.players[0].id,amount:payload.amount})).digest("hex"),payload:{teamId:payload.teamId,amount:payload.amount}};h["x-test-correlation-id"]=rejectedCorrelation;delete h["content-length"];await r.continue({headers:h,postData:JSON.stringify(payload)});});
+  const rejectedResponse=b.waitForResponse(r=>r.url().includes(`/api/tournaments/${fixture.tournamentId}/auction/bid`),{timeout:15000});
+  await b.getByRole("button",{name:/^BID/}).first().click();
+  const rejectedRes=await rejectedResponse;await b.unroute(bidRoute);
+  evidence.rejectedHttpStatus=rejectedRes.status();evidence.rejectedCorrelationId=rejectedCorrelation;
+  evidence.rejectedIdempotencyKeyRedacted=rejectedInfo.redacted;evidence.rejectedPayloadFingerprint=rejectedInfo.payloadFingerprint;
+  await b.getByText(/REJECTED/).waitFor({state:"visible",timeout:5000});
+  evidence.rejectedScreenshot=path.join(out,"REJECTED.png");await b.screenshot({path:evidence.rejectedScreenshot,fullPage:true});
+  const verify=new Client({connectionString});await verify.connect();
+  const after=(await verify.query(`SELECT s.revision,s.current_bid,s.current_bid_team_id,(SELECT count(*) FROM auction_bid_events e WHERE e.tournament_id=s.tournament_id) events,(SELECT array_agg(e.id ORDER BY e.id) FROM auction_bid_events e WHERE e.tournament_id=s.tournament_id) event_ids,(SELECT count(*) FROM bid_idempotency_keys k WHERE k.tournament_id=s.tournament_id AND k.status='committed') keys,(SELECT array_agg(k.id ORDER BY k.id) FROM bid_idempotency_keys k WHERE k.tournament_id=s.tournament_id AND k.status='committed') key_ids FROM auction_sessions s WHERE s.tournament_id=$1`,[fixture.tournamentId])).rows[0];await verify.end();
+  evidence.after={revision:Number(after.revision),currentBid:Number(after.current_bid),leaderTeamId:Number(after.current_bid_team_id),bidEvents:Number(after.events),auctionBidEventIds:after.event_ids,committedKeys:Number(after.keys),idempotencyRecordIds:after.key_ids};
+  evidence.rejectedDidNotCommit=Number(after.revision)-Number(before.revision)===1&&Number(after.events)===1&&Number(after.keys)===1&&rejectedRes.status()===400;
+  evidence.statesCaptured=["READY","SUBMITTING","ACCEPTED","LEADING","REJECTED"];
+  evidence.statesFromOtherRuntimeEvidence={CONNECTION_ERROR:"../R-002/R-002-fault-ui.png",RECONCILING:"../R-002/R-002-reconciling.png",RETRYING:"../R-002/R-002-retrying.png"};
+  evidence.result=evidence.rejectedDidNotCommit&&evidence.submittingButtonDisabled?"PASS":"FAIL";
+  evidence.completedAt=new Date().toISOString();
+  await writeFile(path.join(out,"evidence.json"),`${JSON.stringify(evidence,null,2)}\n`);
+  console.log(JSON.stringify({result:evidence.result,evidencePath:path.join(out,"evidence.json"),statesCaptured:evidence.statesCaptured,submittingButtonDisabled:evidence.submittingButtonDisabled,rejectedHttpStatus:evidence.rejectedHttpStatus,after:evidence.after},null,2));
+}finally{await Promise.all([ctxA.close(),ctxB.close()]);await browser.close();}
