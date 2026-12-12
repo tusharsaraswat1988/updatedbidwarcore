@@ -479,8 +479,12 @@ export function buildTournamentSsrHtml(options: {
   }
 
   return `
+    <script>document.documentElement.setAttribute('data-fan-js','1');</script>
     <div class="fan-ssr-container">
       <style id="fan-ssr-inline-css">
+        html[data-fan-js="1"] .fan-ssr-container {
+          display: none;
+        }
         .fan-ssr-container {
           background-color: #f4f6fb;
           color: #0f172a;

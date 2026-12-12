@@ -41,6 +41,7 @@
             }
           }
           var root = document.documentElement;
+          root.setAttribute('data-fan-js', '1');
           root.className = theme;
           root.setAttribute('data-theme', theme);
           root.style.backgroundColor = theme === 'dark' ? '#070B14' : '#f4f6fb';
@@ -57,6 +58,7 @@
             meta.setAttribute('content', theme === 'dark' ? '#070B14' : '#f4f6fb');
           }
         } catch (e) {
+          document.documentElement.setAttribute('data-fan-js', '1');
           document.documentElement.className = 'light';
           document.documentElement.setAttribute('data-theme', 'light');
           document.documentElement.style.backgroundColor = '#f4f6fb';
