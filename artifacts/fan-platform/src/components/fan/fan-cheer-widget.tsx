@@ -3,11 +3,14 @@ import {
   Flame,
   Volume2,
   VolumeX,
-  Send,
   X,
   MessageCircle,
+  Check,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cldUrl } from "@/lib/cloudinary";
 
 export interface CheerTeam {
   id: number;
@@ -76,6 +79,46 @@ function playCheerChime() {
   }
 }
 
+function readSavedTeamId(storageKey: string): number | null {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = parseInt(raw, 10);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function TeamBadge({ team, size = "sm" }: { team: CheerTeam; size?: "sm" | "md" }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const logoSrc = team.logoUrl ? cldUrl(team.logoUrl, "teamLogo") || team.logoUrl : null;
+  const dim = size === "md" ? "h-6 w-6" : "h-5 w-5";
+
+  if (logoSrc && !imgFailed) {
+    return (
+      <img
+        src={logoSrc}
+        alt=""
+        aria-hidden="true"
+        onError={() => setImgFailed(true)}
+        className={cn(dim, "shrink-0 rounded-full object-contain bg-white border border-slate-200 dark:border-white/15")}
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        size === "md" ? "h-3 w-3" : "h-2.5 w-2.5",
+        "shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20",
+      )}
+      style={{ backgroundColor: team.color || "#f59e0b" }}
+    />
+  );
+}
+
 export interface FanCheerWidgetProps {
   tournamentId: number;
   teams?: CheerTeam[];
@@ -96,48 +139,113 @@ export function FanCheerWidget({
 }: FanCheerWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
-  const [customText, setCustomText] = useState("");
-  const [isSending, setIsSending] = useState(false);
+  const [isChangingTeam, setIsChangingTeam] = useState(false);
+  const [sendingIndex, setSendingIndex] = useState<number | null>(null);
+  const [lastSentIndex, setLastSentIndex] = useState<number | null>(null);
   const [cooldown, setCooldown] = useState(false);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastDismissed, setToastDismissed] = useState(false);
   const [floatingReactions, setFloatingReactions] = useState<
     Array<{ id: string; emoji: string; left: number }>
   >([]);
 
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const fabButtonRef = useRef<HTMLButtonElement | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
+  const timersRef = useRef<number[]>([]);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) {
+        window.clearTimeout(id);
+      }
+      timersRef.current = [];
+    };
+  }, []);
 
   const teamStorageKey = `bidwar_fan_team_${tournamentId}`;
 
-  // Supported team selection (persisted per tournament)
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(() => {
-    try {
-      const saved = localStorage.getItem(teamStorageKey);
-      if (saved) return parseInt(saved, 10);
-    } catch {}
-    return teams[0]?.id ?? null;
-  });
-
-  useEffect(() => {
-    if (!selectedTeamId && teams.length > 0) {
-      setSelectedTeamId(teams[0].id);
-    }
-  }, [teams, selectedTeamId]);
-
-  const selectedTeam = useMemo(
-    () => teams.find((t) => t.id === selectedTeamId) ?? teams[0] ?? null,
-    [teams, selectedTeamId],
+  // NEVER auto-select teams[0]. Start null unless a saved valid ID exists.
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(() =>
+    tournamentId > 0 ? readSavedTeamId(`bidwar_fan_team_${tournamentId}`) : null,
   );
 
-  const handleSelectTeam = (id: number) => {
-    setSelectedTeamId(id);
-    try {
-      localStorage.setItem(teamStorageKey, id.toString());
-    } catch {}
-  };
+  // Re-read per-tournament preference on tournament switch
+  useEffect(() => {
+    setSelectedTeamId(tournamentId > 0 ? readSavedTeamId(teamStorageKey) : null);
+    setIsChangingTeam(false);
+    setMessages([]);
+    setHasUnread(false);
+    setSuccessBanner(null);
+    setErrorMessage(null);
+    setSendingIndex(null);
+    setLastSentIndex(null);
+    seenIdsRef.current.clear();
+  }, [tournamentId, teamStorageKey]);
+
+  // Validate saved selection against current tournament teams; clear stale/invalid IDs
+  useEffect(() => {
+    if (selectedTeamId == null || teams.length === 0) return;
+    const stillExists = teams.some((t) => t.id === selectedTeamId);
+    if (!stillExists) {
+      setSelectedTeamId(null);
+      try {
+        localStorage.removeItem(teamStorageKey);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [teams, selectedTeamId, teamStorageKey]);
+
+  const teamById = useMemo(() => {
+    const map = new Map<number, CheerTeam>();
+    for (const t of teams) map.set(t.id, t);
+    return map;
+  }, [teams]);
+
+  const selectedTeam = useMemo(
+    () => (selectedTeamId != null ? teamById.get(selectedTeamId) ?? null : null),
+    [teamById, selectedTeamId],
+  );
+
+  const handleSelectTeam = useCallback(
+    (id: number) => {
+      if (!teamById.has(id)) return;
+      setSelectedTeamId(id);
+      setIsChangingTeam(false);
+      setErrorMessage(null);
+      try {
+        localStorage.setItem(teamStorageKey, id.toString());
+      } catch {
+        // Private browsing / storage unavailable
+      }
+    },
+    [teamById, teamStorageKey],
+  );
 
   const presets = useMemo(() => {
     if (customPresets && Array.isArray(customPresets) && customPresets.length > 0) {
@@ -148,14 +256,6 @@ export function FanCheerWidget({
 
   // Honest in-memory live feed: starts empty until real server-confirmed cheers arrive
   const [messages, setMessages] = useState<FanCheerEntry[]>([]);
-
-  // Reset message feed when switching tournaments
-  useEffect(() => {
-    setMessages([]);
-    setHasUnread(false);
-    setErrorMessage(null);
-    seenIdsRef.current.clear();
-  }, [tournamentId]);
 
   // Listen for server-confirmed SSE cheers
   useEffect(() => {
@@ -172,14 +272,16 @@ export function FanCheerWidget({
         setHasUnread(true);
       }
 
-      const emojis = ["🔥", "💥", "🎯", "⚡", "👏", "🏆"];
-      const picked = emojis[Math.floor(Math.random() * emojis.length)];
-      const reactionId = `react-${Date.now()}-${Math.random()}`;
-      const leftPos = 15 + Math.random() * 70;
-      setFloatingReactions((prev) => [...prev.slice(-6), { id: reactionId, emoji: picked, left: leftPos }]);
-      window.setTimeout(() => {
-        setFloatingReactions((prev) => prev.filter((r) => r.id !== reactionId));
-      }, 2200);
+      if (!prefersReducedMotion) {
+        const emojis = ["🔥", "💥", "🎯", "⚡", "👏", "🏆"];
+        const picked = emojis[Math.floor(Math.random() * emojis.length)];
+        const reactionId = `react-${Date.now()}-${Math.random()}`;
+        const leftPos = 15 + Math.random() * 70;
+        setFloatingReactions((prev) => [...prev.slice(-6), { id: reactionId, emoji: picked, left: leftPos }]);
+        scheduleTimer(() => {
+          setFloatingReactions((prev) => prev.filter((r) => r.id !== reactionId));
+        }, 2000);
+      }
 
       if (soundEnabled) {
         playCheerChime();
@@ -188,7 +290,7 @@ export function FanCheerWidget({
 
     window.addEventListener("bidwar_fan_cheer", handleSseCheer);
     return () => window.removeEventListener("bidwar_fan_cheer", handleSseCheer);
-  }, [soundEnabled, isOpen]);
+  }, [soundEnabled, isOpen, prefersReducedMotion, scheduleTimer]);
 
   // Listen for programmatic open requests
   useEffect(() => {
@@ -200,11 +302,11 @@ export function FanCheerWidget({
     return () => window.removeEventListener("bidwar_open_cheer", handleOpen);
   }, []);
 
-  // Escape key & focus management for top-down dialog
+  // Escape key & focus management for dialog
   useEffect(() => {
     if (!isOpen) return;
     setHasUnread(false);
-    const focusTimer = window.setTimeout(() => {
+    const focusTimer = scheduleTimer(() => {
       closeButtonRef.current?.focus();
     }, 50);
 
@@ -219,63 +321,96 @@ export function FanCheerWidget({
       window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, scheduleTimer]);
 
   const closePanel = useCallback(() => {
     setIsOpen(false);
-    window.setTimeout(() => {
+    scheduleTimer(() => {
       fabButtonRef.current?.focus();
     }, 0);
-  }, []);
+  }, [scheduleTimer]);
 
-  // Auto-scroll chat feed
+  // Keep newest live cheer visible when messages arrive
   useEffect(() => {
-    if (scrollRef.current && isOpen) {
+    if (scrollRef.current && isOpen && messages.length > 0) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isOpen]);
 
-  // Dispatch cheer to server; only show in feed after server accepts
+  // Dispatch cheer preset to server; NO optimistic feed entry before server acceptance
   const sendCheer = useCallback(
-    async (text: string, presetIndex?: number) => {
-      if (!text.trim() || cooldown || isSending || !selectedTeam || tournamentId <= 0) return;
+    async (presetIndex: number) => {
+      if (!selectedTeam || cooldown || sendingIndex !== null || tournamentId <= 0) return;
 
-      setIsSending(true);
+      setSendingIndex(presetIndex);
       setErrorMessage(null);
+      setSuccessBanner(null);
 
       try {
-        const reactionId = presetIndex != null && presetIndex >= 0 ? presetIndex : 0;
         const res = await fetch(`/api/tournaments/${tournamentId}/cheer`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             teamId: selectedTeam.id,
-            reactionId: Math.min(reactionId, 9),
+            reactionId: Math.min(Math.max(presetIndex, 0), 9),
           }),
         });
 
+        const payload = await res.json().catch(() => ({}));
+
         if (!res.ok) {
-          const payload = await res.json().catch(() => ({}));
-          setErrorMessage(
-            typeof payload?.error === "string"
-              ? payload.error
-              : "Could not send cheer right now. Please wait a moment.",
-          );
+          if (res.status === 429) {
+            const waitSec =
+              typeof payload?.cooldownSeconds === "number" && payload.cooldownSeconds > 0
+                ? payload.cooldownSeconds
+                : 2;
+            setErrorMessage(`Hold on — wait ${waitSec}s before cheering again.`);
+            setCooldown(true);
+            scheduleTimer(() => setCooldown(false), waitSec * 1000);
+          } else {
+            setErrorMessage(
+              typeof payload?.error === "string"
+                ? payload.error
+                : "Could not send cheer right now. Please try again.",
+            );
+          }
           return;
+        }
+
+        // Immediate confirmation feedback (visual + optional sound)
+        setLastSentIndex(presetIndex);
+        setSuccessBanner(`Cheer sent for ${selectedTeam.name}!`);
+        scheduleTimer(() => setLastSentIndex(null), 900);
+        scheduleTimer(() => setSuccessBanner(null), 2600);
+
+        if (!prefersReducedMotion) {
+          const reactionId = `sent-${Date.now()}-${Math.random()}`;
+          const presetText = presets[presetIndex] ?? "🔥";
+          const emojiMatch = presetText.match(/\p{Extended_Pictographic}/u);
+          const emoji = emojiMatch ? emojiMatch[0] : "🔥";
+          setFloatingReactions((prev) => [
+            ...prev.slice(-6),
+            { id: reactionId, emoji, left: 25 + Math.random() * 50 },
+          ]);
+          scheduleTimer(() => {
+            setFloatingReactions((prev) => prev.filter((r) => r.id !== reactionId));
+          }, 1800);
         }
 
         if (soundEnabled) {
           playCheerChime();
         }
+
+        // Match backend default 2s cooldown (server remains authoritative)
         setCooldown(true);
-        window.setTimeout(() => setCooldown(false), 2000);
+        scheduleTimer(() => setCooldown(false), 2000);
       } catch {
-        setErrorMessage("Network error while sending cheer.");
+        setErrorMessage("Network error. Check your connection and try again.");
       } finally {
-        setIsSending(false);
+        setSendingIndex(null);
       }
     },
-    [cooldown, isSending, selectedTeam, tournamentId, soundEnabled],
+    [selectedTeam, cooldown, sendingIndex, tournamentId, soundEnabled, prefersReducedMotion, presets, scheduleTimer],
   );
 
   const recentMessage = messages[messages.length - 1];
@@ -283,30 +418,18 @@ export function FanCheerWidget({
   useEffect(() => {
     if (!recentMessage) return;
     setToastDismissed(false);
-    const t = window.setTimeout(() => setToastDismissed(true), 5000);
+    const t = scheduleTimer(() => setToastDismissed(true), 5000);
     return () => window.clearTimeout(t);
-  }, [recentMessage?.id]);
-
-  const momentumStats = useMemo(() => {
-    if (teams.length < 2 || messages.length === 0) return [];
-    const counts = new Map<number, number>();
-    for (const m of messages) {
-      counts.set(m.teamId, (counts.get(m.teamId) || 0) + 1);
-    }
-    const total = messages.length || 1;
-    return teams.slice(0, 4).map((t) => ({
-      team: t,
-      count: counts.get(t.id) || 0,
-      pct: Math.round(((counts.get(t.id) || 0) / total) * 100),
-    }));
-  }, [teams, messages]);
+  }, [recentMessage?.id, scheduleTimer]);
 
   if (!cheerEnabled) return null;
+
+  const showTeamPicker = teams.length > 0 && (!selectedTeam || isChangingTeam);
 
   return (
     <>
       {/* Subtle Non-Blocking Floating Reactions near top edge */}
-      {floatingReactions.length > 0 && (
+      {floatingReactions.length > 0 && !prefersReducedMotion && (
         <div className="pointer-events-none fixed inset-x-0 top-14 z-[60] h-16 overflow-hidden">
           {floatingReactions.map((r) => (
             <span
@@ -320,9 +443,9 @@ export function FanCheerWidget({
         </div>
       )}
 
-      {/* Ephemeral real cheer toast near top-right (non-blocking, auto-dismissed) */}
+      {/* Ephemeral real cheer toast near top-right when closed */}
       {!isOpen && recentMessage && !toastDismissed && (
-        <div className="fixed top-16 right-3 sm:right-5 z-30 max-w-[230px] rounded-xl border border-slate-200 bg-white/95 p-2.5 pr-7 shadow-lg backdrop-blur-md text-[11px] text-slate-900 dark:border-white/15 dark:bg-slate-950/92 dark:text-white">
+        <div className="fixed top-16 right-3 sm:right-5 z-30 max-w-[240px] rounded-xl border border-slate-200 bg-white/95 p-2.5 pr-7 shadow-lg backdrop-blur-md text-[11px] text-slate-900 dark:border-white/15 dark:bg-slate-950/92 dark:text-white">
           <button
             type="button"
             onClick={() => setToastDismissed(true)}
@@ -344,14 +467,16 @@ export function FanCheerWidget({
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: recentMessage.teamColor || "#f59e0b" }}
               />
-              <span className="truncate">{recentMessage.supporterLabel}</span>
+              <span className="truncate">
+                {teamById.get(recentMessage.teamId)?.name || recentMessage.teamName || recentMessage.supporterLabel}
+              </span>
             </div>
             <p className="truncate text-amber-600 dark:text-amber-300 font-medium">{recentMessage.message}</p>
           </button>
         </div>
       )}
 
-      {/* Persistent Circular Floating Action Button (Mobile above bottom nav + Desktop bottom-right) */}
+      {/* Persistent Circular Floating Action Button */}
       <button
         ref={fabButtonRef}
         type="button"
@@ -362,7 +487,8 @@ export function FanCheerWidget({
         aria-label="Open Cheer"
         aria-expanded={isOpen}
         className={cn(
-          "fixed z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 shadow-lg shadow-orange-500/30 border border-white/40 transition-transform hover:scale-105 active:scale-95 cursor-pointer",
+          "fixed z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 shadow-lg shadow-orange-500/30 border border-white/40 cursor-pointer",
+          !prefersReducedMotion && "transition-transform hover:scale-105 active:scale-95",
           "right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-5 sm:right-5",
         )}
       >
@@ -375,47 +501,60 @@ export function FanCheerWidget({
         )}
       </button>
 
-      {/* Top-Down Cheer Panel */}
+      {/* Top-Down Live Fan Cheer Drawer */}
       {isOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Live Fan Cheer"
-          className="fixed inset-0 z-50 flex items-start justify-center sm:justify-end bg-black/45 backdrop-blur-xs transition-all"
+          className="fixed inset-0 z-50 flex items-start justify-center sm:justify-end bg-black/45 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) closePanel();
           }}
         >
-          <div className="w-full sm:w-[400px] max-h-[82dvh] sm:max-h-[540px] sm:mt-4 sm:mr-5 rounded-b-3xl sm:rounded-3xl border border-slate-200 bg-white/98 dark:border-white/20 dark:bg-[#0e1726]/98 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white animate-in slide-in-from-top duration-200">
-            {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-slate-950/80 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shadow">
+          <div
+            className={cn(
+              "w-full sm:w-[400px] max-h-[88dvh] sm:max-h-[620px] sm:mt-4 sm:mr-5 rounded-b-3xl sm:rounded-3xl border border-slate-200 bg-white dark:border-white/15 dark:bg-[#0e1726] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white",
+              !prefersReducedMotion && "animate-in slide-in-from-top duration-200",
+            )}
+          >
+            {/* A. Compact Header */}
+            <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/10 dark:bg-slate-950/70 px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-8 w-8 shrink-0 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shadow-sm">
                   <Flame className="h-4 w-4 text-slate-950 fill-slate-950" />
                 </div>
-                <div>
-                  <h4 className="font-display font-black text-sm text-slate-900 dark:text-white">Live Fan Cheer</h4>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">Cheer live for your team</p>
+                <div className="min-w-0">
+                  <h4 className="font-display font-black text-sm leading-tight text-slate-900 dark:text-white">
+                    Live Fan Cheer
+                  </h4>
+                  <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+                    Back your team. Feel the crowd.
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 {onToggleSound && (
                   <button
                     type="button"
                     onClick={onToggleSound}
-                    className="p-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white cursor-pointer"
                     title={soundEnabled ? "Mute cheer chimes" : "Enable cheer chimes"}
                     aria-label={soundEnabled ? "Mute cheer chimes" : "Enable cheer chimes"}
                   >
-                    {soundEnabled ? <Volume2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <VolumeX className="h-4 w-4" />}
+                    {soundEnabled ? (
+                      <Volume2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <VolumeX className="h-4 w-4" />
+                    )}
                   </button>
                 )}
                 <button
                   ref={closeButtonRef}
                   type="button"
                   onClick={closePanel}
-                  className="p-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white cursor-pointer"
                   aria-label="Close cheer drawer"
                 >
                   <X className="h-4 w-4" />
@@ -423,154 +562,233 @@ export function FanCheerWidget({
               </div>
             </div>
 
-            {/* Team Picker Selector + Momentum Bar */}
-            {teams.length > 0 && (
-              <div className="border-b border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="flex flex-col gap-1.5 px-4 py-2.5 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">
-                    My Team
+            {/* Scrollable Body (keeps reactions reachable on short screens) */}
+            <div className="flex-1 overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {/* B. Live Crowd Activity (directly below header, compact empty state) */}
+              <section aria-label="Live crowd activity" className="border-b border-slate-200/80 dark:border-white/10 px-3.5 py-2.5">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                    Live Crowd
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {teams.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => handleSelectTeam(t.id)}
-                        className={cn(
-                          "shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold uppercase transition-all border flex items-center gap-1.5 cursor-pointer",
-                          t.id === selectedTeamId
-                            ? "bg-amber-500 text-slate-950 border-amber-400 font-black shadow-xs"
-                            : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10",
-                        )}
-                      >
-                        <span className="h-2 w-2 rounded-full shrink-0" style={{ background: t.color || "#f59e0b" }} />
-                        <span>{t.shortCode || t.name.slice(0, 4)}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {messages.length > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {messages.length}
+                    </span>
+                  )}
                 </div>
-                {momentumStats.length >= 2 && (
-                  <div className="px-4 pb-2">
-                    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                      {momentumStats.map((item) => (
-                        <div
-                          key={item.team.id}
-                          style={{
-                            width: `${Math.max(item.pct, 4)}%`,
-                            backgroundColor: item.team.color || "#f59e0b",
-                          }}
-                          className="h-full transition-all duration-500"
-                          title={`${item.team.name}: ${item.pct}% cheers`}
-                        />
-                      ))}
+
+                {messages.length === 0 ? (
+                  <div className="flex items-center gap-2.5 rounded-xl bg-slate-50/80 px-3 py-2.5 dark:bg-white/[0.03]">
+                    <MessageCircle className="h-5 w-5 shrink-0 text-amber-500/80" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                        The crowd is warming up
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                        Be the first to cheer!
+                      </p>
                     </div>
+                  </div>
+                ) : (
+                  <div
+                    ref={scrollRef}
+                    className="max-h-[156px] overflow-y-auto space-y-1.5 pr-0.5"
+                  >
+                    {messages.map((m) => {
+                      const isMyTeam = selectedTeam != null && m.teamId === selectedTeam.id;
+                      const fullTeamName =
+                        teamById.get(m.teamId)?.name || m.teamName || m.supporterLabel;
+                      return (
+                        <div
+                          key={m.id}
+                          className={cn(
+                            "rounded-xl px-2.5 py-2 text-xs border",
+                            isMyTeam
+                              ? "bg-amber-500/10 border-amber-500/30 dark:bg-amber-500/15"
+                              : "bg-slate-50 border-slate-200/80 dark:bg-white/[0.04] dark:border-white/10",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px]">
+                            <span className="flex items-center gap-1.5 font-bold min-w-0">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: m.teamColor || "#f59e0b" }}
+                              />
+                              <span className="truncate text-slate-900 dark:text-white">
+                                {fullTeamName}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-slate-400 tabular-nums">
+                              {new Date(m.timestamp).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs font-medium text-slate-700 dark:text-slate-200 break-words leading-snug">
+                            {m.message}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
-              </div>
-            )}
+              </section>
 
-            {/* Cheer Chat Feed (Honest empty state until real cheers arrive) */}
-            <div
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[140px] max-h-[240px]"
-            >
-              {messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <MessageCircle className="h-7 w-7 text-slate-300 dark:text-slate-600" />
-                  <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    No live cheers yet
+              {/* C. Team Selection (No auto-default; full team names) */}
+              <section aria-label="Choose your team" className="border-b border-slate-200/80 dark:border-white/10 px-3.5 py-3">
+                {teams.length === 0 ? (
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 text-center py-2">
+                    Team cheering will be available once teams are added.
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
-                    Pick a reaction below to cheer for your team.
-                  </p>
-                </div>
-              ) : (
-                messages.map((m) => {
-                  const isMyTeam = m.teamId === selectedTeamId;
-                  return (
-                    <div
-                      key={m.id}
-                      className={cn(
-                        "rounded-2xl p-2.5 text-xs border transition-all",
-                        isMyTeam
-                          ? "bg-amber-500/10 border-amber-500/30 ml-4"
-                          : "bg-slate-50 border-slate-200 text-slate-800 dark:bg-white/[0.04] dark:border-white/10 dark:text-slate-200 mr-4",
+                ) : showTeamPicker ? (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300">
+                        Choose your team
+                      </span>
+                      {selectedTeam && isChangingTeam && (
+                        <button
+                          type="button"
+                          onClick={() => setIsChangingTeam(false)}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                        >
+                          Cancel
+                        </button>
                       )}
-                    >
-                      <div className="flex items-center justify-between text-[10px] mb-1">
-                        <span className="font-bold flex items-center gap-1.5">
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: m.teamColor || "#f59e0b" }}
-                          />
-                          <span className="text-slate-900 dark:text-white font-bold">{m.supporterLabel}</span>
-                        </span>
-                        <span className="text-slate-400 text-[9px]">
-                          {new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                      </div>
-                      <p className="text-slate-700 dark:text-slate-200 font-medium break-words leading-relaxed">{m.message}</p>
                     </div>
-                  );
-                })
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5">
+                      {teams.map((t) => {
+                        const isSelected = t.id === selectedTeamId;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => handleSelectTeam(t.id)}
+                            aria-pressed={isSelected}
+                            className={cn(
+                              "flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold cursor-pointer transition-colors",
+                              isSelected
+                                ? "border-amber-500 bg-amber-500/15 text-slate-950 dark:text-white dark:bg-amber-500/20"
+                                : "border-slate-200 bg-white text-slate-800 hover:border-amber-400 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:bg-white/[0.08]",
+                            )}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <TeamBadge team={t} />
+                              <span className="leading-snug break-words">{t.name}</span>
+                            </span>
+                            {isSelected && (
+                              <Check className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : selectedTeam ? (
+                  <div className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 dark:bg-amber-500/15">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TeamBadge team={selectedTeam} size="md" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 leading-tight">
+                          Cheering for
+                        </p>
+                        <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug break-words">
+                          {selectedTeam.name}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsChangingTeam(true)}
+                      className="shrink-0 min-h-[44px] rounded-lg border border-amber-500/30 bg-white/80 px-3 text-[11px] font-bold text-slate-800 hover:bg-white dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-slate-900 cursor-pointer"
+                    >
+                      Change team
+                    </button>
+                  </div>
+                ) : null}
+              </section>
+
+              {/* D. Reaction Buttons (Primary, thumb-friendly 2-column grid) */}
+              {teams.length > 0 && (
+                <section aria-label="Send a cheer" className="px-3.5 pt-3 pb-1">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+                      Send a cheer
+                    </span>
+                    {!selectedTeam && (
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        Choose your team to cheer
+                      </span>
+                    )}
+                  </div>
+
+                  {successBanner && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="mb-2 flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300"
+                    >
+                      <Check className="h-4 w-4 shrink-0" />
+                      <span className="break-words">{successBanner}</span>
+                    </div>
+                  )}
+
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+                    >
+                      <span className="break-words">{errorMessage}</span>
+                      {!cooldown && selectedTeam && (
+                        <button
+                          type="button"
+                          onClick={() => setErrorMessage(null)}
+                          aria-label="Dismiss error"
+                          className="shrink-0 p-1 rounded-lg hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {presets.map((preset, idx) => {
+                      const isSendingThis = sendingIndex === idx;
+                      const isJustSent = lastSentIndex === idx;
+                      const isDisabled = !selectedTeam || cooldown || sendingIndex !== null;
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() => sendCheer(idx)}
+                          className={cn(
+                            "flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-center text-xs font-bold leading-snug break-words",
+                            !prefersReducedMotion && "transition-all duration-150",
+                            isJustSent
+                              ? "border-emerald-500 bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 scale-[0.97]"
+                              : selectedTeam && !isDisabled
+                                ? "border-amber-500/35 bg-amber-500/10 text-slate-900 hover:bg-amber-500/20 hover:border-amber-500 active:scale-[0.97] dark:bg-amber-500/12 dark:text-white dark:hover:bg-amber-500/25 cursor-pointer"
+                                : "border-slate-200 bg-slate-100/70 text-slate-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-500 cursor-not-allowed",
+                          )}
+                        >
+                          {isSendingThis ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-600 dark:text-amber-400" />
+                          ) : isJustSent ? (
+                            <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          ) : null}
+                          <span className="break-words">{preset}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
             </div>
-
-            {errorMessage && (
-              <div className="mx-4 mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                {errorMessage}
-              </div>
-            )}
-
-            {/* Quick Presets */}
-            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-100/60 dark:border-white/10 dark:bg-black/40">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {presets.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={cooldown || isSending}
-                    onClick={() => sendCheer(preset, idx)}
-                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/15 active:scale-95 disabled:opacity-50 cursor-pointer transition shadow-2xs"
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Input Form */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (customText.trim()) {
-                  sendCheer(customText);
-                  setCustomText("");
-                }
-              }}
-              className="flex items-center gap-2 p-3 border-t border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950"
-            >
-              <input
-                type="text"
-                value={customText}
-                onChange={(e) => setCustomText(e.target.value)}
-                maxLength={100}
-                placeholder={
-                  selectedTeam
-                    ? `Cheer for ${selectedTeam.shortCode || selectedTeam.name}...`
-                    : "Type a cheer..."
-                }
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-amber-400"
-              />
-              <button
-                type="submit"
-                disabled={!customText.trim() || cooldown || isSending}
-                aria-label="Send cheer"
-                className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2 text-xs font-black text-slate-950 shadow-md disabled:opacity-40 cursor-pointer"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </form>
           </div>
         </div>
       )}
