@@ -66,8 +66,7 @@ export function UnifiedModuleNav({
   }
 
   // ── AUCTION-ONLY INTELLIGENT BROADCAST NAVIGATION ──────────────────────────
-  // Never show scoring tabs (Overview/Matches/Standings/Leaders) for auction-only tournaments.
-  // Surface Floor / Purses / Squads / Sponsors directly in one clean primary bar.
+  // Surface Floor / Squad / Players / Sponsors directly in one clean primary bar.
   if (showAuctionTab && !showScoringTab) {
     const auctionTabs: Array<{
       id: AuctionViewTab;
@@ -83,15 +82,16 @@ export function UnifiedModuleNav({
         isLive: !isCompleted && (isAuctionLive || Boolean(auctionCounts?.isLive)),
       },
       {
-        id: "purses",
-        label: "Team Purses",
-        icon: Users,
+        id: "squad",
+        label: "Squad",
+        icon: Shield,
         count: auctionCounts?.teamsCount && auctionCounts.teamsCount > 0 ? auctionCounts.teamsCount : undefined,
       },
       {
-        id: "squads",
-        label: "Squads",
-        icon: Shield,
+        id: "players",
+        label: "Players",
+        icon: Users,
+        count: auctionCounts?.playersCount && auctionCounts.playersCount > 0 ? auctionCounts.playersCount : undefined,
       },
       {
         id: "sponsors",

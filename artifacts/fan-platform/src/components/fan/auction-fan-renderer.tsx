@@ -44,7 +44,9 @@ import {
 } from "./broadcast-primitives";
 import { useFanNavigation } from "./fan-navigation-context";
 import { AuctionSponsorsView } from "./auction-sponsors-view";
+import { AuctionPlayersView } from "./auction-players-view";
 import { parseSponsorLogos } from "@workspace/api-base/sponsor-priority";
+import { formatPlayerDisplayName, formatTeamDisplayName } from "@/lib/display-names";
 import {
   Dialog,
   DialogContent,
@@ -563,10 +565,10 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
   const [players, setPlayers] = useState<TournamentPlayer[]>([]);
 
   // 4. Active view tab & UI states (synced with FanNavigationContext in Auction-Only mode)
-  const [localView, setLocalView] = useState<"floor" | "purses" | "squads" | "sponsors">("floor");
+  const [localView, setLocalView] = useState<"floor" | "squad" | "players" | "sponsors">("floor");
   const activeView = nav.isAuctionOnly ? nav.activeAuctionView : localView;
   const setActiveView = useCallback(
-    (view: "floor" | "purses" | "squads" | "sponsors") => {
+    (view: "floor" | "squad" | "players" | "sponsors") => {
       if (nav.isAuctionOnly) {
         nav.onAuctionViewChange(view);
       } else {
@@ -575,7 +577,7 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
     },
     [nav]
   );
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [playersTeamFilterId, setPlayersTeamFilterId] = useState<number | null>(null);
   const [dismissedOutcomeKey, setDismissedOutcomeKey] = useState<string | null>(null);
   const [autoExpiredOutcomeKey, setAutoExpiredOutcomeKey] = useState<string | null>(null);
   const [bidDelta, setBidDelta] = useState<{ key: number; amount: number } | null>(null);
@@ -869,12 +871,10 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
     return teamPurses.reduce((acc, t) => acc + (t.purseUsed ?? 0), 0);
   }, [teamPurses]);
 
-  // Auto-select first team when entering Squads view from top/bottom nav
+  // Clear team filter when switching tournaments
   useEffect(() => {
-    if (activeView === "squads" && !selectedTeamId && teamPurses[0]) {
-      setSelectedTeamId(teamPurses[0].teamId);
-    }
-  }, [activeView, selectedTeamId, teamPurses]);
+    setPlayersTeamFilterId(null);
+  }, [tournamentId]);
 
   // Publish live auction counts to UnifiedModuleNav / MobileFanBottomNav
   const setNavAuctionCounts = nav.setAuctionCounts;
@@ -882,16 +882,13 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
   useEffect(() => {
     setNavAuctionCounts?.({
       teamsCount: teamPurses.length,
+      playersCount: players.length,
       sponsorsCount,
       isLive: live,
     });
-  }, [teamPurses.length, sponsorsCount, live, setNavAuctionCounts]);
+  }, [teamPurses.length, players.length, sponsorsCount, live, setNavAuctionCounts]);
 
-  // Selected team squad for inspector view
-  const currentSelectedTeam = selectedTeamId ? teamMap.get(selectedTeamId) : null;
-  const currentSelectedSquad = selectedTeamId ? teamPurchasedPlayers.get(selectedTeamId) || [] : [];
-
-  // Squad modal target team & players
+  // Selected team squad for legacy dialog compatibility (unused on Squad/Players)
   const modalTargetTeam = squadModalTeamId ? teamMap.get(squadModalTeamId) ?? null : null;
   const modalTargetSquad = squadModalTeamId ? teamPurchasedPlayers.get(squadModalTeamId) || [] : [];
 
@@ -971,35 +968,33 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
 
           <button
             type="button"
-            onClick={() => setActiveView("purses")}
+            onClick={() => setActiveView("squad")}
             className={cn(
               "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
-              activeView === "purses"
-                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            )}
-          >
-            <Users className="h-3.5 w-3.5 shrink-0" />
-            <span>Purses ({teamPurses.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!selectedTeamId && teamPurses[0]) {
-                setSelectedTeamId(teamPurses[0].teamId);
-              }
-              setActiveView("squads");
-            }}
-            className={cn(
-              "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
-              activeView === "squads"
+              activeView === "squad"
                 ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
             <Shield className="h-3.5 w-3.5 shrink-0" />
-            <span>Squads</span>
+            <span>Squad ({teamPurses.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPlayersTeamFilterId(null);
+              setActiveView("players");
+            }}
+            className={cn(
+              "shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer",
+              activeView === "players"
+                ? "bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950 font-black"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            )}
+          >
+            <Users className="h-3.5 w-3.5 shrink-0" />
+            <span>Players ({players.length})</span>
           </button>
 
           <button
@@ -1217,9 +1212,9 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                             size="md"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold text-white leading-snug break-words">{p.name}</p>
+                            <p className="text-sm font-bold text-white leading-snug break-words">{formatPlayerDisplayName(p.name)}</p>
                             <p className="text-[11px] text-slate-400 leading-snug break-words">
-                              {buyerTeam ? buyerTeam.teamName : p.role || "Player"}
+                              {buyerTeam ? formatTeamDisplayName(buyerTeam.teamName) : p.role || "Player"}
                             </p>
                             <p className="text-xs font-black text-amber-400">{inr(p.soldPrice)}</p>
                           </div>
@@ -1344,7 +1339,7 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                       </div>
 
                       <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight break-words uppercase tracking-tight">
-                        {currentPlayer.name || "Next Player"}
+                        {formatPlayerDisplayName(currentPlayer.name) || "Next Player"}
                       </h2>
 
                       {currentPlayer.role && (
@@ -1464,7 +1459,7 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
                           <div className="min-w-0 flex-1">
                             <p className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">High Bidder</p>
                             <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug break-words uppercase">
-                              {data.currentBidTeamName}
+                              {formatTeamDisplayName(data.currentBidTeamName)}
                             </p>
                           </div>
                         </motion.div>
@@ -1576,248 +1571,147 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
         </div>
       )}
 
-      {/* ── VIEW 2: TEAM PURSES DETAILED BREAKDOWN ────────────────────── */}
-      {activeView === "purses" && (
-        <section className="space-y-4">
+      {/* ── VIEW 2: SQUAD (TEAM PURSE & ACQUISITION OVERVIEW) ─────────── */}
+      {activeView === "squad" && (
+        <section className="space-y-4 pb-8">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-amber-500" />
-              Official Team Purses & Spending
-            </h3>
-            <span className="text-xs text-slate-400">Total Teams: {teamPurses.length}</span>
+            <h2 className="font-display text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Shield className="h-5 w-5 text-amber-500" />
+              <span>Squad</span>
+            </h2>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              {teamPurses.length} {teamPurses.length === 1 ? "Team" : "Teams"}
+            </span>
           </div>
 
           {teamPurses.length === 0 ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
               {isCompleted
-                ? "No franchise purses were recorded in this concluded auction archive."
-                : "Franchise purses will appear once teams are configured for this auction."}
+                ? "No franchise purse data was recorded in this concluded auction archive."
+                : "Teams and squad budgets will appear once teams are configured."}
             </div>
           ) : (
-          <div
-            className={cn(
-              "grid gap-4",
-              teamPurses.length === 1
-                ? "grid-cols-1"
-                : teamPurses.length === 2
-                ? "grid-cols-1 sm:grid-cols-2"
-                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-            )}
-          >
-            {teamPurses.map((team) => {
-              const boughtCount = team.playersBought ?? 0;
-              const totalBudget = team.effectiveCapacity || team.purse || team.originalPurse || 1;
-              const used = team.purseUsed ?? 0;
-              const remaining = Math.max(0, team.purseRemaining ?? (totalBudget - used));
-              const remainingPercent = Math.max(0, Math.min(100, Math.round((remaining / totalBudget) * 100)));
-              const hasBooster = Boolean(team.boosterTotal && team.boosterTotal > 0);
-              const isExhausted = remaining <= 0;
-              const fuelBarColor = isExhausted
-                ? "bg-slate-400 dark:bg-slate-600"
-                : remainingPercent < 15
-                ? "bg-rose-500"
-                : remainingPercent < 40
-                ? "bg-amber-500"
-                : "bg-emerald-500";
+            <div
+              className={cn(
+                "grid gap-3",
+                teamPurses.length === 1
+                  ? "grid-cols-1"
+                  : teamPurses.length === 2
+                    ? "grid-cols-1 sm:grid-cols-2"
+                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+              )}
+            >
+              {teamPurses.map((team) => {
+                const boughtCount = team.playersBought ?? 0;
+                const totalBudget = team.effectiveCapacity || team.purse || team.originalPurse || 1;
+                const used = team.purseUsed ?? 0;
+                const remaining = Math.max(0, team.purseRemaining ?? (totalBudget - used));
+                const remainingPercent = Math.max(0, Math.min(100, Math.round((remaining / totalBudget) * 100)));
+                const isExhausted = remaining <= 0;
+                const fuelBarColor = isExhausted
+                  ? "bg-slate-400 dark:bg-slate-600"
+                  : remainingPercent < 15
+                    ? "bg-rose-500"
+                    : remainingPercent < 40
+                      ? "bg-amber-500"
+                      : "bg-emerald-500";
 
-              return (
-                <div
-                  key={team.teamId}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#11192B]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {team.logoUrl ? (
-                        <img
-                          src={cldUrl(team.logoUrl, "teamLogo")}
-                          alt={team.teamName}
-                          className="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0 bg-white"
-                        />
-                      ) : (
-                        <div
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
-                          style={{ background: team.color || "#f59e0b" }}
-                        >
-                          {team.shortCode || team.teamName.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug break-words">
-                          {team.teamName}
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {boughtCount} {boughtCount === 1 ? "Player" : "Players"}
-                          {hasBooster ? " · Boosted" : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Remaining</p>
-                      <div className="flex items-center justify-end gap-1.5">
-                        {isExhausted && (
-                          <span className="rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-600 dark:text-slate-300">
-                            Out
-                          </span>
+                return (
+                  <div
+                    key={team.teamId}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300 dark:border-white/10 dark:bg-[#11192B]"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {team.logoUrl ? (
+                          <img
+                            src={cldUrl(team.logoUrl, "teamLogo")}
+                            alt={formatTeamDisplayName(team.teamName)}
+                            className="h-10 w-10 rounded-xl object-contain border border-slate-200 dark:border-white/10 shrink-0 bg-white p-0.5"
+                          />
+                        ) : (
+                          <div
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
+                            style={{ background: team.color || "#f59e0b" }}
+                          >
+                            {team.shortCode || formatTeamDisplayName(team.teamName).slice(0, 2)}
+                          </div>
                         )}
-                        <span
-                          className={cn(
-                            "font-display text-lg font-black tabular-nums",
-                            isExhausted
-                              ? "text-slate-400 dark:text-slate-500"
-                              : remainingPercent < 15
-                              ? "text-rose-500"
-                              : "text-amber-600 dark:text-amber-400"
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug break-words">
+                            {formatTeamDisplayName(team.teamName)}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {boughtCount} {boughtCount === 1 ? "Player" : "Players"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Remaining</p>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {isExhausted && (
+                            <span className="rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-600 dark:text-slate-300">
+                              Out
+                            </span>
                           )}
-                        >
-                          {inr(remaining)}
-                        </span>
+                          <span
+                            className={cn(
+                              "font-display text-lg font-black tabular-nums",
+                              isExhausted
+                                ? "text-slate-400 dark:text-slate-500"
+                                : remainingPercent < 15
+                                  ? "text-rose-500"
+                                  : "text-amber-600 dark:text-amber-400"
+                            )}
+                          >
+                            {inr(remaining)}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Slim usage bar */}
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div
-                      style={{ width: `${remainingPercent}%` }}
-                      className={cn("h-full rounded-full transition-all duration-500", fuelBarColor)}
-                    />
-                  </div>
+                    {/* Slim remaining budget bar */}
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <div
+                        style={{ width: `${remainingPercent}%` }}
+                        className={cn("h-full rounded-full transition-all duration-500", fuelBarColor)}
+                      />
+                    </div>
 
-                  <div className="mt-2.5 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setSquadModalTeamId(team.teamId)}
-                      className="text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 cursor-pointer"
-                    >
-                      Squad ({boughtCount}) →
-                    </button>
+                    <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                        Spent: {inr(used)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlayersTeamFilterId(team.teamId);
+                          setActiveView("players");
+                        }}
+                        className="font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 cursor-pointer"
+                      >
+                        View Players →
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
           )}
         </section>
       )}
 
-      {/* ── VIEW 3: TEAM-WISE PURCHASED PLAYERS (SQUADS) ────────────── */}
-      {activeView === "squads" && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Shield className="h-5 w-5 text-amber-500" />
-                Team Roster & Squad Inspector
-              </h3>
-              <p className="text-xs text-slate-400">Select any team to view their purchased players</p>
-            </div>
-
-            {/* Team selector pills */}
-            <div className="flex flex-wrap gap-1.5">
-              {teamPurses.map((t) => (
-                <button
-                  key={t.teamId}
-                  type="button"
-                  onClick={() => setSelectedTeamId(t.teamId)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-bold transition cursor-pointer",
-                    selectedTeamId === t.teamId
-                      ? "bg-amber-500 text-slate-950 font-black shadow-md"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10"
-                  )}
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ background: t.color || "#f59e0b" }} />
-                  <span>{t.shortCode || t.teamName}</span>
-                  <span className="text-[10px] opacity-75">({t.playersBought ?? 0})</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {currentSelectedTeam ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#131B2E]">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/5">
-                <div className="flex items-center gap-3">
-                  {currentSelectedTeam.logoUrl ? (
-                    <img
-                      src={cldUrl(currentSelectedTeam.logoUrl, "teamLogo")}
-                      alt={currentSelectedTeam.teamName}
-                      className="h-10 w-10 rounded-xl object-cover bg-white border border-slate-200 dark:border-white/10"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white"
-                      style={{ background: currentSelectedTeam.color || "#f59e0b" }}
-                    >
-                      {currentSelectedTeam.shortCode || currentSelectedTeam.teamName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div>
-                    <h4 className="font-display font-black text-base sm:text-lg text-slate-900 dark:text-white">
-                      {currentSelectedTeam.teamName}
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {currentSelectedSquad.length} {currentSelectedSquad.length === 1 ? "Player" : "Players"} · Purse Left: {inr(currentSelectedTeam.purseRemaining)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {currentSelectedSquad.length > 0 ? (
-                <div
-                  className={cn(
-                    "grid gap-3",
-                    currentSelectedSquad.length === 1
-                      ? "grid-cols-1"
-                      : currentSelectedSquad.length === 2
-                      ? "grid-cols-1 sm:grid-cols-2"
-                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                  )}
-                >
-                  {currentSelectedSquad.map((player) => (
-                    <div
-                      key={player.id}
-                      className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 dark:border-white/5 dark:bg-white/[0.02]"
-                    >
-                      <PlayerAvatar
-                        src={player.photoUrl ? cldUrl(player.photoUrl, "thumbnail") : null}
-                        name={player.name}
-                        jerseyNumber={player.jerseyNumber}
-                        accentColor={currentSelectedTeam.color}
-                        size="md"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-1.5">
-                          <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug break-words">{player.name}</p>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                            {player.status === "retained" ? "Retained" : "Bought"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 capitalize">{player.role || "Squad Player"}</p>
-                        <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-0.5">
-                          {inr(player.soldPrice || player.retainedPrice || player.basePrice)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-8 text-center text-xs text-slate-500">
-                  This team has not acquired any players under the hammer yet.
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#131B2E]">
-              {teamPurses.length === 0
-                ? isCompleted
-                  ? "No franchise rosters were recorded in this concluded auction archive."
-                  : "Franchise rosters will appear once teams join the auction."
-                : "Please choose a team above to view their squad details."}
-            </div>
-          )}
-        </section>
+      {/* ── VIEW 3: GLOBAL SEARCHABLE PLAYERS DIRECTORY ───────────────── */}
+      {activeView === "players" && (
+        <AuctionPlayersView
+          players={players}
+          teamMap={teamMap}
+          selectedTeamFilterId={playersTeamFilterId}
+          onClearTeamFilter={() => setPlayersTeamFilterId(null)}
+          auctionUnit={auctionUnit}
+          isCompleted={isCompleted}
+        />
       )}
 
       {/* ── VIEW 4: SPONSORS DIRECTORY ────────────────────────────────── */}
@@ -1827,17 +1721,6 @@ export function AuctionFanRenderer({ tournamentId, sponsorLogos, tournamentName 
           tournamentName={tournamentName}
         />
       )}
-
-      {/* ── INTERACTIVE SQUAD SHEET DIALOG ────────────────────────────── */}
-      <TeamSquadDialog
-        isOpen={squadModalTeamId != null}
-        onClose={() => setSquadModalTeamId(null)}
-        team={modalTargetTeam}
-        squad={modalTargetSquad}
-        allTeams={teamPurses}
-        onSelectTeam={(teamId) => setSquadModalTeamId(teamId)}
-        auctionUnit={auctionUnit}
-      />
     </div>
   );
 }

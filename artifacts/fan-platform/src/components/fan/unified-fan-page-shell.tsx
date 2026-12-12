@@ -437,50 +437,54 @@ export function UnifiedFanPageShell({
   );
 }
 
-/** Loading Skeleton for the Unified Fan Page Shell */
+/** Loading Skeleton for the Unified Fan Page Shell (theme-aware from frame 0) */
 export function UnifiedFanPageLoadingSkeleton() {
   useEffect(() => {
     syncDocumentSurfaceTheme();
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0B101B] flex flex-col p-4 sm:p-6 lg:p-8 space-y-6" aria-busy="true" aria-label="Loading tournament fan page">
+    <div
+      className="min-h-screen bg-[#f4f6fb] dark:bg-[#070B14] flex flex-col p-4 sm:p-6 lg:p-8 space-y-6"
+      aria-busy="true"
+      aria-label="Loading tournament fan page"
+    >
       {/* Header Bar Skeleton */}
-      <div className="max-w-7xl mx-auto w-full flex items-center justify-between border-b border-white/[0.08] pb-4">
+      <div className="max-w-7xl mx-auto w-full flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-4">
         <div className="flex items-center gap-3">
-          <Skeleton className="h-8 w-24 rounded-lg bg-white/10" />
+          <Skeleton className="h-8 w-24 rounded-lg bg-slate-200/80 dark:bg-white/10" />
           <div className="space-y-1.5">
-            <Skeleton className="h-4 w-48 rounded bg-white/10" />
-            <Skeleton className="h-3 w-28 rounded bg-white/5" />
+            <Skeleton className="h-4 w-48 rounded bg-slate-200/80 dark:bg-white/10" />
+            <Skeleton className="h-3 w-28 rounded bg-slate-200/60 dark:bg-white/5" />
           </div>
         </div>
         <div className="flex gap-2">
-          <Skeleton className="h-9 w-9 rounded-xl bg-white/10" />
-          <Skeleton className="h-9 w-20 rounded-xl bg-white/10" />
+          <Skeleton className="h-9 w-9 rounded-xl bg-slate-200/80 dark:bg-white/10" />
+          <Skeleton className="h-9 w-20 rounded-xl bg-slate-200/80 dark:bg-white/10" />
         </div>
       </div>
 
       {/* Module Navigation Tabs Skeleton */}
       <div className="flex justify-center py-2">
-        <Skeleton className="h-11 w-64 rounded-2xl bg-white/5" />
+        <Skeleton className="h-11 w-64 rounded-2xl bg-slate-200/60 dark:bg-white/5" />
       </div>
 
       {/* Main Workspace Skeleton */}
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
         <div className="lg:col-span-2 space-y-4">
-          <Skeleton className="h-64 sm:h-96 w-full rounded-2xl bg-white/[0.04] border border-white/[0.08]" />
-          <Skeleton className="h-28 w-full rounded-2xl bg-white/[0.04] border border-white/[0.08]" />
+          <Skeleton className="h-64 sm:h-96 w-full rounded-2xl bg-white border border-slate-200/80 dark:bg-white/[0.04] dark:border-white/[0.08]" />
+          <Skeleton className="h-28 w-full rounded-2xl bg-white border border-slate-200/80 dark:bg-white/[0.04] dark:border-white/[0.08]" />
         </div>
         <div className="space-y-4">
-          <Skeleton className="h-48 w-full rounded-2xl bg-white/[0.04] border border-white/[0.08]" />
-          <Skeleton className="h-48 w-full rounded-2xl bg-white/[0.04] border border-white/[0.08]" />
+          <Skeleton className="h-48 w-full rounded-2xl bg-white border border-slate-200/80 dark:bg-white/[0.04] dark:border-white/[0.08]" />
+          <Skeleton className="h-48 w-full rounded-2xl bg-white border border-slate-200/80 dark:bg-white/[0.04] dark:border-white/[0.08]" />
         </div>
       </div>
     </div>
   );
 }
 
-/** Error / Unavailable State for Unified Fan Page */
+/** Error / Unavailable State for Unified Fan Page (theme-aware) */
 export function UnifiedFanPageErrorState({
   title = "Tournament Unavailable",
   message = "This tournament fan experience is currently unavailable or has not been configured.",
@@ -495,14 +499,14 @@ export function UnifiedFanPageErrorState({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0B101B] flex flex-col items-center justify-center p-6 text-center">
-      <div className="max-w-md w-full p-8 rounded-3xl bg-[#131B2E] border border-white/10 shadow-2xl space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+    <div className="min-h-screen bg-[#f4f6fb] dark:bg-[#070B14] flex flex-col items-center justify-center p-6 text-center">
+      <div className="max-w-md w-full p-8 rounded-3xl bg-white border border-slate-200 shadow-lg dark:bg-[#131B2E] dark:border-white/10 dark:shadow-2xl space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-600 dark:text-amber-400">
           <AlertTriangle className="w-7 h-7" />
         </div>
         <div className="space-y-2">
-          <h2 className="font-display font-black text-xl !text-white tracking-wide">{title}</h2>
-          <p className="text-sm text-slate-400 leading-relaxed">{message}</p>
+          <h2 className="font-display font-black text-xl text-slate-900 dark:text-white tracking-wide">{title}</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{message}</p>
         </div>
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           {onRetry && (
@@ -516,7 +520,7 @@ export function UnifiedFanPageErrorState({
           )}
           <Link
             href="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-white/[0.06] text-slate-300 font-semibold text-xs hover:text-white hover:bg-white/10 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300 font-semibold text-xs dark:hover:text-white dark:hover:bg-white/10 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Platform Home</span>

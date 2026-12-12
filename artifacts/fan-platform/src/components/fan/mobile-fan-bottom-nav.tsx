@@ -58,7 +58,7 @@ export function MobileFanBottomNav({
 }: MobileFanBottomNavProps) {
   const isAuctionOnly = showAuctionTab && !showScoringTab;
 
-  // ── AUCTION-ONLY MOBILE THUMB BAR: Floor / Purses / Squads / Sponsors ──
+  // ── AUCTION-ONLY MOBILE THUMB BAR: Floor / Squad / Players / Sponsors ──
   if (isAuctionOnly) {
     const auctionItems: Array<{
       id: AuctionViewTab;
@@ -72,8 +72,8 @@ export function MobileFanBottomNav({
         icon: Gavel,
         isLive: !isCompleted && (isAuctionLive || Boolean(auctionCounts?.isLive)),
       },
-      { id: "purses", label: "Purses", icon: Users },
-      { id: "squads", label: "Squads", icon: Shield },
+      { id: "squad", label: "Squad", icon: Shield },
+      { id: "players", label: "Players", icon: Users },
       { id: "sponsors", label: "Sponsors", icon: Award },
     ];
 

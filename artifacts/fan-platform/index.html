@@ -21,6 +21,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+    <style>
+      html { background-color: #f4f6fb; color-scheme: light; }
+      html.dark { background-color: #070B14; color-scheme: dark; }
+      body { background-color: inherit; margin: 0; }
+    </style>
     <script>
       (function() {
         try {
@@ -35,14 +40,17 @@
               localStorage.removeItem('bidwar_fan_theme_pref');
             }
           }
-          document.documentElement.className = theme;
-          document.documentElement.setAttribute('data-theme', theme);
+          var root = document.documentElement;
+          root.className = theme;
+          root.setAttribute('data-theme', theme);
+          root.style.backgroundColor = theme === 'dark' ? '#070B14' : '#f4f6fb';
+          root.style.colorScheme = theme;
           if (theme === 'light') {
-            document.documentElement.classList.add('light');
-            document.documentElement.classList.remove('dark');
+            root.classList.add('light');
+            root.classList.remove('dark');
           } else {
-            document.documentElement.classList.add('dark');
-            document.documentElement.classList.remove('light');
+            root.classList.add('dark');
+            root.classList.remove('light');
           }
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
@@ -51,6 +59,8 @@
         } catch (e) {
           document.documentElement.className = 'light';
           document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.style.backgroundColor = '#f4f6fb';
+          document.documentElement.style.colorScheme = 'light';
         }
       })();
     </script>

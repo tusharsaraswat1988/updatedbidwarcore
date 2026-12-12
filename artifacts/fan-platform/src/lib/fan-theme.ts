@@ -69,9 +69,12 @@ export function persistFanThemePreference(
 
 export function applyFanDocumentTheme(next: FanTheme): void {
   if (typeof document === "undefined") return;
+  const bg = next === "dark" ? FAN_DARK_THEME_COLOR : FAN_LIGHT_THEME_COLOR;
   const targets = [document.documentElement, document.body].filter(Boolean);
   for (const el of targets) {
     el.setAttribute("data-theme", next);
+    el.style.backgroundColor = bg;
+    el.style.colorScheme = next;
     if (next === "light") {
       el.classList.add("light");
       el.classList.remove("dark");
@@ -82,9 +85,6 @@ export function applyFanDocumentTheme(next: FanTheme): void {
   }
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
-    themeColorMeta.setAttribute(
-      "content",
-      next === "dark" ? FAN_DARK_THEME_COLOR : FAN_LIGHT_THEME_COLOR,
-    );
+    themeColorMeta.setAttribute("content", bg);
   }
 }

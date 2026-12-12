@@ -10,7 +10,12 @@ import {
   UnifiedFanPageErrorState,
 } from "@/components/fan/unified-fan-page-shell";
 import type { FanNavSection, FanModuleTab } from "@/components/fan/unified-module-nav";
-import { FanNavigationContext, type AuctionViewTab, type AuctionNavCounts } from "@/components/fan/fan-navigation-context";
+import {
+  FanNavigationContext,
+  resolveCanonicalAuctionView,
+  type AuctionViewTab,
+  type AuctionNavCounts,
+} from "@/components/fan/fan-navigation-context";
 import { AuctionFanRenderer } from "@/components/fan/auction-fan-renderer";
 import { CricketFanRenderer } from "@/components/fan/cricket-fan-renderer";
 import { BadmintonFanRenderer } from "@/components/fan/badminton-fan-renderer";
@@ -171,16 +176,31 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
   const showStandingsTab = showScoringTab && sport === "cricket";
   const showLeadersTab = showScoringTab && sport === "cricket";
 
-  // Auction sub-view state (?view=floor|purses|squads|sponsors), safely migrating legacy ?view=lots
+  // Auction sub-view state (?view=floor|squad|players|sponsors) with legacy URL migration
   const [activeAuctionView, setActiveAuctionView] = useState<AuctionViewTab>(() => {
     if (typeof window === "undefined") return "floor";
     try {
-      const v = (new URLSearchParams(window.location.search).get("view") || "").toLowerCase();
-      if (v === "purses" || v === "squads" || v === "sponsors" || v === "floor") return v;
-      if (v === "lots") return "sponsors";
+      const v = new URLSearchParams(window.location.search).get("view") || "";
+      return resolveCanonicalAuctionView(v).view;
     } catch {}
     return "floor";
   });
+
+  // Replace legacy ?view= query params with canonical URL without breaking history
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      const raw = url.searchParams.get("view") || "";
+      if (!raw) return;
+      const { view, migrated } = resolveCanonicalAuctionView(raw);
+      if (migrated) {
+        url.searchParams.set("view", view);
+        window.history.replaceState({ ...(window.history.state || {}), view }, "", url.toString());
+        setActiveAuctionView(view);
+      }
+    } catch {}
+  }, []);
   const [auctionCounts, setAuctionCounts] = useState<AuctionNavCounts | undefined>(undefined);
 
   const handleAuctionViewChange = useCallback((nextView: AuctionViewTab) => {
@@ -301,11 +321,15 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
     function handlePopState(event: PopStateEvent) {
       try {
         const urlParams = new URLSearchParams(window.location.search);
-        const urlView = (urlParams.get("view") || "").toLowerCase();
-        if (urlView === "purses" || urlView === "squads" || urlView === "sponsors" || urlView === "floor") {
-          setActiveAuctionView(urlView);
-        } else if (urlView === "lots") {
-          setActiveAuctionView("sponsors");
+        const rawView = urlParams.get("view") || "";
+        if (rawView) {
+          const { view, migrated } = resolveCanonicalAuctionView(rawView);
+          setActiveAuctionView(view);
+          if (migrated) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", view);
+            window.history.replaceState({ ...(window.history.state || {}), view }, "", url.toString());
+          }
         }
 
         if (isAuctionOnly) {

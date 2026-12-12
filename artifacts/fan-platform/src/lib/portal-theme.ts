@@ -149,6 +149,12 @@ export function getPortalThemeClass(pathname?: string): string {
     }
   }
 
+  const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+  const isFan = currentPath.includes("/fan") || currentPath === "/" || /^\/[A-Za-z0-9_-]{4,24}$/.test(currentPath);
+  if (isFan) {
+    return resolveFanThemePreference() === "dark" ? "lovable-theme dark" : "lovable-theme light";
+  }
+
   return "lovable-theme dark";
 }
 

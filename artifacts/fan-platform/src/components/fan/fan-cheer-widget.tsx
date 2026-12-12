@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
+import { formatTeamDisplayName } from "@/lib/display-names";
 
 export interface CheerTeam {
   id: number;
@@ -379,7 +380,7 @@ export function FanCheerWidget({
 
         // Immediate confirmation feedback (visual + optional sound)
         setLastSentIndex(presetIndex);
-        setSuccessBanner(`Cheer sent for ${selectedTeam.name}!`);
+        setSuccessBanner(`Cheer sent for ${formatTeamDisplayName(selectedTeam.name)}!`);
         scheduleTimer(() => setLastSentIndex(null), 900);
         scheduleTimer(() => setSuccessBanner(null), 2600);
 
@@ -468,7 +469,9 @@ export function FanCheerWidget({
                 style={{ backgroundColor: recentMessage.teamColor || "#f59e0b" }}
               />
               <span className="truncate">
-                {teamById.get(recentMessage.teamId)?.name || recentMessage.teamName || recentMessage.supporterLabel}
+                {formatTeamDisplayName(
+                  teamById.get(recentMessage.teamId)?.name || recentMessage.teamName || recentMessage.supporterLabel,
+                )}
               </span>
             </div>
             <p className="truncate text-amber-600 dark:text-amber-300 font-medium">{recentMessage.message}</p>
@@ -597,8 +600,9 @@ export function FanCheerWidget({
                   >
                     {messages.map((m) => {
                       const isMyTeam = selectedTeam != null && m.teamId === selectedTeam.id;
-                      const fullTeamName =
-                        teamById.get(m.teamId)?.name || m.teamName || m.supporterLabel;
+                      const fullTeamName = formatTeamDisplayName(
+                        teamById.get(m.teamId)?.name || m.teamName || m.supporterLabel,
+                      );
                       return (
                         <div
                           key={m.id}
@@ -676,7 +680,7 @@ export function FanCheerWidget({
                           >
                             <span className="flex items-center gap-2 min-w-0">
                               <TeamBadge team={t} />
-                              <span className="leading-snug break-words">{t.name}</span>
+                              <span className="leading-snug break-words">{formatTeamDisplayName(t.name)}</span>
                             </span>
                             {isSelected && (
                               <Check className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -695,7 +699,7 @@ export function FanCheerWidget({
                           Cheering for
                         </p>
                         <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug break-words">
-                          {selectedTeam.name}
+                          {formatTeamDisplayName(selectedTeam.name)}
                         </p>
                       </div>
                     </div>
