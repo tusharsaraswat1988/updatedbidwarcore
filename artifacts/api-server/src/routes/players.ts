@@ -1159,6 +1159,13 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       const updates = buildClosedPublicRegistrationProfileUpdates(
         {
           role: d.role,
+          canBat: d.canBat,
+          canBowl: d.canBowl,
+          canKeep: d.canKeep,
+          battingHand: d.battingHand,
+          battingSpecialization: d.battingSpecialization,
+          bowlingArm: d.bowlingArm,
+          bowlingSpecialization: d.bowlingSpecialization,
           photoUrl: d.photoUrl,
           photoPublicId: d.photoPublicId,
         },
@@ -1235,9 +1242,19 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
         paymentFields,
         existing,
       ),
-      battingStyle: legacySpecFields.battingStyle,
+      ...(d.canBat !== undefined ? { canBat: d.canBat } : {}),
+      ...(d.canBowl !== undefined ? { canBowl: d.canBowl } : {}),
+      ...(d.canKeep !== undefined ? { canKeep: d.canKeep } : {}),
+      ...(d.battingHand !== undefined ? { battingHand: d.battingHand } : {}),
+      ...(d.battingSpecialization !== undefined ? { battingSpecialization: d.battingSpecialization } : {}),
+      ...(d.bowlingArm !== undefined ? { bowlingArm: d.bowlingArm } : {}),
+      ...(d.bowlingSpecialization !== undefined ? { bowlingSpecialization: d.bowlingSpecialization } : {}),
+      battingStyle: (d.battingHand !== undefined ? d.battingHand : null) ?? legacySpecFields.battingStyle,
       bowlingStyle: legacySpecFields.bowlingStyle,
-      specialization: legacySpecFields.specialization,
+      specialization:
+        (d.battingSpecialization !== undefined ? d.battingSpecialization : null) ??
+        (d.bowlingSpecialization !== undefined ? d.bowlingSpecialization : null) ??
+        legacySpecFields.specialization,
       ...(categoryIdForUpdate !== undefined ? { categoryId: categoryIdForUpdate } : {}),
       customAnswersJson: customAnswersValidation.sanitizedAnswers,
     };

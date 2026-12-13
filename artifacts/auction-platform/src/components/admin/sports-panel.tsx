@@ -1007,7 +1007,7 @@ export function SportsPanel() {
               </button>
             </div>
           </div>
-          <CricketConfigPanel onRolesChanged={() => void fetchSports()} />
+          <CricketConfigPanel onRolesChanged={() => void load()} />
         </div>
       ) : (
       <>

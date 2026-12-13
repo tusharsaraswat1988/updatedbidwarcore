@@ -655,10 +655,24 @@ export default function PlayerRegister() {
             } else if (tournamentLookup.player) {
               setVerificationRequired(false);
               setExistingRegistration(tournamentLookup.player);
-              const tp = tournamentLookup.player;
+              const tp = tournamentLookup.player as any;
               const before = formRef.current;
               const after = mergeTournamentProfile(before, tp);
-              setForm(prev => mergeTournamentProfile(prev, tp));
+              setManualCapOverrides({
+                batting: typeof tp.canBat === "boolean",
+                bowling: typeof tp.canBowl === "boolean",
+                wicketkeeping: typeof tp.canKeep === "boolean",
+              });
+              setForm(prev => ({
+                ...mergeTournamentProfile(prev, tp),
+                canBat: typeof tp.canBat === "boolean" ? tp.canBat : null,
+                canBowl: typeof tp.canBowl === "boolean" ? tp.canBowl : null,
+                canKeep: typeof tp.canKeep === "boolean" ? tp.canKeep : null,
+                battingHand: tp.battingHand ?? tp.battingStyle ?? prev.battingHand,
+                battingSpecialization: tp.battingSpecialization ?? prev.battingSpecialization,
+                bowlingArm: tp.bowlingArm ?? prev.bowlingArm,
+                bowlingSpecialization: tp.bowlingSpecialization ?? prev.bowlingSpecialization,
+              }));
               armAutofill(gen, tp.id, before, after);
             }
           } else if (globalRes) {
@@ -744,10 +758,24 @@ export default function PlayerRegister() {
       setOtpCode("");
       setErrorMsg(null);
       setExistingRegistration(data.player);
-      const tp = data.player as GlobalPlayerLookup;
+      const tp = data.player as any;
       const before = formRef.current;
       const after = mergeTournamentProfile(before, tp);
-      setForm(prev => mergeTournamentProfile(prev, tp));
+      setManualCapOverrides({
+        batting: typeof tp.canBat === "boolean",
+        bowling: typeof tp.canBowl === "boolean",
+        wicketkeeping: typeof tp.canKeep === "boolean",
+      });
+      setForm(prev => ({
+        ...mergeTournamentProfile(prev, tp),
+        canBat: typeof tp.canBat === "boolean" ? tp.canBat : null,
+        canBowl: typeof tp.canBowl === "boolean" ? tp.canBowl : null,
+        canKeep: typeof tp.canKeep === "boolean" ? tp.canKeep : null,
+        battingHand: tp.battingHand ?? tp.battingStyle ?? prev.battingHand,
+        battingSpecialization: tp.battingSpecialization ?? prev.battingSpecialization,
+        bowlingArm: tp.bowlingArm ?? prev.bowlingArm,
+        bowlingSpecialization: tp.bowlingSpecialization ?? prev.bowlingSpecialization,
+      }));
       armAutofill(gen, tp.id, before, after);
     } catch {
       setOtpError("Verification failed. Please try again.");
@@ -1379,7 +1407,9 @@ export default function PlayerRegister() {
                   setForm({
                     name: "", mobileNumber: "", email: "", city: "", role: "", age: "", gender: "", jerseyNumber: "", jerseySize: "", lowerSize: "",
                     achievements: "", availabilityDates: "",
-                    cricheroUrl: "", photoUrl: "", photoPublicId: "", battingStyle: "", bowlingStyle: "", specialization: "", categoryId: "", teamId: "",
+                    cricheroUrl: "", photoUrl: "", photoPublicId: "", battingStyle: "", bowlingStyle: "", specialization: "",
+                    canBat: null, canBowl: null, canKeep: null, battingHand: "", battingSpecialization: "", bowlingArm: "", bowlingSpecialization: "",
+                    categoryId: "", teamId: "",
                   });
                   setSpecSelections({});
                 }}
