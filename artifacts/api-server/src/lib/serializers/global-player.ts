@@ -46,6 +46,13 @@ export function publicGlobalPlayerIdentitySearchSerializer(row: {
   basePrice: number | null;
   appearanceCount: number;
   sport?: string | null;
+  canBat?: boolean | null;
+  canBowl?: boolean | null;
+  canKeep?: boolean | null;
+  battingHand?: string | null;
+  battingSpecialization?: string | null;
+  bowlingArm?: string | null;
+  bowlingSpecialization?: string | null;
   battingStyle?: string | null;
   bowlingStyle?: string | null;
   specialization?: string | null;
@@ -68,6 +75,13 @@ export function publicGlobalPlayerIdentitySearchSerializer(row: {
     basePrice: row.basePrice,
     appearanceCount: row.appearanceCount,
     sport: row.sport ?? null,
+    canBat: row.canBat ?? null,
+    canBowl: row.canBowl ?? null,
+    canKeep: row.canKeep ?? null,
+    battingHand: row.battingHand ?? null,
+    battingSpecialization: row.battingSpecialization ?? null,
+    bowlingArm: row.bowlingArm ?? null,
+    bowlingSpecialization: row.bowlingSpecialization ?? null,
     battingStyle: row.battingStyle ?? null,
     bowlingStyle: row.bowlingStyle ?? null,
     specialization: row.specialization ?? null,
@@ -101,6 +115,13 @@ export function publicGlobalPlayerSearchSerializer(row: {
   gender: string | null;
   role: string | null;
   photoUrl: string | null;
+  canBat?: boolean | null;
+  canBowl?: boolean | null;
+  canKeep?: boolean | null;
+  battingHand?: string | null;
+  battingSpecialization?: string | null;
+  bowlingArm?: string | null;
+  bowlingSpecialization?: string | null;
   battingStyle: string | null;
   bowlingStyle: string | null;
   specialization: string | null;
@@ -122,6 +143,13 @@ export function publicGlobalPlayerSearchSerializer(row: {
     gender: row.gender,
     role: row.role,
     photoUrl: row.photoUrl,
+    canBat: row.canBat ?? null,
+    canBowl: row.canBowl ?? null,
+    canKeep: row.canKeep ?? null,
+    battingHand: row.battingHand ?? null,
+    battingSpecialization: row.battingSpecialization ?? null,
+    bowlingArm: row.bowlingArm ?? null,
+    bowlingSpecialization: row.bowlingSpecialization ?? null,
     battingStyle: row.battingStyle,
     bowlingStyle: row.bowlingStyle,
     specialization: row.specialization,

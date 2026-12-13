@@ -43,6 +43,8 @@ import {
   calculatePurseDistribution40_40_20,
   computeDraftPoolScarcity,
   computeBudgetSimulation,
+  computeCricketPoolIntelligence,
+  playerMatchesCricketCapabilityOrRole,
 } from "@/lib/war-room-engine";
 
 interface TeamProps {
@@ -339,6 +341,11 @@ export function PreAuctionWarRoom({
     });
   }, [availablePlayers, teamsCount, sportName, blueprintRules]);
 
+  const cricketPoolIntel = useMemo(() => {
+    if (!sportName.toLowerCase().includes("cricket")) return null;
+    return computeCricketPoolIntelligence(availablePlayers);
+  }, [availablePlayers, sportName]);
+
   // Target shortlist
   const targetedPlayers = useMemo(() => {
     return (allPlayers ?? []).filter((p) => targetIds.includes(p.id));
@@ -413,8 +420,15 @@ export function PreAuctionWarRoom({
         return targetIds.includes(p.id);
       }
       if (roleFilter !== "all") {
+        const rf = roleFilter.toLowerCase();
         const norm = normalizeSportRole(p.role, sportName).toLowerCase();
-        if (!norm.includes(roleFilter.toLowerCase())) return false;
+        const isCricketSport = sportName.toLowerCase().includes("cricket");
+        const matchesCap =
+          isCricketSport &&
+          ((rf === "keeper" && (p as any).canKeep === true) ||
+            (rf === "batter" && (p as any).canBat === true) ||
+            (rf === "bowler" && (p as any).canBowl === true));
+        if (!norm.includes(rf) && !matchesCap) return false;
       }
 
       return true;
@@ -547,7 +561,7 @@ export function PreAuctionWarRoom({
         {tab === "blueprint" && (() => {
           const missingRoles = adaptiveBlueprintRules.filter((rule) => {
             const cnt = myRoster.filter(
-              (p) => !p.isNonPlayingMember && normalizeSportRole(p.role, sportName) === rule.role
+              (p) => !p.isNonPlayingMember && playerMatchesCricketCapabilityOrRole(p, rule.role, sportName)
             ).length;
             return cnt < rule.min;
           });
@@ -615,7 +629,7 @@ export function PreAuctionWarRoom({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {adaptiveBlueprintRules.map((rule) => {
                   const rolePlayers = myRoster.filter(
-                    (p) => !p.isNonPlayingMember && normalizeSportRole(p.role, sportName) === rule.role
+                    (p) => !p.isNonPlayingMember && playerMatchesCricketCapabilityOrRole(p, rule.role, sportName)
                   );
                   const isMet = rolePlayers.length >= rule.min;
                   const neededCount = Math.max(0, rule.min - rolePlayers.length);
@@ -779,12 +793,48 @@ export function PreAuctionWarRoom({
             <div className="rounded-2xl bg-[#111A2E]/95 border border-slate-400/15 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display font-bold text-base text-slate-50">
-                  Role Supply & Demand
+                  Role Supply &amp; Capability Intelligence
                 </h3>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#17233B] text-slate-300 border border-slate-400/15">
                   {scarcityAlerts.length > 0 ? `${scarcityAlerts.length} Alerts` : "Balanced"}
                 </span>
               </div>
+
+              {cricketPoolIntel && (
+                <div className="rounded-xl bg-[#17233B]/80 border border-slate-400/15 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-200 uppercase tracking-wider">
+                      Primary Role vs Confirmed Capability Supply
+                    </span>
+                    <span className="text-slate-400 font-mono">
+                      Unique Pool: {cricketPoolIntel.uniqueAvailablePoolCount}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      cricketPoolIntel.capabilitySupply.batting,
+                      cricketPoolIntel.capabilitySupply.bowling,
+                      cricketPoolIntel.capabilitySupply.wicketkeeping,
+                    ].map((cap) => (
+                      <div
+                        key={cap.capability}
+                        className="rounded-lg bg-[#0B1220]/70 border border-slate-400/15 p-2.5 space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-100">{cap.label}</span>
+                          <span className="text-xs font-mono font-bold text-cyan-300">
+                            {cap.confirmedYes} confirmed
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 leading-snug">
+                          {cap.primaryRoleCount} Primary Role · +{cap.additionalOutsidePrimary} outside primary
+                          {cap.unknown > 0 ? ` · ${cap.unknown} unknown` : ""}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {scarcityAlerts.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1024,8 +1074,13 @@ export function PreAuctionWarRoom({
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                              <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5 flex-wrap">
                                 <span className="truncate">{player.role || "Player"}</span>
+                                {(player as any).canKeep === true && !/keeper|wk|wicket/i.test(player.role || "") && (
+                                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                                    + WK
+                                  </span>
+                                )}
                                 <span>·</span>
                                 <span className="text-emerald-400 font-mono font-semibold shrink-0">
                                   {formatIndianRupee(player.basePrice || minBasePrice, unit)}

@@ -16,6 +16,10 @@ export interface ScarcityAlert {
   isCritical: boolean;
   deficit: number;
   message: string;
+  primaryRoleCount?: number;
+  confirmedCapabilityCount?: number;
+  additionalCapableCount?: number;
+  unknownCapabilityCount?: number;
 }
 
 export interface BudgetStatus {
@@ -147,12 +151,159 @@ export interface PlayerLike {
   id: number;
   name?: string | null;
   role?: string | null;
+  canBat?: boolean | null;
+  canBowl?: boolean | null;
+  canKeep?: boolean | null;
+  battingHand?: string | null;
+  battingSpecialization?: string | null;
+  bowlingArm?: string | null;
+  bowlingStyle?: string | null;
+  bowlingSpecialization?: string | null;
   status?: string | null;
   basePrice?: number | null;
   playerTag?: string | null;
   isNonPlayingMember?: boolean | null;
   achievements?: string | null;
   teamId?: number | null;
+}
+
+export interface CapabilitySupplyStats {
+  capability: "batting" | "bowling" | "wicketkeeping";
+  label: string;
+  primaryRoleCount: number;
+  confirmedYes: number;
+  confirmedNo: number;
+  unknown: number;
+  additionalOutsidePrimary: number;
+}
+
+export interface CricketPoolIntelligence {
+  uniqueAvailablePoolCount: number;
+  primaryRoleSupply: {
+    batsmen: number;
+    bowlers: number;
+    allRounders: number;
+    wicketkeepers: number;
+    unknown: number;
+  };
+  capabilitySupply: {
+    batting: CapabilitySupplyStats;
+    bowling: CapabilitySupplyStats;
+    wicketkeeping: CapabilitySupplyStats;
+  };
+}
+
+export function isAuctionEligiblePlayer(p: PlayerLike): boolean {
+  if (p.isNonPlayingMember) return false;
+  const st = (p.status ?? "available").toLowerCase().trim();
+  return st === "available" || st === "unsold" || st === "";
+}
+
+export function playerMatchesCricketCapabilityOrRole(
+  p: PlayerLike,
+  targetRole: string,
+  sportName = "cricket",
+): boolean {
+  const norm = normalizeSportRole(p.role, sportName);
+  if (norm === targetRole) return true;
+  if (!sportName.toLowerCase().includes("cricket")) return false;
+  if (targetRole === "Wicketkeeper" && p.canKeep === true) return true;
+  if (targetRole === "Batter" && p.canBat === true) return true;
+  if (targetRole === "Bowler" && p.canBowl === true) return true;
+  return false;
+}
+
+export function computeCricketPoolIntelligence(players: PlayerLike[]): CricketPoolIntelligence {
+  const seenIds = new Set<number>();
+  const primaryRoleSupply = {
+    batsmen: 0,
+    bowlers: 0,
+    allRounders: 0,
+    wicketkeepers: 0,
+    unknown: 0,
+  };
+  const capCounts = {
+    batting: { yes: 0, no: 0, unknown: 0, additional: 0 },
+    bowling: { yes: 0, no: 0, unknown: 0, additional: 0 },
+    wicketkeeping: { yes: 0, no: 0, unknown: 0, additional: 0 },
+  };
+
+  for (const p of players) {
+    if (!isAuctionEligiblePlayer(p)) continue;
+    if (seenIds.has(p.id)) continue;
+    seenIds.add(p.id);
+
+    const norm = isRecognizedRole(p.role) ? normalizeSportRole(p.role, "cricket") : "General Player";
+    if (norm === "Batter") primaryRoleSupply.batsmen++;
+    else if (norm === "Bowler") primaryRoleSupply.bowlers++;
+    else if (norm === "All-Rounder") primaryRoleSupply.allRounders++;
+    else if (norm === "Wicketkeeper") primaryRoleSupply.wicketkeepers++;
+    else primaryRoleSupply.unknown++;
+
+    // Batting capability (never treat null/undefined as No)
+    if (p.canBat === true) {
+      capCounts.batting.yes++;
+      if (norm !== "Batter") capCounts.batting.additional++;
+    } else if (p.canBat === false) {
+      capCounts.batting.no++;
+    } else {
+      capCounts.batting.unknown++;
+    }
+
+    // Bowling capability
+    if (p.canBowl === true) {
+      capCounts.bowling.yes++;
+      if (norm !== "Bowler") capCounts.bowling.additional++;
+    } else if (p.canBowl === false) {
+      capCounts.bowling.no++;
+    } else {
+      capCounts.bowling.unknown++;
+    }
+
+    // Wicketkeeping capability
+    if (p.canKeep === true) {
+      capCounts.wicketkeeping.yes++;
+      if (norm !== "Wicketkeeper") capCounts.wicketkeeping.additional++;
+    } else if (p.canKeep === false) {
+      capCounts.wicketkeeping.no++;
+    } else {
+      capCounts.wicketkeeping.unknown++;
+    }
+  }
+
+  return {
+    uniqueAvailablePoolCount: seenIds.size,
+    primaryRoleSupply,
+    capabilitySupply: {
+      batting: {
+        capability: "batting",
+        label: "Batting",
+        primaryRoleCount: primaryRoleSupply.batsmen,
+        confirmedYes: capCounts.batting.yes,
+        confirmedNo: capCounts.batting.no,
+        unknown: capCounts.batting.unknown,
+        additionalOutsidePrimary: capCounts.batting.additional,
+      },
+      bowling: {
+        capability: "bowling",
+        label: "Bowling",
+        primaryRoleCount: primaryRoleSupply.bowlers,
+        confirmedYes: capCounts.bowling.yes,
+        confirmedNo: capCounts.bowling.no,
+        unknown: capCounts.bowling.unknown,
+        additionalOutsidePrimary: capCounts.bowling.additional,
+      },
+      wicketkeeping: {
+        capability: "wicketkeeping",
+        label: "Wicketkeeping",
+        primaryRoleCount: primaryRoleSupply.wicketkeepers,
+        confirmedYes: capCounts.wicketkeeping.yes,
+        confirmedNo: capCounts.wicketkeeping.no,
+        unknown: capCounts.wicketkeeping.unknown,
+        additionalOutsidePrimary: capCounts.wicketkeeping.additional,
+      },
+    },
+  };
 }
 
 /**
@@ -185,19 +336,39 @@ export function computeDraftPoolScarcity({
     poolRoleCounts[norm] = (poolRoleCounts[norm] || 0) + 1;
   }
 
+  const isCricket = sportName.toLowerCase().includes("cricket");
+  const cricketIntel = isCricket ? computeCricketPoolIntelligence(availablePlayers) : null;
   const alerts: ScarcityAlert[] = [];
   const safeTeamsCount = Math.max(1, teamsCount);
 
   for (const bp of rules) {
-    const avail = poolRoleCounts[bp.role] || 0;
+    const primaryAvail = poolRoleCounts[bp.role] || 0;
     // If roles were unassigned in Excel import, silently fall back
-    if (avail === 0 && unknownRoleCount > 0 && Object.keys(poolRoleCounts).length === 0) {
+    if (primaryAvail === 0 && unknownRoleCount > 0 && Object.keys(poolRoleCounts).length === 0) {
       continue;
     }
+
+    const capStats =
+      cricketIntel && bp.role === "Wicketkeeper"
+        ? cricketIntel.capabilitySupply.wicketkeeping
+        : cricketIntel && bp.role === "Batter"
+          ? cricketIntel.capabilitySupply.batting
+          : cricketIntel && bp.role === "Bowler"
+            ? cricketIntel.capabilitySupply.bowling
+            : null;
+
+    const confirmedCap = capStats ? capStats.confirmedYes : 0;
+    const avail = capStats && confirmedCap > 0 ? Math.max(primaryAvail, confirmedCap) : primaryAvail;
+    const additionalOutsidePrimary = capStats ? capStats.additionalOutsidePrimary : 0;
 
     const pluralRole = bp.role.endsWith("s") ? bp.role : `${bp.role}s`;
     const countRoleStr = avail === 1 ? bp.role : pluralRole;
     const teamsStr = safeTeamsCount === 1 ? "1 team" : `${safeTeamsCount} teams`;
+
+    const capabilityNote =
+      capStats && confirmedCap > primaryAvail
+        ? ` (${primaryAvail} Primary Role ${bp.role}${primaryAvail === 1 ? "" : "s"}, plus ${additionalOutsidePrimary} additional ${capStats.label}-capable player${additionalOutsidePrimary === 1 ? "" : "s"} = ${confirmedCap} confirmed options).`
+        : "";
 
     if (avail < safeTeamsCount) {
       const deficit = safeTeamsCount - avail;
@@ -213,15 +384,28 @@ export function computeDraftPoolScarcity({
         availableCount: avail,
         isCritical: true,
         deficit,
-        message: `${availPrefix} in draft pool across ${teamsStr}! (${deficitStr}).`,
+        primaryRoleCount: primaryAvail,
+        confirmedCapabilityCount: confirmedCap,
+        additionalCapableCount: additionalOutsidePrimary,
+        unknownCapabilityCount: capStats?.unknown ?? 0,
+        message: capabilityNote
+          ? `${availPrefix} in draft pool across ${teamsStr}! (${deficitStr}).${capabilityNote}`
+          : `${availPrefix} in draft pool across ${teamsStr}! (${deficitStr}).`,
       });
-    } else if (avail <= Math.ceil(safeTeamsCount * 1.35)) {
+    } else if (avail <= Math.ceil(safeTeamsCount * 1.35) || (capStats && primaryAvail < safeTeamsCount && confirmedCap >= safeTeamsCount)) {
       alerts.push({
         role: bp.role,
         availableCount: avail,
         isCritical: false,
         deficit: 0,
-        message: `Tight pool: ${avail} ${countRoleStr} for ${teamsStr}. High bidding intensity expected.`,
+        primaryRoleCount: primaryAvail,
+        confirmedCapabilityCount: confirmedCap,
+        additionalCapableCount: additionalOutsidePrimary,
+        unknownCapabilityCount: capStats?.unknown ?? 0,
+        message:
+          capStats && primaryAvail < safeTeamsCount && confirmedCap > primaryAvail
+            ? `${primaryAvail} player${primaryAvail === 1 ? " has" : "s have"} ${bp.role} as Primary Role, but ${confirmedCap} confirmed ${capStats.label}-capable players are available (${additionalOutsidePrimary} additional outside Primary ${bp.role}).`
+            : `Tight pool: ${avail} ${countRoleStr} for ${teamsStr}. High bidding intensity expected.`,
       });
     }
   }

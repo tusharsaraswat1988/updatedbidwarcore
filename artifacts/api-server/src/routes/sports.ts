@@ -1,8 +1,17 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { sportsTable, sportRolesTable, roleSpecGroupsTable, roleSpecOptionsTable } from "@workspace/db";
+import {
+  sportsTable,
+  sportRolesTable,
+  sportCapabilitiesTable,
+  roleCapabilityDefaultsTable,
+  roleSpecGroupsTable,
+  roleSpecOptionsTable,
+  sportFieldConfigsTable,
+} from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
+import { getCricketMasterConfig } from "../lib/cricket-config-service";
 
 const router = Router();
 
@@ -361,6 +370,211 @@ router.post("/auth/admin/spec-groups/:groupId/options/reorder", async (req, res)
     ),
   );
   res.json({ ok: true });
+});
+
+// ─── Public: GET /sports/by-slug/:slug/config ────────────────────────────────
+// Active master configuration for registration forms (capabilities, defaults, attributes, field configs)
+router.get("/sports/by-slug/:slug/config", async (req, res) => {
+  const slug = req.params.slug.trim().toLowerCase();
+  if (slug !== "cricket") {
+    res.json({ sport: { slug }, roles: [], capabilities: [], roleCapabilityDefaults: [], attributeGroups: [], fieldConfigs: [] });
+    return;
+  }
+  const config = await getCricketMasterConfig({ includeInactive: false });
+  res.json(config);
+});
+
+// ─── Admin: GET /auth/admin/cricket-config ───────────────────────────────────
+router.get("/auth/admin/cricket-config", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const config = await getCricketMasterConfig({ includeInactive: true });
+  res.json(config);
+});
+
+// ─── Admin: PATCH /auth/admin/sport-capabilities/:capId ──────────────────────
+router.patch("/auth/admin/sport-capabilities/:capId", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const capId = parseInt(req.params.capId);
+  if (isNaN(capId)) { res.status(400).json({ error: "Invalid capability ID" }); return; }
+  const schema = z.object({
+    label: z.string().min(1).max(60).optional(),
+    active: z.boolean().optional(),
+    displayOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+  const [updated] = await db
+    .update(sportCapabilitiesTable)
+    .set(parsed.data)
+    .where(eq(sportCapabilitiesTable.id, capId))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+// ─── Admin: POST /auth/admin/sports/:sportId/capabilities/reorder ────────────
+router.post("/auth/admin/sports/:sportId/capabilities/reorder", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const sportId = parseInt(req.params.sportId);
+  if (isNaN(sportId)) { res.status(400).json({ error: "Invalid sport ID" }); return; }
+  const parsed = reorderSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid ids" }); return; }
+  await Promise.all(
+    parsed.data.ids.map((id, i) =>
+      db
+        .update(sportCapabilitiesTable)
+        .set({ displayOrder: i })
+        .where(and(eq(sportCapabilitiesTable.id, id), eq(sportCapabilitiesTable.sportId, sportId))),
+    ),
+  );
+  res.json({ ok: true });
+});
+
+// ─── Admin: PUT /auth/admin/sports/:sportId/role-capability-defaults ─────────
+router.put("/auth/admin/sports/:sportId/role-capability-defaults", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const sportId = parseInt(req.params.sportId);
+  if (isNaN(sportId)) { res.status(400).json({ error: "Invalid sport ID" }); return; }
+  const schema = z.object({
+    roleId: z.number().int().positive(),
+    capabilityKey: z.enum(["batting", "bowling", "wicketkeeping"]),
+    defaultEnabled: z.boolean(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+
+  const [role] = await db
+    .select()
+    .from(sportRolesTable)
+    .where(and(eq(sportRolesTable.id, parsed.data.roleId), eq(sportRolesTable.sportId, sportId)))
+    .limit(1);
+  if (!role) { res.status(404).json({ error: "Role not found for sport" }); return; }
+
+  await db
+    .insert(roleCapabilityDefaultsTable)
+    .values({
+      roleId: parsed.data.roleId,
+      capabilityKey: parsed.data.capabilityKey,
+      defaultEnabled: parsed.data.defaultEnabled,
+    })
+    .onConflictDoUpdate({
+      target: [roleCapabilityDefaultsTable.roleId, roleCapabilityDefaultsTable.capabilityKey],
+      set: { defaultEnabled: parsed.data.defaultEnabled },
+    });
+
+  res.json({ ok: true, ...parsed.data });
+});
+
+// ─── Admin: PATCH /auth/admin/spec-groups/:groupId ───────────────────────────
+router.patch("/auth/admin/spec-groups/:groupId", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const groupId = parseInt(req.params.groupId);
+  if (isNaN(groupId)) { res.status(400).json({ error: "Invalid group ID" }); return; }
+  const schema = z.object({
+    groupName: z.string().min(1).max(80).optional(),
+    optional: z.boolean().optional(),
+    visible: z.boolean().optional(),
+    active: z.boolean().optional(),
+    displayOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+  const [updated] = await db
+    .update(roleSpecGroupsTable)
+    .set(parsed.data)
+    .where(eq(roleSpecGroupsTable.id, groupId))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  if (updated.sportId && updated.fieldKey) {
+    const fcPatch: Partial<{ visible: boolean; required: boolean; label: string }> = {};
+    if (parsed.data.visible !== undefined) fcPatch.visible = parsed.data.visible;
+    if (parsed.data.optional !== undefined) fcPatch.required = !parsed.data.optional;
+    if (parsed.data.groupName !== undefined) fcPatch.label = parsed.data.groupName;
+    if (Object.keys(fcPatch).length > 0) {
+      await db
+        .update(sportFieldConfigsTable)
+        .set(fcPatch)
+        .where(
+          and(
+            eq(sportFieldConfigsTable.sportId, updated.sportId),
+            eq(sportFieldConfigsTable.fieldKey, updated.fieldKey),
+          ),
+        );
+    }
+  }
+  res.json(updated);
+});
+
+// ─── Admin: PATCH /auth/admin/spec-options/:optionId ─────────────────────────
+router.patch("/auth/admin/spec-options/:optionId", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const optionId = parseInt(req.params.optionId);
+  if (isNaN(optionId)) { res.status(400).json({ error: "Invalid option ID" }); return; }
+  const schema = z.object({
+    optionName: z.string().min(1).max(80).optional(),
+    active: z.boolean().optional(),
+    displayOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+  const [updated] = await db
+    .update(roleSpecOptionsTable)
+    .set(parsed.data)
+    .where(eq(roleSpecOptionsTable.id, optionId))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+// ─── Admin: PUT /auth/admin/sports/:sportId/field-configs ────────────────────
+router.put("/auth/admin/sports/:sportId/field-configs", async (req, res) => {
+  if (!req.jwtUser.isAdmin) { res.status(403).json({ error: "Forbidden" }); return; }
+  const sportId = parseInt(req.params.sportId);
+  if (isNaN(sportId)) { res.status(400).json({ error: "Invalid sport ID" }); return; }
+  const schema = z.object({
+    fieldKey: z.string().min(1),
+    visible: z.boolean().optional(),
+    required: z.boolean().optional(),
+    label: z.string().min(1).max(80).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+
+  const patch: Partial<{ visible: boolean; required: boolean; label: string }> = {};
+  if (parsed.data.visible !== undefined) patch.visible = parsed.data.visible;
+  if (parsed.data.required !== undefined) patch.required = parsed.data.required;
+  if (parsed.data.label !== undefined) patch.label = parsed.data.label;
+
+  const [updated] = await db
+    .update(sportFieldConfigsTable)
+    .set(patch)
+    .where(
+      and(
+        eq(sportFieldConfigsTable.sportId, sportId),
+        eq(sportFieldConfigsTable.fieldKey, parsed.data.fieldKey),
+      ),
+    )
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Field config not found" }); return; }
+
+  // Sync matching attribute group if applicable
+  const groupPatch: Partial<{ visible: boolean; optional: boolean; groupName: string }> = {};
+  if (parsed.data.visible !== undefined) groupPatch.visible = parsed.data.visible;
+  if (parsed.data.required !== undefined) groupPatch.optional = !parsed.data.required;
+  if (parsed.data.label !== undefined) groupPatch.groupName = parsed.data.label;
+  if (Object.keys(groupPatch).length > 0) {
+    await db
+      .update(roleSpecGroupsTable)
+      .set(groupPatch)
+      .where(
+        and(
+          eq(roleSpecGroupsTable.sportId, sportId),
+          eq(roleSpecGroupsTable.fieldKey, parsed.data.fieldKey),
+        ),
+      );
+  }
+
+  res.json(updated);
 });
 
 export default router;

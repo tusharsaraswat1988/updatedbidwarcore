@@ -486,6 +486,13 @@ const playerInputSchema = z.object({
   name: z.string().min(1),
   city: z.string().optional(),
   role: z.string().optional(),
+  canBat: z.boolean().nullable().optional(),
+  canBowl: z.boolean().nullable().optional(),
+  canKeep: z.boolean().nullable().optional(),
+  battingHand: z.string().nullable().optional(),
+  battingSpecialization: z.string().nullable().optional(),
+  bowlingArm: z.string().nullable().optional(),
+  bowlingSpecialization: z.string().nullable().optional(),
   battingStyle: z.string().optional(),
   bowlingStyle: z.string().optional(),
   specialization: z.string().optional(),
@@ -686,9 +693,16 @@ router.post("/tournaments/:tournamentId/players", async (req, res) => {
       name: d.name,
       city: d.city ?? null,
       role: d.role ?? null,
-      battingStyle: legacySpecFields.battingStyle,
-      bowlingStyle: legacySpecFields.bowlingStyle,
-      specialization: legacySpecFields.specialization,
+      canBat: d.canBat ?? null,
+      canBowl: d.canBowl ?? null,
+      canKeep: d.canKeep ?? null,
+      battingHand: d.battingHand ?? null,
+      battingSpecialization: d.battingSpecialization ?? null,
+      bowlingArm: d.bowlingArm ?? null,
+      bowlingSpecialization: d.bowlingSpecialization ?? null,
+      battingStyle: d.battingHand ?? legacySpecFields.battingStyle,
+      bowlingStyle: d.bowlingStyle ?? legacySpecFields.bowlingStyle,
+      specialization: d.battingSpecialization ?? d.bowlingSpecialization ?? legacySpecFields.specialization,
       age: d.age ?? null,
       gender: d.gender ?? null,
       photoUrl: d.photoUrl ?? null,
@@ -1379,9 +1393,16 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       name: d.name,
       city: d.city ?? null,
       role: d.role ?? null,
-      battingStyle: publicLegacySpecFields.battingStyle,
+      canBat: d.canBat ?? null,
+      canBowl: d.canBowl ?? null,
+      canKeep: d.canKeep ?? null,
+      battingHand: d.battingHand ?? null,
+      battingSpecialization: d.battingSpecialization ?? null,
+      bowlingArm: d.bowlingArm ?? null,
+      bowlingSpecialization: d.bowlingSpecialization ?? null,
+      battingStyle: d.battingHand ?? publicLegacySpecFields.battingStyle,
       bowlingStyle: publicLegacySpecFields.bowlingStyle,
-      specialization: publicLegacySpecFields.specialization,
+      specialization: d.battingSpecialization ?? d.bowlingSpecialization ?? publicLegacySpecFields.specialization,
       age: d.age ?? null,
       gender: d.gender ?? null,
       photoUrl: d.photoUrl ?? null,
@@ -1779,6 +1800,13 @@ router.patch("/tournaments/:tournamentId/players/:playerId", async (req, res) =>
     name: z.string().optional(),
     city: z.string().optional(),
     role: z.string().optional(),
+    canBat: z.boolean().nullable().optional(),
+    canBowl: z.boolean().nullable().optional(),
+    canKeep: z.boolean().nullable().optional(),
+    battingHand: z.string().nullable().optional(),
+    battingSpecialization: z.string().nullable().optional(),
+    bowlingArm: z.string().nullable().optional(),
+    bowlingSpecialization: z.string().nullable().optional(),
     battingStyle: z.string().optional(),
     bowlingStyle: z.string().optional(),
     specialization: z.string().optional(),
@@ -1915,9 +1943,28 @@ router.patch("/tournaments/:tournamentId/players/:playerId", async (req, res) =>
       specialization: d.specialization ?? existing.specialization,
       specifications: d.specifications,
     });
-    updates.battingStyle = legacySpecFields.battingStyle;
+    updates.battingStyle = d.battingHand !== undefined ? d.battingHand : legacySpecFields.battingStyle;
     updates.bowlingStyle = legacySpecFields.bowlingStyle;
-    updates.specialization = legacySpecFields.specialization;
+    updates.specialization =
+      d.battingSpecialization !== undefined
+        ? d.battingSpecialization
+        : d.bowlingSpecialization !== undefined
+          ? d.bowlingSpecialization
+          : legacySpecFields.specialization;
+  }
+  if (d.canBat !== undefined) updates.canBat = d.canBat;
+  if (d.canBowl !== undefined) updates.canBowl = d.canBowl;
+  if (d.canKeep !== undefined) updates.canKeep = d.canKeep;
+  if (d.battingHand !== undefined) {
+    updates.battingHand = d.battingHand;
+    if (updates.battingStyle === undefined) updates.battingStyle = d.battingHand;
+  }
+  if (d.battingSpecialization !== undefined) {
+    updates.battingSpecialization = d.battingSpecialization;
+  }
+  if (d.bowlingArm !== undefined) updates.bowlingArm = d.bowlingArm;
+  if (d.bowlingSpecialization !== undefined) {
+    updates.bowlingSpecialization = d.bowlingSpecialization;
   }
 
   if (d.age !== undefined) updates.age = d.age;

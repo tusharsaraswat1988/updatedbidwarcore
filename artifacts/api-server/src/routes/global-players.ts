@@ -80,6 +80,13 @@ router.get("/global-players/search", heavyLimiter, async (req, res) => {
               p.gender,
               p.role,
               p.photo_url,
+              p.can_bat,
+              p.can_bowl,
+              p.can_keep,
+              p.batting_hand,
+              p.batting_specialization,
+              p.bowling_arm,
+              p.bowling_specialization,
               p.batting_style,
               p.bowling_style,
               p.specialization,
@@ -160,6 +167,13 @@ router.get("/global-players/search", heavyLimiter, async (req, res) => {
             effective_gender AS gender,
             role,
             effective_photo_url AS "photoUrl",
+            can_bat AS "canBat",
+            can_bowl AS "canBowl",
+            can_keep AS "canKeep",
+            batting_hand AS "battingHand",
+            batting_specialization AS "battingSpecialization",
+            bowling_arm AS "bowlingArm",
+            bowling_specialization AS "bowlingSpecialization",
             batting_style AS "battingStyle",
             bowling_style AS "bowlingStyle",
             specialization,
@@ -189,6 +203,13 @@ router.get("/global-players/search", heavyLimiter, async (req, res) => {
               p.gender,
               p.role,
               p.photo_url,
+              p.can_bat,
+              p.can_bowl,
+              p.can_keep,
+              p.batting_hand,
+              p.batting_specialization,
+              p.bowling_arm,
+              p.bowling_specialization,
               p.batting_style,
               p.bowling_style,
               p.specialization,
@@ -268,6 +289,13 @@ router.get("/global-players/search", heavyLimiter, async (req, res) => {
             effective_gender AS gender,
             role,
             effective_photo_url AS "photoUrl",
+            can_bat AS "canBat",
+            can_bowl AS "canBowl",
+            can_keep AS "canKeep",
+            batting_hand AS "battingHand",
+            batting_specialization AS "battingSpecialization",
+            bowling_arm AS "bowlingArm",
+            bowling_specialization AS "bowlingSpecialization",
             batting_style AS "battingStyle",
             bowling_style AS "bowlingStyle",
             specialization,
@@ -288,7 +316,33 @@ router.get("/global-players/search", heavyLimiter, async (req, res) => {
     const isPrivate = isAccountOrAdmin(req) || !!req.jwtUser?.isAdmin;
     const isMobileLookup = q.replace(/\D/g, "").length >= 10;
     const rawRows = result.rows as Array<Record<string, unknown> & { id: number }>;
-    const rows = await attachSpecificationsToSearchRows(rawRows);
+    const specRows = await attachSpecificationsToSearchRows(rawRows);
+
+    // Enrich with canonical player_sport_profiles when globalPlayerId exists (never infer missing values)
+    const gpIds = [...new Set(specRows.map((r) => r.globalPlayerId).filter((id): id is string => typeof id === "string" && id.length > 0))];
+    const profilesByGpId = gpIds.length > 0
+      ? await playerSportProfileService.getSportProfilesForPlayers(gpIds)
+      : new Map();
+    const targetSport = sportFilter || "cricket";
+    const rows = specRows.map((row) => {
+      const gpId = typeof row.globalPlayerId === "string" ? row.globalPlayerId : null;
+      const profiles = gpId ? profilesByGpId.get(gpId) : undefined;
+      const matchedProfile = profiles?.find((p: any) => p.sport === targetSport) ?? profiles?.[0];
+      if (!matchedProfile) return row;
+      const pj = (matchedProfile.profileJson ?? {}) as Record<string, unknown>;
+      return {
+        ...row,
+        role: matchedProfile.defaultRole ?? row.role,
+        canBat: typeof pj.canBat === "boolean" ? pj.canBat : (row.canBat ?? null),
+        canBowl: typeof pj.canBowl === "boolean" ? pj.canBowl : (row.canBowl ?? null),
+        canKeep: typeof pj.canKeep === "boolean" ? pj.canKeep : (row.canKeep ?? null),
+        battingHand: typeof pj.battingHand === "string" ? pj.battingHand : (row.battingHand ?? null),
+        battingSpecialization: typeof pj.battingSpecialization === "string" ? pj.battingSpecialization : (row.battingSpecialization ?? null),
+        bowlingArm: typeof pj.bowlingArm === "string" ? pj.bowlingArm : (row.bowlingArm ?? null),
+        bowlingStyle: typeof pj.bowlingStyle === "string" ? pj.bowlingStyle : (row.bowlingStyle ?? null),
+        bowlingSpecialization: typeof pj.bowlingSpecialization === "string" ? pj.bowlingSpecialization : (row.bowlingSpecialization ?? null),
+      };
+    });
 
     if (profilesEnabled) {
       res.json(

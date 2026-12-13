@@ -197,10 +197,30 @@ async function upsertSportProfileForAuctionPlayer(
   auctionPlayer: Player,
   sportSlug: string,
 ): Promise<void> {
+  const existing = await playerSportProfileService.getSportProfile(globalPlayerId, sportSlug);
+  const incomingProfile = await buildSportProfileFromAuctionPlayer(auctionPlayer, sportSlug);
+
+  if (existing) {
+    // Preserve canonical Global Player ID profile; only fill in previously missing fields
+    const existingJson = existing.profileJson ?? {};
+    const mergedProfile: Record<string, unknown> = { ...incomingProfile };
+    for (const [k, v] of Object.entries(existingJson)) {
+      if (v !== undefined && v !== null && v !== "") {
+        mergedProfile[k] = v;
+      }
+    }
+    await playerSportProfileService.upsertSportProfile(globalPlayerId, {
+      sportSlug,
+      defaultRole: existing.defaultRole ?? auctionPlayer.role ?? null,
+      profileJson: mergedProfile,
+    });
+    return;
+  }
+
   await playerSportProfileService.upsertSportProfile(globalPlayerId, {
     sportSlug,
     defaultRole: auctionPlayer.role,
-    profileJson: await buildSportProfileFromAuctionPlayer(auctionPlayer, sportSlug),
+    profileJson: incomingProfile,
   });
 }
 

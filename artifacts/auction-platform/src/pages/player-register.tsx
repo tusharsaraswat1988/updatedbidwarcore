@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useCricketConfig, getCapabilityDefaultsForRole } from "@/hooks/use-cricket-config";
+import { CricketClassificationFields, type CricketCapabilityKey } from "@/components/cricket/cricket-classification-fields";
 import { useRoute } from "wouter";
 import "@/styles/registration-experience.css";
 import { useBranding } from "@/hooks/use-branding";
@@ -230,6 +232,13 @@ export default function PlayerRegister() {
     battingStyle: "",
     bowlingStyle: "",
     specialization: "",
+    canBat: null as boolean | null,
+    canBowl: null as boolean | null,
+    canKeep: null as boolean | null,
+    battingHand: "",
+    battingSpecialization: "",
+    bowlingArm: "",
+    bowlingSpecialization: "",
     categoryId: "",
     teamId: "",
   });
@@ -333,6 +342,37 @@ export default function PlayerRegister() {
   // Dynamic roles from sport master table
   const sportSlug = (tournament as { sport?: string } | undefined)?.sport;
   const sportCaps = getSportCapabilities(sportSlug);
+  const { isCricket, config: cricketConfig } = useCricketConfig(sportSlug);
+  const [manualCapOverrides, setManualCapOverrides] = useState<Record<CricketCapabilityKey, boolean>>({
+    batting: false,
+    bowling: false,
+    wicketkeeping: false,
+  });
+
+  const handleCricketRoleChange = (newRole: string) => {
+    const defaults = getCapabilityDefaultsForRole(cricketConfig, newRole);
+    setForm((prev) => ({
+      ...prev,
+      role: newRole,
+      ...(defaults
+        ? {
+            canBat: manualCapOverrides.batting ? prev.canBat : defaults.canBat,
+            canBowl: manualCapOverrides.bowling ? prev.canBowl : defaults.canBowl,
+            canKeep: manualCapOverrides.wicketkeeping ? prev.canKeep : defaults.canKeep,
+          }
+        : {}),
+    }));
+  };
+
+  const handleCricketCapabilityChange = (key: CricketCapabilityKey, enabled: boolean) => {
+    setManualCapOverrides((prev) => ({ ...prev, [key]: true }));
+    setForm((prev) => ({
+      ...prev,
+      ...(key === "batting" ? { canBat: enabled } : {}),
+      ...(key === "bowling" ? { canBowl: enabled } : {}),
+      ...(key === "wicketkeeping" ? { canKeep: enabled } : {}),
+    }));
+  };
   const roles = useSportRoles(sportSlug);
 
   // Spec groups for selected role
@@ -379,8 +419,21 @@ export default function PlayerRegister() {
         specialization: source.specialization ?? form.specialization ?? "",
       },
     );
+    const srcAny = source as any;
+    setManualCapOverrides({
+      batting: typeof srcAny.canBat === "boolean",
+      bowling: typeof srcAny.canBowl === "boolean",
+      wicketkeeping: typeof srcAny.canKeep === "boolean",
+    });
     setForm((prev) => ({
       ...prev,
+      canBat: typeof srcAny.canBat === "boolean" ? srcAny.canBat : null,
+      canBowl: typeof srcAny.canBowl === "boolean" ? srcAny.canBowl : null,
+      canKeep: typeof srcAny.canKeep === "boolean" ? srcAny.canKeep : null,
+      battingHand: srcAny.battingHand ?? source.battingStyle ?? prev.battingHand,
+      battingSpecialization: srcAny.battingSpecialization ?? prev.battingSpecialization,
+      bowlingArm: srcAny.bowlingArm ?? prev.bowlingArm,
+      bowlingSpecialization: srcAny.bowlingSpecialization ?? prev.bowlingSpecialization,
       battingStyle: legacyForm.battingStyle ?? prev.battingStyle,
       bowlingStyle: legacyForm.bowlingStyle ?? prev.bowlingStyle,
       specialization: legacyForm.specialization ?? prev.specialization,
@@ -876,10 +929,28 @@ export default function PlayerRegister() {
             name: form.name || existingRegistration?.name || "Player",
             mobileNumber: mobileResult.normalized,
             role: form.role || undefined,
-            battingStyle: battingStyle || undefined,
-            bowlingStyle: bowlingStyle || undefined,
-            specialization: specialization || undefined,
-            specifications: specifications.length > 0 ? specifications : undefined,
+            ...(isCricket
+              ? {
+                  canBat: form.canBat,
+                  canBowl: form.canBowl,
+                  canKeep: form.canKeep,
+                  battingHand: form.canBat === true ? (form.battingHand || null) : null,
+                  battingSpecialization: form.canBat === true ? (form.battingSpecialization || null) : null,
+                  bowlingArm: form.canBowl === true ? (form.bowlingArm || null) : null,
+                  bowlingSpecialization: form.canBowl === true ? (form.bowlingSpecialization || null) : null,
+                  battingStyle: form.canBat === true ? (form.battingHand || undefined) : undefined,
+                  bowlingStyle: form.canBowl === true ? (form.bowlingStyle || undefined) : undefined,
+                  specialization:
+                    (form.canBat === true ? form.battingSpecialization : "") ||
+                    (form.canBowl === true ? form.bowlingSpecialization : "") ||
+                    undefined,
+                }
+              : {
+                  battingStyle: battingStyle || undefined,
+                  bowlingStyle: bowlingStyle || undefined,
+                  specialization: specialization || undefined,
+                  specifications: specifications.length > 0 ? specifications : undefined,
+                }),
             photoUrl: form.photoUrl || undefined,
             photoPublicId: form.photoPublicId || undefined,
           }
@@ -889,10 +960,28 @@ export default function PlayerRegister() {
             email: showEmail ? (emailResult.email || undefined) : undefined,
             city: showCity ? (form.city || undefined) : undefined,
             role: form.role || undefined,
-            battingStyle: battingStyle || undefined,
-            bowlingStyle: bowlingStyle || undefined,
-            specialization: specialization || undefined,
-            specifications: specifications.length > 0 ? specifications : undefined,
+            ...(isCricket
+              ? {
+                  canBat: form.canBat,
+                  canBowl: form.canBowl,
+                  canKeep: form.canKeep,
+                  battingHand: form.canBat === true ? (form.battingHand || null) : null,
+                  battingSpecialization: form.canBat === true ? (form.battingSpecialization || null) : null,
+                  bowlingArm: form.canBowl === true ? (form.bowlingArm || null) : null,
+                  bowlingSpecialization: form.canBowl === true ? (form.bowlingSpecialization || null) : null,
+                  battingStyle: form.canBat === true ? (form.battingHand || undefined) : undefined,
+                  bowlingStyle: form.canBowl === true ? (form.bowlingStyle || undefined) : undefined,
+                  specialization:
+                    (form.canBat === true ? form.battingSpecialization : "") ||
+                    (form.canBowl === true ? form.bowlingSpecialization : "") ||
+                    undefined,
+                }
+              : {
+                  battingStyle: battingStyle || undefined,
+                  bowlingStyle: bowlingStyle || undefined,
+                  specialization: specialization || undefined,
+                  specifications: specifications.length > 0 ? specifications : undefined,
+                }),
             age: showAge && form.age ? parseInt(form.age) : undefined,
             gender: showGender && (form.gender === "M" || form.gender === "F") ? form.gender : undefined,
             jerseyNumber: fieldVisibility.jerseyNumber ? (form.jerseyNumber || undefined) : undefined,
@@ -1573,6 +1662,37 @@ export default function PlayerRegister() {
                   </p>
                 ) : null}
 
+                {isCricket && cricketConfig ? (
+                  <CricketClassificationFields
+                    config={cricketConfig}
+                    roleOptions={[...cricketConfig.roles]
+                      .filter((r) => r.active)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map((r) => ({ value: r.roleName, label: r.roleName }))}
+                    value={{
+                      role: form.role,
+                      canBat: form.canBat,
+                      canBowl: form.canBowl,
+                      canKeep: form.canKeep,
+                      battingHand: form.battingHand,
+                      battingSpecialization: form.battingSpecialization,
+                      bowlingArm: form.bowlingArm,
+                      bowlingStyle: form.bowlingStyle,
+                      bowlingSpecialization: form.bowlingSpecialization,
+                    }}
+                    onRoleChange={handleCricketRoleChange}
+                    onCapabilityChange={handleCricketCapabilityChange}
+                    onAttributeChange={(field, val) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [field]: val,
+                        ...(field === "battingHand" ? { battingStyle: val } : {}),
+                        ...(field === "battingSpecialization" || field === "bowlingSpecialization" ? { specialization: val } : {}),
+                      }))
+                    }
+                  />
+                ) : (
+                <>
                 <div className={roleAuto.className ? `reg-field ${roleAuto.className}` : "reg-field"} style={roleAuto.style}>
                   <RegLabel htmlFor="register-role" marker={requireRole ? "required" : "optional"} autofilled={roleAuto.autofilled}>Role</RegLabel>
                   <Select
@@ -1696,6 +1816,8 @@ export default function PlayerRegister() {
                     </div>
                   </div>
                 ) : null}
+                </>
+                )}
 
                 {playerBidValueMode && !existingRegistration && bidValueOptions.length > 0 ? (
                   <div className="reg-field">
