@@ -92,6 +92,68 @@ export function getCapabilityDefaultsForRole(
   };
 }
 
+export type CricketClassificationValidationInput = {
+  role: string;
+  canBat: boolean | null;
+  canBowl: boolean | null;
+  battingHand: string;
+  battingSpecialization: string;
+  bowlingArm: string;
+  bowlingStyle: string;
+  bowlingSpecialization: string;
+};
+
+/**
+ * Validates cricket classification fields against the active CricketPublicConfig
+ * (the same rules rendered by CricketClassificationFields), rather than legacy role specs.
+ */
+export function validateCricketClassificationInput(
+  config: CricketPublicConfig,
+  value: CricketClassificationValidationInput,
+): string | null {
+  const getFieldRule = (fieldKey: string) => {
+    const fc = config.fieldConfigs.find((f) => f.fieldKey === fieldKey);
+    return {
+      visible: fc ? fc.visible : true,
+      required: fc ? fc.required : fieldKey === "primary_role",
+    };
+  };
+
+  const primaryRoleRule = getFieldRule("primary_role");
+  if (primaryRoleRule.visible && primaryRoleRule.required && !value.role.trim()) {
+    return "Role is required.";
+  }
+
+  const checkAttribute = (fieldKey: string, val: string, fallbackLabel: string): string | null => {
+    const grp = config.attributeGroups.find((g) => g.fieldKey === fieldKey && g.active && g.visible);
+    if (!grp) return null;
+    const rule = getFieldRule(fieldKey);
+    if (!rule.visible) return null;
+    const isRequired = rule.required || !grp.optional;
+    if (isRequired && !val.trim()) {
+      return `${grp.groupName || fallbackLabel} is required.`;
+    }
+    return null;
+  };
+
+  if (value.canBat === true) {
+    const err =
+      checkAttribute("batting_hand", value.battingHand, "Batting Hand") ??
+      checkAttribute("batting_specialization", value.battingSpecialization, "Batting Specialization");
+    if (err) return err;
+  }
+
+  if (value.canBowl === true) {
+    const err =
+      checkAttribute("bowling_arm", value.bowlingArm, "Bowling Arm") ??
+      checkAttribute("bowling_style", value.bowlingStyle, "Bowling Style") ??
+      checkAttribute("bowling_specialization", value.bowlingSpecialization, "Bowling Specialization");
+    if (err) return err;
+  }
+
+  return null;
+}
+
 export function useCricketConfig(sportSlug: string | undefined) {
   const isCricket = (sportSlug ?? "").trim().toLowerCase() === "cricket";
   const [config, setConfig] = useState<CricketPublicConfig | null>(null);

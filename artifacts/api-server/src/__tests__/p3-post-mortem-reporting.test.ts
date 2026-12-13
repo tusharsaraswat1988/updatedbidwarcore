@@ -4,6 +4,7 @@ import express from "express";
 
 // Captured queries for verification
 const capturedQueries: Array<{ sql: string; params: unknown[] }> = [];
+let mockPlayersRows: Array<Record<string, unknown>> = [];
 
 // Mock tournaments
 const mockTournamentsData = [
@@ -268,7 +269,12 @@ vi.mock("@workspace/db", () => {
           });
         }
 
-        // 5. Bid counts
+        // 5. Players table fallback & retained player merge
+        if (sql.includes("FROM players p")) {
+          return Promise.resolve({ rows: mockPlayersRows });
+        }
+
+        // 6. Bid counts
         if (sql.includes("FROM auction_bid_events")) {
           return Promise.resolve({
             rows: [
@@ -313,6 +319,7 @@ describe("P3 Post-Mortem Intelligence & Moneyball Efficiency Reporting", () => {
 
   beforeEach(() => {
     capturedQueries.length = 0;
+    mockPlayersRows = [];
     app = express();
     app.use(express.json());
 
@@ -559,6 +566,66 @@ describe("P3 Post-Mortem Intelligence & Moneyball Efficiency Reporting", () => {
       expect(eventsQuery).toBeDefined();
       expect(eventsQuery?.sql).toContain("DISTINCT ON (ape.player_id)");
       expect(eventsQuery?.sql).toContain("outcome != 'in_progress'");
+    });
+
+    it("merges retained players from players table into squad progress and spend without polluting bidding highlights", async () => {
+      // Mavericks bought 3 in auction_player_events (9M) + 2 retained in players = 5/5 (100%)
+      // One retained uses explicit retained_price (500k), one falls back to base_price (500k)
+      mockPlayersRows = [
+        {
+          player_id: 201,
+          player_name: "Retained Captain",
+          player_role: "All-Rounder",
+          category_id: 3,
+          category_name: "All-Rounders",
+          color_code: "#10b981",
+          base_price: 500000,
+          sold_price: null,
+          retained_price: 500000,
+          outcome: "retained",
+          sold_to_team_id: 2,
+          sold_to_team_name: "Mavericks",
+          total_bids: 0,
+        },
+        {
+          player_id: 202,
+          player_name: "Retained Icon",
+          player_role: "Batsman",
+          category_id: 1,
+          category_name: "Batsmen",
+          color_code: "#ef4444",
+          base_price: 500000,
+          sold_price: null,
+          retained_price: null,
+          outcome: "retained",
+          sold_to_team_id: 2,
+          sold_to_team_name: "Mavericks",
+          total_bids: 0,
+        },
+      ];
+
+      const res = await request(app).get("/api/intelligence/post-mortem/1");
+      expect(res.status).toBe(200);
+
+      const mavericks = res.body.moneyballIndex.find((t: any) => t.teamName === "Mavericks");
+      expect(mavericks).toBeDefined();
+      expect(mavericks.playersBought).toBe(5);
+      expect(mavericks.targetSquadSize).toBe(5);
+      expect(mavericks.squadCompletionRate).toBe(1);
+      expect(mavericks.totalSpent).toBe(10000000);
+      expect(mavericks.remainingPurse).toBe(0);
+
+      // Retained players should not appear as auction bargain steals or bidding wars
+      const stealNames = res.body.highlights.topBargainSteals.map((p: any) => p.playerName);
+      const warNames = res.body.highlights.topRecordBreakers.map((p: any) => p.playerName);
+      expect(stealNames).not.toContain("Retained Captain");
+      expect(stealNames).not.toContain("Retained Icon");
+      expect(warNames).not.toContain("Retained Captain");
+      expect(warNames).not.toContain("Retained Icon");
+
+      // Total soldCount includes the 9 auctioned + 2 retained = 11
+      expect(res.body.marketOverview.soldCount).toBe(11);
+      expect(res.body.marketOverview.totalTurnover).toBe(19500000);
     });
 
     it("handles executive PDF generation for >10 teams with page breaks and unicode sanitization", async () => {

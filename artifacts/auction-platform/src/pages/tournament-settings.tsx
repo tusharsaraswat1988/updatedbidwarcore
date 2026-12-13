@@ -87,6 +87,7 @@ import { CustomQuestionsEditor } from "@/components/registration/custom-question
 import {
   parsePlayerRegistrationMode,
   parseRegistrationCategoryMode,
+  resolveEffectivePlayerRegistrationMode,
   type PlayerRegistrationMode,
   type RegistrationCategoryMode,
 } from "@workspace/api-base/player-registration-mode";
@@ -227,8 +228,9 @@ export default function TournamentSettings() {
       enableRegistrationDeclaration: t.enableRegistrationDeclaration ?? false,
       registrationDeclarationText: t.registrationDeclarationText || "",
       bidValueMode: (t as { bidValueMode?: string }).bidValueMode || "system",
-      playerRegistrationMode: parsePlayerRegistrationMode(
+      playerRegistrationMode: resolveEffectivePlayerRegistrationMode(
         (t as { playerRegistrationMode?: string }).playerRegistrationMode,
+        isAuctionEnabled(t),
       ),
       registrationCategoryMode: parseRegistrationCategoryMode(
         (t as { registrationCategoryMode?: string }).registrationCategoryMode,
@@ -710,9 +712,7 @@ export default function TournamentSettings() {
       paymentCollectionMode: "manual_verification",
       enableRegistrationDeclaration: editForm.enableRegistrationDeclaration === true,
       registrationDeclarationText: ((editForm.registrationDeclarationText as string)?.trim() || null),
-      playerRegistrationMode: isAuction
-        ? parsePlayerRegistrationMode(editForm.playerRegistrationMode as string)
-        : "scoring",
+      playerRegistrationMode: isAuction ? "auction" : "scoring",
       registrationCategoryMode: parseRegistrationCategoryMode(editForm.registrationCategoryMode as string),
       registrationFields: serializeRegistrationFieldsConfig(
         registrationFieldsHidden,

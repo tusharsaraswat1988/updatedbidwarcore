@@ -208,6 +208,7 @@ export {
   REGISTRATION_CATEGORY_MODES,
   DEFAULT_REGISTRATION_CATEGORY_MODE,
   parsePlayerRegistrationMode,
+  resolveEffectivePlayerRegistrationMode,
   isScoringPlayerRegistration,
   isAuctionPlayerRegistration,
   parseRegistrationCategoryMode,

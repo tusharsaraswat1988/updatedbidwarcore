@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { useCricketConfig, getCapabilityDefaultsForRole } from "@/hooks/use-cricket-config";
+import {
+  useCricketConfig,
+  getCapabilityDefaultsForRole,
+  validateCricketClassificationInput,
+} from "@/hooks/use-cricket-config";
 import { CricketClassificationFields, type CricketCapabilityKey } from "@/components/cricket/cricket-classification-fields";
 import { useRoute } from "wouter";
 import "@/styles/registration-experience.css";
@@ -46,6 +50,7 @@ import type { PaymentVerificationMethod } from "@workspace/api-base/registration
 import { parseRegistrationDeclarationPoints } from "@workspace/api-base/registration-declaration";
 import {
   parsePlayerRegistrationMode,
+  resolveEffectivePlayerRegistrationMode,
   publicRegistrationCategoryIdPayload,
   shouldShowPublicCategorySelect,
   type RegistrationCategoryMode,
@@ -475,8 +480,9 @@ export default function PlayerRegister() {
   const closedReason = status?.reason;
   const remaining = status?.limit != null ? Math.max(0, status.limit - status.currentCount) : null;
 
-  const scoringMode = parsePlayerRegistrationMode(
+  const scoringMode = resolveEffectivePlayerRegistrationMode(
     status?.playerRegistrationMode ?? tournament?.playerRegistrationMode,
+    tournament?.auctionEnabled,
   ) === "scoring";
   const categoryMode = (status?.registrationCategoryMode
     ?? tournament?.registrationCategoryMode) as RegistrationCategoryMode | undefined;
@@ -1008,7 +1014,22 @@ export default function PlayerRegister() {
       }
     }
 
-    if (form.role) {
+    if (isCricket && cricketConfig) {
+      const cricketError = validateCricketClassificationInput(cricketConfig, {
+        role: form.role,
+        canBat: form.canBat,
+        canBowl: form.canBowl,
+        battingHand: form.battingHand,
+        battingSpecialization: form.battingSpecialization,
+        bowlingArm: form.bowlingArm,
+        bowlingStyle: form.bowlingStyle,
+        bowlingSpecialization: form.bowlingSpecialization,
+      });
+      if (cricketError) {
+        setErrorMsg(cricketError);
+        return;
+      }
+    } else if (form.role) {
       for (const group of specs) {
         if (!group.optional && !specSelections[group.id]?.trim()) {
           setErrorMsg(`${group.groupName} is required.`);

@@ -32,6 +32,19 @@ export function parsePlayerRegistrationMode(
   return raw === "scoring" ? "scoring" : DEFAULT_PLAYER_REGISTRATION_MODE;
 }
 
+/**
+ * Effective player registration mode for a tournament.
+ * Any tournament with Auction enabled (`auctionEnabled !== false`) uses `"auction"` registration
+ * so auction pools, fees, and bid values stay intact and Scoring-only team selection is never shown.
+ */
+export function resolveEffectivePlayerRegistrationMode(
+  raw: string | null | undefined,
+  auctionEnabled: boolean | null | undefined,
+): PlayerRegistrationMode {
+  if (auctionEnabled !== false) return "auction";
+  return parsePlayerRegistrationMode(raw);
+}
+
 export function isScoringPlayerRegistration(
   raw: string | null | undefined,
 ): boolean {

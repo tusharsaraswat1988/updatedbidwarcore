@@ -3,6 +3,7 @@ import { normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
 import { parseRegistrationFieldsConfig } from "@workspace/api-base/registration-fields";
 import {
   parsePlayerRegistrationMode,
+  resolveEffectivePlayerRegistrationMode,
   parseRegistrationCategoryMode,
 } from "@workspace/api-base/player-registration-mode";
 import {
@@ -100,7 +101,10 @@ export function publicTournamentSerializer(
     mainBannerFit: t.mainBannerFit ?? "cover",
     matchDates: t.matchDates ?? null,
     registrationFields: parseRegistrationFieldsConfig(t.registrationFieldsJson),
-    playerRegistrationMode: parsePlayerRegistrationMode(t.playerRegistrationMode),
+    playerRegistrationMode: resolveEffectivePlayerRegistrationMode(
+      t.playerRegistrationMode,
+      isAuctionEnabled(t),
+    ),
     registrationCategoryMode: parseRegistrationCategoryMode(t.registrationCategoryMode),
     auctionEnabled: isAuctionEnabled(t),
     scoringEnabled: isScoringEnabled(t),

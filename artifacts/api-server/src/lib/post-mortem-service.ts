@@ -2,6 +2,7 @@ import type { Response } from "express";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import { pool } from "@workspace/db";
+import { resolveRetainedSpend } from "@workspace/api-base/retained-price";
 
 export interface MoneyballTeamEfficiency {
   teamId: number;
@@ -143,6 +144,27 @@ function cleanPdfText(val: unknown): string {
     .trim();
 }
 
+function resolvePlayerRowFinalAmount(r: {
+  outcome?: string | null;
+  final_amount?: unknown;
+  sold_price?: unknown;
+  retained_price?: unknown;
+  base_price?: unknown;
+}): number {
+  const outcome = (r.outcome || "").toLowerCase();
+  if (outcome === "retained") {
+    return Math.max(
+      0,
+      resolveRetainedSpend({
+        status: "retained",
+        retainedPrice: r.retained_price != null ? Number(r.retained_price) : null,
+        basePrice: r.base_price != null ? Number(r.base_price) : 0,
+      }),
+    );
+  }
+  return Math.max(0, Number(r.final_amount ?? r.sold_price ?? 0) || 0);
+}
+
 /**
  * Computes complete post-auction intelligence and Moneyball efficiency rankings.
  */
@@ -192,7 +214,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     categoryMap.set(Number(c.id), { name: c.name, colorCode: c.color_code || null });
   }
 
-  // 4. Fetch auction player events (with fallback to players table)
+  // 4. Fetch auction player events and merge retained / fallback rows from players table
   const eventsRes = await pool.query(
     `SELECT DISTINCT ON (ape.player_id)
             ape.player_id, ape.player_name, ape.player_role, ape.category_id,
@@ -207,24 +229,59 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     [tournamentId],
   );
 
-  let playerRows = eventsRes.rows;
-  if (playerRows.length === 0) {
-    const playersFallbackRes = await pool.query(
-      `SELECT p.id AS player_id, p.name AS player_name, p.role AS player_role,
-              p.category_id, c.name AS category_name, c.color_code,
-              p.base_price, COALESCE(p.sold_price, p.retained_price, 0) AS final_amount, p.status AS outcome,
-              p.team_id AS sold_to_team_id, t.name AS sold_to_team_name,
-              0 AS total_bids
-       FROM players p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN teams t ON t.id = p.team_id
-       WHERE p.tournament_id = $1
-         AND COALESCE(p.is_non_playing_member, false) = false
-         AND p.status != 'withdrawn'
-       ORDER BY p.id ASC`,
-      [tournamentId],
-    );
-    playerRows = playersFallbackRes.rows;
+  const playersRes = await pool.query(
+    `SELECT p.id AS player_id, p.name AS player_name, p.role AS player_role,
+            p.category_id, c.name AS category_name, c.color_code,
+            p.base_price, p.sold_price, p.retained_price,
+            p.status AS outcome,
+            p.team_id AS sold_to_team_id, t.name AS sold_to_team_name,
+            0 AS total_bids
+     FROM players p
+     LEFT JOIN categories c ON c.id = p.category_id
+     LEFT JOIN teams t ON t.id = p.team_id
+     WHERE p.tournament_id = $1
+       AND COALESCE(p.is_non_playing_member, false) = false
+       AND p.status != 'withdrawn'
+     ORDER BY p.id ASC`,
+    [tournamentId],
+  );
+
+  let playerRows: any[];
+  if (eventsRes.rows.length === 0) {
+    playerRows = playersRes.rows.map((r: any) => ({
+      ...r,
+      final_amount: resolvePlayerRowFinalAmount(r),
+    }));
+  } else {
+    // Merge retained players and any manual/post-auction roster assignments
+    // from players table that do not have auction_player_events rows.
+    const mergedByPlayerId = new Map<number, any>();
+    for (const r of eventsRes.rows) {
+      mergedByPlayerId.set(Number(r.player_id), r);
+    }
+    for (const p of playersRes.rows) {
+      const pid = Number(p.player_id);
+      const playerStatus = (p.outcome || "").toLowerCase();
+      const existing = mergedByPlayerId.get(pid);
+      if (!existing) {
+        if (playerStatus === "retained" || playerStatus === "sold") {
+          mergedByPlayerId.set(pid, {
+            ...p,
+            final_amount: resolvePlayerRowFinalAmount(p),
+          });
+        }
+      } else {
+        const eventOutcome = (existing.outcome || "").toLowerCase();
+        if (eventOutcome === "unsold" && (playerStatus === "sold" || playerStatus === "retained")) {
+          mergedByPlayerId.set(pid, {
+            ...p,
+            final_amount: resolvePlayerRowFinalAmount(p),
+            total_bids: existing.total_bids ?? 0,
+          });
+        }
+      }
+    }
+    playerRows = Array.from(mergedByPlayerId.values());
   }
 
   // Fetch bid event counts per player for accurate competition metric
@@ -295,8 +352,8 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
 
   const tournamentAvgCostPerPlayer = soldCount > 0 ? Math.round(totalTurnover / soldCount) : 0;
 
-  // Average inflation percentage across sold players with base price > 0
-  const soldWithBase = soldLots.filter((p) => p.basePrice > 0);
+  // Average inflation percentage across auctioned sold players with base price > 0
+  const soldWithBase = soldLots.filter((p) => p.outcome === "sold" && p.basePrice > 0);
   const totalInflation = soldWithBase.reduce((sum, p) => {
     const infl = ((p.finalAmount - p.basePrice) / p.basePrice) * 100;
     return sum + infl;
@@ -341,20 +398,27 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
   const categoryBreakdown: CategoryInflationBreakdown[] = [];
   for (const group of Array.from(categoryGroups.values())) {
     const cLots = group.lots;
-    const cSoldCount = cLots.filter((p) => p.outcome === "sold").length;
+    const cSoldLots = cLots.filter((p) => p.outcome === "sold" || p.outcome === "retained");
+    const cAuctionSoldLots = cLots.filter((p) => p.outcome === "sold");
+    const cSoldCount = cSoldLots.length;
     const cUnsoldCount = cLots.filter((p) => p.outcome === "unsold").length;
-    const cTotalSpent = cLots
-      .filter((p) => p.outcome === "sold")
-      .reduce((sum, p) => sum + p.finalAmount, 0);
-    const soldWithBaseCat = cLots.filter((p) => p.outcome === "sold" && p.basePrice > 0);
+    const cTotalSpent = cSoldLots.reduce((sum, p) => sum + p.finalAmount, 0);
+    const soldWithBaseCat = cAuctionSoldLots.filter((p) => p.basePrice > 0);
     const avgBase =
       soldWithBaseCat.length > 0
         ? Math.round(soldWithBaseCat.reduce((sum, p) => sum + p.basePrice, 0) / soldWithBaseCat.length)
         : cLots.length > 0
           ? Math.round(cLots.reduce((sum, p) => sum + p.basePrice, 0) / cLots.length)
           : 0;
+    const avgAuctionSold =
+      cAuctionSoldLots.length > 0
+        ? Math.round(cAuctionSoldLots.reduce((sum, p) => sum + p.finalAmount, 0) / cAuctionSoldLots.length)
+        : 0;
     const avgSold = cSoldCount > 0 ? Math.round(cTotalSpent / cSoldCount) : 0;
-    const inflationPct = avgBase > 0 && avgSold > 0 ? Math.round(((avgSold - avgBase) / avgBase) * 100) : 0;
+    const inflationPct =
+      avgBase > 0 && avgAuctionSold > 0
+        ? Math.round(((avgAuctionSold - avgBase) / avgBase) * 100)
+        : 0;
 
     categoryBreakdown.push({
       categoryId: group.categoryId,
@@ -487,7 +551,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
   // 7. Marquee & Value Highlights
 
   // Top 5 Bargain Steals (lowest multiplier above base price with competition/bids)
-  const eligibleBargains = soldLots.filter((p) => p.finalAmount > 0 && p.basePrice > 0);
+  const eligibleBargains = soldLots.filter((p) => p.outcome === "sold" && p.finalAmount > 0 && p.basePrice > 0);
   eligibleBargains.sort((a, b) => {
     const multA = a.finalAmount / a.basePrice;
     const multB = b.finalAmount / b.basePrice;
@@ -520,7 +584,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
   });
 
   // Top 5 Record Breakers / Fiercest Bidding Wars (highest final amount & escalation)
-  const eligibleWars = [...soldLots].filter((p) => p.finalAmount > 0);
+  const eligibleWars = soldLots.filter((p) => p.outcome === "sold" && p.finalAmount > 0);
   eligibleWars.sort((a, b) => {
     if (b.finalAmount !== a.finalAmount) {
       return b.finalAmount - a.finalAmount; // highest price first

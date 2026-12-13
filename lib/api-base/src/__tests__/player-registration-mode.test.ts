@@ -4,6 +4,7 @@ import {
   isAuctionPlayerRegistration,
   isScoringPlayerRegistration,
   parsePlayerRegistrationMode,
+  resolveEffectivePlayerRegistrationMode,
   parseRegistrationCategoryMode,
   publicRegistrationCategoryIdPayload,
   resolvePlayerRosterAssignmentType,
@@ -22,6 +23,15 @@ describe("player registration mode", () => {
     expect(parsePlayerRegistrationMode("scoring")).toBe("scoring");
     expect(isScoringPlayerRegistration("scoring")).toBe(true);
     expect(isAuctionPlayerRegistration("scoring")).toBe(false);
+  });
+
+  it("forces auction registration mode whenever auction is enabled", () => {
+    expect(resolveEffectivePlayerRegistrationMode("scoring", true)).toBe("auction");
+    expect(resolveEffectivePlayerRegistrationMode("scoring", null)).toBe("auction");
+    expect(resolveEffectivePlayerRegistrationMode("scoring", undefined)).toBe("auction");
+    expect(resolveEffectivePlayerRegistrationMode("auction", true)).toBe("auction");
+    expect(resolveEffectivePlayerRegistrationMode("scoring", false)).toBe("scoring");
+    expect(resolveEffectivePlayerRegistrationMode(null, false)).toBe("auction");
   });
 
   it("parses category policy without inventing age groups", () => {

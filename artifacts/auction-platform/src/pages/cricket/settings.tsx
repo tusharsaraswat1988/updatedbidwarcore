@@ -300,7 +300,7 @@ export default function CricketSettingsPage() {
           registrationLimit: regForm.registrationLimit !== "" && regForm.registrationLimit != null ? Number(regForm.registrationLimit) || null : null,
           enableRegistrationDeclaration: regForm.enableRegistrationDeclaration === true,
           registrationDeclarationText: regForm.registrationDeclarationText.trim() || null,
-          playerRegistrationMode: "scoring",
+          playerRegistrationMode: tournament?.auctionEnabled === false ? "scoring" : "auction",
           registrationFields: serializeRegistrationFieldsConfig(registrationFieldsHidden, registrationFieldsRequired, customQuestions),
           reason: "Tournament registration settings updated by organizer",
         } as unknown as import("@workspace/api-client-react").TournamentUpdate,

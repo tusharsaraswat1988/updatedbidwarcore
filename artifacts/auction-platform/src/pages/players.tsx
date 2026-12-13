@@ -121,11 +121,11 @@ import { mapStoredGenderToPortrait, resolvePlayerGenderFilterKey } from "@worksp
 import { settingsPath } from "@/lib/settings-navigation";
 import { cn } from "@/lib/utils";
 import {
-  bidValueSourceLabel,
   canEditPlayerBidValue,
   getOrganizerBidOptions,
   shouldShowPlayerBidValueSelector,
 } from "@workspace/api-base/bid-value";
+import { resolvePlayerAuctionDisplay } from "@/lib/player-auction-display";
 import {
   reinstateTournamentPlayer,
   withdrawTournamentPlayer,
@@ -416,7 +416,7 @@ function TournamentImportDialog({ tournamentId, onClose }: {
       </div>
 
       {dupeCount > 0 && (
-        <div className="text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 rounded px-3 py-2">
+        <div className="text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded px-3 py-2">
           {dupeCount} player{dupeCount !== 1 ? "s" : ""} already in this tournament — shown greyed out
         </div>
       )}
@@ -444,7 +444,7 @@ function TournamentImportDialog({ tournamentId, onClose }: {
               {selectedIds.has(p.id) && !p.isDuplicate && (
                 <div className="w-2.5 h-2.5 bg-primary rounded-sm" />
               )}
-              {p.isDuplicate && <X className="w-2.5 h-2.5 text-yellow-500" />}
+              {p.isDuplicate && <X className="w-2.5 h-2.5 text-amber-700" />}
             </div>
             <div className="w-7 h-7 rounded-full bg-card border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
               {p.photoUrl ? (
@@ -457,7 +457,7 @@ function TournamentImportDialog({ tournamentId, onClose }: {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm">{p.name}</span>
                 {p.role && <span className="text-xs text-muted-foreground capitalize">{p.role}</span>}
-                {p.isDuplicate && <span className="text-[10px] font-semibold text-yellow-400">Already in tournament</span>}
+                {p.isDuplicate && <span className="text-[10px] font-semibold text-amber-800">Already in tournament</span>}
               </div>
               <div className="flex gap-2 text-xs text-muted-foreground">
                 {p.city && <span>{p.city}</span>}
@@ -779,6 +779,15 @@ function PlayerForm({ tournamentId, player, tournamentPlayers, categories, teams
     setExtraSpecSelections(extraSelections);
   }, [player, playerSpecSignature, sortedSpecGroupIds]);
 
+  const duplicateNameMatch = useMemo(() => {
+    const trimmed = form.name.trim().toLowerCase();
+    if (!trimmed || !tournamentPlayers?.length) return null;
+    const excludeId = player?.id ?? matchedTournamentPlayer?.id;
+    return tournamentPlayers.find(
+      (p) => p.id !== excludeId && p.name.trim().toLowerCase() === trimmed,
+    ) ?? null;
+  }, [form.name, tournamentPlayers, player?.id, matchedTournamentPlayer?.id]);
+
   function findTournamentPlayerByMobile(mobile: string) {
     const parsed = parseIndianMobile(mobile);
     if (!parsed.ok || !tournamentPlayers?.length) return null;
@@ -788,7 +797,9 @@ function PlayerForm({ tournamentId, player, tournamentPlayers, categories, teams
   }
 
   function handleMobileChange(val: string) {
-    const sanitized = sanitizeMobileInput(val);
+    const digitsOnly = val.replace(/\D/g, "");
+    const parsedPaste = digitsOnly.length > 10 ? parseIndianMobile(val) : null;
+    const sanitized = parsedPaste?.ok ? parsedPaste.normalized : sanitizeMobileInput(val);
     f("mobileNumber", sanitized);
     if (mobileError) setMobileError("");
     setMobileLookedUp(false);
@@ -1240,31 +1251,52 @@ function PlayerForm({ tournamentId, player, tournamentPlayers, categories, teams
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* Contextual Status Badges */}
       {!player && matchedTournamentPlayer && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
-            <span className="leading-snug">
-              Player already registered in this tournament as <strong className="text-amber-100 font-semibold">{matchedTournamentPlayer.name}</strong>. Details loaded (saving will update this record).
+        <div
+          role="status"
+          data-testid="duplicate-mobile-banner"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start sm:items-center justify-between gap-2.5 shadow-sm"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5 sm:mt-0" />
+            <span className="leading-snug min-w-0 break-words">
+              Player already registered in this tournament as <strong className="text-amber-950 font-semibold">{matchedTournamentPlayer.name}</strong>. Details loaded (saving will update this record).
             </span>
           </div>
         </div>
       )}
 
       {!player && !matchedTournamentPlayer && filledFromProfile && pendingMobileProfile && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
-            <span className="truncate leading-snug">
-              Auto-filled from previous tournament history (<strong className="text-emerald-100 font-semibold">{pendingMobileProfile.name}</strong>{pendingMobileProfile.appearanceCount > 1 ? ` · ${pendingMobileProfile.appearanceCount} tournaments` : ""}).
+        <div
+          role="status"
+          data-testid="autofill-history-banner"
+          className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shadow-sm"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <Sparkles className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5 sm:mt-0" />
+            <span className="leading-snug min-w-0 break-words">
+              Auto-filled from previous tournament history (<strong className="text-emerald-950 font-semibold">{pendingMobileProfile.name}</strong>{pendingMobileProfile.appearanceCount > 1 ? ` · ${pendingMobileProfile.appearanceCount} tournaments` : ""}).
             </span>
           </div>
           <button
             type="button"
-            className="text-[11px] font-medium text-emerald-300 hover:text-white underline underline-offset-2 shrink-0 cursor-pointer"
+            className="self-end sm:self-auto text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 underline underline-offset-2 shrink-0 cursor-pointer"
             onClick={() => clearProfileFill(form.name)}
           >
             Clear auto-fill
           </button>
+        </div>
+      )}
+
+      {!matchedTournamentPlayer && duplicateNameMatch && (
+        <div
+          role="status"
+          data-testid="duplicate-name-warning-banner"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2.5 shadow-sm"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" />
+          <span className="leading-snug min-w-0 break-words">
+            Another player named <strong className="text-amber-950 font-semibold">{duplicateNameMatch.name}</strong> is already registered in this tournament with a different mobile number. Saving will add this player as a separate entry.
+          </span>
         </div>
       )}
 
@@ -1293,14 +1325,14 @@ function PlayerForm({ tournamentId, player, tournamentPlayers, categories, teams
                 required
                 type="tel"
                 inputMode="numeric"
-                maxLength={10}
+                maxLength={20}
                 placeholder="10-digit mobile"
                 className="h-9 pr-8 text-xs sm:text-sm"
               />
               {!player && !mobileLookupLoading && mobileLookedUp && (
                 <span className="absolute right-2.5 top-2.5 pointer-events-none">
                   {matchedTournamentPlayer || pendingMobileProfile ? (
-                    <Check className="w-4 h-4 text-emerald-400" />
+                    <Check className="w-4 h-4 text-emerald-600" />
                   ) : (
                     <Search className="w-4 h-4 text-muted-foreground/40" />
                   )}
@@ -2900,8 +2932,8 @@ function sortPlayers(
         break;
       }
       case "team": {
-        const ta = a.teamId ? (teamMap[a.teamId]?.name ?? "") : "";
-        const tb = b.teamId ? (teamMap[b.teamId]?.name ?? "") : "";
+        const ta = (a.status === "sold" || a.status === "retained") && a.teamId ? (teamMap[a.teamId]?.name ?? "") : "";
+        const tb = (b.status === "sold" || b.status === "retained") && b.teamId ? (teamMap[b.teamId]?.name ?? "") : "";
         cmp = ta.localeCompare(tb, undefined, { sensitivity: "base" });
         if (cmp === 0) {
           cmp = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -2935,7 +2967,11 @@ function playerPassesAdvancedFilters(
   if (opts.categoryIds.size > 0 && (!player.categoryId || !opts.categoryIds.has(player.categoryId))) {
     return false;
   }
-  if (opts.teamFilterActive && opts.teamIds.size > 0 && (!player.teamId || !opts.teamIds.has(player.teamId))) {
+  if (
+    opts.teamFilterActive &&
+    opts.teamIds.size > 0 &&
+    ((player.status !== "sold" && player.status !== "retained") || !player.teamId || !opts.teamIds.has(player.teamId))
+  ) {
     return false;
   }
   if (opts.tagFilters.size > 0 && (!player.playerTag || !opts.tagFilters.has(player.playerTag))) {
@@ -3533,9 +3569,7 @@ function PlayerDetailPanel({
     player.jerseySize ? jerseySizeLabel(player.jerseySize) : null,
     player.lowerSize ? `Lower: ${lowerSizeLabel(player.lowerSize)}` : null,
   ].filter(Boolean).join(" · ");
-  const soldLabel = player.status === "retained" ? "Retained" : "Sold";
-  const soldAmount = player.status === "retained" ? player.retainedPrice : player.soldPrice;
-  const soldTone = player.status === "retained" ? "text-purple-700 font-bold" : "text-emerald-700 font-bold";
+  const auctionDisplay = resolvePlayerAuctionDisplay(player, team, auctionUnit);
 
   const showSpecs = Boolean(player.role) || specParts.length > 0 || Boolean(jersey) || Boolean(cat) || Boolean(categories?.length) || Boolean(tagTeam) || Boolean(formattedAvailability) || Boolean(cleanAchievements) || Boolean(sportCaps.hasLegacyCricketSpecs && player.cricheroUrl);
 
@@ -3633,20 +3667,16 @@ function PlayerDetailPanel({
             <dd className="font-mono font-semibold tabular-nums text-foreground">
               {player.basePrice ? formatIndianRupee(player.basePrice, auctionUnit) : "—"}
             </dd>
-            {soldAmount ? (
-              <>
-                <dt>{soldLabel}</dt>
-                <dd className={`font-mono font-semibold tabular-nums ${soldTone}`}>
-                  {formatIndianRupee(soldAmount, auctionUnit)}
-                </dd>
-              </>
-            ) : null}
+            <dt>{auctionDisplay.amountLabel}</dt>
+            <dd className={`font-mono font-semibold tabular-nums ${auctionDisplay.amountToneClass}`}>
+              {auctionDisplay.amountText}
+            </dd>
             <dt>Team</dt>
             <dd className="truncate">
-              {team && (player.status === "sold" || player.status === "retained") ? (
-                <span className="font-medium" style={{ color: team.color || undefined }}>{team.name}</span>
+              {auctionDisplay.hasAssignedTeam ? (
+                <span className="font-medium" style={{ color: auctionDisplay.teamColor }}>{auctionDisplay.teamName}</span>
               ) : (
-                <span className="text-muted-foreground">{bidValueSourceLabel(player.bidValueSource)}</span>
+                <span className="text-muted-foreground">{auctionDisplay.teamName}</span>
               )}
             </dd>
           </dl>

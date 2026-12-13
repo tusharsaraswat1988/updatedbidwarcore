@@ -11,6 +11,7 @@ import {
   REGISTRATION_CATEGORY_MODES,
   isScoringPlayerRegistration,
   parsePlayerRegistrationMode,
+  resolveEffectivePlayerRegistrationMode,
 } from "@workspace/api-base/player-registration-mode";
 import {
   REGISTRATION_CONFIGURABLE_FIELD_KEYS,
@@ -571,8 +572,9 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
   const nextBidValueOptionsRaw = d.bidValueOptions !== undefined
     ? serializeBidValueOptions(d.bidValueOptions)
     : beforeTournament.bidValueOptions;
-  const nextPlayerRegistrationMode = parsePlayerRegistrationMode(
+  const nextPlayerRegistrationMode = resolveEffectivePlayerRegistrationMode(
     d.playerRegistrationMode ?? beforeTournament.playerRegistrationMode,
+    beforeTournament.auctionEnabled,
   );
   if (
     !isScoringPlayerRegistration(nextPlayerRegistrationMode)
@@ -689,7 +691,12 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
   if (d.bidValueOptions !== undefined) {
     updates.bidValueOptions = serializeBidValueOptions(d.bidValueOptions);
   }
-  if (d.playerRegistrationMode !== undefined) updates.playerRegistrationMode = d.playerRegistrationMode;
+  if (d.playerRegistrationMode !== undefined) {
+    updates.playerRegistrationMode = resolveEffectivePlayerRegistrationMode(
+      d.playerRegistrationMode,
+      beforeTournament.auctionEnabled,
+    );
+  }
   if (d.registrationCategoryMode !== undefined) updates.registrationCategoryMode = d.registrationCategoryMode;
   if (d.registrationFields !== undefined) {
     const existingConfig = parseRegistrationFieldsConfig(beforeTournament.registrationFieldsJson);

@@ -62,6 +62,7 @@ import {
   isScoringPlayerRegistration,
   parsePlayerRegistrationMode,
   parseRegistrationCategoryMode,
+  resolveEffectivePlayerRegistrationMode,
   resolvePlayerRosterAssignmentType,
   resolvePublicRegistrationBidFields,
   shouldAcceptPublicRegistrationCategoryId,
@@ -175,6 +176,7 @@ async function fetchTournamentBidConfig(tid: number) {
       minBid: tournamentsTable.minBid,
       bidValueOptions: tournamentsTable.bidValueOptions,
       status: tournamentsTable.status,
+      auctionEnabled: tournamentsTable.auctionEnabled,
       playerRegistrationMode: tournamentsTable.playerRegistrationMode,
     })
     .from(tournamentsTable)
@@ -217,6 +219,7 @@ async function computeRegistrationStatus(tid: number) {
       bidValueOptions: tournamentsTable.bidValueOptions,
       registrationFieldsJson: tournamentsTable.registrationFieldsJson,
       sport: tournamentsTable.sport,
+      auctionEnabled: tournamentsTable.auctionEnabled,
       playerRegistrationMode: tournamentsTable.playerRegistrationMode,
       registrationCategoryMode: tournamentsTable.registrationCategoryMode,
       matchDates: tournamentsTable.matchDates,
@@ -228,7 +231,10 @@ async function computeRegistrationStatus(tid: number) {
   const deadline = tournament.deadline ?? null;
   const limit = tournament.limit ?? null;
   const tournamentStatus = tournament.status ?? "setup";
-  const playerRegistrationMode = parsePlayerRegistrationMode(tournament.playerRegistrationMode);
+  const playerRegistrationMode = resolveEffectivePlayerRegistrationMode(
+    tournament.playerRegistrationMode,
+    tournament.auctionEnabled,
+  );
   const registrationCategoryMode = parseRegistrationCategoryMode(tournament.registrationCategoryMode);
   const scoring = playerRegistrationMode === "scoring";
   let reason: string | null = null;
@@ -585,18 +591,20 @@ router.post("/tournaments/:tournamentId/players", async (req, res) => {
     return;
   }
 
-  // Duplicate name check (case-insensitive) within the same tournament
-  const [dupName] = await db
-    .select({ id: playersTable.id })
-    .from(playersTable)
-    .where(and(eq(playersTable.tournamentId, tid), sql`lower(${playersTable.name}) = lower(${d.name})`));
-  if (dupName) { res.status(400).json({ error: `A player named "${d.name}" is already registered in this tournament.` }); return; }
+  const trimmedName = d.name.trim();
+  if (!trimmedName) {
+    res.status(400).json({ error: "Player name is required.", field: "name" });
+    return;
+  }
 
+  // Players in the same tournament are deduplicated by normalized mobile number,
+  // never by name (different people can share the same name).
   const dupMobile = await findDuplicatePlayerMobile(tid, mobileNumber);
   if (dupMobile) {
     res.status(400).json({
       error: `Mobile number ${mobileNumber} is already registered for player "${dupMobile.name}" in this tournament.`,
       field: "mobileNumber",
+      code: "DUPLICATE_MOBILE",
     });
     return;
   }
@@ -625,7 +633,10 @@ router.post("/tournaments/:tournamentId/players", async (req, res) => {
 
   const bidConfig = await fetchTournamentBidConfig(tid);
   if (!bidConfig) { res.status(404).json({ error: "Not found" }); return; }
-  const scoringMode = isScoringPlayerRegistration(bidConfig.playerRegistrationMode);
+  const scoringMode = resolveEffectivePlayerRegistrationMode(
+    bidConfig.playerRegistrationMode,
+    bidConfig.auctionEnabled,
+  ) === "scoring";
   const bidResolved = scoringMode
     ? resolvePublicRegistrationBidFields("scoring", bidConfig, {})
     : resolvePlayerBidFields(bidConfig, d);
@@ -696,7 +707,7 @@ router.post("/tournaments/:tournamentId/players", async (req, res) => {
       serialNo: targetSerialNo,
       customAnswersJson: customValForCreate.sanitizedAnswers,
       categoryId: d.categoryId ?? null,
-      name: d.name,
+      name: trimmedName,
       city: d.city ?? null,
       role: d.role ?? null,
       canBat: d.canBat ?? null,
@@ -1437,7 +1448,7 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       }
       const identityOutcome = await createVerifiedNewPlayerIdentity({
         normalizedMobile: mobileNumber,
-        name: d.name,
+        name: d.name.trim() || d.name,
         city: d.city ?? null,
         age: d.age ?? null,
         gender: d.gender ?? null,
@@ -1537,7 +1548,7 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       serialNo: await allocateNextPlayerSerialNo(tid),
       categoryId: publicCategoryId,
       teamId: validatedTeamId,
-      name: d.name,
+      name: d.name.trim() || d.name,
       city: d.city ?? null,
       role: d.role ?? null,
       canBat: d.canBat ?? null,
@@ -1659,6 +1670,12 @@ router.post("/tournaments/:tournamentId/players/bulk", async (req, res) => {
 
   for (const pd of parsed.data.players) {
     try {
+      const trimmedBulkName = pd.name.trim();
+      if (!trimmedBulkName) {
+        failed++;
+        errors.push("Player name is required.");
+        continue;
+      }
       const bulkMobileParsed = parseIndianMobile(pd.mobileNumber);
       if (!bulkMobileParsed.ok) {
         failed++;
@@ -1714,7 +1731,7 @@ router.post("/tournaments/:tournamentId/players/bulk", async (req, res) => {
         serialNo: nextSerial++,
         categoryId: pd.categoryId ?? null,
         teamId: validatedTeamId,
-        name: pd.name,
+        name: trimmedBulkName,
         city: pd.city ?? null,
         role: pd.role ?? null,
         battingStyle: bulkLegacySpecFields.battingStyle,
@@ -1999,7 +2016,10 @@ router.patch("/tournaments/:tournamentId/players/:playerId", async (req, res) =>
 
   const bidConfig = await fetchTournamentBidConfig(tid);
   if (!bidConfig) { res.status(404).json({ error: "Not found" }); return; }
-  const scoringMode = isScoringPlayerRegistration(bidConfig.playerRegistrationMode);
+  const scoringMode = resolveEffectivePlayerRegistrationMode(
+    bidConfig.playerRegistrationMode,
+    bidConfig.auctionEnabled,
+  ) === "scoring";
 
   if (
     !scoringMode
@@ -2069,7 +2089,14 @@ router.patch("/tournaments/:tournamentId/players/:playerId", async (req, res) =>
   const updates: Record<string, unknown> = {};
   const imageChanges: ImageFieldChange[] = [];
   if (d.categoryId !== undefined) updates.categoryId = d.categoryId;
-  if (d.name !== undefined) updates.name = d.name;
+  if (d.name !== undefined) {
+    const trimmedName = d.name.trim();
+    if (!trimmedName) {
+      res.status(400).json({ error: "Player name cannot be empty.", field: "name" });
+      return;
+    }
+    updates.name = trimmedName;
+  }
   if (d.city !== undefined) updates.city = d.city;
   if (d.role !== undefined) updates.role = d.role;
   if (d.battingStyle !== undefined) updates.battingStyle = d.battingStyle;
@@ -2646,9 +2673,7 @@ router.get("/tournaments/:tournamentId/import-candidates", async (req, res) => {
       );
       return {
         ...serialized,
-        isDuplicate:
-          mobileDuplicate
-          || nameSet.has(p.name.toLowerCase().trim()),
+        isDuplicate: mobileDuplicate,
       };
     }),
   );
