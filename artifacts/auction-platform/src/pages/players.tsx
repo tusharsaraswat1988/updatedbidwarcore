@@ -3,6 +3,7 @@ import { useCricketConfig, getCapabilityDefaultsForRole } from "@/hooks/use-cric
 import { CricketClassificationFields, type CricketCapabilityKey } from "@/components/cricket/cricket-classification-fields";
 import { ImageEditorDialog } from "@/components/image-editor-dialog";
 import { ImagePreviewModal } from "@/components/ui/image-preview-modal";
+import { OrganizerIdentityReportsSection } from "@/components/identity/organizer-identity-reports-section";
 import {
   PLAYER_PHOTO_ASPECT,
   PLAYER_PHOTO_EXPORT_MAX_MB,
@@ -5037,6 +5038,7 @@ export default function Players() {
         title={previewImage?.title || ""}
         subtitle={previewImage?.subtitle}
       />
+      <OrganizerIdentityReportsSection tournamentId={tournamentId} />
     </AppLayout>
   );
 }

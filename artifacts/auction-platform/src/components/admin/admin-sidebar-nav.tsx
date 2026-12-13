@@ -15,6 +15,7 @@ import {
   Monitor,
   Radio,
   Settings,
+  Shield,
   Trophy,
   Users,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const tournamentItems: NavItem[] = [
   { label: "BPL Editions", href: "/admin/bpl", icon: Crown },
   { label: "Organisers", href: "/admin/organisers", icon: Building2 },
   { label: "Members Directory", href: "/admin/members", icon: Users },
+  { label: "Identity & Reports", href: "/admin/identity-reports", icon: Shield },
   { label: "Sports & Specs", href: "/admin/tournaments/sports", icon: Gavel },
 ];
 

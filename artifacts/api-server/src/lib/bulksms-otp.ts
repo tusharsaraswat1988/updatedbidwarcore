@@ -96,6 +96,7 @@ async function findRecoverableOtpSession(mobileDb: string, purpose: string) {
       and(
         eq(otpSessionsTable.mobile, mobileDb),
         eq(otpSessionsTable.purpose, purpose),
+        eq(otpSessionsTable.used, false),
         gt(otpSessionsTable.expiresAt, new Date()),
       ),
     )
@@ -213,11 +214,15 @@ export async function verifyOtp(
     if (purpose && isFast2SmsAlreadyVerified(data)) {
       const recovery = await findRecoverableOtpSession(mobileDb, purpose);
       if (recovery) {
-        if (!recovery.used) {
-          await db.update(otpSessionsTable).set({ used: true }).where(eq(otpSessionsTable.id, recovery.id));
+        const [consumed] = await db
+          .update(otpSessionsTable)
+          .set({ used: true })
+          .where(and(eq(otpSessionsTable.id, recovery.id), eq(otpSessionsTable.used, false)))
+          .returning();
+        if (consumed) {
+          logger.info({ mobile: mobile10, purpose, sessionId: recovery.id }, "OTP recovery after Fast2SMS already-verified");
+          return { success: true, sessionId: recovery.id, payload: recovery.payload };
         }
-        logger.info({ mobile: mobile10, purpose, sessionId: recovery.id }, "OTP recovery after Fast2SMS already-verified");
-        return { success: true, sessionId: recovery.id, payload: recovery.payload };
       }
     }
     return { success: false, error: f2sError(data) || "Invalid or expired OTP" };
@@ -226,11 +231,22 @@ export async function verifyOtp(
   const session = await findActiveOtpSession(mobileDb, purpose);
 
   if (!session) {
+    if (purpose) {
+      logger.warn({ mobile: mobile10, purpose }, "OTP verified upstream but no active local session found");
+      return { success: false, error: "OTP session expired or already used. Please request a new OTP." };
+    }
     logger.warn({ mobile: mobile10, purpose }, "OTP verified but no local session found");
     return { success: true, payload: null };
   }
 
-  await db.update(otpSessionsTable).set({ used: true }).where(eq(otpSessionsTable.id, session.id));
+  const [consumed] = await db
+    .update(otpSessionsTable)
+    .set({ used: true })
+    .where(and(eq(otpSessionsTable.id, session.id), eq(otpSessionsTable.used, false)))
+    .returning();
+  if (!consumed) {
+    return { success: false, error: "OTP has already been used. Please request a new OTP." };
+  }
 
   logger.info({ mobile: mobile10, purpose }, "Fast2SMS OTP verified");
   return { success: true, sessionId: session.id, payload: session.payload };

@@ -59,10 +59,14 @@ import bplRouter from "./bpl";
 import mediaPostersRouter from "./media-posters";
 import adminMembersRouter from "./admin-members";
 import fanDiscoveryRouter from "./fan-discovery";
+import playerIdentityRouter from "./player-identity";
+import identityReportsRouter from "./identity-reports";
 
 const router: IRouter = Router();
 
 router.use(adminMembersRouter);
+router.use(playerIdentityRouter);
+router.use(identityReportsRouter);
 router.use(fanDiscoveryRouter);
 router.use(mediaPostersRouter);
 router.use(bplRouter);

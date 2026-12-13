@@ -68,6 +68,7 @@ export type ActorType =
   | "organizer_account"
   | "tournament_organizer"
   | "team_owner"
+  | "player_member"
   | "system"
   | "export_token"
   | "public"

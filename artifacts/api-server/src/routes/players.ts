@@ -14,7 +14,7 @@ import {
 } from "../lib/player-delete-guard";
 import { recalcTeamPurseUsed } from "../lib/player-purse";
 import { db } from "@workspace/db";
-import { playersTable, teamsTable, tournamentsTable, categoriesTable, playerImportLogsTable, waConsentEventsTable, organizersTable, sportsTable, sportRolesTable } from "@workspace/db";
+import { playersTable, teamsTable, tournamentsTable, categoriesTable, playerImportLogsTable, waConsentEventsTable, organizersTable, sportsTable, sportRolesTable, globalPlayersTable } from "@workspace/db";
 import { buildPlayerTemplateExcel, buildPlayerTemplateCsv } from "../lib/bulk-import/player-template-builder";
 import { CURRENT_CONSENT_NOTICE_VERSION } from "@workspace/api-base";
 import { recordConsentGranted, recordConsentWithdrawal, handlePhoneNumberChange } from "../lib/communication/consent-service";
@@ -107,7 +107,14 @@ import {
   verifyOtp as bulkSmsOtpVerify,
   resendOtp as bulkSmsOtpResend,
 } from "../lib/bulksms-otp";
-import { signPlayerSelfUpdateJwt, verifyPlayerSelfUpdateJwt } from "../lib/jwt";
+import {
+  signPlayerSelfUpdateJwt,
+  verifyPlayerSelfUpdateJwt,
+  verifyPlayerOtpChallengeJwt,
+  setMemberSessionCookie,
+} from "../lib/jwt";
+import { resolveAuthenticatedMember } from "../lib/member-session";
+import { createVerifiedNewPlayerIdentity } from "../lib/player-identity-service";
 import { googleSheetsOwnerKey } from "../lib/google-sheets-oauth.js";
 import {
   GoogleSheetsNotConnectedError,
@@ -382,15 +389,14 @@ function buildPublicRegistrationProfileUpdates(
     age: d.age ?? null,
     gender: d.gender ?? null,
     photoUrl: d.photoUrl ?? null,
-    photoPublicId: d.photoPublicId ?? null,
+    photoPublicId: d.photoPublicId !== undefined ? d.photoPublicId : existing.photoPublicId,
     jerseyNumber: d.jerseyNumber ?? null,
     jerseySize: d.jerseySize ?? null,
     lowerSize: d.lowerSize ?? null,
     achievements: d.achievements ?? null,
     email,
     cricheroUrl: d.cricheroUrl ?? null,
-    availabilityDates: d.availabilityDates ?? null,
-    ...(d.teamId !== undefined ? { teamId: d.teamId } : {}),
+    availabilityDates: d.availabilityDates !== undefined ? d.availabilityDates : existing.availabilityDates,
   };
 
   if (d.whatsappConsent === false && existing.whatsappConsent) {
@@ -825,11 +831,15 @@ async function handleRegisterLookup(tid: number, mobileRaw: string, req: Request
   const isOrganizer = await canAccessPrivateTournamentData(req, tid);
   const isVerifiedOwner = extractVerifiedPlayerUpdateClaims(req, tid, dup.id, mobileParsed.normalized);
   if (!isOrganizer && !isVerifiedOwner) {
-    res.json({
-      registered: true,
-      verificationRequired: true,
-    });
-    return;
+    const memberAuth = await resolveAuthenticatedMember(req);
+    const isMemberOwner = Boolean(memberAuth?.member.primaryMobile && memberAuth.member.primaryMobile === mobileParsed.normalized);
+    if (!isMemberOwner) {
+      res.json({
+        registered: true,
+        verificationRequired: true,
+      });
+      return;
+    }
   }
 
   const [player] = await db
@@ -1008,6 +1018,8 @@ router.post("/register/:code/otp/verify", otpVerifyLimiter, async (req, res) => 
       registrationPaymentStatus: player.registrationPaymentStatus ?? null,
       whatsappConsent: player.whatsappConsent ?? false,
       selectedBidValue: player.selectedBidValue ?? null,
+      photoPublicId: player.photoPublicId ?? null,
+      customAnswers: (player.customAnswersJson as Record<string, unknown> | null) ?? {},
     },
   });
 });
@@ -1095,10 +1107,12 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
     // public callers based solely on a matching mobile number.
     // Allow either an authenticated tournament organizer or a player who verified mobile ownership via OTP.
     const isOrganizer = await canAccessPrivateTournamentData(req, tid);
-    const isVerifiedPlayerOwner = extractVerifiedPlayerUpdateClaims(req, tid, existingDup.id, mobileNumber);
+    const memberAuth = await resolveAuthenticatedMember(req);
+    const isMemberOwner = Boolean(memberAuth?.member.primaryMobile && memberAuth.member.primaryMobile === mobileNumber);
+    const isVerifiedPlayerOwner = extractVerifiedPlayerUpdateClaims(req, tid, existingDup.id, mobileNumber) || isMemberOwner;
     if (!isOrganizer && !isVerifiedPlayerOwner) {
       res.status(409).json({
-        error: "This mobile number is already registered in this tournament. Please verify via OTP to update your details, or contact your tournament organizer.",
+        error: "This mobile number is already registered in this tournament. Please verify with your Security PIN or OTP to update your details.",
         code: "PLAYER_ALREADY_REGISTERED",
         field: "mobileNumber",
       });
@@ -1225,6 +1239,18 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       }
       await persistPlayerSpecificationsDualWrite(tid, player.id, player.role, d);
 
+      auditLog(req, {
+        category: "player",
+        action: "player.self_updated_closed",
+        summary: `Player "${player.name}" updated profile (closed registration)`,
+        tournamentId: tid,
+        playerId: player.id,
+        resource: { type: "player", id: player.id },
+        before: snapshotPlayer(existing),
+        after: snapshotPlayer(player),
+        ...(memberAuth ? { actor: { type: "player_member", id: memberAuth.member.id, label: memberAuth.member.displayName, sessionId: memberAuth.session.id } } : {}),
+      });
+
       res.status(200).json({
         ...(await serializePlayerWithSpecifications(player, "public")),
         updated: true,
@@ -1240,22 +1266,9 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
     )
       ? d.categoryId
       : undefined;
-    let validatedTeamIdForUpdate: number | null | undefined = undefined;
-    if (d.teamId !== undefined) {
-      if (d.teamId === null) {
-        validatedTeamIdForUpdate = null;
-      } else {
-        const teamCheck = await validateTeamBelongsToTournament(tid, d.teamId);
-        if (!teamCheck.ok) {
-          res.status(teamCheck.status).json({ error: teamCheck.error });
-          return;
-        }
-        validatedTeamIdForUpdate = d.teamId;
-      }
-    }
     const updates = {
       ...buildPublicRegistrationProfileUpdates(
-        { ...d, teamId: validatedTeamIdForUpdate },
+        d,
         emailParsed.email,
         paymentConfig,
         paymentFields,
@@ -1377,6 +1390,18 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
     }
     await persistPlayerSpecificationsDualWrite(tid, finalPlayer.id, finalPlayer.role, d);
 
+    auditLog(req, {
+      category: "player",
+      action: "player.self_updated",
+      summary: `Player "${finalPlayer.name}" updated registration profile`,
+      tournamentId: tid,
+      playerId: finalPlayer.id,
+      resource: { type: "player", id: finalPlayer.id },
+      before: snapshotPlayer(existing),
+      after: snapshotPlayer(finalPlayer),
+      ...(memberAuth ? { actor: { type: "player_member", id: memberAuth.member.id, label: memberAuth.member.displayName, sessionId: memberAuth.session.id } } : {}),
+    });
+
     res.status(200).json({
       ...(await serializePlayerWithSpecifications(finalPlayer, "public")),
       updated: true,
@@ -1386,6 +1411,69 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
   }
 
   if (!status.open) { res.status(403).json(status); return; }
+
+  const isOrganizerForNew = await canAccessPrivateTournamentData(req, tid);
+  const memberAuthForNew = await resolveAuthenticatedMember(req);
+  let verifiedGlobalPlayerId: string | null = null;
+
+  if (!isOrganizerForNew) {
+    if (memberAuthForNew?.member.primaryMobile === mobileNumber) {
+      const [gp] = await db
+        .select({ id: globalPlayersTable.id })
+        .from(globalPlayersTable)
+        .where(eq(globalPlayersTable.ownerMemberId, memberAuthForNew.member.id))
+        .limit(1);
+      verifiedGlobalPlayerId = gp?.id ?? null;
+    } else {
+      const rawOtpChallenge = typeof req.body?.otpChallengeToken === "string" ? req.body.otpChallengeToken : "";
+      const rawPin = typeof req.body?.pin === "string" ? req.body.pin : "";
+      const challenge = rawOtpChallenge ? verifyPlayerOtpChallengeJwt(rawOtpChallenge, "player_signup") : null;
+      if (!challenge || challenge.mobileNumber !== mobileNumber || !/^\d{4}$/.test(rawPin)) {
+        res.status(401).json({
+          error: "Mobile verification (OTP + 4-digit Security PIN, or existing PIN session) is required to register.",
+          code: "MOBILE_VERIFICATION_REQUIRED",
+        });
+        return;
+      }
+      const identityOutcome = await createVerifiedNewPlayerIdentity({
+        normalizedMobile: mobileNumber,
+        name: d.name,
+        city: d.city ?? null,
+        age: d.age ?? null,
+        gender: d.gender ?? null,
+        email: emailParsed.email,
+        photoUrl: d.photoUrl ?? null,
+        photoPublicId: d.photoPublicId ?? null,
+        sport: status.sport ?? "cricket",
+        role: d.role ?? null,
+        pin: rawPin,
+        ipAddress: req.ip ?? null,
+        userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : null,
+      });
+      if (!identityOutcome.ok) {
+        res.status(identityOutcome.status).json({ error: identityOutcome.error, code: identityOutcome.code });
+        return;
+      }
+      verifiedGlobalPlayerId = identityOutcome.globalPlayer.id;
+      setMemberSessionCookie(res, {
+        memberId: identityOutcome.member.id,
+        sessionId: identityOutcome.session.id,
+      });
+      auditLog(req, {
+        category: "auth",
+        action: "player_identity.created",
+        summary: `New verified player identity ${identityOutcome.globalPlayer.id} created via registration`,
+        tournamentId: tid,
+        resource: { type: "global_player", id: identityOutcome.globalPlayer.id },
+        actor: {
+          type: "player_member",
+          id: identityOutcome.member.id,
+          label: identityOutcome.member.displayName,
+          sessionId: identityOutcome.session.id,
+        },
+      });
+    }
+  }
 
   const paymentConfig = !scoring ? await fetchTournamentPaymentConfig(tid) : null;
   if (paymentConfig?.enableRegistrationPayment) {
@@ -1425,15 +1513,8 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
     : null;
   if (!await rejectInvalidCategory(res, tid, publicCategoryId)) return;
 
-  let validatedTeamId: number | null = null;
-  if (d.teamId != null) {
-    const teamCheck = await validateTeamBelongsToTournament(tid, d.teamId);
-    if (!teamCheck.ok) {
-      res.status(teamCheck.status).json({ error: teamCheck.error });
-      return;
-    }
-    validatedTeamId = d.teamId;
-  }
+  // Public registration must never self-assign a teamId (mass-assignment protection).
+  const validatedTeamId: number | null = null;
 
   const bidConfig = await fetchTournamentBidConfig(tid);
   if (!bidConfig) { res.status(404).json({ error: "Not found" }); return; }
@@ -2472,8 +2553,10 @@ router.delete("/tournaments/:tournamentId/players/:playerId", async (req, res) =
 router.get("/tournaments/:tournamentId/import-sources", async (req, res) => {
   const tid = parseInt(req.params.tournamentId);
   if (isNaN(tid)) { res.status(400).json({ error: "Invalid ID" }); return; }
+  if (!(await requireTournamentOrganizer(req, res, tid))) return;
 
   const organizerAccountId = req.jwtUser?.organizerAccountId;
+  const isAdmin = !!req.jwtUser?.isAdmin;
 
   const baseQuery = db
     .select({
@@ -2485,9 +2568,11 @@ router.get("/tournaments/:tournamentId/import-sources", async (req, res) => {
     .from(tournamentsTable)
     .$dynamic();
 
-  const sources = await (organizerAccountId
-    ? baseQuery.where(and(ne(tournamentsTable.id, tid), eq(tournamentsTable.organizerId, organizerAccountId)))
-    : baseQuery.where(ne(tournamentsTable.id, tid))
+  const sources = await (isAdmin
+    ? baseQuery.where(ne(tournamentsTable.id, tid))
+    : organizerAccountId
+      ? baseQuery.where(and(ne(tournamentsTable.id, tid), eq(tournamentsTable.organizerId, organizerAccountId)))
+      : baseQuery.where(sql`false`)
   ).orderBy(desc(tournamentsTable.createdAt));
 
   const result = await Promise.all(
@@ -2510,6 +2595,8 @@ router.get("/tournaments/:tournamentId/import-candidates", async (req, res) => {
     res.status(400).json({ error: "sourceTournamentId is required" });
     return;
   }
+  if (!(await requireTournamentOrganizer(req, res, tid))) return;
+  if (!(await requireTournamentOrganizer(req, res, sourceTid))) return;
 
   const q = String(req.query.q || "").trim();
 
@@ -2582,6 +2669,7 @@ router.post("/tournaments/:tournamentId/import-players", async (req, res) => {
   if (!parsed.success) { res.status(400).json({ error: "Invalid input", details: parsed.error.issues }); return; }
 
   const { sourceTournamentId, playerIds } = parsed.data;
+  if (!(await requireTournamentOrganizer(req, res, sourceTournamentId))) return;
 
   const [tournament] = await db
     .select({ minBid: tournamentsTable.minBid, bidValueMode: tournamentsTable.bidValueMode })

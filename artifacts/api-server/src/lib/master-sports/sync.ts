@@ -129,27 +129,8 @@ async function findExistingMasterPlayer(
     }
   }
 
-  const normalized = normalizeName(auctionPlayer.name);
-  if (normalized.length >= 3) {
-    const candidates = await db
-      .select()
-      .from(globalPlayersTable)
-      .where(
-        or(
-          ilike(globalPlayersTable.canonicalName, auctionPlayer.name),
-          ilike(globalPlayersTable.displayName, auctionPlayer.name),
-          sql`lower(${globalPlayersTable.canonicalName}) = ${normalized}`,
-        ),
-      )
-      .limit(5);
-
-    for (const c of candidates) {
-      if (!masterIdentityAvailable(c.id, claimedMasterIds)) continue;
-      if (normalizeName(c.canonicalName) === normalized) return c;
-      if (c.displayName && normalizeName(c.displayName) === normalized) return c;
-    }
-  }
-
+  // Security: Never match global_players by name-only fallback — two distinct people
+  // with the same name must never collide or overwrite each other's canonical identity.
   return null;
 }
 
@@ -266,15 +247,22 @@ export async function syncAuctionPlayerToMaster(
 
   if (profilesEnabled) {
     if (existing) {
-      const identity = buildIdentityFields(auctionPlayer);
-      const [updated] = await db
-        .update(globalPlayersTable)
-        .set({
-          ...identity,
-          updatedAt: new Date(),
-        })
-        .where(eq(globalPlayersTable.id, existing.id))
-        .returning();
+      const isOwned =
+        existing.ownershipStatus === "claimed" ||
+        existing.ownershipStatus === "verified" ||
+        existing.ownershipStatus === "under_admin_review";
+      let updated = existing;
+      if (!isOwned) {
+        const identity = buildIdentityFields(auctionPlayer);
+        [updated] = await db
+          .update(globalPlayersTable)
+          .set({
+            ...identity,
+            updatedAt: new Date(),
+          })
+          .where(eq(globalPlayersTable.id, existing.id))
+          .returning();
+      }
 
       await upsertSportProfileForAuctionPlayer(updated.id, auctionPlayer, sportSlug);
       await linkAuctionPlayerToGlobal(auctionPlayer, updated.id);
@@ -315,15 +303,22 @@ export async function syncAuctionPlayerToMaster(
   const fields = buildMasterPlayerFields(auctionPlayer, sportSlug);
 
   if (existing) {
-    const [updated] = await db
-      .update(globalPlayersTable)
-      .set({
-        ...fields,
-        auctionPlayerId: auctionPlayer.id,
-        updatedAt: new Date(),
-      })
-      .where(eq(globalPlayersTable.id, existing.id))
-      .returning();
+    const isOwned =
+      existing.ownershipStatus === "claimed" ||
+      existing.ownershipStatus === "verified" ||
+      existing.ownershipStatus === "under_admin_review";
+    let updated = existing;
+    if (!isOwned) {
+      [updated] = await db
+        .update(globalPlayersTable)
+        .set({
+          ...fields,
+          auctionPlayerId: auctionPlayer.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(globalPlayersTable.id, existing.id))
+        .returning();
+    }
 
     await linkAuctionPlayerToGlobal(auctionPlayer, updated.id);
 

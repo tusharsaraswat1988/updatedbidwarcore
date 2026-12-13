@@ -53,6 +53,10 @@ const cloudinaryImageUrl = z
 const router = Router();
 
 router.get("/global-players/search", heavyLimiter, async (req, res) => {
+  if (!isAccountOrAdmin(req) && !req.jwtUser?.isAdmin) {
+    res.status(401).json({ error: "Authentication required" });
+    return;
+  }
   const q = String(req.query.q || "").trim();
   const limit = Math.min(parseInt(String(req.query.limit || "10")), 50);
   const sportFilter = String(req.query.sport || "").trim().toLowerCase() || null;
@@ -442,6 +446,15 @@ router.post("/global-players", async (req, res) => {
       .from(globalPlayersTable)
       .where(eq(globalPlayersTable.mobileNumber, mobileNumber));
     if (existing) {
+      // Only super-admin may overwrite an existing Global Player identity via POST /global-players.
+      // Organizers must not arbitrarily mutate another person's canonical identity.
+      if (!req.jwtUser?.isAdmin) {
+        res.status(403).json({
+          error: "A Global Player with this mobile number already exists. Only an admin may update canonical global identity.",
+          code: "GLOBAL_PLAYER_OWNERSHIP_PROTECTED",
+        });
+        return;
+      }
       const nextPhotoUrl = d.photoUrl !== undefined ? (d.photoUrl || null) : existing.photoUrl;
       const nextPhotoPublicId = d.photoPublicId !== undefined
         ? (d.photoPublicId || null)

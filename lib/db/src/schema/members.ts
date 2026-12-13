@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, boolean, index, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, uniqueIndex, jsonb } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { randomUUID } from "node:crypto";
@@ -55,6 +56,9 @@ export const membersTable = pgTable(
     index("ix_members_primary_mobile").on(t.primaryMobile),
     index("ix_members_primary_email").on(t.primaryEmail),
     index("ix_members_account_status").on(t.accountStatus),
+    uniqueIndex("uq_members_verified_mobile")
+      .on(t.primaryMobile)
+      .where(sql`${t.isMobileVerified} = true AND ${t.primaryMobile} IS NOT NULL`),
   ],
 );
 

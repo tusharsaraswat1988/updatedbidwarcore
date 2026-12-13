@@ -1,4 +1,5 @@
 import { pgTable, text, integer, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -59,12 +60,22 @@ export const globalPlayersTable = pgTable(
     photoUrl: text("photo_url"),
     photoPublicId: text("photo_public_id"),
     notes: text("notes"),
+    /** Identity ownership lifecycle: unclaimed | pending_verification | claimed | verified | under_admin_review */
+    ownershipStatus: text("ownership_status").notNull().default("unclaimed"),
+    /** Canonical member (mem_*) that owns this Global Player identity */
+    ownerMemberId: text("owner_member_id"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   },
   (t) => [
     uniqueIndex("ix_gp_mobile").on(t.mobileNumber),
     index("ix_gp_canonical_name").on(t.canonicalName),
+    index("ix_gp_ownership_status").on(t.ownershipStatus),
+    uniqueIndex("uq_gp_owner_member_id")
+      .on(t.ownerMemberId)
+      .where(sql`${t.ownerMemberId} IS NOT NULL`),
   ],
 );
 

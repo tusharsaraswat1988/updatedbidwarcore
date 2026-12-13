@@ -252,3 +252,77 @@ export const webChatLimiter = rateLimit({
     res.status(options.statusCode).json(options.message);
   },
 });
+
+function mobileKey(req: Request): string {
+  const raw = String(req.body?.mobileNumber ?? req.body?.mobile ?? req.query?.mobile ?? "").replace(/\D/g, "");
+  const norm = raw.length >= 10 ? raw.slice(-10) : "";
+  return norm ? `mob:${norm}` : `ip:${req.ip ?? "unknown"}`;
+}
+
+export const otpMobileSendLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_OTP_MOBILE_SEND_MAX ?? 4),
+  keyGenerator: mobileKey,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many OTP requests for this mobile number. Please wait 10 minutes." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "otp-mobile-send");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+export const otpMobileVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_OTP_MOBILE_VERIFY_MAX ?? 8),
+  keyGenerator: mobileKey,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many verification attempts for this mobile number. Please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "otp-mobile-verify");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+export const pinVerifyIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_PIN_IP_MAX ?? 20),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many PIN verification attempts. Please try again in 15 minutes." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "pin-verify-ip");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+export const pinVerifyMobileLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_PIN_MOBILE_MAX ?? 8),
+  keyGenerator: mobileKey,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many PIN attempts for this mobile number. Please wait or use Forgot PIN." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "pin-verify-mobile");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+export const identityReportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_IDENTITY_REPORT_MAX ?? 5),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many identity reports submitted. Please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "identity-report");
+    res.status(options.statusCode).json(options.message);
+  },
+});

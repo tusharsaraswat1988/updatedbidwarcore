@@ -10,9 +10,11 @@ import {
 const COOKIE_NAME = "bidwar_auth";
 const OAUTH_COOKIE_NAME = "bidwar_oauth";
 const OWNER_COOKIE_NAME = "bidwar_owner";
+const MEMBER_COOKIE_NAME = "bidwar_member";
 const JWT_EXPIRY = 7 * 24 * 60 * 60; // 7 days in seconds
 const OAUTH_EXPIRY = 30 * 60; // 30 minutes — complete-profile can take a few steps
 const OWNER_SESSION_EXPIRY = JWT_EXPIRY;
+const MEMBER_SESSION_EXPIRY = 30 * 24 * 60 * 60; // 30 days in seconds
 
 export interface AuthClaims {
   isAdmin?: boolean;
@@ -271,6 +273,100 @@ export function clearOAuthCookie(res: Response): void {
   clearCookieAllVariants(res, OAUTH_COOKIE_NAME);
 }
 
+export interface MemberSessionClaims {
+  purpose: "member_session";
+  memberId: string;
+  sessionId: string;
+}
+
+export type PlayerOtpChallengePurpose = "player_claim" | "player_signup" | "player_pin_reset";
+
+export interface PlayerOtpChallengeClaims {
+  purpose: PlayerOtpChallengePurpose;
+  mobileNumber: string;
+  tournamentId?: number;
+}
+
+const PLAYER_OTP_CHALLENGE_EXPIRY = 15 * 60; // 15 minutes
+
+export function signMemberSessionJwt(claims: Omit<MemberSessionClaims, "purpose">): string {
+  const payload: MemberSessionClaims = {
+    purpose: "member_session",
+    memberId: claims.memberId,
+    sessionId: claims.sessionId,
+  };
+  return jwt.sign(payload, getSecret(), { expiresIn: MEMBER_SESSION_EXPIRY });
+}
+
+export function verifyMemberSessionJwt(token: string): MemberSessionClaims | null {
+  try {
+    const payload = jwt.verify(token, getSecret()) as MemberSessionClaims & {
+      exp?: unknown;
+      iat?: unknown;
+      nbf?: unknown;
+    };
+    const clean = stripJwtReservedFields(payload) as MemberSessionClaims;
+    if (
+      clean.purpose !== "member_session" ||
+      typeof clean.memberId !== "string" ||
+      !clean.memberId ||
+      typeof clean.sessionId !== "string" ||
+      !clean.sessionId
+    ) {
+      return null;
+    }
+    return clean;
+  } catch {
+    return null;
+  }
+}
+
+export function signPlayerOtpChallengeJwt(claims: PlayerOtpChallengeClaims): string {
+  return jwt.sign(
+    {
+      purpose: claims.purpose,
+      mobileNumber: claims.mobileNumber,
+      ...(claims.tournamentId !== undefined ? { tournamentId: claims.tournamentId } : {}),
+    },
+    getSecret(),
+    { expiresIn: PLAYER_OTP_CHALLENGE_EXPIRY },
+  );
+}
+
+export function verifyPlayerOtpChallengeJwt(
+  token: string,
+  expectedPurpose: PlayerOtpChallengePurpose,
+): PlayerOtpChallengeClaims | null {
+  try {
+    const payload = jwt.verify(token, getSecret()) as PlayerOtpChallengeClaims & {
+      exp?: unknown;
+      iat?: unknown;
+      nbf?: unknown;
+    };
+    const clean = stripJwtReservedFields(payload) as PlayerOtpChallengeClaims;
+    if (
+      clean.purpose !== expectedPurpose ||
+      typeof clean.mobileNumber !== "string" ||
+      !clean.mobileNumber
+    ) {
+      return null;
+    }
+    return clean;
+  } catch {
+    return null;
+  }
+}
+
+export function setMemberSessionCookie(res: Response, claims: Omit<MemberSessionClaims, "purpose">): void {
+  clearCookieAllVariants(res, MEMBER_COOKIE_NAME);
+  const token = signMemberSessionJwt(claims);
+  res.cookie(MEMBER_COOKIE_NAME, token, baseCookieOpts(res, MEMBER_SESSION_EXPIRY));
+}
+
+export function clearMemberSessionCookie(res: Response): void {
+  clearCookieAllVariants(res, MEMBER_COOKIE_NAME);
+}
+
 export function setOwnerSessionCookie(res: Response, claims: OwnerSessionClaims): void {
   clearCookieAllVariants(res, OWNER_COOKIE_NAME);
   const token = signOwnerSessionJwt(claims);
@@ -281,4 +377,4 @@ export function clearOwnerSessionCookie(res: Response): void {
   clearCookieAllVariants(res, OWNER_COOKIE_NAME);
 }
 
-export { COOKIE_NAME, OAUTH_COOKIE_NAME, OWNER_COOKIE_NAME, JWT_EXPIRY };
+export { COOKIE_NAME, OAUTH_COOKIE_NAME, OWNER_COOKIE_NAME, MEMBER_COOKIE_NAME, JWT_EXPIRY };

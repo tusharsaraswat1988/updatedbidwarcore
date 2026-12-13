@@ -2,6 +2,7 @@ import {
   pgTable,
   text,
   serial,
+  integer,
   timestamp,
   boolean,
   index,
@@ -36,6 +37,10 @@ export const memberAuthIdentitiesTable = pgTable(
     isVerified: boolean("is_verified").notNull().default(false),
     /** Whether this credential is active for login */
     isEnabled: boolean("is_enabled").notNull().default(true),
+    /** Consecutive failed verification attempts (used for PIN brute-force protection) */
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    /** Temporary lockout timestamp after repeated failed PIN attempts */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
     metadataJson: jsonb("metadata_json").$type<Record<string, unknown> | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
