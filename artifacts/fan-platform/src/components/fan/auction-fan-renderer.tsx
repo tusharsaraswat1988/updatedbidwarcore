@@ -97,6 +97,7 @@ export interface PurseRow {
   teamId: number;
   teamName: string;
   shortCode?: string;
+  ownerName?: string | null;
   color?: string | null;
   logoUrl?: string | null;
   originalPurse?: number;
@@ -434,6 +435,15 @@ export function OutcomeResultCard({
   );
 }
 
+/** Format team owner name for subtle public display, skipping empty or placeholder values. */
+function formatTeamOwnerDisplayName(ownerName?: string | null): string {
+  const trimmed = ownerName?.trim();
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  if (lower === "owner" || lower === "team owner") return "";
+  return formatPlayerDisplayName(trimmed);
+}
+
 /**
  * Interactive Team Squad Sheet Modal
  * Displays complete purchased player roster, total purse spent, and squad capacity.
@@ -457,6 +467,7 @@ export function TeamSquadDialog({
   const unit = normalizeAuctionUnit(auctionUnitProp ?? nav.auctionUnit);
   const inr = (v: number | null | undefined) => formatUnitAmount(v, unit);
   if (!team) return null;
+  const ownerDisplayName = formatTeamOwnerDisplayName(team.ownerName);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -484,6 +495,7 @@ export function TeamSquadDialog({
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-left">
                 Official Squad Roster · {squad.length} {squad.length === 1 ? "Player" : "Players"} Acquired
+                {ownerDisplayName ? ` · Owner: ${ownerDisplayName}` : ""}
               </DialogDescription>
             </div>
           </div>
@@ -1663,6 +1675,7 @@ export function AuctionFanRenderer({
                 const remaining = Math.max(0, team.purseRemaining ?? (totalBudget - used));
                 const remainingPercent = Math.max(0, Math.min(100, Math.round((remaining / totalBudget) * 100)));
                 const isExhausted = remaining <= 0;
+                const ownerDisplayName = formatTeamOwnerDisplayName(team.ownerName);
                 const fuelBarColor = isExhausted
                   ? "bg-slate-400 dark:bg-slate-600"
                   : remainingPercent < 15
@@ -1699,6 +1712,14 @@ export function AuctionFanRenderer({
                           <p className="text-xs text-slate-500 dark:text-slate-400">
                             {boughtCount} {boughtCount === 1 ? "Player" : "Players"}
                           </p>
+                          {ownerDisplayName && (
+                            <p
+                              className="mt-0.5 text-[11px] font-normal text-slate-400 dark:text-slate-400/80 leading-tight truncate"
+                              title={`Owner: ${ownerDisplayName}`}
+                            >
+                              Owner: {ownerDisplayName}
+                            </p>
+                          )}
                         </div>
                       </div>
 

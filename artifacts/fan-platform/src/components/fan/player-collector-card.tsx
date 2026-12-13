@@ -656,13 +656,197 @@ function SpecIcon({ kind, color }: { kind: SpecKind; color: string }) {
   return <Trophy style={{ width: "15px", height: "15px", color }} />;
 }
 
+export interface TopSoldMilestone {
+  rank: number;
+  cardHeadline: string;
+  directoryLabel: string;
+  shortRank: string;
+  tier: "gold" | "silver" | "bronze" | "cyan" | "lime";
+  bgGradient: string;
+  solidColor: string;
+  textColor: string;
+  borderColor: string;
+}
+
+const TOP_SOLD_HEADLINES: Record<number, string> = {
+  1: "HIGHEST BID OF TOURNAMENT",
+  2: "SECOND HIGHEST",
+  3: "THIRD HIGHEST",
+  4: "FOURTH HIGHEST",
+  5: "FIFTH HIGHEST",
+  6: "TOP 6TH",
+  7: "TOP 7TH",
+  8: "TOP 8TH",
+  9: "TOP 9TH",
+  10: "TOP 10TH",
+};
+
+const TOP_SOLD_DIRECTORY_LABELS: Record<number, string> = {
+  1: "Highest Bid",
+  2: "2nd Highest",
+  3: "3rd Highest",
+  4: "4th Highest",
+  5: "5th Highest",
+  6: "Top 6th",
+  7: "Top 7th",
+  8: "Top 8th",
+  9: "Top 9th",
+  10: "Top 10th",
+};
+
+export function resolveTopSoldMilestone(rank?: number | null): TopSoldMilestone | null {
+  if (typeof rank !== "number" || !Number.isInteger(rank) || rank < 1 || rank > 10) {
+    return null;
+  }
+  const cardHeadline = TOP_SOLD_HEADLINES[rank] || `TOP ${rank}TH`;
+  const directoryLabel = TOP_SOLD_DIRECTORY_LABELS[rank] || `Top ${rank}th`;
+  const shortRank = `#${rank}`;
+
+  if (rank === 1) {
+    return {
+      rank,
+      cardHeadline,
+      directoryLabel,
+      shortRank,
+      tier: "gold",
+      bgGradient: "linear-gradient(135deg, #FEF08A 0%, #FACC15 48%, #EAB308 100%)",
+      solidColor: "#FACC15",
+      textColor: "#04121F",
+      borderColor: "#FEF08A",
+    };
+  }
+  if (rank === 2) {
+    return {
+      rank,
+      cardHeadline,
+      directoryLabel,
+      shortRank,
+      tier: "silver",
+      bgGradient: "linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 52%, #94A3B8 100%)",
+      solidColor: "#E2E8F0",
+      textColor: "#071426",
+      borderColor: "#F8FAFC",
+    };
+  }
+  if (rank === 3) {
+    return {
+      rank,
+      cardHeadline,
+      directoryLabel,
+      shortRank,
+      tier: "bronze",
+      bgGradient: "linear-gradient(135deg, #FED7AA 0%, #FB923C 52%, #EA580C 100%)",
+      solidColor: "#FB923C",
+      textColor: "#071426",
+      borderColor: "#FFEDD5",
+    };
+  }
+  if (rank <= 5) {
+    return {
+      rank,
+      cardHeadline,
+      directoryLabel,
+      shortRank,
+      tier: "cyan",
+      bgGradient: "linear-gradient(135deg, #67E8F9 0%, #16C7E8 60%, #0284C7 100%)",
+      solidColor: SECONDARY_CYAN,
+      textColor: "#04121F",
+      borderColor: "#A5F3FC",
+    };
+  }
+  return {
+    rank,
+    cardHeadline,
+    directoryLabel,
+    shortRank,
+    tier: "lime",
+    bgGradient: "linear-gradient(135deg, #D9FF70 0%, #A6FF00 58%, #65A30D 100%)",
+    solidColor: ELECTRIC_LIME,
+    textColor: "#04121F",
+    borderColor: "#D9FF70",
+  };
+}
+
 export interface PlayerCollectorCard4x5Props {
   player: PlayerCardPlayer;
   team?: PlayerCardTeamInfo | null;
   tournament: PlayerCardTournamentInfo;
   auctionUnit: AuctionUnit;
   bidwarLogoUrl?: string | null;
+  topSoldRank?: number | null;
   cardRef?: React.Ref<HTMLDivElement>;
+}
+
+/**
+ * Computes Top 10 Highest Sold ranks (1..10) strictly across auction-sold players (`status === "sold"`, `soldPrice > 0`).
+ */
+export function computeTopSoldRankMap(players: ReadonlyArray<PlayerCardPlayer>): Map<number, number> {
+  const rankMap = new Map<number, number>();
+  const soldSorted = players
+    .filter(
+      (p) =>
+        (p.status || "").trim().toLowerCase() === "sold" &&
+        typeof p.soldPrice === "number" &&
+        Number.isFinite(p.soldPrice) &&
+        p.soldPrice > 0,
+    )
+    .sort((a, b) => {
+      const diff = (b.soldPrice ?? 0) - (a.soldPrice ?? 0);
+      if (diff !== 0) return diff;
+      return (a.serialNo ?? a.id) - (b.serialNo ?? b.id);
+    })
+    .slice(0, 10);
+
+  soldSorted.forEach((p, idx) => {
+    rankMap.set(p.id, idx + 1);
+  });
+  return rankMap;
+}
+
+export interface TagHighlightVisuals {
+  tier: "icon" | "star" | "captain" | "elite";
+  rimColor: string;
+  backdropColor: string;
+  badgeBorder: string;
+  frameOverlay: "prism-crown" | "starburst" | "captain-stripes" | "kinetic-chevrons";
+}
+
+export function resolveTagHighlightVisuals(badge: PlayerBadgeMeta | null): TagHighlightVisuals | null {
+  if (!badge) return null;
+  if (badge.kind === "icon") {
+    return {
+      tier: "icon",
+      rimColor: "#FACC15",
+      backdropColor: "rgba(250, 204, 21, 0.24)",
+      badgeBorder: "#FACC15",
+      frameOverlay: "prism-crown",
+    };
+  }
+  if (badge.kind === "star") {
+    return {
+      tier: "star",
+      rimColor: ELECTRIC_LIME,
+      backdropColor: "rgba(166, 255, 0, 0.24)",
+      badgeBorder: "#FACC15",
+      frameOverlay: "starburst",
+    };
+  }
+  if (badge.kind === "captain") {
+    return {
+      tier: "captain",
+      rimColor: SECONDARY_CYAN,
+      backdropColor: "rgba(22, 199, 232, 0.26)",
+      badgeBorder: SECONDARY_CYAN,
+      frameOverlay: "captain-stripes",
+    };
+  }
+  return {
+    tier: "elite",
+    rimColor: ELECTRIC_LIME,
+    backdropColor: "rgba(166, 255, 0, 0.22)",
+    badgeBorder: ELECTRIC_LIME,
+    frameOverlay: "kinetic-chevrons",
+  };
 }
 
 export function PlayerCollectorCard4x5({
@@ -671,6 +855,7 @@ export function PlayerCollectorCard4x5({
   tournament,
   auctionUnit,
   bidwarLogoUrl,
+  topSoldRank = null,
   cardRef,
 }: PlayerCollectorCard4x5Props) {
   const uid = useId().replace(/:/g, "");
@@ -685,6 +870,9 @@ export function PlayerCollectorCard4x5({
   const splitName = resolveSplitPlayerName(displayPlayerName);
   const displayTeamName = team ? formatTeamDisplayName(team.teamName) : "";
   const playerBadge = resolvePlayerCardBadge(player.playerTag);
+  const tagVisuals = resolveTagHighlightVisuals(playerBadge);
+  const topSoldMilestone =
+    theme.state === "sold" ? resolveTopSoldMilestone(topSoldRank) : null;
 
   const isAcquired = theme.state === "sold" || theme.state === "retained";
   const authoritativePrice =
@@ -961,6 +1149,7 @@ export function PlayerCollectorCard4x5({
           minHeight: 0,
         }}
       >
+        {/* Outer Halo Stage for Tagged Players (visible around 100% opaque uploaded photos) */}
         <div
           style={{
             position: "relative",
@@ -971,9 +1160,95 @@ export function PlayerCollectorCard4x5({
             justifyContent: "center",
           }}
         >
+          {tagVisuals && (
+            <svg
+              aria-hidden="true"
+              data-testid={`tag-highlight-halo-${tagVisuals.tier}`}
+              viewBox="0 0 460 360"
+              style={{
+                position: "absolute",
+                left: "-52px",
+                top: "-34px",
+                width: "460px",
+                height: "360px",
+                pointerEvents: "none",
+                zIndex: 0,
+              }}
+            >
+              <defs>
+                <radialGradient id={`tag-aura-${uid}`} cx="50%" cy="48%" r="50%">
+                  <stop offset="0%" stopColor={tagVisuals.rimColor} stopOpacity="0.42" />
+                  <stop offset="55%" stopColor={tagVisuals.rimColor} stopOpacity="0.18" />
+                  <stop offset="100%" stopColor={tagVisuals.rimColor} stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="230" cy="176" rx="220" ry="165" fill={`url(#tag-aura-${uid})`} />
+
+              {tagVisuals.frameOverlay === "prism-crown" && (
+                <g>
+                  {/* Royal Gold Prizm rays bursting outside top & sides of portrait frame */}
+                  <polygon points="230,170 90,0 132,0" fill="#FACC15" fillOpacity="0.34" />
+                  <polygon points="230,170 328,0 370,0" fill="#FACC15" fillOpacity="0.34" />
+                  <polygon points="230,170 202,0 258,0" fill="#FFFFFF" fillOpacity="0.22" />
+                  <polygon points="230,170 0,88 0,132" fill="#FACC15" fillOpacity="0.26" />
+                  <polygon points="230,170 460,88 460,132" fill="#FACC15" fillOpacity="0.26" />
+                  <polygon points="230,170 0,210 0,248" fill={ELECTRIC_LIME} fillOpacity="0.22" />
+                  <polygon points="230,170 460,210 460,248" fill={ELECTRIC_LIME} fillOpacity="0.22" />
+                  {/* Crisp angled golden crown rim outside frame */}
+                  <polygon
+                    points="42,60 416,24 402,334 56,334"
+                    fill="none"
+                    stroke="#FACC15"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.5"
+                    strokeDasharray="10 6"
+                  />
+                </g>
+              )}
+
+              {tagVisuals.frameOverlay === "starburst" && (
+                <g>
+                  {/* All-Star dynamic starburst rays + flank sparkles outside portrait frame */}
+                  <polygon points="230,172 64,6 112,0" fill={ELECTRIC_LIME} fillOpacity="0.32" />
+                  <polygon points="230,172 348,0 396,6" fill={ELECTRIC_LIME} fillOpacity="0.32" />
+                  <polygon points="230,172 198,0 262,0" fill="#FACC15" fillOpacity="0.24" />
+                  <polygon points="230,172 0,115 0,158" fill="#FACC15" fillOpacity="0.24" />
+                  <polygon points="230,172 460,115 460,158" fill="#FACC15" fillOpacity="0.24" />
+                  <polygon points="230,172 10,238 10,274" fill={SECONDARY_CYAN} fillOpacity="0.24" />
+                  <polygon points="230,172 450,238 450,274" fill={SECONDARY_CYAN} fillOpacity="0.24" />
+                  {/* Clean flanking 4-point star flares left & right of portrait */}
+                  <path d="M 28 164 L 32 178 L 46 182 L 32 186 L 28 200 L 24 186 L 10 182 L 24 178 Z" fill="#FACC15" fillOpacity="0.88" />
+                  <path d="M 432 132 L 436 146 L 450 150 L 436 154 L 432 168 L 428 154 L 414 150 L 428 146 Z" fill={ELECTRIC_LIME} fillOpacity="0.9" />
+                  <path d="M 424 238 L 426 246 L 434 248 L 426 250 L 424 258 L 422 250 L 414 248 L 422 246 Z" fill="#FACC15" fillOpacity="0.78" />
+                </g>
+              )}
+
+              {tagVisuals.frameOverlay === "captain-stripes" && (
+                <g>
+                  {/* Captain twin authority wings flanking both sides of the trapezoid */}
+                  <polygon points="10,130 58,104 58,122 10,148" fill={SECONDARY_CYAN} fillOpacity="0.72" />
+                  <polygon points="10,156 58,130 58,144 10,170" fill={ELECTRIC_LIME} fillOpacity="0.65" />
+                  <polygon points="450,104 402,130 402,148 450,122" fill={SECONDARY_CYAN} fillOpacity="0.72" />
+                  <polygon points="450,130 402,156 402,170 450,144" fill={ELECTRIC_LIME} fillOpacity="0.65" />
+                  <polygon points="230,170 154,0 306,0" fill={SECONDARY_CYAN} fillOpacity="0.22" />
+                </g>
+              )}
+
+              {tagVisuals.frameOverlay === "kinetic-chevrons" && (
+                <g>
+                  {/* Kinetic rising energy chevrons flanking left & right */}
+                  <polyline points="20,235 48,186 20,138" fill="none" stroke={ELECTRIC_LIME} strokeOpacity="0.72" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points="440,235 412,186 440,138" fill="none" stroke={ELECTRIC_LIME} strokeOpacity="0.72" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points="8,248 34,186 8,124" fill="none" stroke={SECONDARY_CYAN} strokeOpacity="0.55" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points="452,248 426,186 452,124" fill="none" stroke={SECONDARY_CYAN} strokeOpacity="0.55" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+              )}
+            </svg>
+          )}
           <div
             style={{
               position: "relative",
+              zIndex: 1,
               width: "100%",
               height: "100%",
               clipPath: trapezoidPolygon,
@@ -989,11 +1264,69 @@ export function PlayerCollectorCard4x5({
               style={{
                 position: "absolute",
                 inset: 0,
-                background:
-                  "radial-gradient(ellipse 85% 65% at 50% 42%, rgba(22, 199, 232, 0.2) 0%, transparent 72%)",
+                background: tagVisuals
+                  ? `radial-gradient(ellipse 88% 70% at 50% 42%, ${tagVisuals.backdropColor} 0%, rgba(22, 199, 232, 0.14) 48%, transparent 78%)`
+                  : "radial-gradient(ellipse 85% 65% at 50% 42%, rgba(22, 199, 232, 0.2) 0%, transparent 72%)",
                 pointerEvents: "none",
               }}
             />
+
+            {/* Tagged Player Prizm / Starburst / Captain / Kinetic SVG Stage Highlights behind the athlete */}
+            {tagVisuals && (
+              <svg
+                aria-hidden="true"
+                data-testid={`tag-highlight-${tagVisuals.tier}`}
+                viewBox={`0 0 ${heroBoxW} ${heroBoxH}`}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  pointerEvents: "none",
+                  zIndex: 0,
+                }}
+              >
+                {tagVisuals.frameOverlay === "prism-crown" && (
+                  <g>
+                    {/* Crisp holographic Prizm rays behind Icon/Marquee player */}
+                    <polygon points="178,125 22,0 82,0" fill="#FACC15" fillOpacity="0.14" />
+                    <polygon points="178,125 274,0 334,0" fill="#FACC15" fillOpacity="0.14" />
+                    <polygon points="178,125 148,0 208,0" fill="#FFFFFF" fillOpacity="0.1" />
+                    <polygon points="0,195 110,90 130,90 0,215" fill="#FACC15" fillOpacity="0.12" />
+                    <polygon points="356,195 246,90 226,90 356,215" fill="#FACC15" fillOpacity="0.12" />
+                    <circle cx="178" cy="128" r="118" fill="none" stroke="#FACC15" strokeOpacity="0.28" strokeWidth="1.2" strokeDasharray="8 6" />
+                  </g>
+                )}
+                {tagVisuals.frameOverlay === "starburst" && (
+                  <g>
+                    {/* Crisp All-Star radial spotlight facets behind Star Player */}
+                    <polygon points="178,136 12,18 64,6" fill={ELECTRIC_LIME} fillOpacity="0.14" />
+                    <polygon points="178,136 344,18 292,6" fill={ELECTRIC_LIME} fillOpacity="0.14" />
+                    <polygon points="178,136 4,155 4,115" fill={SECONDARY_CYAN} fillOpacity="0.12" />
+                    <polygon points="178,136 352,155 352,115" fill={SECONDARY_CYAN} fillOpacity="0.12" />
+                    <circle cx="178" cy="136" r="106" fill="none" stroke={ELECTRIC_LIME} strokeOpacity="0.25" strokeWidth="1.2" />
+                    {/* Subtle corner star pips */}
+                    <polygon points="326,48 329,56 337,56 331,61 333,69 326,64 319,69 321,61 315,56 323,56" fill="#FACC15" fillOpacity="0.55" />
+                    <polygon points="30,68 32,74 38,74 33,78 35,84 30,80 25,84 27,78 22,74 28,74" fill={ELECTRIC_LIME} fillOpacity="0.5" />
+                  </g>
+                )}
+                {tagVisuals.frameOverlay === "captain-stripes" && (
+                  <g>
+                    {/* Crisp Captain armband authority chevron stripes */}
+                    <polygon points="0,120 75,78 75,92 0,134" fill={SECONDARY_CYAN} fillOpacity="0.22" />
+                    <polygon points="0,142 75,100 75,110 0,152" fill={ELECTRIC_LIME} fillOpacity="0.18" />
+                    <rect x="148" y="0" width="60" height="298" fill={SECONDARY_CYAN} fillOpacity="0.09" />
+                  </g>
+                )}
+                {tagVisuals.frameOverlay === "kinetic-chevrons" && (
+                  <g>
+                    {/* Rising speed chevrons for Elite / Emerging talent */}
+                    <polyline points="42,210 178,120 314,210" fill="none" stroke={ELECTRIC_LIME} strokeOpacity="0.24" strokeWidth="3" />
+                    <polyline points="62,240 178,158 294,240" fill="none" stroke={SECONDARY_CYAN} strokeOpacity="0.2" strokeWidth="2.5" />
+                  </g>
+                )}
+              </svg>
+            )}
 
             {portraitSrc ? (
               <PortraitCoverImage
@@ -1050,10 +1383,20 @@ export function PlayerCollectorCard4x5({
             <polygon
               points={`2,${Math.round(heroBoxH * 0.1)} ${heroBoxW - 2},2 ${Math.round(heroBoxW * 0.96)},${heroBoxH - 2} ${Math.round(heroBoxW * 0.04)},${heroBoxH - 2}`}
               fill="none"
-              stroke={theme.primaryAccent}
-              strokeWidth="3"
+              stroke={tagVisuals ? tagVisuals.rimColor : theme.primaryAccent}
+              strokeWidth={tagVisuals ? "3.5" : "3"}
               strokeLinejoin="round"
             />
+            {tagVisuals && (
+              <polygon
+                points={`8,${Math.round(heroBoxH * 0.1) + 5} ${heroBoxW - 8},8 ${Math.round(heroBoxW * 0.96) - 6},${heroBoxH - 8} ${Math.round(heroBoxW * 0.04) + 6},${heroBoxH - 8}`}
+                fill="none"
+                stroke={theme.primaryAccent}
+                strokeOpacity="0.5"
+                strokeWidth="1"
+                strokeLinejoin="round"
+              />
+            )}
           </svg>
 
           {playerBadge && (
@@ -1064,8 +1407,8 @@ export function PlayerCollectorCard4x5({
                 top: "12px",
                 left: "-10px",
                 borderRadius: "6px",
-                backgroundColor: "rgba(7, 20, 38, 0.94)",
-                border: `1.5px solid ${theme.primaryAccent}`,
+                backgroundColor: "rgba(7, 20, 38, 0.96)",
+                border: `1.5px solid ${tagVisuals ? tagVisuals.badgeBorder : theme.primaryAccent}`,
                 padding: "5px 12px",
                 display: "inline-flex",
                 alignItems: "center",
@@ -1076,7 +1419,7 @@ export function PlayerCollectorCard4x5({
                 <Star style={{ width: "13px", height: "13px", fill: "#FACC15", color: "#FACC15" }} />
               )}
               {playerBadge.kind === "icon" && (
-                <Crown style={{ width: "13px", height: "13px", color: theme.primaryAccent }} />
+                <Crown style={{ width: "13px", height: "13px", color: "#FACC15" }} />
               )}
               {playerBadge.kind === "captain" && (
                 <Shield style={{ width: "13px", height: "13px", color: theme.secondaryAccent }} />
@@ -1099,7 +1442,44 @@ export function PlayerCollectorCard4x5({
             </div>
           )}
 
-          {theme.badgeLabel && (
+          {/* Top-Right Metallic Rank Medal (#1 Gold / #2 Silver / #3 Bronze / #4-5 Cyan / #6-10 Lime) */}
+          {topSoldMilestone ? (
+            <div
+              data-testid="top-sold-rank-badge"
+              style={{
+                position: "absolute",
+                zIndex: 5,
+                top: "10px",
+                right: "10px",
+                borderRadius: "7px",
+                background: topSoldMilestone.bgGradient,
+                border: `1.5px solid ${topSoldMilestone.borderColor}`,
+                padding: "5px 11px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+              }}
+            >
+              {topSoldMilestone.rank === 1 ? (
+                <Crown style={{ width: "12px", height: "12px", color: topSoldMilestone.textColor }} />
+              ) : (
+                <Trophy style={{ width: "11px", height: "11px", color: topSoldMilestone.textColor }} />
+              )}
+              <span
+                style={{
+                  display: "block",
+                  fontFamily: HEADLINE_FONT,
+                  fontStyle: "italic",
+                  fontSize: "17px",
+                  letterSpacing: "0.04em",
+                  color: topSoldMilestone.textColor,
+                  lineHeight: 0.92,
+                }}
+              >
+                {topSoldMilestone.shortRank}
+              </span>
+            </div>
+          ) : theme.badgeLabel ? (
             <div
               style={{
                 position: "absolute",
@@ -1125,7 +1505,7 @@ export function PlayerCollectorCard4x5({
                 {theme.badgeLabel}
               </span>
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Two-Tone Sports Nameplate (tucked cleanly over portrait base — zero peeking lime corners) */}
@@ -1247,20 +1627,58 @@ export function PlayerCollectorCard4x5({
           </div>
         )}
 
-        {/* Section E: Price Capsule */}
+        {/* Section E: Price Capsule (with fused Top-10 Championship Honor Ribbon when ranked) */}
         {isAcquired && team ? (
-          <div
-            style={{
-              borderRadius: "10px",
-              background: theme.pricePanelBg,
-              border: `1.5px solid ${theme.pricePanelBorder}`,
-              padding: "9px 16px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-            }}
-          >
+          <div style={{ position: "relative", marginTop: topSoldMilestone ? "7px" : "0px" }}>
+            {topSoldMilestone && (
+              <div
+                data-testid="top-sold-milestone-ribbon"
+                style={{
+                  position: "absolute",
+                  top: "-11px",
+                  right: "14px",
+                  zIndex: 4,
+                  borderRadius: "6px",
+                  background: topSoldMilestone.bgGradient,
+                  border: `1px solid ${topSoldMilestone.borderColor}`,
+                  padding: "3px 10px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                }}
+              >
+                {topSoldMilestone.rank === 1 ? (
+                  <Crown style={{ width: "10px", height: "10px", color: topSoldMilestone.textColor }} />
+                ) : (
+                  <Trophy style={{ width: "10px", height: "10px", color: topSoldMilestone.textColor }} />
+                )}
+                <span
+                  style={{
+                    fontFamily: LABEL_FONT,
+                    fontSize: "9.5px",
+                    fontWeight: 800,
+                    letterSpacing: "0.11em",
+                    color: topSoldMilestone.textColor,
+                    textTransform: "uppercase",
+                    lineHeight: 1,
+                  }}
+                >
+                  {topSoldMilestone.cardHeadline}
+                </span>
+              </div>
+            )}
+            <div
+              style={{
+                borderRadius: "10px",
+                background: theme.pricePanelBg,
+                border: `1.5px solid ${topSoldMilestone ? topSoldMilestone.solidColor : theme.pricePanelBorder}`,
+                padding: topSoldMilestone ? "11px 16px 8px" : "9px 16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
             <div style={{ display: "flex", alignItems: "center", gap: "11px", minWidth: 0, flex: 1 }}>
               <div
                 style={{
@@ -1341,12 +1759,13 @@ export function PlayerCollectorCard4x5({
                   fontSize: formattedPriceSize,
                   lineHeight: 0.9,
                   letterSpacing: "0.02em",
-                  color: theme.priceColor,
+                  color: topSoldMilestone ? topSoldMilestone.solidColor : theme.priceColor,
                 }}
               >
                 {formattedPrice}
               </div>
             )}
+          </div>
           </div>
         ) : formattedPrice ? (
           <div

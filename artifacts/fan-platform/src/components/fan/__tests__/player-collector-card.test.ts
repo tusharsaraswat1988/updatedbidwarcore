@@ -5,10 +5,12 @@ import {
   COLLECTOR_CARD_HEIGHT,
   COLLECTOR_CARD_WIDTH,
   buildPlayerCardFilename,
+  computeTopSoldRankMap,
   resolveCollectorCardTheme,
   resolvePlayerCardBadge,
   resolvePlayerCardSpecs,
   resolveSplitPlayerName,
+  resolveTagHighlightVisuals,
 } from "../player-collector-card";
 
 describe("PlayerCollectorCard4x5 design & data contracts", () => {
@@ -109,6 +111,59 @@ describe("PlayerCollectorCard4x5 design & data contracts", () => {
     expect(src).not.toContain("sponsorLogos");
     expect(src).not.toContain("textOverflow");
     expect(src).not.toContain("text-ellipsis");
+  });
+
+  it("computes Top 10 highest sold ranks strictly across sold players and excludes retained/unsold", () => {
+    const pool = [
+      { id: 100, name: "Retained High", status: "retained", retainedPrice: 999999, soldPrice: null, serialNo: 1 },
+      { id: 101, name: "Unsold", status: "unsold", basePrice: 500000, soldPrice: null, serialNo: 2 },
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        id: idx + 1,
+        serialNo: idx + 1,
+        name: `Sold Player ${idx + 1}`,
+        status: "sold",
+        soldPrice: (idx + 1) * 10000,
+      })),
+    ];
+
+    const rankMap = computeTopSoldRankMap(pool);
+    expect(rankMap.size).toBe(10);
+    expect(rankMap.has(100)).toBe(false);
+    expect(rankMap.has(101)).toBe(false);
+    expect(rankMap.get(12)).toBe(1); // 1,20,000
+    expect(rankMap.get(3)).toBe(10); // 30,000
+    expect(rankMap.has(2)).toBe(false); // 20,000 excluded (11th)
+  });
+
+  it("assigns distinct highlight stage visuals for Icon, Star, Captain, and Elite tags", () => {
+    expect(resolveTagHighlightVisuals(resolvePlayerCardBadge("icon_player"))).toMatchObject({
+      tier: "icon",
+      frameOverlay: "prism-crown",
+    });
+    expect(resolveTagHighlightVisuals(resolvePlayerCardBadge("star_player"))).toMatchObject({
+      tier: "star",
+      frameOverlay: "starburst",
+    });
+    expect(resolveTagHighlightVisuals(resolvePlayerCardBadge("captain"))).toMatchObject({
+      tier: "captain",
+      frameOverlay: "captain-stripes",
+    });
+    expect(resolveTagHighlightVisuals(resolvePlayerCardBadge("elite"))).toMatchObject({
+      tier: "elite",
+      frameOverlay: "kinetic-chevrons",
+    });
+    expect(resolveTagHighlightVisuals(null)).toBeNull();
+  });
+
+  it("wires Top 10 tab and rank propagation in AuctionPlayersView", () => {
+    const viewSrc = fs.readFileSync(
+      path.resolve(__dirname, "../auction-players-view.tsx"),
+      "utf8",
+    );
+    expect(viewSrc).toContain('"top10"');
+    expect(viewSrc).toContain('label: "Top 10"');
+    expect(viewSrc).toContain("computeTopSoldRankMap");
+    expect(viewSrc).toContain("topSoldRank={topSoldRankMap.get(selectedCardPlayer.id) ?? null}");
   });
 
   it("builds safe download filenames", () => {

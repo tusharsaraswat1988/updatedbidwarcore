@@ -52,6 +52,7 @@ export interface PlayerCardPreviewModalProps {
   team: PlayerCardTeamInfo | null;
   tournament: PlayerCardTournamentInfo;
   auctionUnit: AuctionUnit;
+  topSoldRank?: number | null;
 }
 
 function computePreviewScale(measuredWidth?: number | null): number {
@@ -75,6 +76,7 @@ export function PlayerCardPreviewModal({
   team,
   tournament,
   auctionUnit,
+  topSoldRank = null,
 }: PlayerCardPreviewModalProps) {
   const { logos } = useBranding();
   const bidwarLogoUrl = getBrandWordmarkSrc(logos, ["mainReverse", "main"]) || null;
@@ -294,6 +296,7 @@ export function PlayerCardPreviewModal({
                 tournament={tournament}
                 auctionUnit={auctionUnit}
                 bidwarLogoUrl={bidwarLogoUrl}
+                topSoldRank={topSoldRank}
               />
             </div>
           </div>
@@ -317,6 +320,7 @@ export function PlayerCardPreviewModal({
             tournament={tournament}
             auctionUnit={auctionUnit}
             bidwarLogoUrl={bidwarLogoUrl}
+            topSoldRank={topSoldRank}
           />
         </div>
 

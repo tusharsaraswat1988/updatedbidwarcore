@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Search, Star, Crown, Shield, X, Users, ImageDown } from "lucide-react";
+import { Search, Star, Crown, Shield, X, Users, ImageDown, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import { formatShortAuctionAmount, type AuctionUnit } from "@/lib/format";
@@ -8,10 +8,13 @@ import {
   formatPlayerTagLabel,
   formatTeamDisplayName,
   resolvePlayerHighlightKind,
+  type PlayerHighlightKind,
 } from "@/lib/display-names";
-import type {
-  PlayerCardSpecEntry,
-  PlayerCardTournamentInfo,
+import {
+  computeTopSoldRankMap,
+  resolveTopSoldMilestone,
+  type PlayerCardSpecEntry,
+  type PlayerCardTournamentInfo,
 } from "@/components/fan/player-collector-card";
 
 const LazyPlayerCardPreviewModal = lazy(() => import("@/components/fan/player-card-preview-modal"));
@@ -55,7 +58,7 @@ export interface AuctionPlayersViewProps {
   tournament?: PlayerCardTournamentInfo;
 }
 
-type PlayersStatusFilter = "all" | "sold" | "others";
+type PlayersStatusFilter = "all" | "sold" | "top10" | "others";
 
 function normalizeStatus(raw?: string | null): string {
   return (raw || "").trim().toLowerCase();
@@ -114,10 +117,12 @@ function PlayerPortrait({
   photoUrl,
   name,
   accentColor,
+  highlightKind,
 }: {
   photoUrl?: string | null;
   name: string;
   accentColor?: string | null;
+  highlightKind?: PlayerHighlightKind;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const displayName = formatPlayerDisplayName(name);
@@ -130,6 +135,12 @@ function PlayerPortrait({
     .toUpperCase();
 
   const src = photoUrl ? cldUrl(photoUrl, "portrait") || photoUrl : null;
+  const ringClass =
+    highlightKind === "icon" || highlightKind === "star"
+      ? "ring-2 ring-amber-400/90 border-amber-300"
+      : highlightKind === "captain"
+        ? "ring-2 ring-sky-400/85 border-sky-300"
+        : "border-slate-200/80 dark:border-white/10";
 
   if (src && !imgFailed) {
     return (
@@ -138,7 +149,10 @@ function PlayerPortrait({
         alt={displayName}
         loading="lazy"
         onError={() => setImgFailed(true)}
-        className="h-[68px] w-[54px] shrink-0 rounded-xl object-cover object-top bg-slate-100 border border-slate-200/80 dark:bg-white/5 dark:border-white/10"
+        className={cn(
+          "h-[68px] w-[54px] shrink-0 rounded-xl object-cover object-top bg-slate-100 border dark:bg-white/5",
+          ringClass,
+        )}
       />
     );
   }
@@ -146,7 +160,10 @@ function PlayerPortrait({
   return (
     <div
       aria-hidden="true"
-      className="flex h-[68px] w-[54px] shrink-0 items-center justify-center rounded-xl text-sm font-black text-white shadow-2xs"
+      className={cn(
+        "flex h-[68px] w-[54px] shrink-0 items-center justify-center rounded-xl text-sm font-black text-white shadow-2xs border",
+        ringClass,
+      )}
       style={{ backgroundColor: accentColor || "#475569" }}
     >
       {initials || "?"}
@@ -195,16 +212,21 @@ export function AuctionPlayersView({
     );
   }, [players, selectedTeamFilterId]);
 
+  // Top 10 highest sold player rank map (computed from full tournament pool)
+  const topSoldRankMap = useMemo(() => computeTopSoldRankMap(players), [players]);
+
   // Filter counts derived from the same base pool
   const counts = useMemo(() => {
     let sold = 0;
+    let top10 = 0;
     let others = 0;
     for (const p of basePlayers) {
       if (isAcquiredPlayerStatus(p.status)) sold++;
       else others++;
+      if (topSoldRankMap.has(p.id)) top10++;
     }
-    return { all: basePlayers.length, sold, others };
-  }, [basePlayers]);
+    return { all: basePlayers.length, sold, top10, others };
+  }, [basePlayers, topSoldRankMap]);
 
   // Combined status + search filtering (instant local filtering, zero extra API calls)
   const filteredPlayers = useMemo(() => {
@@ -214,6 +236,7 @@ export function AuctionPlayersView({
       .filter((p) => {
         const acquired = isAcquiredPlayerStatus(p.status);
         if (statusFilter === "sold" && !acquired) return false;
+        if (statusFilter === "top10" && !topSoldRankMap.has(p.id)) return false;
         if (statusFilter === "others" && acquired) return false;
 
         if (!q) return true;
@@ -224,12 +247,18 @@ export function AuctionPlayersView({
         const teamMatch = (buyer?.teamName || "").toLowerCase().includes(q);
         return nameMatch || roleMatch || cityMatch || teamMatch;
       })
-      .sort((a, b) => (a.serialNo ?? a.id) - (b.serialNo ?? b.id));
-  }, [basePlayers, statusFilter, searchQuery, teamMap]);
+      .sort((a, b) => {
+        if (statusFilter === "top10") {
+          return (topSoldRankMap.get(a.id) ?? 99) - (topSoldRankMap.get(b.id) ?? 99);
+        }
+        return (a.serialNo ?? a.id) - (b.serialNo ?? b.id);
+      });
+  }, [basePlayers, statusFilter, searchQuery, teamMap, topSoldRankMap]);
 
   const filterTabs: Array<{ id: PlayersStatusFilter; label: string; count: number }> = [
     { id: "all", label: "All", count: counts.all },
     { id: "sold", label: "Sold", count: counts.sold },
+    ...(counts.top10 > 0 ? [{ id: "top10" as const, label: "Top 10", count: counts.top10 }] : []),
     { id: "others", label: "Others", count: counts.others },
   ];
 
@@ -324,7 +353,7 @@ export function AuctionPlayersView({
               className={cn(
                 "shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs font-bold transition-colors cursor-pointer",
                 isActive
-                  ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-black"
+                  ? "bg-slate-900 !text-white dark:bg-amber-500 dark:!text-slate-950 font-black"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 dark:bg-white/[0.05] dark:text-slate-300 dark:border-white/10",
               )}
             >
@@ -343,7 +372,9 @@ export function AuctionPlayersView({
               ? "No players match your search."
               : statusFilter === "sold"
                 ? "No sold players yet."
-                : statusFilter === "others"
+                : statusFilter === "top10"
+                  ? "No sold players ranked in Top 10 yet."
+                  : statusFilter === "others"
                   ? "No other players to show."
                   : isCompleted
                     ? "No players were recorded in this archive."
@@ -371,6 +402,8 @@ export function AuctionPlayersView({
             const buyer = acquired && player.teamId != null ? teamMap.get(player.teamId) : undefined;
             const highlightKind = resolvePlayerHighlightKind(player.playerTag);
             const isPremiumTag = highlightKind === "star" || highlightKind === "icon";
+            const topSoldRank = topSoldRankMap.get(player.id) ?? null;
+            const topMilestone = resolveTopSoldMilestone(topSoldRank);
 
             // Authoritative amount only: retainedPrice for retained, soldPrice for sold
             const authoritativeAmount = isRetained
@@ -400,6 +433,7 @@ export function AuctionPlayersView({
                   photoUrl={player.photoUrl}
                   name={player.name}
                   accentColor={buyer?.color}
+                  highlightKind={highlightKind}
                 />
 
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -472,9 +506,33 @@ export function AuctionPlayersView({
                   ) : null}
                 </div>
 
-                {/* Right-side status badge + Player Card trigger */}
+                {/* Right-side status / Top-10 milestone badge + Player Card trigger */}
                 <div className="shrink-0 flex items-center gap-1.5">
-                  {showRightStatus && (
+                  {topMilestone && (
+                    <span
+                      data-testid={`player-row-top-rank-${player.id}`}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-black uppercase tracking-wider tabular-nums",
+                        topMilestone.rank === 1
+                          ? "border-amber-400/70 bg-amber-400/20 text-amber-800 dark:text-amber-300"
+                          : topMilestone.rank === 2
+                            ? "border-slate-300 bg-slate-200/70 text-slate-800 dark:border-slate-500/50 dark:bg-slate-400/20 dark:text-slate-200"
+                            : topMilestone.rank === 3
+                              ? "border-orange-400/60 bg-orange-400/20 text-orange-800 dark:text-orange-300"
+                              : topMilestone.rank <= 5
+                                ? "border-sky-400/50 bg-sky-400/15 text-sky-800 dark:text-sky-300"
+                                : "border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+                      )}
+                    >
+                      {topMilestone.rank === 1 ? (
+                        <Crown className="h-3 w-3 shrink-0" />
+                      ) : (
+                        <Trophy className="h-3 w-3 shrink-0" />
+                      )}
+                      <span>{topMilestone.directoryLabel}</span>
+                    </span>
+                  )}
+                  {showRightStatus && !topMilestone && (
                     <span
                       className={cn(
                         "inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-black uppercase tracking-wider",
@@ -510,6 +568,7 @@ export function AuctionPlayersView({
             team={selectedCardTeam}
             tournament={cardTournamentInfo}
             auctionUnit={auctionUnit}
+            topSoldRank={topSoldRankMap.get(selectedCardPlayer.id) ?? null}
           />
         </Suspense>
       )}
