@@ -332,6 +332,7 @@ describe("Privacy & Serializer Isolation", () => {
     availabilityDates: null,
     playerTag: null,
     playerTagTeamId: null,
+    globalPlayerId: "gp_sachin_10",
     isNonPlayingMember: false,
     registrationPaymentStatus: "approved",
     utrNumber: "UTR123456789",
@@ -353,6 +354,7 @@ describe("Privacy & Serializer Isolation", () => {
       q_medical_note: "Asthma inhaler in kit bag",
     });
     expect(privateView.mobileNumber).toBe("9876543210");
+    expect(privateView.globalPlayerId).toBe(dummyPlayerRow.globalPlayerId ?? null);
   });
 
   it("strips custom answers in publicPlayerSerializer for privacy", () => {
@@ -361,12 +363,14 @@ describe("Privacy & Serializer Isolation", () => {
     expect((publicView as any).customAnswersJson).toBeUndefined();
     expect((publicView as any).mobileNumber).toBeUndefined();
     expect((publicView as any).email).toBeUndefined();
+    expect(publicView.globalPlayerId).toBe(dummyPlayerRow.globalPlayerId ?? null);
   });
 
   it("strips custom answers in publicAuctionPlayerSerializer for auction live screen", () => {
     const auctionView = publicAuctionPlayerSerializer(dummyPlayerRow);
     expect((auctionView as any).customAnswers).toBeUndefined();
     expect((auctionView as any).customAnswersJson).toBeUndefined();
+    expect(auctionView.globalPlayerId).toBe(dummyPlayerRow.globalPlayerId ?? null);
   });
 
   it("public tournament serializer exposes question definitions but zero player answers", () => {

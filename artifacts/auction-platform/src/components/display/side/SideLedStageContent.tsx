@@ -14,6 +14,7 @@ import { SidePlayerProfilePanel } from "./SidePlayerProfilePanel";
 import { SideEffectsLayer } from "./SideEffectsLayer";
 import { SideBreakBadge, sidePanelShowsStatusBadge } from "./SideBreakBadge";
 import { IplSidePlayerStage } from "./ipl/IplSidePlayerStage";
+import { IplSideSponsorStage } from "./ipl/IplSideSponsorStage";
 
 export type SideLedPanelMode = "sponsors" | "player";
 
@@ -63,6 +64,10 @@ function SideSponsorLedStage({
   view: LedView;
   tournamentId: number;
 }) {
+  const { theme } = useStageTheme();
+  if (theme.designSystem === "ipl-style") {
+    return <IplSideSponsorStage view={view} tournamentId={tournamentId} />;
+  }
   return (
     <DisplayCanvas>
       <SideStageFrame variant="canvas">

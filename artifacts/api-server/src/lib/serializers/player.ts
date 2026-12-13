@@ -40,6 +40,7 @@ export function privatePlayerSerializer(p: PlayerRow) {
     availabilityDates: p.availabilityDates,
     playerTag: p.playerTag ?? null,
     playerTagTeamId: p.playerTagTeamId ?? null,
+    globalPlayerId: p.globalPlayerId ?? null,
     isNonPlayingMember: p.isNonPlayingMember ?? false,
     registrationPaymentStatus: p.registrationPaymentStatus ?? null,
     utrNumber: p.utrNumber ?? null,
@@ -81,6 +82,7 @@ export function publicPlayerSerializer(p: PlayerRow) {
     availabilityDates: p.availabilityDates,
     playerTag: p.playerTag ?? null,
     playerTagTeamId: p.playerTagTeamId ?? null,
+    globalPlayerId: p.globalPlayerId ?? null,
     isNonPlayingMember: p.isNonPlayingMember ?? false,
     createdAt: p.createdAt.toISOString(),
   };
@@ -112,6 +114,7 @@ export function publicAuctionPlayerSerializer(p: PlayerRow) {
     cricheroUrl: p.cricheroUrl,
     availabilityDates: p.availabilityDates,
     playerTag: p.playerTag ?? null,
+    globalPlayerId: p.globalPlayerId ?? null,
     isNonPlayingMember: p.isNonPlayingMember ?? false,
     createdAt: p.createdAt.toISOString(),
   };

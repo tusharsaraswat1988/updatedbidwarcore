@@ -7,6 +7,7 @@ import { parseBroadcastCanvasPreview } from "@/lib/broadcast-canvas/preview-mode
 import { StageThemeProvider } from "@/components/display/v1/StageThemeProvider";
 import { IplStageContent } from "@/components/display/ipl";
 import { IplSidePlayerStage } from "@/components/display/side/ipl/IplSidePlayerStage";
+import { IplSideSponsorStage } from "@/components/display/side/ipl/IplSideSponsorStage";
 import type { GlobalCricketPlayerProfile } from "@/lib/scoring-api";
 import type { PlayerAuctionHistorySummary } from "@/components/player-auction-history";
 import { IPL_STYLE_DISPLAY_THEME } from "@/lib/display-theme";
@@ -376,6 +377,15 @@ export default function IplLedPreviewPage() {
 
   const view = useMemo(() => {
     const base = buildControlledLedView(mode, portrait, teamCount);
+    if (surface === "sideSponsors") {
+      if (mode === "sponsorsEmpty") {
+        return { ...base, sponsors: [] };
+      }
+      if (mode === "sponsorsSingle") {
+        return { ...base, sponsors: base.sponsors.slice(0, 1) };
+      }
+      return base;
+    }
     if (surface !== "side") return base;
     if (mode === "sideSparse") {
       return {
@@ -432,6 +442,24 @@ export default function IplLedPreviewPage() {
     }
     return base;
   }, [mode, portrait, teamCount, surface]);
+
+  if (surface === "sideSponsors") {
+    const previewIndex =
+      mode === "sponsorCo" ? 1 : mode === "sponsorNormal" ? 2 : 0;
+    return (
+      <BroadcastCanvasProvider initialPreview={parseBroadcastCanvasPreview(search)}>
+        <DisplayViewport>
+          <StageThemeProvider initialTheme={IPL_STYLE_DISPLAY_THEME}>
+            <IplSideSponsorStage
+              view={view}
+              tournamentId={0}
+              previewIndex={previewIndex}
+            />
+          </StageThemeProvider>
+        </DisplayViewport>
+      </BroadcastCanvasProvider>
+    );
+  }
 
   if (surface === "side") {
     const previewCareerProfile: GlobalCricketPlayerProfile | null =

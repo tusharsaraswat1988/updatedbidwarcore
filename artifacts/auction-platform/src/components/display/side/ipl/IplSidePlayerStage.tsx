@@ -5,21 +5,15 @@ import { Award, History, Sparkles, Trophy, User, UserRound } from "lucide-react"
 import { formatAuctionAmount, normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
 import type { LedPlayer, LedView } from "@/lib/led-view/types";
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
-import { formatLedDateDDMMYYYY } from "@/lib/led-view/format-led-date";
 import { cldUrl } from "@/lib/cloudinary";
 import { getGlobalCricketPlayerProfile, type GlobalCricketPlayerProfile } from "@/lib/scoring-api";
 import {
   usePlayerAuctionHistory,
   type PlayerAuctionHistorySummary,
 } from "@/components/player-auction-history";
-import { TrialLicenseBadge } from "@/components/trial-license-badge";
-import { useStageTheme } from "../../v1/StageThemeProvider";
-import { LedTopBrandMark } from "../../v1/led-top-brand-mark";
-import { PortraitPlayerTagBadge, resolvePortraitPlayerTag } from "../../v1/portrait-player-tag";
 import { IplOrangeWave } from "../../ipl/IplOrangeWave";
-import { DisplayCanvas } from "../../broadcast-canvas";
-import { SideStageFrame } from "../SideStageFrame";
-import { SideBreakBadge, sidePanelShowsStatusBadge } from "../SideBreakBadge";
+import { PortraitPlayerTagBadge, resolvePortraitPlayerTag } from "../../v1/portrait-player-tag";
+import { IplSideSurfaceShell } from "./IplSideChrome";
 import {
   resolveNonGenericRole,
   resolveSideAuctionHistoryRows,
@@ -28,10 +22,16 @@ import {
   resolveSidePlayerSpecs,
 } from "./side-player-intelligence";
 
+const CHAMFER_OUTER_CLIP =
+  "polygon(36px 0, calc(100% - 36px) 0, 100% 36px, 100% calc(100% - 36px), calc(100% - 36px) 100%, 36px 100%, 0 calc(100% - 36px), 0 36px)";
+const CHAMFER_INNER_CLIP =
+  "polygon(32px 0, calc(100% - 32px) 0, 100% 32px, 100% calc(100% - 32px), calc(100% - 32px) 100%, 32px 100%, 0 calc(100% - 32px), 0 32px)";
 const SIDE_CHAMFER_LG =
   "polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px)";
 const SIDE_CHAMFER_SM =
-  "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)";
+  "polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)";
+
+const PLAYER_NAME_GRADIENT = "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 72%, #CBD5E1 100%)";
 
 function IplSideHybridFrame({
   children,
@@ -65,7 +65,7 @@ function IplSideHybridFrame({
           style={{
             clipPath: SIDE_CHAMFER_LG,
             background:
-              "linear-gradient(165deg, rgba(12, 22, 72, 0.62) 0%, rgba(6, 11, 36, 0.78) 100%)",
+              "linear-gradient(165deg, rgba(12, 22, 72, 0.68) 0%, rgba(6, 11, 36, 0.84) 100%)",
             boxShadow:
               "inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 24px rgba(37, 99, 235, 0.24)",
           }}
@@ -77,21 +77,55 @@ function IplSideHybridFrame({
   );
 }
 
+function CornerBrackets({ color }: { color: string }) {
+  const strokeStyle: CSSProperties = {
+    position: "absolute",
+    width: 30,
+    height: 30,
+    pointerEvents: "none",
+    zIndex: 12,
+    opacity: 0.88,
+  };
+  return (
+    <>
+      <svg style={{ ...strokeStyle, top: 18, left: 22 }} viewBox="0 0 28 28" fill="none" aria-hidden>
+        <path d="M2 18V2H18" stroke={color} strokeWidth="2.8" />
+      </svg>
+      <svg style={{ ...strokeStyle, top: 18, right: 22 }} viewBox="0 0 28 28" fill="none" aria-hidden>
+        <path d="M10 2H26V18" stroke={color} strokeWidth="2.8" />
+      </svg>
+      <svg style={{ ...strokeStyle, bottom: 18, left: 22 }} viewBox="0 0 28 28" fill="none" aria-hidden>
+        <path d="M2 10V26H18" stroke={color} strokeWidth="2.8" />
+      </svg>
+      <svg style={{ ...strokeStyle, bottom: 18, right: 22 }} viewBox="0 0 28 28" fill="none" aria-hidden>
+        <path d="M10 26H26V10" stroke={color} strokeWidth="2.8" />
+      </svg>
+    </>
+  );
+}
+
 function SectionHeading({
   title,
   rightBadge,
+  compact = false,
 }: {
   title: string;
   rightBadge?: ReactNode;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-3.5 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <IplOrangeWave variant="deck-accent" className="w-[54px] h-[14px] shrink-0" />
+    <div className={`flex items-center justify-between gap-3 shrink-0 ${compact ? "mb-2.5" : "mb-4"}`}>
+      <div className="flex items-center gap-3.5 min-w-0">
+        <IplOrangeWave
+          variant="deck-accent"
+          className={compact ? "w-[52px] h-[14px] shrink-0" : "w-[64px] h-[16px] shrink-0"}
+        />
         <div
           role="heading"
           aria-level={2}
-          className="font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.14em] !text-[#F8FAFC] truncate"
+          className={`font-['Space_Grotesk'] font-black uppercase tracking-[0.14em] !text-[#F8FAFC] truncate ${
+            compact ? "text-[22px]" : "text-[25px]"
+          }`}
           style={{ color: "#F8FAFC" }}
         >
           {title}
@@ -102,34 +136,291 @@ function SectionHeading({
   );
 }
 
-function playerMonogram(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "BW";
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+function resolveSpecValueFontSize(value: string, variant: "hero" | "compact"): number {
+  const len = value.trim().length;
+  if (variant === "compact") {
+    if (len > 17) return 26;
+    if (len > 13) return 29;
+    return 33;
+  }
+  if (len > 17) return 29;
+  if (len > 13) return 33;
+  return 38;
 }
 
-function PortraitBox({
+function SideSpecsGrid({
+  specs,
+  variant,
+}: {
+  specs: ReturnType<typeof resolveSidePlayerSpecs>;
+  variant: "hero" | "compact";
+}) {
+  const compact = variant === "compact";
+  return (
+    <IplSideHybridFrame>
+      <div className={compact ? "px-[22px] py-[15px]" : "px-[26px] py-[20px]"}>
+        <SectionHeading title="Player Specifications" compact={compact} />
+        <div
+          className={`grid ${compact ? "gap-2.5" : "gap-3.5"} ${
+            specs.length === 1 ? "grid-cols-1" : "grid-cols-2"
+          }`}
+        >
+          {specs.slice(0, 6).map((spec) => (
+            <div
+              key={spec.id}
+              className={`${compact ? "px-4 py-2.5" : "px-5 py-3"} bg-[#060B24]/88 border border-blue-400/35 min-w-0`}
+              style={{ clipPath: SIDE_CHAMFER_SM }}
+            >
+              <div
+                className={`font-['Space_Grotesk'] font-bold uppercase tracking-[0.12em] text-slate-300 truncate ${
+                  compact ? "text-[15px]" : "text-[17px]"
+                }`}
+              >
+                {spec.label}
+              </div>
+              <div
+                className="font-['Barlow_Condensed'] font-black uppercase leading-[1.08] mt-0.5 line-clamp-2"
+                style={{
+                  fontSize: resolveSpecValueFontSize(spec.value, variant),
+                  color: "#F8FAFC",
+                }}
+              >
+                {spec.value}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </IplSideHybridFrame>
+  );
+}
+
+function playerMonogram(name: string): string {
+  const alphaWords = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[A-Za-z]/.test(w[0] ?? ""));
+  if (alphaWords.length === 0) return "BW";
+  if (alphaWords.length === 1) return alphaWords[0]!.slice(0, 2).toUpperCase();
+  return `${alphaWords[0]![0] ?? ""}${alphaWords[alphaWords.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
+function resolveStageEyebrow(view: LedView): {
+  label: string;
+  accentColor: string;
+  pulse?: boolean;
+} {
+  if (view.derivedState === "sold") {
+    return { label: "SOLD", accentColor: "#F5D77F" };
+  }
+  if (view.derivedState === "unsold") {
+    return { label: "UNSOLD", accentColor: "#F87171" };
+  }
+  if (view.derivedState === "paused") {
+    return { label: "AUCTION PAUSED", accentColor: "#FBBF24" };
+  }
+  if (view.state.isBidding && view.derivedState === "bidding") {
+    return { label: "LIVE BIDDING", accentColor: "#F87171", pulse: true };
+  }
+  if (view.currentPlayer) {
+    return { label: "ON STAGE", accentColor: "#A3E635" };
+  }
+  return {
+    label: view.auctionStatus === "active" ? "ON DECK" : "STANDBY",
+    accentColor: "#A3E635",
+  };
+}
+
+/**
+ * Chamfered showcase portrait card sharing Main Live LED + Sponsor Side LED metallic/electric-blue bevels.
+ * Requests full-resolution `sidePortrait` Cloudinary transform so images stay sharp on LED walls.
+ */
+function HeroPortraitShowcase({
   player,
   photoFailed,
   onPhotoError,
-  className,
+  width,
+  height,
+  accentColor,
+  largeMonogram = false,
+  lotBadgeSize = "lg",
 }: {
   player: LedPlayer;
   photoFailed: boolean;
   onPhotoError: () => void;
-  className: string;
+  width: number;
+  height: number;
+  accentColor: string;
+  largeMonogram?: boolean;
+  lotBadgeSize?: "lg" | "md";
 }) {
   const showPhoto = hasUsablePortrait(player.portrait) && !photoFailed;
+  const portraitSrc = showPhoto ? cldUrl(player.portrait, "sidePortrait") || player.portrait : "";
+  const FallbackIcon = player.gender === "female" ? UserRound : User;
+  const playerTag = resolvePortraitPlayerTag(player.playerTag);
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width,
+        height,
+        filter: `drop-shadow(0 28px 54px rgba(2, 1, 16, 0.84)) drop-shadow(0 0 34px rgba(56, 189, 248, 0.24))`,
+      }}
+    >
+      {/* Metallic silver outer bevel */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          clipPath: CHAMFER_OUTER_CLIP,
+          background:
+            accentColor === "#F5D77F"
+              ? "linear-gradient(135deg, #FEF9C3 0%, #F5D77F 24%, #FFFFFF 48%, #A3E635 74%, #F97316 100%)"
+              : "linear-gradient(135deg, #F1F5F9 0%, #94A3B8 28%, #E2E8F0 52%, #475569 78%, #CBD5E1 100%)",
+        }}
+      />
+
+      {/* Recessed electric-blue channel */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 3,
+          clipPath: CHAMFER_INNER_CLIP,
+          background:
+            accentColor === "#F5D77F"
+              ? "linear-gradient(145deg, rgba(254, 240, 138, 0.88) 0%, rgba(163, 230, 53, 0.78) 50%, rgba(56, 189, 248, 0.78) 100%)"
+              : "linear-gradient(145deg, rgba(56, 189, 248, 0.86) 0%, rgba(29, 78, 216, 0.92) 50%, rgba(56, 189, 248, 0.7) 100%)",
+        }}
+      />
+
+      {/* Deep indigo studio interior */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 6,
+          clipPath: CHAMFER_INNER_CLIP,
+          background:
+            "radial-gradient(ellipse 88% 78% at 50% 38%, rgba(22, 46, 122, 0.88) 0%, rgba(9, 17, 52, 0.95) 68%, rgba(6, 11, 36, 0.98) 100%)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        <div className="broadcast-stage-gridlines" aria-hidden />
+        <CornerBrackets color={accentColor} />
+
+        {showPhoto ? (
+          <>
+            <img
+              src={portraitSrc}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-2xl opacity-30"
+            />
+            <img
+              src={portraitSrc}
+              alt={player.name}
+              onError={onPhotoError}
+              decoding="async"
+              className="relative z-[3] h-full w-full object-cover object-[center_12%]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[120px] z-[4]"
+              style={{
+                background:
+                  "linear-gradient(180deg, transparent 0%, rgba(6, 11, 36, 0.72) 100%)",
+              }}
+            />
+          </>
+        ) : (
+          <div className="relative z-[3] flex flex-col items-center justify-center gap-3 text-center px-6">
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                width: largeMonogram ? 420 : 300,
+                height: largeMonogram ? 420 : 300,
+                borderRadius: "50%",
+                background:
+                  "radial-gradient(circle, rgba(163, 230, 53, 0.24) 0%, rgba(56, 189, 248, 0.14) 48%, transparent 72%)",
+                pointerEvents: "none",
+              }}
+            />
+            <FallbackIcon
+              className={
+                largeMonogram
+                  ? "relative z-10 h-[170px] w-[170px] text-sky-200/35"
+                  : "relative z-10 h-[126px] w-[126px] text-sky-200/35"
+              }
+              strokeWidth={1.25}
+            />
+            <div
+              className={`relative z-10 font-['Barlow_Condensed'] font-black tracking-[0.06em] leading-none ${
+                largeMonogram ? "text-[148px]" : "text-[104px]"
+              }`}
+              style={{
+                color: "#A3E635",
+                textShadow: "0 6px 26px rgba(2, 1, 16, 0.9)",
+              }}
+            >
+              {playerMonogram(player.name)}
+            </div>
+          </div>
+        )}
+
+        <IplOrangeWave
+          variant="outcome-sweep"
+          className="absolute right-0 bottom-0 h-[155px] w-[70%] opacity-65 z-[5] pointer-events-none"
+        />
+
+        {/* Bold Top-Left LOT # Tag */}
+        <div
+          className={`absolute top-5 left-5 z-[14] bg-[#060B24]/92 border-l-[4px] font-mono font-black tabular-nums shadow-lg ${
+            lotBadgeSize === "lg" ? "px-4 py-2 text-[25px]" : "px-3.5 py-1.5 text-[21px]"
+          }`}
+          style={{
+            borderLeftColor: accentColor,
+            color: accentColor,
+            clipPath: SIDE_CHAMFER_SM,
+          }}
+        >
+          LOT #{String(player.serialNo).padStart(3, "0")}
+        </div>
+
+        {/* Top-Right Player Tag Badge */}
+        {playerTag && (
+          <div className="absolute top-5 right-5 z-[14] scale-[1.2] origin-top-right">
+            <PortraitPlayerTagBadge tag={playerTag} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Compact portrait card used inside the 3-zone Career Intelligence layout. */
+function CompactPortraitCard({
+  player,
+  photoFailed,
+  onPhotoError,
+}: {
+  player: LedPlayer;
+  photoFailed: boolean;
+  onPhotoError: () => void;
+}) {
+  const showPhoto = hasUsablePortrait(player.portrait) && !photoFailed;
+  const portraitSrc = showPhoto ? cldUrl(player.portrait, "sidePortrait") || player.portrait : "";
   const FallbackIcon = player.gender === "female" ? UserRound : User;
 
   return (
     <div
-      className={`relative p-[2.5px] shrink-0 ${className}`}
+      className="relative p-[2.5px] shrink-0 h-[304px] w-[252px]"
       style={{
         clipPath: SIDE_CHAMFER_SM,
-        background:
-          "linear-gradient(135deg, #ECFCCB 0%, #A3E635 45%, #38BDF8 100%)",
+        background: "linear-gradient(135deg, #ECFCCB 0%, #A3E635 45%, #38BDF8 100%)",
         boxShadow: "0 14px 30px rgba(2, 6, 23, 0.65)",
       }}
     >
@@ -144,32 +435,29 @@ function PortraitBox({
         {showPhoto ? (
           <>
             <img
-              src={cldUrl(player.portrait, "playerCard")}
+              src={portraitSrc}
               alt=""
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-2xl opacity-30"
             />
             <img
-              src={cldUrl(player.portrait, "playerCard")}
+              src={portraitSrc}
               alt={player.name}
               onError={onPhotoError}
-              className="relative z-10 h-full w-full object-cover object-[center_15%]"
+              className="relative z-10 h-full w-full object-cover object-[center_12%]"
             />
           </>
         ) : (
           <div className="relative flex flex-col items-center justify-center gap-2 text-center px-4">
-            <FallbackIcon
-              className="h-[110px] w-[110px] text-sky-300/25"
-              strokeWidth={1.2}
-            />
-            <div className="font-['Barlow_Condensed'] text-[64px] font-extrabold tracking-[0.06em] text-[#A3E635] leading-none">
+            <FallbackIcon className="h-[115px] w-[115px] text-sky-200/30" strokeWidth={1.2} />
+            <div className="font-['Barlow_Condensed'] text-[78px] font-black tracking-[0.06em] text-[#A3E635] leading-none">
               {playerMonogram(player.name)}
             </div>
           </div>
         )}
 
         <div
-          className="absolute top-3 left-3 z-20 px-3 py-1 bg-[#060B24]/92 border-l-[3px] font-mono text-[17px] font-extrabold tabular-nums"
+          className="absolute top-3 left-3 z-20 px-3.5 py-1 bg-[#060B24]/92 border-l-[3px] font-mono text-[20px] font-black tabular-nums"
           style={{
             borderLeftColor: "#A3E635",
             color: "#A3E635",
@@ -183,207 +471,101 @@ function PortraitBox({
   );
 }
 
-function resolveStatusPill(view: LedView): {
-  label: string;
-  bg: string;
-  border: string;
-  text: string;
-  pulse?: boolean;
-} {
-  if (view.derivedState === "sold") {
-    return { label: "SOLD", bg: "#A3E635", border: "#D9F99D", text: "#060B24" };
-  }
-  if (view.derivedState === "unsold") {
-    return { label: "UNSOLD", bg: "#EF4444", border: "#FCA5A5", text: "#FFFFFF" };
-  }
-  if (view.derivedState === "paused") {
-    return { label: "PAUSED", bg: "#D97706", border: "#FDE68A", text: "#060B24" };
-  }
-  if (view.state.isBidding && view.derivedState === "bidding") {
-    return {
-      label: "LIVE BIDDING",
-      bg: "#DC2626",
-      border: "#FCA5A5",
-      text: "#FFFFFF",
-      pulse: true,
-    };
-  }
-  if (view.currentPlayer) {
-    return { label: "ON STAGE", bg: "#A3E635", border: "#D9F99D", text: "#060B24" };
-  }
-  return {
-    label: view.auctionStatus === "active" ? "ON DECK" : "STANDBY",
-    bg: "#A3E635",
-    border: "#D9F99D",
-    text: "#060B24",
-  };
-}
-
-function IplSideTopRail({ view }: { view: LedView }) {
-  const { tournament, remaining, totalPlayers } = view;
-  const pill = resolveStatusPill(view);
-  const metaLine = [tournament.venue, formatLedDateDDMMYYYY(tournament.date)]
-    .filter(Boolean)
-    .join(" • ");
-
-  return (
-    <header
-      className="relative z-10 flex h-[108px] shrink-0 items-center justify-between gap-4 px-[44px] border-b-2 border-[#60A5FA]/55 shadow-[0_6px_22px_rgba(2,1,16,0.55)] overflow-hidden"
-      style={{
-        background:
-          "linear-gradient(90deg, rgba(16, 28, 86, 0.95) 0%, rgba(8, 13, 44, 0.97) 50%, rgba(16, 28, 86, 0.95) 100%)",
-      }}
-    >
-      <IplOrangeWave
-        variant="header-ribbon"
-        className="absolute left-0 bottom-0 h-[14px] w-[520px] opacity-95 z-0"
-      />
-
-      <div className="relative z-10 flex items-center gap-3.5 min-w-0 flex-1">
-        {tournament.logoUrl ? (
-          <img
-            src={cldUrl(tournament.logoUrl, "teamLogo")}
-            alt={tournament.name}
-            className="h-[62px] w-[62px] shrink-0 rounded-md object-contain bg-white p-1 border border-slate-300/65"
-          />
-        ) : (
-          <div className="h-[62px] w-[62px] shrink-0 rounded-md bg-white text-[#060B24] font-['Barlow_Condensed'] font-extrabold text-[24px] flex items-center justify-center border border-slate-300/65">
-            {tournament.name.slice(0, 3).toUpperCase()}
-          </div>
-        )}
-        <div className="min-w-0">
-          <div className="font-['Barlow_Condensed'] text-[34px] font-extrabold uppercase tracking-[0.03em] text-[#F8FAFC] truncate leading-none">
-            {tournament.name}
-          </div>
-          {metaLine && (
-            <div className="font-['Space_Grotesk'] text-[15px] font-semibold text-slate-300/85 truncate mt-1">
-              {metaLine}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="relative z-10 flex items-center gap-3 shrink-0">
-        {tournament.isTrial && <TrialLicenseBadge />}
-        <div
-          className="flex items-center gap-2 px-4 py-2 border font-['Space_Grotesk'] text-[17px] font-extrabold uppercase tracking-[0.1em]"
-          style={{
-            backgroundColor: pill.bg,
-            borderColor: pill.border,
-            color: pill.text,
-            clipPath: SIDE_CHAMFER_SM,
-          }}
-        >
-          <span
-            className={`h-2.5 w-2.5 rounded-full shrink-0 ${pill.pulse ? "bg-white animate-pulse" : ""}`}
-            style={{ backgroundColor: pill.pulse ? "#FFFFFF" : pill.text }}
-          />
-          <span>{pill.label}</span>
-        </div>
-
-        <div
-          className="flex items-center gap-2 px-4 py-2 bg-[#1E1B6E]/85 border border-slate-300/45 font-mono text-[18px] font-bold tabular-nums text-white"
-          style={{ clipPath: SIDE_CHAMFER_SM }}
-        >
-          <span className="text-slate-300 font-['Space_Grotesk'] text-[14px] tracking-wider">
-            POOL
-          </span>
-          <span style={{ color: "var(--accent, #A3E635)" }}>{remaining}</span>
-          <span className="text-slate-400">/ {totalPlayers}</span>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 function IplSideIdleCard({ view }: { view: LedView }) {
-  const { tournament, state, remaining, totalPlayers } = view;
-  const auctionUnit = normalizeAuctionUnit(tournament.auctionUnit);
+  const { state, remaining, totalPlayers } = view;
   const isLive = view.auctionStatus === "active";
-  const totalPurseLeft = state.teams.reduce((sum, t) => sum + (t.purse ?? 0), 0);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-[48px] py-[40px]">
-      <IplSideHybridFrame className="w-full">
-        <div className="relative px-[48px] py-[68px] text-center overflow-hidden">
+    <main className="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-center px-[44px] py-[40px] overflow-hidden">
+      {/* Top Status Eyebrow matching Sponsor Side LED */}
+      <div className="flex items-center justify-center gap-6 w-full max-w-[956px] mb-8">
+        <span
+          className="flex-1 max-w-[200px] h-[3px]"
+          style={{
+            background: "linear-gradient(90deg, transparent 0%, #A3E635 100%)",
+          }}
+        />
+        <span className="font-['Space_Grotesk'] text-[34px] font-black uppercase tracking-[0.2em] text-[#A3E635] whitespace-nowrap">
+          {isLive ? "ON DECK · LIVE AUCTION" : "PLAYER STAGE"}
+        </span>
+        <span
+          className="flex-1 max-w-[200px] h-[3px]"
+          style={{
+            background: "linear-gradient(90deg, #A3E635 0%, transparent 100%)",
+          }}
+        />
+      </div>
+
+      <IplSideHybridFrame className="w-full max-w-[956px]">
+        <div className="relative px-[48px] py-[76px] text-center overflow-hidden">
           <IplOrangeWave
             variant="outcome-sweep"
-            className="absolute right-0 bottom-0 h-[160px] w-[72%] opacity-65 z-0"
+            className="absolute right-0 bottom-0 h-[190px] w-[72%] opacity-65 z-0"
           />
           <div className="relative z-10 flex flex-col items-center">
             <div
-              className="inline-flex items-center gap-3 px-6 py-2 font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.14em] mb-6"
+              className="inline-flex items-center gap-3 px-7 py-2.5 font-['Space_Grotesk'] text-[24px] font-black uppercase tracking-[0.14em] mb-7"
               style={{
-                backgroundColor: "var(--accent, #A3E635)",
+                backgroundColor: "#A3E635",
                 color: "#060B24",
                 clipPath: SIDE_CHAMFER_SM,
               }}
             >
-              {isLive ? "Auction Live · On Deck" : "Player Profile Stage"}
+              {isLive ? "AUCTION IN PROGRESS" : "AUCTION STANDBY"}
             </div>
 
             <div
               role="heading"
               aria-level={1}
-              className="font-['Barlow_Condensed'] text-[78px] font-extrabold uppercase tracking-[0.02em] !text-[#F8FAFC] leading-none"
+              className="font-['Barlow_Condensed'] text-[92px] font-black uppercase tracking-[0.02em] !text-[#F8FAFC] leading-[0.96]"
               style={{ color: "#F8FAFC" }}
             >
               {isLive ? "Next Player Stepping Up" : "Awaiting Player Selection"}
             </div>
 
-            <p className="font-['Space_Grotesk'] text-[24px] font-semibold text-slate-300 mt-4">
+            <p className="font-['Space_Grotesk'] text-[28px] font-bold text-slate-200 mt-5 max-w-[780px]">
               {isLive
-                ? "Player profile, career intelligence & specifications will appear here"
+                ? "Player profile, specifications & stats will appear here"
                 : "Tournament ready for live auction broadcast"}
             </p>
 
-            <div className="grid grid-cols-3 gap-5 w-full mt-12">
+            {/* Lot Pool & Franchise Count only — zero team purse data */}
+            <div className="grid grid-cols-2 gap-6 w-full max-w-[760px] mt-14">
               <div
-                className="px-5 py-5 bg-[#060B24]/85 border-t-2"
+                className="px-6 py-6 bg-[#060B24]/88 border-t-[3px]"
                 style={{ borderTopColor: "#A3E635", clipPath: SIDE_CHAMFER_SM }}
               >
-                <div className="font-['Barlow_Condensed'] text-[46px] font-extrabold text-[#F8FAFC] tabular-nums leading-none">
+                <div className="font-['Barlow_Condensed'] text-[64px] font-black text-[#F8FAFC] tabular-nums leading-none">
                   {remaining} / {totalPlayers}
                 </div>
-                <div className="font-['Space_Grotesk'] text-[16px] font-bold uppercase tracking-[0.1em] text-slate-300 mt-2">
-                  Remaining Pool
+                <div className="font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.12em] text-slate-300 mt-2.5">
+                  Remaining Lots
                 </div>
               </div>
               <div
-                className="px-5 py-5 bg-[#060B24]/85 border-t-2"
-                style={{ borderTopColor: "#A3E635", clipPath: SIDE_CHAMFER_SM }}
+                className="px-6 py-6 bg-[#060B24]/88 border-t-[3px]"
+                style={{ borderTopColor: "#38BDF8", clipPath: SIDE_CHAMFER_SM }}
               >
-                <div className="font-['Barlow_Condensed'] text-[46px] font-extrabold text-[#F8FAFC] tabular-nums leading-none">
+                <div className="font-['Barlow_Condensed'] text-[64px] font-black text-[#A3E635] tabular-nums leading-none">
                   {state.teams.length}
                 </div>
-                <div className="font-['Space_Grotesk'] text-[16px] font-bold uppercase tracking-[0.1em] text-slate-300 mt-2">
+                <div className="font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.12em] text-slate-300 mt-2.5">
                   Franchises
-                </div>
-              </div>
-              <div
-                className="px-5 py-5 bg-[#060B24]/85 border-t-2"
-                style={{ borderTopColor: "#A3E635", clipPath: SIDE_CHAMFER_SM }}
-              >
-                <div className="font-['Barlow_Condensed'] text-[44px] font-extrabold text-[#A3E635] tabular-nums leading-none whitespace-nowrap">
-                  {formatAuctionAmount(totalPurseLeft, auctionUnit)}
-                </div>
-                <div className="font-['Space_Grotesk'] text-[16px] font-bold uppercase tracking-[0.1em] text-slate-300 mt-2">
-                  Purse Pool
                 </div>
               </div>
             </div>
           </div>
         </div>
       </IplSideHybridFrame>
-    </div>
+    </main>
   );
 }
 
 /**
  * IPL STYLE SIDE LED — PLAYER PROFILE & CAREER INTELLIGENCE (1080×1920).
- * Adaptive broadcast composition:
- * - When career stats / history / highlights exist: 3-zone (Identity + Specs + Career Intelligence).
- * - When history is unavailable: expands Hero Portrait & Specs with a sleek debut footer strip (no empty panels).
+ * Synced pixel-for-pixel with Main Live LED & Sponsor Side LED headers, footers,
+ * Broadcast Texture C backdrop, chamfered bezels, and bold stadium-readable type.
+ * Contains NO team purse tables and NO "Verified Lot" text.
  */
 export const IplSidePlayerStage = memo(function IplSidePlayerStage({
   view,
@@ -394,10 +576,7 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
   previewCareerProfile?: GlobalCricketPlayerProfile | null;
   previewAuctionHistory?: PlayerAuctionHistorySummary | null;
 }) {
-  const { theme } = useStageTheme();
   const shouldReduceMotion = useReducedMotion();
-  const styleVars = theme.vars as unknown as CSSProperties;
-  const patternImage = theme.vars["--led-pattern-image"];
 
   const {
     currentPlayer,
@@ -408,7 +587,6 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
     lastOutcome,
     state,
     tournament,
-    branding,
     derivedState,
     hasTeamBid,
   } = view;
@@ -482,6 +660,7 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
       ? formatAuctionAmount(lastOutcome.amount, auctionUnit)
       : currentBidLabel;
 
+  const eyebrow = resolveStageEyebrow(view);
   const nonGenericRole = resolveNonGenericRole(roleLabel || currentPlayer?.roleRaw);
   const playerTag = resolvePortraitPlayerTag(currentPlayer?.playerTag);
 
@@ -494,556 +673,485 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
           transition: { duration: 0.32, delay, ease: [0.16, 1, 0.3, 1] as const },
         };
 
-  const renderAuctionStrip = () => (
-    <div
-      className="grid grid-cols-2 gap-4 px-5 py-4 bg-[#060B24]/90 border border-slate-300/30"
-      style={{ clipPath: SIDE_CHAMFER_SM }}
-    >
-      <div className="min-w-0">
-        <div className="font-['Space_Grotesk'] text-[14px] font-bold uppercase tracking-[0.12em] text-slate-400">
-          Base Price
-        </div>
-        <div className="font-['Barlow_Condensed'] text-[36px] font-extrabold text-[#F8FAFC] tabular-nums leading-none mt-1 whitespace-nowrap">
-          {basePriceLabel}
-        </div>
-      </div>
+  const renderAuctionCommandPlate = (size: "xl" | "lg" | "md") => {
+    const labelSize = size === "xl" ? "text-[20px]" : size === "lg" ? "text-[18px]" : "text-[16px]";
+    const valueSize = size === "xl" ? "text-[58px]" : size === "lg" ? "text-[50px]" : "text-[38px]";
+    const padClass = size === "xl" ? "px-8 py-5" : size === "lg" ? "px-7 py-4" : "px-4 py-3";
 
-      <div className="min-w-0 border-l border-white/15 pl-4">
-        {isSold && soldTeamName ? (
-          <>
-            <div
-              className="font-['Space_Grotesk'] text-[14px] font-extrabold uppercase tracking-[0.12em] truncate"
-              style={{ color: soldTeamColor }}
-            >
-              Sold To · {soldTeamName}
-            </div>
-            <div className="font-['Barlow_Condensed'] text-[36px] font-extrabold text-[#A3E635] tabular-nums leading-none mt-1 whitespace-nowrap">
-              {soldAmountLabel}
-            </div>
-          </>
-        ) : hasTeamBid && leadingTeam && state.currentBid > 0 ? (
-          <>
-            <div className="font-['Space_Grotesk'] text-[14px] font-extrabold uppercase tracking-[0.12em] text-[#A3E635] truncate">
-              Leading · {leadingTeam.short}
-            </div>
-            <div className="font-['Barlow_Condensed'] text-[36px] font-extrabold text-[#A3E635] tabular-nums leading-none mt-1 whitespace-nowrap">
-              {currentBidLabel}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="font-['Space_Grotesk'] text-[14px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Auction Status
-            </div>
-            <div className="font-['Barlow_Condensed'] text-[34px] font-extrabold text-sky-300 uppercase leading-none mt-1 truncate">
-              {isUnsold ? "Unsold" : state.isBidding ? "Bidding Open" : "On Stage"}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-
-  return (
-    <DisplayCanvas>
-      <SideStageFrame variant="viewport">
-        <div
-          className="relative flex h-full w-full flex-col overflow-hidden"
-          style={{
-            ...styleVars,
-            backgroundColor: "#060B24",
-            backgroundImage:
-              "radial-gradient(ellipse 95% 70% at 50% 24%, #13256B 0%, #0B1442 52%, #060B24 100%)",
-            color: "#F8FAFC",
-          }}
-        >
-          {/* Stadium Floodlights */}
+    return (
+      <div
+        className={`grid grid-cols-2 gap-6 bg-[#060B24]/92 border border-blue-400/45 shadow-[0_14px_34px_rgba(2,1,16,0.72)] ${padClass}`}
+        style={{
+          borderLeft: `8px solid ${eyebrow.accentColor}`,
+          clipPath: SIDE_CHAMFER_LG,
+        }}
+      >
+        <div className="min-w-0 text-left">
           <div
-            aria-hidden="true"
-            className="ipl-stadium-floodlights pointer-events-none absolute inset-0"
-            style={{
-              background: [
-                "radial-gradient(ellipse 56% 36% at 14% 0%, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 72%)",
-                "radial-gradient(ellipse 56% 36% at 86% 0%, rgba(59, 130, 246, 0.26) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 72%)",
-                "radial-gradient(ellipse 68% 28% at 50% 100%, rgba(249, 115, 22, 0.12) 0%, transparent 68%)",
-              ].join(", "),
-            }}
-          />
+            className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] text-slate-300`}
+          >
+            Base Price
+          </div>
+          <div
+            className={`font-['Barlow_Condensed'] ${valueSize} font-black text-[#F8FAFC] tabular-nums leading-none mt-1.5 whitespace-nowrap`}
+          >
+            {basePriceLabel}
+          </div>
+        </div>
 
-          {/* Broadcast Texture C + Ambient Sweep */}
-          {patternImage ? (
+        <div className="min-w-0 border-l border-white/15 pl-6 text-left">
+          {isSold && soldTeamName ? (
             <>
               <div
-                aria-hidden="true"
-                className="ipl-signature-texture"
-                style={{
-                  backgroundImage: patternImage,
-                  backgroundRepeat: "repeat",
-                  backgroundSize: theme.vars["--led-pattern-size"] ?? "240px 240px",
-                  opacity: theme.vars["--led-pattern-opacity"] ?? "1",
-                }}
-              />
-              <div aria-hidden="true" className="ipl-signature-sweep" />
-            </>
-          ) : null}
-
-          <IplSideTopRail view={view} />
-
-          {!currentPlayer ? (
-            <IplSideIdleCard view={view} />
-          ) : hasCareerIntelligence ? (
-            /* ── FULL 3-ZONE BROADCAST PROFILE (Identity + Specs + Career Intelligence) ── */
-            <main
-              key={currentPlayer.id}
-              className="relative z-10 flex flex-1 min-h-0 flex-col gap-[20px] px-[44px] py-[24px] overflow-hidden"
-            >
-              {/* ZONE A — PLAYER IDENTITY (~30%) */}
-              <motion.section {...motionProps(0)} className="shrink-0">
-                <IplSideHybridFrame>
-                  <div className="relative grid grid-cols-[290px_1fr] gap-[26px] p-[22px] overflow-hidden">
-                    <IplOrangeWave
-                      variant="nameplate-arc"
-                      className="absolute right-0 bottom-0 h-[160px] w-[52%] opacity-75 z-0"
-                    />
-
-                    <PortraitBox
-                      player={currentPlayer}
-                      photoFailed={photoFailed}
-                      onPhotoError={() => setPhotoFailed(true)}
-                      className="h-[350px] w-[290px] z-10"
-                    />
-
-                    <div className="relative z-10 flex flex-col justify-between min-w-0">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
-                          {currentPlayer.categoryName && (
-                            <span
-                              className="px-3.5 py-1 bg-[#A3E635] text-[#060B24] font-['Space_Grotesk'] text-[16px] font-extrabold uppercase tracking-[0.1em]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              {currentPlayer.categoryName}
-                            </span>
-                          )}
-                          {playerTag && <PortraitPlayerTagBadge tag={playerTag} />}
-                        </div>
-
-                        <div
-                          role="heading"
-                          aria-level={1}
-                          className={`font-['Barlow_Condensed'] font-extrabold uppercase tracking-[0.02em] leading-[0.94] !text-[#F8FAFC] line-clamp-2 ${
-                            currentPlayer.name.length > 28
-                              ? "text-[50px]"
-                              : currentPlayer.name.length > 20
-                                ? "text-[58px]"
-                                : "text-[68px]"
-                          }`}
-                          style={{ color: "#F8FAFC" }}
-                        >
-                          {currentPlayer.name}
-                        </div>
-
-                        {(nonGenericRole || currentPlayer.city) && (
-                          <p className="font-['Space_Grotesk'] text-[22px] font-bold uppercase tracking-[0.08em] text-sky-300 mt-2.5 truncate">
-                            {[nonGenericRole, currentPlayer.city].filter(Boolean).join(" • ")}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="mt-4">{renderAuctionStrip()}</div>
-                    </div>
-                  </div>
-                </IplSideHybridFrame>
-              </motion.section>
-
-              {/* ZONE B — PLAYER SPECIFICATIONS (~25%) */}
-              {specs.length > 0 && (
-                <motion.section {...motionProps(0.06)} className="shrink-0">
-                  <IplSideHybridFrame>
-                    <div className="px-[24px] py-[20px]">
-                      <SectionHeading title="Player Specifications" />
-                      <div
-                        className={`grid gap-3.5 ${
-                          specs.length === 1 ? "grid-cols-1" : "grid-cols-2"
-                        }`}
-                      >
-                        {specs.slice(0, 6).map((spec) => (
-                          <div
-                            key={spec.id}
-                            className="px-4 py-3 bg-[#060B24]/84 border border-blue-400/30 min-w-0"
-                            style={{ clipPath: SIDE_CHAMFER_SM }}
-                          >
-                            <div className="font-['Space_Grotesk'] text-[14px] font-bold uppercase tracking-[0.12em] text-slate-300 truncate">
-                              {spec.label}
-                            </div>
-                            <div
-                              className="font-['Barlow_Condensed'] text-[28px] font-extrabold uppercase leading-[1.1] mt-1 line-clamp-2"
-                              style={{ color: "#F8FAFC" }}
-                            >
-                              {spec.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </IplSideHybridFrame>
-                </motion.section>
-              )}
-
-              {/* ZONE C — CAREER INTELLIGENCE (~40%) */}
-              <motion.section {...motionProps(0.12)} className="min-h-0 flex-1 flex flex-col">
-                <IplSideHybridFrame className="flex-1">
-                  <div className="flex h-full flex-col justify-between gap-4 px-[24px] py-[20px] overflow-hidden">
-                    <div className="min-h-0 flex flex-col gap-4">
-                      <SectionHeading
-                        title="Career Intelligence"
-                        rightBadge={
-                          cricketProfile && cricketProfile.tournaments.length > 0 ? (
-                            <span
-                              className="px-3 py-1 bg-[#13256B]/90 border border-[#A3E635]/45 font-mono text-[15px] font-bold text-[#A3E635]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              {cricketProfile.tournaments.length}{" "}
-                              {cricketProfile.tournaments.length === 1 ? "TOURNAMENT" : "TOURNAMENTS"}
-                            </span>
-                          ) : auctionHistory?.hasTop5Badge ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#A3E635] text-[#060B24] font-['Space_Grotesk'] text-[14px] font-extrabold uppercase tracking-[0.08em]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              <Trophy className="h-4 w-4" />
-                              Past Top 5
-                            </span>
-                          ) : undefined
-                        }
-                      />
-
-                      {careerMetrics && (
-                        <div className="grid grid-cols-4 gap-3 shrink-0">
-                          {careerMetrics.map((metric) => (
-                            <div
-                              key={metric.id}
-                              className="px-3.5 py-3 bg-[#060B24]/86 border-t-2 min-w-0"
-                              style={{
-                                borderTopColor: metric.highlight ? "#A3E635" : "#38BDF8",
-                                clipPath: SIDE_CHAMFER_SM,
-                              }}
-                            >
-                              <div className="font-['Space_Grotesk'] text-[13px] font-bold uppercase tracking-[0.1em] text-slate-300 truncate">
-                                {metric.label}
-                              </div>
-                              <div
-                                className="font-['Barlow_Condensed'] text-[38px] font-extrabold tabular-nums leading-none mt-1.5 whitespace-nowrap"
-                                style={{ color: metric.highlight ? "#A3E635" : "#F8FAFC" }}
-                              >
-                                {metric.value}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {historyRows.length > 0 ? (
-                        <div className="flex flex-col gap-2.5 min-h-0">
-                          {historyRows.slice(0, careerMetrics ? 2 : 4).map((row) => (
-                            <div
-                              key={row.id}
-                              className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3 bg-[#060B24]/84 border border-slate-400/20"
-                              style={{
-                                borderLeft: `4px solid ${row.teamColor ?? "#38BDF8"}`,
-                                clipPath: SIDE_CHAMFER_SM,
-                              }}
-                            >
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span
-                                    className="font-['Barlow_Condensed'] text-[25px] font-extrabold uppercase leading-[1.12] line-clamp-2"
-                                    style={{ color: "#F8FAFC" }}
-                                  >
-                                    {row.teamName}
-                                  </span>
-                                  {row.isTop5 && (
-                                    <span className="px-2 py-0.5 bg-[#F97316] text-white font-['Space_Grotesk'] text-[12px] font-extrabold uppercase shrink-0">
-                                      TOP 5
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="font-['Space_Grotesk'] text-[15px] font-semibold text-slate-300 truncate mt-1">
-                                  {row.tournamentName}
-                                </div>
-                              </div>
-                              <div className="font-['Barlow_Condensed'] text-[32px] font-extrabold text-[#A3E635] tabular-nums whitespace-nowrap">
-                                {row.soldPriceLabel}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : pastTournaments.length > 0 ? (
-                        <div className="flex flex-wrap gap-2.5">
-                          {pastTournaments.map((t) => (
-                            <div
-                              key={t.id}
-                              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#060B24]/82 border border-blue-400/30 font-['Space_Grotesk'] text-[18px] font-bold text-[#F8FAFC]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              <History className="h-4 w-4 text-[#A3E635] shrink-0" />
-                              <span className="truncate">{t.name}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {highlights.length > 0 && (
-                      <div className="pt-3 border-t border-white/15 shrink-0">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Award className="h-5 w-5 text-[#F97316] shrink-0" />
-                          <span className="font-['Space_Grotesk'] text-[17px] font-extrabold uppercase tracking-[0.14em] text-[#F97316]">
-                            Career Highlights
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {highlights.map((item, idx) => (
-                            <div
-                              key={idx}
-                              className="flex items-start gap-2.5 px-3.5 py-2 bg-[#060B24]/80 border-l-2 border-[#A3E635]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              <Sparkles className="h-4 w-4 text-[#A3E635] shrink-0 mt-1" />
-                              <span className="font-['Space_Grotesk'] text-[18px] font-semibold text-slate-100 leading-snug line-clamp-2">
-                                {item}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </IplSideHybridFrame>
-              </motion.section>
-            </main>
-          ) : (
-            /* ── PROFILE-FOCUSED ADAPTIVE LAYOUT (No giant empty career boxes!) ── */
-            <main
-              key={currentPlayer.id}
-              className="relative z-10 flex flex-1 min-h-0 flex-col gap-[22px] px-[44px] py-[24px] overflow-hidden"
-            >
-              {/* ZONE A — EXPANDED HERO IDENTITY & PORTRAIT SPOTLIGHT */}
-              <motion.section {...motionProps(0)} className="flex-1 min-h-0 flex flex-col">
-                <IplSideHybridFrame className="flex-1">
-                  <div className="relative flex h-full flex-col justify-between p-[28px] overflow-hidden">
-                    <IplOrangeWave
-                      variant="outcome-sweep"
-                      className="absolute right-0 bottom-0 h-[210px] w-[72%] opacity-65 z-0"
-                    />
-
-                    <div className="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-evenly gap-5 py-2">
-                      <PortraitBox
-                        player={currentPlayer}
-                        photoFailed={photoFailed}
-                        onPhotoError={() => setPhotoFailed(true)}
-                        className={specs.length === 0 ? "h-[580px] w-[470px]" : "h-[500px] w-[410px]"}
-                      />
-
-                      <div className="w-full text-center px-2">
-                        <div className="flex flex-wrap items-center justify-center gap-2.5 mb-3">
-                          {currentPlayer.categoryName && (
-                            <span
-                              className="px-4 py-1 bg-[#A3E635] text-[#060B24] font-['Space_Grotesk'] text-[17px] font-extrabold uppercase tracking-[0.12em]"
-                              style={{ clipPath: SIDE_CHAMFER_SM }}
-                            >
-                              {currentPlayer.categoryName}
-                            </span>
-                          )}
-                          {playerTag && <PortraitPlayerTagBadge tag={playerTag} />}
-                        </div>
-
-                        <div
-                          role="heading"
-                          aria-level={1}
-                          className={`font-['Barlow_Condensed'] font-extrabold uppercase tracking-[0.02em] leading-[0.96] !text-[#F8FAFC] line-clamp-2 px-2 ${
-                            currentPlayer.name.length > 30
-                              ? "text-[52px]"
-                              : currentPlayer.name.length > 20
-                                ? "text-[62px]"
-                                : specs.length === 0
-                                  ? "text-[84px]"
-                                  : "text-[68px]"
-                          }`}
-                          style={{ color: "#F8FAFC" }}
-                        >
-                          {currentPlayer.name}
-                        </div>
-
-                        {(nonGenericRole || currentPlayer.city) && (
-                          <p className="font-['Space_Grotesk'] text-[24px] font-bold uppercase tracking-[0.1em] text-sky-300 mt-3 truncate">
-                            {[nonGenericRole, currentPlayer.city].filter(Boolean).join(" • ")}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="relative z-10 mt-5 shrink-0">{renderAuctionStrip()}</div>
-                  </div>
-                </IplSideHybridFrame>
-              </motion.section>
-
-              {/* ZONE B — PLAYER SPECIFICATIONS (When real specs exist) OR AUCTION CONTENDERS (When sparse) */}
-              {specs.length > 0 ? (
-                <motion.section {...motionProps(0.08)} className="shrink-0">
-                  <IplSideHybridFrame>
-                    <div className="px-[26px] py-[22px]">
-                      <SectionHeading title="Player Specifications" />
-                      <div
-                        className={`grid gap-4 ${
-                          specs.length === 1 ? "grid-cols-1" : "grid-cols-2"
-                        }`}
-                      >
-                        {specs.slice(0, 6).map((spec) => (
-                          <div
-                            key={spec.id}
-                            className="px-5 py-3.5 bg-[#060B24]/86 border border-blue-400/30 min-w-0"
-                            style={{ clipPath: SIDE_CHAMFER_SM }}
-                          >
-                            <div className="font-['Space_Grotesk'] text-[15px] font-bold uppercase tracking-[0.12em] text-slate-300 truncate">
-                              {spec.label}
-                            </div>
-                            <div
-                              className="font-['Barlow_Condensed'] text-[30px] font-extrabold uppercase leading-[1.12] mt-1 line-clamp-2"
-                              style={{ color: "#F8FAFC" }}
-                            >
-                              {spec.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </IplSideHybridFrame>
-                </motion.section>
-              ) : state.teams.length > 0 ? (
-                <motion.section {...motionProps(0.08)} className="shrink-0">
-                  <IplSideHybridFrame>
-                    <div className="px-[26px] py-[20px]">
-                      <SectionHeading
-                        title="Eligible Contenders · Max Bid"
-                        rightBadge={
-                          <span className="font-mono text-[15px] font-bold text-[#A3E635]">
-                            {state.teams.length} FRANCHISES
-                          </span>
-                        }
-                      />
-                      <div className="grid grid-cols-2 gap-3.5">
-                        {state.teams
-                          .slice()
-                          .sort((a, b) => b.maxBidAllowed - a.maxBidAllowed)
-                          .slice(0, 4)
-                          .map((team) => (
-                            <div
-                              key={team.id}
-                              className="flex items-center justify-between gap-3 px-4 py-3 bg-[#060B24]/86 border border-blue-400/25 min-w-0"
-                              style={{
-                                borderLeft: `4px solid ${team.color}`,
-                                clipPath: SIDE_CHAMFER_SM,
-                              }}
-                            >
-                              <div className="min-w-0">
-                                <div className="font-['Barlow_Condensed'] text-[28px] font-extrabold text-[#F8FAFC] leading-none truncate">
-                                  {team.short}
-                                </div>
-                                <div className="font-['Space_Grotesk'] text-[13px] font-semibold text-slate-300 truncate mt-1">
-                                  {team.name}
-                                </div>
-                              </div>
-                              <div className="font-['Barlow_Condensed'] text-[30px] font-extrabold text-[#A3E635] tabular-nums whitespace-nowrap shrink-0">
-                                {formatAuctionAmount(team.maxBidAllowed, auctionUnit)}
-                              </div>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  </IplSideHybridFrame>
-                </motion.section>
-              ) : null}
-
-              {/* ZONE C — COMPACT DEBUT FOOTER STRIP (Never an oversized empty box) */}
-              <motion.div
-                {...motionProps(0.14)}
-                className="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-[#0B1648]/88 border border-blue-400/35"
-                style={{ clipPath: SIDE_CHAMFER_SM }}
+                className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] truncate`}
+                style={{ color: soldTeamColor }}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <History className="h-5 w-5 text-[#A3E635] shrink-0" />
-                  <span className="font-['Space_Grotesk'] text-[18px] font-bold uppercase tracking-[0.08em] text-slate-200 truncate">
-                    Debut Auction Profile · No Prior Tournament Records
-                  </span>
-                </div>
-                <span className="font-['Space_Grotesk'] text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#A3E635] shrink-0">
-                  Verified Lot
-                </span>
-              </motion.div>
-            </main>
-          )}
-
-          {/* UNSOLD OVERLAY FOR IPL SIDE LED */}
-          {isUnsold && currentPlayer && (
-            <div className="pointer-events-none absolute inset-x-0 top-[108px] bottom-[88px] z-30 flex items-center justify-center bg-[#060B24]/82 px-[44px] backdrop-blur-sm">
-              <IplSideHybridFrame className="w-full">
-                <div
-                  className="relative px-10 py-14 text-center overflow-hidden"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, rgba(50,14,28,0.82) 0%, rgba(8,13,44,0.92) 72%)",
-                  }}
-                >
-                  <IplOrangeWave
-                    variant="outcome-sweep"
-                    className="absolute right-0 bottom-0 h-[150px] w-[72%] opacity-55 z-0"
-                  />
-                  <div className="relative z-10">
-                    <div
-                      className="inline-block px-6 py-2 bg-[#EF4444] text-white font-['Space_Grotesk'] text-[24px] font-extrabold uppercase tracking-[0.14em] mb-4"
-                      style={{ clipPath: SIDE_CHAMFER_SM }}
-                    >
-                      UNSOLD · NO SALE
-                    </div>
-                    <div className="font-['Barlow_Condensed'] text-[64px] font-extrabold uppercase text-[#F8FAFC] leading-none">
-                      {lastOutcome?.playerName ?? currentPlayer.name}
-                    </div>
-                    <div className="font-mono text-[30px] font-extrabold text-[#FCA5A5] mt-4">
-                      Base Price {basePriceLabel} · Unmet
-                    </div>
-                  </div>
-                </div>
-              </IplSideHybridFrame>
-            </div>
-          )}
-
-          {/* BOTTOM STATUS / BRAND FOOTER */}
-          {sidePanelShowsStatusBadge(view) ? (
-            <footer className="relative z-10 shrink-0 border-t-2 border-[#60A5FA]/45 bg-[#060B24]/94 px-[44px] py-4">
-              <SideBreakBadge view={view} layout="flex" />
-            </footer>
-          ) : (
-            <footer
-              className="relative z-10 flex h-[88px] shrink-0 items-center justify-between px-[44px] border-t-2 border-[#60A5FA]/45 overflow-hidden"
-              style={{
-                background:
-                  "linear-gradient(90deg, rgba(11, 20, 66, 0.97) 0%, rgba(6, 11, 36, 0.99) 50%, rgba(11, 20, 66, 0.97) 100%)",
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <span className="h-6 w-[3px] rounded-full bg-[#F97316]" aria-hidden="true" />
-                <span className="font-['Space_Grotesk'] text-[18px] font-extrabold uppercase tracking-[0.14em] text-[#A3E635]">
-                  Player Intelligence
-                </span>
+                Sold To · {soldTeamName}
               </div>
-              <LedTopBrandMark />
-              <span className="font-['Space_Grotesk'] text-[16px] font-bold uppercase tracking-[0.12em] text-slate-300/85">
-                {branding?.poweredByText ?? "Powered by BidWar"}
-              </span>
-            </footer>
+              <div
+                className={`font-['Barlow_Condensed'] ${valueSize} font-black text-[#A3E635] tabular-nums leading-none mt-1.5 whitespace-nowrap`}
+              >
+                {soldAmountLabel}
+              </div>
+            </>
+          ) : hasTeamBid && leadingTeam && state.currentBid > 0 ? (
+            <>
+              <div
+                className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] text-[#A3E635] truncate`}
+              >
+                Leading · {leadingTeam.short}
+              </div>
+              <div
+                className={`font-['Barlow_Condensed'] ${valueSize} font-black text-[#A3E635] tabular-nums leading-none mt-1.5 whitespace-nowrap`}
+              >
+                {currentBidLabel}
+              </div>
+            </>
+          ) : (
+            <>
+              <div
+                className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] text-slate-300`}
+              >
+                Auction Status
+              </div>
+              <div
+                className={`font-['Barlow_Condensed'] ${valueSize} font-black uppercase leading-none mt-1.5 truncate`}
+                style={{ color: eyebrow.accentColor }}
+              >
+                {isUnsold
+                  ? "Unsold"
+                  : derivedState === "paused"
+                    ? "Paused"
+                    : state.isBidding
+                      ? "Bidding Open"
+                      : "On Stage"}
+              </div>
+            </>
           )}
         </div>
-      </SideStageFrame>
-    </DisplayCanvas>
+      </div>
+    );
+  };
+
+  const renderUnsoldOverlay = () =>
+    isUnsold && currentPlayer ? (
+      <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#060B24]/84 px-[44px] backdrop-blur-sm">
+        <IplSideHybridFrame className="w-full max-w-[956px]">
+          <div
+            className="relative px-12 py-16 text-center overflow-hidden"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(50,14,28,0.84) 0%, rgba(8,13,44,0.94) 72%)",
+            }}
+          >
+            <IplOrangeWave
+              variant="outcome-sweep"
+              className="absolute right-0 bottom-0 h-[170px] w-[72%] opacity-60 z-0"
+            />
+            <div className="relative z-10">
+              <div
+                className="inline-block px-7 py-2.5 bg-[#EF4444] text-white font-['Space_Grotesk'] text-[28px] font-black uppercase tracking-[0.16em] mb-5"
+                style={{ clipPath: SIDE_CHAMFER_SM }}
+              >
+                UNSOLD · NO SALE
+              </div>
+              <div
+                role="heading"
+                aria-level={1}
+                className="font-['Barlow_Condensed'] text-[84px] font-black uppercase !text-[#F8FAFC] leading-none"
+                style={{ color: "#F8FAFC" }}
+              >
+                {lastOutcome?.playerName ?? currentPlayer.name}
+              </div>
+              <div className="font-mono text-[34px] font-black text-[#FCA5A5] mt-5">
+                Base Price {basePriceLabel} · Unmet
+              </div>
+            </div>
+          </div>
+        </IplSideHybridFrame>
+      </div>
+    ) : null;
+
+  return (
+    <IplSideSurfaceShell view={view} frameVariant="viewport">
+      {!currentPlayer ? (
+        <IplSideIdleCard view={view} />
+      ) : hasCareerIntelligence ? (
+        /* ── FULL 3-ZONE CAREER PROFILE (Identity + Specs + Career Intelligence) ── */
+        <main
+          key={currentPlayer.id}
+          className="relative z-10 flex flex-1 min-h-0 flex-col gap-[14px] px-[44px] py-[18px] overflow-hidden"
+        >
+          {/* ZONE A — PLAYER IDENTITY */}
+          <motion.section {...motionProps(0)} className="shrink-0">
+            <IplSideHybridFrame>
+              <div className="relative grid grid-cols-[252px_1fr] gap-[22px] p-[18px] overflow-hidden">
+                <IplOrangeWave
+                  variant="nameplate-arc"
+                  className="absolute right-0 bottom-0 h-[150px] w-[52%] opacity-75 z-0"
+                />
+
+                <CompactPortraitCard
+                  player={currentPlayer}
+                  photoFailed={photoFailed}
+                  onPhotoError={() => setPhotoFailed(true)}
+                />
+
+                <div className="relative z-10 flex flex-col justify-between min-w-0">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <span
+                        className="inline-flex items-center gap-2 px-3 py-1 font-['Space_Grotesk'] text-[16px] font-black uppercase tracking-[0.1em]"
+                        style={{
+                          backgroundColor: eyebrow.accentColor,
+                          color: "#060B24",
+                          clipPath: SIDE_CHAMFER_SM,
+                        }}
+                      >
+                        {eyebrow.label}
+                      </span>
+                      {currentPlayer.categoryName && (
+                        <span
+                          className="px-3 py-1 bg-[#13256B] border border-blue-300/45 text-[#F8FAFC] font-['Space_Grotesk'] text-[16px] font-extrabold uppercase tracking-[0.1em]"
+                          style={{ clipPath: SIDE_CHAMFER_SM }}
+                        >
+                          {currentPlayer.categoryName}
+                        </span>
+                      )}
+                      {playerTag && <PortraitPlayerTagBadge tag={playerTag} />}
+                    </div>
+
+                    <div
+                      role="heading"
+                      aria-level={1}
+                      className={`font-['Barlow_Condensed'] font-black uppercase tracking-[0.02em] leading-[0.94] line-clamp-2 ${
+                        currentPlayer.name.length > 28
+                          ? "text-[48px]"
+                          : currentPlayer.name.length > 20
+                            ? "text-[56px]"
+                            : "text-[68px]"
+                      }`}
+                      style={{
+                        color: "#FFFFFF",
+                        backgroundImage: PLAYER_NAME_GRADIENT,
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        filter: "drop-shadow(0 4px 14px rgba(2, 1, 16, 0.9))",
+                      }}
+                    >
+                      {currentPlayer.name}
+                    </div>
+
+                    {(nonGenericRole || currentPlayer.city) && (
+                      <p className="font-['Space_Grotesk'] text-[23px] font-extrabold uppercase tracking-[0.08em] text-[#7DD3FC] mt-2 truncate">
+                        {[nonGenericRole, currentPlayer.city].filter(Boolean).join(" • ")}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-3">{renderAuctionCommandPlate("md")}</div>
+                </div>
+              </div>
+            </IplSideHybridFrame>
+          </motion.section>
+
+          {/* ZONE B — PLAYER SPECIFICATIONS */}
+          {specs.length > 0 && (
+            <motion.section {...motionProps(0.06)} className="shrink-0">
+              <SideSpecsGrid specs={specs} variant="compact" />
+            </motion.section>
+          )}
+
+          {/* ZONE C — CAREER INTELLIGENCE */}
+          <motion.section {...motionProps(0.12)} className="min-h-0 flex-1 flex flex-col">
+            <IplSideHybridFrame className="flex-1 min-h-0">
+              <div className="flex h-full min-h-0 flex-col justify-between gap-3 px-[22px] py-[16px] overflow-hidden">
+                <div className="min-h-0 flex-1 flex flex-col gap-3 overflow-hidden">
+                  <SectionHeading
+                    title="Career Intelligence"
+                    compact
+                    rightBadge={
+                      cricketProfile && cricketProfile.tournaments.length > 0 ? (
+                        <span
+                          className="px-3.5 py-1 bg-[#13256B]/95 border border-[#A3E635]/50 font-mono text-[16px] font-black text-[#A3E635]"
+                          style={{ clipPath: SIDE_CHAMFER_SM }}
+                        >
+                          {cricketProfile.tournaments.length}{" "}
+                          {cricketProfile.tournaments.length === 1 ? "TOURNAMENT" : "TOURNAMENTS"}
+                        </span>
+                      ) : auctionHistory?.hasTop5Badge ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-[#A3E635] text-[#060B24] font-['Space_Grotesk'] text-[15px] font-black uppercase tracking-[0.08em]"
+                          style={{ clipPath: SIDE_CHAMFER_SM }}
+                        >
+                          <Trophy className="h-4 w-4" />
+                          Past Top 5
+                        </span>
+                      ) : undefined
+                    }
+                  />
+
+                  {careerMetrics && (
+                    <div className="grid grid-cols-4 gap-3 shrink-0">
+                      {careerMetrics.map((metric) => (
+                        <div
+                          key={metric.id}
+                          className="px-3.5 py-2.5 bg-[#060B24]/88 border-t-[3px] min-w-0"
+                          style={{
+                            borderTopColor: metric.highlight ? "#A3E635" : "#38BDF8",
+                            clipPath: SIDE_CHAMFER_SM,
+                          }}
+                        >
+                          <div className="font-['Space_Grotesk'] text-[15px] font-bold uppercase tracking-[0.1em] text-slate-300 truncate">
+                            {metric.label}
+                          </div>
+                          <div
+                            className="font-['Barlow_Condensed'] text-[40px] font-black tabular-nums leading-none mt-1 whitespace-nowrap"
+                            style={{ color: metric.highlight ? "#A3E635" : "#F8FAFC" }}
+                          >
+                            {metric.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {historyRows.length > 0 ? (
+                    <div className="flex flex-col gap-2.5 min-h-0 overflow-hidden">
+                      {historyRows.slice(0, careerMetrics ? 2 : 4).map((row) => (
+                        <div
+                          key={row.id}
+                          className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-2.5 bg-[#060B24]/86 border border-slate-400/20 shrink-0"
+                          style={{
+                            borderLeft: `5px solid ${row.teamColor ?? "#38BDF8"}`,
+                            clipPath: SIDE_CHAMFER_SM,
+                          }}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className="font-['Barlow_Condensed'] text-[25px] font-black uppercase leading-[1.08] line-clamp-2"
+                                style={{ color: "#F8FAFC" }}
+                              >
+                                {row.teamName}
+                              </span>
+                              {row.isTop5 && (
+                                <span className="px-2 py-0.5 bg-[#F97316] text-white font-['Space_Grotesk'] text-[13px] font-black uppercase shrink-0">
+                                  TOP 5
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-['Space_Grotesk'] text-[16px] font-bold text-slate-300 truncate mt-0.5">
+                              {row.tournamentName}
+                            </div>
+                          </div>
+                          <div className="font-['Barlow_Condensed'] text-[36px] font-black text-[#A3E635] tabular-nums whitespace-nowrap">
+                            {row.soldPriceLabel}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : pastTournaments.length > 0 ? (
+                    <div className="flex flex-wrap gap-2.5">
+                      {pastTournaments.map((t) => (
+                        <div
+                          key={t.id}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#060B24]/84 border border-blue-400/35 font-['Space_Grotesk'] text-[18px] font-extrabold text-[#F8FAFC]"
+                          style={{ clipPath: SIDE_CHAMFER_SM }}
+                        >
+                          <History className="h-5 w-5 text-[#A3E635] shrink-0" />
+                          <span className="truncate">{t.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                {highlights.length > 0 && (
+                  <div className="pt-3 border-t border-white/15 shrink-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Award className="h-5 w-5 text-[#F97316] shrink-0" />
+                      <span className="font-['Space_Grotesk'] text-[18px] font-black uppercase tracking-[0.14em] text-[#F97316]">
+                        Career Highlights
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      {highlights.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-3 px-3.5 py-2 bg-[#060B24]/82 border-l-[3px] border-[#A3E635]"
+                          style={{ clipPath: SIDE_CHAMFER_SM }}
+                        >
+                          <Sparkles className="h-4 w-4 text-[#A3E635] shrink-0" />
+                          <span className="font-['Space_Grotesk'] text-[19px] font-bold text-slate-100 leading-tight truncate">
+                            {item}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </IplSideHybridFrame>
+          </motion.section>
+
+          {renderUnsoldOverlay()}
+        </main>
+      ) : (
+        /* ── DIGITAL-LED HERO SHOWCASE (Syncs directly with Sponsor Side LED & Main LED) ── */
+        <main
+          key={currentPlayer.id}
+          className="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-center px-[44px] py-[24px] text-center overflow-hidden"
+        >
+          {/* Status Eyebrow with Expanding Hairlines matching Sponsor Side LED */}
+          <motion.div
+            {...motionProps(0)}
+            className="flex items-center justify-center gap-6 w-full max-w-[956px] shrink-0"
+            style={{ marginBottom: specs.length > 0 ? 18 : 28 }}
+          >
+            <span
+              className="flex-1 max-w-[210px] h-[3px]"
+              style={{
+                background: `linear-gradient(90deg, transparent 0%, ${eyebrow.accentColor} 100%)`,
+              }}
+            />
+            <span className="inline-flex items-center gap-3.5">
+              {eyebrow.pulse && (
+                <span
+                  className="h-4 w-4 rounded-full animate-pulse shrink-0"
+                  style={{ backgroundColor: eyebrow.accentColor }}
+                />
+              )}
+              <span
+                className="font-['Space_Grotesk'] font-black uppercase tracking-[0.2em] whitespace-nowrap"
+                style={{
+                  fontSize: specs.length > 0 ? 34 : 40,
+                  lineHeight: 1,
+                  color: eyebrow.accentColor,
+                  textShadow: "0 2px 14px rgba(2, 1, 16, 0.92)",
+                }}
+              >
+                {eyebrow.label}
+              </span>
+            </span>
+            <span
+              className="flex-1 max-w-[210px] h-[3px]"
+              style={{
+                background: `linear-gradient(90deg, ${eyebrow.accentColor} 0%, transparent 100%)`,
+              }}
+            />
+          </motion.div>
+
+          {/* Giant Chamfered Metallic + Electric-Blue Portrait Showcase Frame */}
+          <motion.div {...motionProps(0.04)} className="shrink-0">
+            <HeroPortraitShowcase
+              player={currentPlayer}
+              photoFailed={photoFailed}
+              onPhotoError={() => setPhotoFailed(true)}
+              width={specs.length === 0 ? 680 : specs.length <= 4 ? 480 : 420}
+              height={specs.length === 0 ? 750 : specs.length <= 4 ? 510 : 440}
+              accentColor={eyebrow.accentColor}
+              largeMonogram={specs.length === 0}
+              lotBadgeSize={specs.length === 0 ? "lg" : "md"}
+            />
+          </motion.div>
+
+          {/* Oversized Bold Player Identity & Command Plate directly over Texture C */}
+          <motion.div
+            {...motionProps(0.08)}
+            className="w-full max-w-[956px] shrink-0"
+            style={{ marginTop: specs.length > 0 ? 22 : 34 }}
+          >
+            {currentPlayer.categoryName && (
+              <div className="mb-3 flex items-center justify-center">
+                <span
+                  className="px-5 py-1.5 bg-[#A3E635] text-[#060B24] font-['Space_Grotesk'] text-[22px] font-black uppercase tracking-[0.14em]"
+                  style={{ clipPath: SIDE_CHAMFER_SM }}
+                >
+                  {currentPlayer.categoryName}
+                </span>
+              </div>
+            )}
+
+            <div
+              role="heading"
+              aria-level={1}
+              className="font-['Barlow_Condensed'] font-black uppercase tracking-[0.02em] leading-[0.95] line-clamp-2 px-2"
+              style={{
+                fontSize:
+                  specs.length === 0
+                    ? currentPlayer.name.length > 26
+                      ? 78
+                      : currentPlayer.name.length > 18
+                        ? 96
+                        : 114
+                    : currentPlayer.name.length > 35
+                      ? 46
+                      : currentPlayer.name.length > 28
+                        ? 56
+                        : currentPlayer.name.length > 22
+                          ? 68
+                          : currentPlayer.name.length > 16
+                            ? 78
+                            : 90,
+                color: "#FFFFFF",
+                backgroundImage: PLAYER_NAME_GRADIENT,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                filter: "drop-shadow(0 6px 18px rgba(2, 1, 16, 0.92))",
+              }}
+            >
+              {currentPlayer.name}
+            </div>
+
+            {(nonGenericRole || currentPlayer.city) && (
+              <p
+                className={`font-['Space_Grotesk'] font-extrabold uppercase tracking-[0.1em] text-[#7DD3FC] truncate ${
+                  specs.length === 0 ? "text-[30px] mt-3" : "text-[26px] mt-2"
+                }`}
+              >
+                {[nonGenericRole, currentPlayer.city].filter(Boolean).join(" • ")}
+              </p>
+            )}
+
+            <div style={{ marginTop: specs.length > 0 ? 20 : 30 }}>
+              {renderAuctionCommandPlate(specs.length === 0 ? "xl" : "lg")}
+            </div>
+          </motion.div>
+
+          {/* Bold Specifications Grid when real specs exist — zero team purse, zero Verified Lot */}
+          {specs.length > 0 && (
+            <motion.section
+              {...motionProps(0.12)}
+              className="w-full max-w-[956px] shrink-0 mt-5 text-left"
+            >
+              <SideSpecsGrid specs={specs} variant="hero" />
+            </motion.section>
+          )}
+
+          {renderUnsoldOverlay()}
+        </main>
+      )}
+    </IplSideSurfaceShell>
   );
 });
