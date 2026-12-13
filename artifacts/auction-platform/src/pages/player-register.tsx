@@ -71,20 +71,28 @@ import { getSportCapabilities } from "@/lib/sport-capabilities";
 import { formatTimeLabel } from "@/components/ui/time-picker";
 import { formatIndianRupee, normalizeAuctionUnit } from "@/lib/format";
 
-/** Format YYYY-MM-DD as DD-MM-YYYY without timezone shifting. */
-function formatIsoDateDdMmYyyy(value: string | null | undefined): string {
+/** Format YYYY-MM-DD as readable local date (e.g. "21 Aug 2026") without timezone shifting. */
+function formatReadableDate(value: string | null | undefined): string {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) return "";
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
   if (!match) return trimmed;
-  return `${match[3]}-${match[2]}-${match[1]}`;
+  try {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return `${match[3]}-${match[2]}-${match[1]}`;
+  }
 }
 
 function formatAuctionDateTimeForDisplay(
   auctionDate: string | null | undefined,
   auctionTime: string | null | undefined,
 ): string {
-  const datePart = formatIsoDateDdMmYyyy(auctionDate);
+  const datePart = formatReadableDate(auctionDate);
   const timePart = auctionTime?.trim() ? formatTimeLabel(auctionTime.trim()) : "";
   if (datePart && timePart) return `${datePart} at ${timePart}`;
   return datePart || timePart;
@@ -94,7 +102,7 @@ function formatMatchDatesForDisplay(matchDates: string | null | undefined): stri
   if (!matchDates?.trim()) return "";
   return matchDates
     .split(",")
-    .map((part) => formatIsoDateDdMmYyyy(part))
+    .map((part) => formatReadableDate(part))
     .filter(Boolean)
     .join(", ");
 }
@@ -168,14 +176,16 @@ function RegistrationFrame({
   children,
   wide = false,
   center = false,
+  registrationState,
 }: {
   children: React.ReactNode;
   wide?: boolean;
   center?: boolean;
+  registrationState?: "open" | "closed";
 }) {
   return (
     <FullscreenLayout className="registration-experience" backdrop={false}>
-      <RegistrationPlatformBar />
+      <RegistrationPlatformBar registrationState={registrationState} />
       <div className={`reg-shell${wide ? " reg-shell--wide" : ""}${center ? " reg-shell--center" : ""}`}>
         {children}
         <footer className="reg-footer">
@@ -600,12 +610,7 @@ export default function PlayerRegister() {
   const requireWhatsappConsent = true;
 
   function formatDeadline(d: string | null | undefined) {
-    if (!d) return "";
-    try {
-      return new Date(d + "T00:00:00").toLocaleDateString("en-IN", {
-        day: "numeric", month: "long", year: "numeric",
-      });
-    } catch { return d; }
+    return formatReadableDate(d);
   }
 
   useEffect(() => {
@@ -1341,8 +1346,13 @@ export default function PlayerRegister() {
   const teamAuto = autofillAttrs("team");
   const categoryAuto = autofillAttrs("category");
 
+  const submittedCategoryName = useMemo(() => {
+    if (!form.categoryId) return "";
+    return publicCategories.find((c) => String(c.id) === String(form.categoryId))?.name ?? "";
+  }, [form.categoryId, publicCategories]);
+
   return (
-    <RegistrationFrame wide>
+    <RegistrationFrame wide registrationState={registrationClosed ? "closed" : "open"}>
       <div className="reg-layout">
         <aside className="reg-aside">
           <RegistrationPageHeader
@@ -1473,88 +1483,155 @@ export default function PlayerRegister() {
               </section>
             </div>
           ) : submitted ? (
-            <div className="reg-panel text-center">
-              {registrationUpdated ? (
-                <>
-                  <CheckCircle2 className="w-12 h-12 mx-auto mb-3" style={{ color: "var(--reg-success)" }} aria-hidden="true" />
-                  <h2 className="reg-status-title">Registration updated</h2>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {scoringMode
-                      ? "Your profile details have been saved."
-                      : "Your profile details have been saved. Your auction status was not changed."}
-                  </p>
-                </>
-              ) : paymentConfigured ? (
-                <>
-                  <h2 className="reg-status-title">Registration submitted</h2>
-                  <p className="mt-3">
-                    <RegNotice tone="pending">Payment verification pending. The organizer still needs to confirm your payment.</RegNotice>
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-4">
-                    Your registration has been received. The organizer will verify your payment and contact you with further details.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-12 h-12 mx-auto mb-3" style={{ color: "var(--reg-success)" }} aria-hidden="true" />
-                  <h2 className="reg-status-title">Registration successful</h2>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {scoringMode
-                      ? "You're registered for this tournament. The organizer will assign teams and share match details."
-                      : "Your registration has been received. The organizer will contact you with further details."}
-                  </p>
-                </>
-              )}
-              {(auctionDateLine || matchDatesLine) ? (
-                <dl className="reg-meta-list">
-                  {auctionDateLine ? (
-                    <div>
-                      <dt>Auction date</dt>
-                      <dd>{auctionDateLine}</dd>
-                    </div>
-                  ) : null}
-                  {matchDatesLine ? (
-                    <div>
-                      <dt>Tournament / match dates</dt>
-                      <dd>{matchDatesLine}</dd>
-                    </div>
-                  ) : null}
-                </dl>
+            <div className="reg-panel text-left">
+              <div className="flex items-start gap-3.5">
+                <div
+                  className="w-10 h-10 rounded-lg border flex items-center justify-center shrink-0"
+                  style={
+                    !registrationUpdated && paymentConfigured
+                      ? {
+                          background: "var(--reg-pending-bg)",
+                          borderColor: "var(--reg-pending-border)",
+                          color: "var(--reg-pending)",
+                        }
+                      : {
+                          background: "var(--reg-success-bg)",
+                          borderColor: "var(--reg-success-border)",
+                          color: "var(--reg-success)",
+                        }
+                  }
+                  aria-hidden="true"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  {registrationUpdated ? (
+                    <>
+                      <h2 className="reg-status-title">Registration updated</h2>
+                      <p className="text-sm text-muted-foreground mt-1.5">
+                        {scoringMode
+                          ? "Your profile details have been saved."
+                          : "Your profile details have been saved. Your auction status was not changed."}
+                      </p>
+                    </>
+                  ) : paymentConfigured ? (
+                    <>
+                      <h2 className="reg-status-title">Registration submitted</h2>
+                      <p className="text-sm text-muted-foreground mt-1.5">
+                        Your registration has been received. The organizer will verify your payment and contact you with further details.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="reg-status-title">Registration successful</h2>
+                      <p className="text-sm text-muted-foreground mt-1.5">
+                        {scoringMode
+                          ? "You're registered for this tournament. The organizer will assign teams and share match details."
+                          : "Your registration has been received. The organizer will contact you with further details."}
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {!registrationUpdated && paymentConfigured ? (
+                <div className="mt-4">
+                  <RegNotice tone="pending">Payment verification pending. The organizer still needs to confirm your payment.</RegNotice>
+                </div>
               ) : null}
+
+              <dl className="reg-meta-list">
+                {form.name.trim() ? (
+                  <div>
+                    <dt>Player</dt>
+                    <dd>{form.name.trim()}</dd>
+                  </div>
+                ) : null}
+                {form.mobileNumber.trim() ? (
+                  <div>
+                    <dt>Mobile</dt>
+                    <dd>{form.mobileNumber.trim()}</dd>
+                  </div>
+                ) : null}
+                {form.role.trim() ? (
+                  <div>
+                    <dt>Role</dt>
+                    <dd>{form.role.trim()}</dd>
+                  </div>
+                ) : null}
+                {submittedCategoryName ? (
+                  <div>
+                    <dt>Category</dt>
+                    <dd>{submittedCategoryName}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    {registrationUpdated
+                      ? "Profile updated"
+                      : paymentConfigured
+                        ? "Payment verification pending"
+                        : "Confirmed"}
+                  </dd>
+                </div>
+                {auctionDateLine ? (
+                  <div className="xl:hidden">
+                    <dt>Auction date</dt>
+                    <dd>{auctionDateLine}</dd>
+                  </div>
+                ) : null}
+                {matchDatesLine ? (
+                  <div className="xl:hidden">
+                    <dt>Match dates</dt>
+                    <dd>{matchDatesLine}</dd>
+                  </div>
+                ) : null}
+              </dl>
+
               {waConsent && waLink ? (
-                <div className="mt-6 p-4 rounded-xl border text-sm text-left space-y-3" style={{ borderColor: "var(--reg-success-border)", background: "var(--reg-success-bg)" }}>
-                  <p className="font-semibold" style={{ color: "var(--reg-success)" }}>WhatsApp updates activate karein</p>
-                  <p className="reg-hint">Tap the button below to send &quot;hello&quot; on WhatsApp — the bot will confirm your subscription.</p>
+                <div className="mt-4 p-4 rounded-lg border text-sm text-left space-y-3" style={{ borderColor: "var(--reg-success-border)", background: "var(--reg-success-bg)" }}>
+                  <div>
+                    <p className="font-semibold" style={{ color: "var(--reg-success)" }}>
+                      Final step: activate WhatsApp alerts
+                    </p>
+                    <p className="reg-hint mt-1">
+                      Tap below to send &quot;hello&quot; on WhatsApp so our bot can confirm your auction and match updates.
+                    </p>
+                  </div>
                   <a
                     href={waLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full min-h-12 rounded-xl bg-[#25D366] text-white font-bold text-sm hover:bg-[#1da851] transition-colors"
+                    className="flex items-center justify-center gap-2 w-full min-h-11 rounded-lg bg-[#25D366] text-white font-semibold text-sm hover:bg-[#1da851] transition-colors"
                   >
-                    <MessageSquare className="w-4 h-4" /> Subscribe on WhatsApp
+                    <MessageSquare className="w-4 h-4" /> Activate on WhatsApp
                   </a>
                 </div>
               ) : null}
-              <Button
-                className="mt-4 min-h-12"
-                variant="outline"
-                onClick={() => {
-                  setSubmitted(false); setWaConsent(false); setDeclarationAccepted(false); setErrorMsg(null); setEmailError(""); setPhotoError("");
-                  setUtrNumber(""); setPaymentScreenshotUrl(""); setPaymentScreenshotPublicId(""); setCustomAnswers({});
-                  setFoundProfile(null); setExistingRegistration(null); setMobileLookedUp(false); setRegistrationUpdated(false);
-                  resetAutofillReveal();
-                  setForm({
-                    name: "", mobileNumber: "", email: "", city: "", role: "", age: "", gender: "", jerseyNumber: "", jerseySize: "", lowerSize: "",
-                    achievements: "", availabilityDates: "",
-                    cricheroUrl: "", photoUrl: "", photoPublicId: "", battingStyle: "", bowlingStyle: "", specialization: "",
-                    canBat: null, canBowl: null, canKeep: null, battingHand: "", battingSpecialization: "", bowlingArm: "", bowlingSpecialization: "",
-                    categoryId: "", teamId: "",
-                  });
-                  setSpecSelections({});
-                }}
-              >
-                {registrationClosed ? "Update another profile" : "Register another player"}
-              </Button>
+
+              <div className="mt-5 pt-4 border-t border-border/60 flex justify-start">
+                <Button
+                  className="min-h-11 w-full sm:w-auto"
+                  variant="outline"
+                  onClick={() => {
+                    setSubmitted(false); setWaConsent(false); setDeclarationAccepted(false); setErrorMsg(null); setEmailError(""); setPhotoError("");
+                    setUtrNumber(""); setPaymentScreenshotUrl(""); setPaymentScreenshotPublicId(""); setCustomAnswers({});
+                    setFoundProfile(null); setExistingRegistration(null); setMobileLookedUp(false); setRegistrationUpdated(false);
+                    resetAutofillReveal();
+                    setForm({
+                      name: "", mobileNumber: "", email: "", city: "", role: "", age: "", gender: "", jerseyNumber: "", jerseySize: "", lowerSize: "",
+                      achievements: "", availabilityDates: "",
+                      cricheroUrl: "", photoUrl: "", photoPublicId: "", battingStyle: "", bowlingStyle: "", specialization: "",
+                      canBat: null, canBowl: null, canKeep: null, battingHand: "", battingSpecialization: "", bowlingArm: "", bowlingSpecialization: "",
+                      categoryId: "", teamId: "",
+                    });
+                    setSpecSelections({});
+                  }}
+                >
+                  {registrationClosed ? "Update another profile" : "Register another player"}
+                </Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="reg-fields">
@@ -1619,19 +1696,21 @@ export default function PlayerRegister() {
                         }}
                       />
                     ) : null}
-                    <div className="mt-1.5 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReportDefaultCategory("incorrect_profile");
-                          setReportDialogOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        <Flag className="h-3 w-3" />
-                        Report mobile / identity issue to Admin
-                      </button>
-                    </div>
+                    {!lookupLoading && (form.mobileNumber.length < 10 || !identityState) ? (
+                      <div className="mt-1.5 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReportDefaultCategory("incorrect_profile");
+                            setReportDialogOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                        >
+                          <Flag className="h-3 w-3" />
+                          Report mobile / identity issue to Admin
+                        </button>
+                      </div>
+                    ) : null}
                     {!lookupLoading && verificationRequired ? (
                       <div className="mt-2 space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                         <RegNotice tone="pending">

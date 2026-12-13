@@ -25,20 +25,24 @@ function RegistrationSponsors({ logos }: { logos: SponsorLogo[] }) {
 
   return (
     <div className="reg-sponsor">
-      {current.type?.trim() ? <p className="reg-sponsor-type">{current.type}</p> : null}
-      <div style={{ opacity: visible ? 1 : 0, transition: "opacity 300ms" }}>
-        <img
-          key={current.url}
-          src={cldUrl(current.url, "teamLogo")}
-          alt={label}
-          loading="lazy"
-          decoding="async"
-          onError={e => { e.currentTarget.style.display = "none"; }}
-        />
+      <div className="reg-sponsor-row" style={{ opacity: visible ? 1 : 0, transition: "opacity 300ms" }}>
+        <div className="reg-sponsor-logo-box">
+          <img
+            key={current.url}
+            src={cldUrl(current.url, "teamLogo")}
+            alt={label}
+            loading="lazy"
+            decoding="async"
+            onError={e => { e.currentTarget.style.display = "none"; }}
+          />
+        </div>
+        <div className="reg-sponsor-copy">
+          {current.type?.trim() ? <p className="reg-sponsor-type">{current.type}</p> : null}
+          {current.name?.trim() ? <p className="reg-sponsor-name">{current.name}</p> : null}
+        </div>
       </div>
-      {current.name?.trim() ? <p className="reg-sponsor-name">{current.name}</p> : null}
       {logos.length > 1 ? (
-        <div className="reg-sponsor-dots" aria-hidden="true">
+        <div className="reg-sponsor-bars" aria-hidden="true">
           {logos.map((_, i) => (
             <span key={i} data-active={i === idx ? "true" : "false"} />
           ))}
@@ -65,31 +69,11 @@ type RegistrationPageHeaderProps = {
   facts?: RegistrationHeaderFact[];
 };
 
-function capacityFact(
-  registeredCount: number | undefined,
-  registrationLimit: number | null | undefined,
-): RegistrationHeaderFact | null {
-  if (registeredCount == null) return null;
-  if (registrationLimit == null) {
-    return {
-      label: "Registered",
-      value: `${registeredCount} player${registeredCount === 1 ? "" : "s"}`,
-    };
-  }
-  const remaining = Math.max(0, registrationLimit - registeredCount);
-  return {
-    label: "Capacity",
-    value: `${registeredCount} of ${registrationLimit} registered · ${remaining} slot${remaining === 1 ? "" : "s"} left`,
-  };
-}
-
 export function RegistrationPageHeader({
   tournamentName,
   tournamentLogoUrl,
   sponsorLogosJson,
   brandNameFallback = "BidWar",
-  registeredCount,
-  registrationLimit,
   subtitle = "Player Registration",
   tagline,
   facts = [],
@@ -119,12 +103,6 @@ export function RegistrationPageHeader({
             </div>
           )}
         </div>
-
-        {sponsorLogos.length > 0 ? (
-          <div className="flex justify-end min-w-0">
-            <RegistrationSponsors logos={sponsorLogos} />
-          </div>
-        ) : null}
       </div>
 
       <div className="reg-header-copy">
@@ -142,6 +120,12 @@ export function RegistrationPageHeader({
           </dl>
         ) : null}
       </div>
+
+      {sponsorLogos.length > 0 ? (
+        <div className="reg-sponsor-strip">
+          <RegistrationSponsors logos={sponsorLogos} />
+        </div>
+      ) : null}
     </header>
   );
 }

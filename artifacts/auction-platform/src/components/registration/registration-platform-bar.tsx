@@ -1,17 +1,20 @@
 import { useMemo, useState, useCallback } from "react";
-import { ShieldCheck, ExternalLink } from "lucide-react";
 import { useBranding } from "@/hooks/use-branding";
 import { getBrandLogoAlt, isBrandLogoPlaceholderSrc } from "@/lib/brand-assets";
 
 const BIDWAR_HOME_URL = "https://bidwar.in/";
 const FALLBACK_LOGO_SRC = "/assets/branding/bidwar-clean-logo-v2.png";
 
+type RegistrationPlatformBarProps = {
+  registrationState?: "open" | "closed";
+};
+
 /**
  * Dedicated top platform header for public player registration.
  * Ensures BidWar maintains an authoritative, prominent platform identity
  * completely independent from tournament branding and logos.
  */
-export function RegistrationPlatformBar() {
+export function RegistrationPlatformBar({ registrationState }: RegistrationPlatformBarProps = {}) {
   const { brandName, logos } = useBranding();
 
   const initialLogoSrc = useMemo(() => {
@@ -56,21 +59,15 @@ export function RegistrationPlatformBar() {
         </div>
 
         <div className="reg-platform-actions">
-          <div className="reg-platform-verified">
-            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline font-medium">Verified Tournament</span>
-            <span className="sm:hidden font-medium">Verified</span>
-          </div>
-          <a
-            href={BIDWAR_HOME_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="reg-platform-home-link"
-            title="Visit BidWar Platform"
-          >
-            <span>bidwar.in</span>
-            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-          </a>
+          {registrationState === "open" ? (
+            <span className="reg-platform-status reg-platform-status--open">
+              Registration Open
+            </span>
+          ) : registrationState === "closed" ? (
+            <span className="reg-platform-status reg-platform-status--closed">
+              Registration Closed
+            </span>
+          ) : null}
         </div>
       </div>
     </header>
