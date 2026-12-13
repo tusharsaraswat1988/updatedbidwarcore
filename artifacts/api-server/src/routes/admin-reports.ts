@@ -5,6 +5,7 @@ import {
   tournamentsTable, teamsTable, categoriesTable, playersTable,
 } from "@workspace/db";
 import { brandingService } from "../lib/branding-service.js";
+import { parseSponsorLogos, getSponsorsByPriority, SponsorPriorityType } from "@workspace/branding/sponsor-priority";
 import { drawPdfPageWatermark } from "../lib/pdf-branding.js";
 import { and, eq, inArray, gte, lte, ilike, desc } from "drizzle-orm";
 import PDFDocument from "pdfkit";
@@ -90,14 +91,33 @@ type Column = {
 
 type ReportSection = {
   heading?: string;
+  teamMeta?: {
+    id: number;
+    name: string;
+    shortCode: string;
+    color: string | null;
+    logoUrl: string | null;
+  };
   columns: Column[];
   rows: Record<string, unknown>[];
+};
+
+type ReportSponsor = {
+  name?: string;
+  url: string;
 };
 
 type ReportData = {
   reportTitle: string;
   tournamentName: string;
   tournamentSport: string;
+  tournamentLogoUrl?: string | null;
+  tournamentSeason?: string | null;
+  tournamentCity?: string | null;
+  sponsors?: {
+    titleSponsor: ReportSponsor | null;
+    coSponsors: ReportSponsor[];
+  };
   auctionUnit?: "rupee" | "points";
   generatedAt: string;
   filtersApplied: string[];
@@ -319,10 +339,25 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
   const meta = REPORT_TYPES.find(r => r.id === typeId);
   const reportTitle = meta?.title ?? typeId;
 
+  const prioritizedSponsors = getSponsorsByPriority(parseSponsorLogos(t.sponsorLogos));
+  const titleSponsorEntry = prioritizedSponsors.find(
+    s => s.priorityType === SponsorPriorityType.TITLE || s.isTitleSponsor === true,
+  );
+  const coSponsorEntries = prioritizedSponsors
+    .filter(s => s.priorityType === SponsorPriorityType.CO_SPONSOR || s.isCoSponsor === true)
+    .slice(0, 3);
+
   const baseHeader = {
     reportTitle,
     tournamentName: t.name,
     tournamentSport: t.sport,
+    tournamentLogoUrl: t.logoUrl ?? null,
+    tournamentSeason: t.season ?? null,
+    tournamentCity: t.city ?? null,
+    sponsors: {
+      titleSponsor: titleSponsorEntry ? { name: titleSponsorEntry.name || undefined, url: titleSponsorEntry.url } : null,
+      coSponsors: coSponsorEntries.map(s => ({ name: s.name || undefined, url: s.url })),
+    },
     auctionUnit: unit,
     generatedAt,
     filtersApplied,
@@ -361,6 +396,13 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
       const totalSpent = rows.reduce((s, p) => s + (p.soldPrice ?? p.retainedPrice ?? 0), 0);
       sections.push({
         heading: `${team.name} (${rows.length} players · Spent: ${fmtShortAmount(totalSpent, unit)})`,
+        teamMeta: {
+          id: team.id,
+          name: team.name,
+          shortCode: team.shortCode,
+          color: team.color ?? null,
+          logoUrl: team.logoUrl ?? null,
+        },
         columns: getSoldPlayerColumns(unit),
         rows: rows as unknown as Record<string, unknown>[],
       });
@@ -927,6 +969,9 @@ router.get("/auth/admin/reports/:tournamentId/context", requireReportAuth, heavy
       id: ctx.tournament.id,
       name: ctx.tournament.name,
       sport: ctx.tournament.sport,
+      logoUrl: ctx.tournament.logoUrl ?? null,
+      season: ctx.tournament.season ?? null,
+      city: ctx.tournament.city ?? null,
       auctionUnit: ctx.tournament.auctionUnit ?? "points",
     },
     teams: ctx.teams.map(t => ({ id: t.id, name: t.name, shortCode: t.shortCode, color: t.color })),

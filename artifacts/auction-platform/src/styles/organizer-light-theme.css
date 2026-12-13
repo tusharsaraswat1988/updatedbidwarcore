@@ -152,15 +152,15 @@
   font-family: var(--font-sans);
 }
 
-/* ── Universal Typography Across Organizer & Match Scoring ── */
+/* ── Universal Typography Across Organizer & Match Scoring (exempting dark export posters) ── */
 :is(.bw-organizer-light, [data-surface="organizer"]),
-:is(.bw-organizer-light, [data-surface="organizer"]) *,
-:is(.bw-organizer-light, [data-surface="organizer"]) ::placeholder {
+:is(.bw-organizer-light, [data-surface="organizer"]) :not([data-poster-surface="true"]):not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) :not([data-poster-surface="true"]):not([data-poster-surface="true"] *)::placeholder {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* ── Clear, Authoritative Typographic Hierarchy ── */
-:is(.bw-organizer-light, [data-surface="organizer"]) h1,
+:is(.bw-organizer-light, [data-surface="organizer"]) h1:not([data-poster-surface="true"] *),
 :is(.bw-organizer-light, [data-surface="organizer"]) [data-slot="page-title"] {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   font-size: 1.5rem !important; /* 24px */
@@ -170,7 +170,7 @@
   color: #0F172A !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) h2 {
+:is(.bw-organizer-light, [data-surface="organizer"]) h2:not([data-poster-surface="true"] *) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   font-size: 1.125rem !important; /* 18px */
   line-height: 1.75rem !important;
@@ -179,8 +179,8 @@
   color: #0F172A !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) h3,
-:is(.bw-organizer-light, [data-surface="organizer"]) .font-display,
+:is(.bw-organizer-light, [data-surface="organizer"]) h3:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .font-display:not([data-poster-surface="true"] *),
 :is(.bw-organizer-light, [data-surface="organizer"]) [data-slot="heading"],
 :is(.bw-organizer-light, [data-surface="organizer"]) [data-slot="dialog-title"] {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
@@ -191,7 +191,7 @@
   color: #0F172A !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) h4 {
+:is(.bw-organizer-light, [data-surface="organizer"]) h4:not([data-poster-surface="true"] *) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   font-size: 0.8125rem !important; /* 13px */
   line-height: 1.125rem !important;
@@ -221,19 +221,19 @@
   font-weight: 400;
 }
 
-/* ── Eliminate Faded Text: Systematic WCAG AA Compliant Light-Mode Contrast ── */
-:is(.bw-organizer-light, [data-surface="organizer"]) [class*="text-muted-foreground/"],
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-slate-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-zinc-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-gray-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-neutral-400 {
+/* ── Eliminate Faded Text: Systematic WCAG AA Compliant Light-Mode Contrast (exempting dark export posters) ── */
+:is(.bw-organizer-light, [data-surface="organizer"]) [class*="text-muted-foreground/"]:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-slate-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-zinc-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-gray-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-neutral-400:not([data-poster-surface="true"] *) {
   color: #475569 !important; /* Slate-600: 5.7:1 contrast on white/canvas */
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-slate-500,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-zinc-500,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-gray-500,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-neutral-500 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-slate-500:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-zinc-500:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-gray-500:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-neutral-500:not([data-poster-surface="true"] *) {
   color: #334155 !important; /* Slate-700: 9.5:1 contrast on white */
 }
 
@@ -789,38 +789,38 @@
   color: #0F172A !important;
 }
 
-/* ── Accessible Color Semantics on Light Mode ── */
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-emerald-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-emerald-300 {
+/* ── Accessible Color Semantics on Light Mode (exempting dark export posters) ── */
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-emerald-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-emerald-300:not([data-poster-surface="true"] *) {
   color: #047857 !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-300,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-200 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-300:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-amber-200:not([data-poster-surface="true"] *) {
   color: #B45309 !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-orange-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-orange-300 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-orange-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-orange-300:not([data-poster-surface="true"] *) {
   color: #C2410C !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-300,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-200,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-100 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-300:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-200:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-sky-100:not([data-poster-surface="true"] *) {
   color: #0369A1 !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-violet-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-violet-300 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-violet-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-violet-300:not([data-poster-surface="true"] *) {
   color: #6D28D9 !important;
 }
 
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-rose-400,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-rose-300,
-:is(.bw-organizer-light, [data-surface="organizer"]) .text-red-100 {
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-rose-400:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-rose-300:not([data-poster-surface="true"] *),
+:is(.bw-organizer-light, [data-surface="organizer"]) .text-red-100:not([data-poster-surface="true"] *) {
   color: #BE123C !important;
 }
 
