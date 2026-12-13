@@ -1,8 +1,14 @@
 import { useEffect, useMemo } from "react";
 import { useSearch } from "wouter";
+import "@/styles/broadcast-canvas.css";
 import { DisplayStageViewport } from "@/components/display/display-stage-viewport";
+import { BroadcastCanvasProvider, DisplayViewport } from "@/components/display/broadcast-canvas";
+import { parseBroadcastCanvasPreview } from "@/lib/broadcast-canvas/preview-mode";
 import { StageThemeProvider } from "@/components/display/v1/StageThemeProvider";
 import { IplStageContent } from "@/components/display/ipl";
+import { IplSidePlayerStage } from "@/components/display/side/ipl/IplSidePlayerStage";
+import type { GlobalCricketPlayerProfile } from "@/lib/scoring-api";
+import type { PlayerAuctionHistorySummary } from "@/components/player-auction-history";
 import { IPL_STYLE_DISPLAY_THEME } from "@/lib/display-theme";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
 import type { DerivedState, LedPlayer, LedTeam, LedView } from "@/lib/led-view/types";
@@ -345,10 +351,10 @@ function buildControlledLedView(
   };
 }
 
-/** DEV-only controlled auction preview for IPL Style Main Live LED verification. */
+/** DEV-only controlled auction preview for IPL Style Main & Side LED verification. */
 export default function IplLedPreviewPage() {
   const search = useSearch();
-  const { mode, portrait, teamCount } = useMemo(() => {
+  const { mode, portrait, teamCount, surface } = useMemo(() => {
     try {
       const p = new URLSearchParams(search);
       const rawTeams = p.get("teams");
@@ -357,9 +363,10 @@ export default function IplLedPreviewPage() {
         mode: p.get("state") || "bidding",
         portrait: p.get("portrait"),
         teamCount: parsedTeams && !Number.isNaN(parsedTeams) ? parsedTeams : null,
+        surface: p.get("surface") || "main",
       };
     } catch {
-      return { mode: "bidding", portrait: null, teamCount: null };
+      return { mode: "bidding", portrait: null, teamCount: null, surface: "main" };
     }
   }, [search]);
 
@@ -367,10 +374,134 @@ export default function IplLedPreviewPage() {
     loadDisplayFonts();
   }, []);
 
-  const view = useMemo(
-    () => buildControlledLedView(mode, portrait, teamCount),
-    [mode, portrait, teamCount],
-  );
+  const view = useMemo(() => {
+    const base = buildControlledLedView(mode, portrait, teamCount);
+    if (surface !== "side") return base;
+    if (mode === "sideSparse") {
+      return {
+        ...base,
+        roleLabel: "Player",
+        currentPlayer: {
+          ...CONTROLLED_PLAYER,
+          name: "Aarav Singh",
+          roleRaw: "Player",
+          specs: [],
+          city: "",
+          age: 0,
+          portrait: "",
+          categoryName: null,
+          playerTag: null,
+          achievements: "",
+        },
+      };
+    }
+    if (mode === "sideLongNoHistory") {
+      return {
+        ...base,
+        roleLabel: "Opening Batsman",
+        currentPlayer: {
+          ...CONTROLLED_PLAYER,
+          name: "Siddharth Rajagopalachariar Venkataraman",
+          roleRaw: "Opening Batsman",
+          specs: [
+            { label: "Batting Hand", value: "Left Hand" },
+            { label: "Bowling Style", value: "Right Arm Off Spin" },
+            { label: "Experience", value: "Ranji Trophy" },
+          ],
+          city: "Thiruvananthapuram",
+          age: 24,
+          portrait: "",
+          categoryName: "Marquee",
+          achievements: "",
+        },
+      };
+    }
+    if (mode === "sideFullCareer") {
+      return {
+        ...base,
+        roleLabel: "All-Rounder",
+        currentPlayer: {
+          ...CONTROLLED_PLAYER,
+          name: "Rohan Deshmukh",
+          roleRaw: "All-Rounder",
+          jerseyNumber: "18",
+          achievements:
+            "Player of the Series — Varanasi Premier League 2025; Highest Strike Rate (168.4) in Knockouts\nHat-trick vs Lucknow Super Giants",
+        },
+      };
+    }
+    return base;
+  }, [mode, portrait, teamCount, surface]);
+
+  if (surface === "side") {
+    const previewCareerProfile: GlobalCricketPlayerProfile | null =
+      mode === "sideFullCareer"
+        ? {
+            globalPlayer: { id: "gp_42", name: "Rohan Deshmukh", city: "Varanasi" },
+            careerStats: {
+              matches: 38,
+              runs: 1284,
+              wickets: 29,
+              battingAverage: 41.4,
+              strikeRate: 152.8,
+              economy: 6.94,
+            },
+            manOfTheMatchCount: 6,
+            tournaments: [
+              { id: 1, name: "Varanasi Premier League 2025" },
+              { id: 2, name: "Purvanchal T20 Cup 2024" },
+              { id: 3, name: "UP Champions Trophy 2024" },
+            ],
+          }
+        : null;
+
+    const previewAuctionHistory: PlayerAuctionHistorySummary | null =
+      mode === "sideFullCareer"
+        ? {
+            records: [
+              {
+                tournamentId: 1,
+                tournamentName: "Varanasi Premier League 2025",
+                tournamentStatus: "completed",
+                soldPrice: 18500000,
+                buyingTeamName: "Lucknow Super Giants",
+                buyingTeamColor: "#06B6D4",
+                isTop5: true,
+                auctionUnit: "inr",
+              },
+              {
+                tournamentId: 2,
+                tournamentName: "Purvanchal T20 Cup 2024",
+                tournamentStatus: "completed",
+                soldPrice: 12000000,
+                buyingTeamName: "Royal Challengers of Varanasi & Purvanchal",
+                buyingTeamColor: "#8B5CF6",
+                isTop5: false,
+                auctionUnit: "inr",
+              },
+            ],
+            totalSoldAppearances: 2,
+            bestSoldRecord: null,
+            lastSoldRecord: null,
+            hasTop5Badge: true,
+            isBestTop5: true,
+          }
+        : null;
+
+    return (
+      <BroadcastCanvasProvider initialPreview={parseBroadcastCanvasPreview(search)}>
+        <DisplayViewport>
+          <StageThemeProvider initialTheme={IPL_STYLE_DISPLAY_THEME}>
+            <IplSidePlayerStage
+              view={view}
+              previewCareerProfile={previewCareerProfile}
+              previewAuctionHistory={previewAuctionHistory}
+            />
+          </StageThemeProvider>
+        </DisplayViewport>
+      </BroadcastCanvasProvider>
+    );
+  }
 
   return (
     <DisplayStageViewport>

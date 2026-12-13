@@ -177,6 +177,8 @@ function toLedPlayer(
     categoryName: categoryName ?? null,
     categoryId: p.categoryId ?? null,
     playerTag: p.playerTag ?? null,
+    globalPlayerId: (p as Player & { globalPlayerId?: string | null }).globalPlayerId ?? null,
+    jerseyNumber: p.jerseyNumber?.trim() || null,
   };
 }
 

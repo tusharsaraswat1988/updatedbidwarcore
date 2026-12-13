@@ -65,7 +65,7 @@ async function bootstrap(): Promise<void> {
 
   if (isDisplayRoute(pathname)) {
     await import("./styles/display-tv-mode.css");
-    if (pathname.includes("/side-display")) {
+    if (pathname.includes("/side-display") || pathname.includes("/ipl-led-preview")) {
       await import("./styles/broadcast-canvas.css");
     }
   }

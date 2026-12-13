@@ -7,11 +7,13 @@ import {
   useBroadcastCanvasPreviewOptional,
 } from "../broadcast-canvas";
 import { DevThemePicker } from "../v1";
+import { useStageTheme } from "../v1/StageThemeProvider";
 import { SideStageFrame } from "./SideStageFrame";
 import { SideSponsorPanel } from "./SideSponsorPanel";
 import { SidePlayerProfilePanel } from "./SidePlayerProfilePanel";
 import { SideEffectsLayer } from "./SideEffectsLayer";
 import { SideBreakBadge, sidePanelShowsStatusBadge } from "./SideBreakBadge";
+import { IplSidePlayerStage } from "./ipl/IplSidePlayerStage";
 
 export type SideLedPanelMode = "sponsors" | "player";
 
@@ -28,6 +30,10 @@ function DeveloperCanvasTools() {
 
 /** Player profile — broadcast stage mounted on 1080×1920 canvas. */
 function SidePlayerLedStage({ view }: { view: LedView }) {
+  const { theme } = useStageTheme();
+  if (theme.designSystem === "ipl-style") {
+    return <IplSidePlayerStage view={view} />;
+  }
   return (
     <DisplayCanvas>
       <SideStageFrame variant="viewport">

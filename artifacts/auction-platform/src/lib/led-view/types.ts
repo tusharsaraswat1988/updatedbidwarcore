@@ -60,6 +60,10 @@ export type LedPlayer = {
   categoryId?: number | null;
   /** Cosmetic tag from player profile (captain, star_player, etc.). */
   playerTag: string | null;
+  /** Optional cross-tournament canonical identity for career stats lookup. */
+  globalPlayerId?: string | null;
+  /** Optional jersey number from player profile. */
+  jerseyNumber?: string | null;
 };
 
 export type DerivedState =
