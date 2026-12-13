@@ -1002,6 +1002,12 @@ router.post("/register/:code/otp/verify", otpVerifyLimiter, async (req, res) => 
       ...serialized,
       mobileNumber: player.mobileNumber,
       email: player.email ?? null,
+      utrNumber: player.utrNumber ?? null,
+      paymentScreenshotUrl: player.paymentScreenshotUrl ?? null,
+      paymentScreenshotPublicId: player.paymentScreenshotPublicId ?? null,
+      registrationPaymentStatus: player.registrationPaymentStatus ?? null,
+      whatsappConsent: player.whatsappConsent ?? false,
+      selectedBidValue: player.selectedBidValue ?? null,
     },
   });
 });
@@ -1083,40 +1089,6 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
   const scoring = isScoringPlayerRegistration(status.playerRegistrationMode);
   const categoryMode = parseRegistrationCategoryMode(status.registrationCategoryMode);
 
-  // Payment + declaration only apply to open registration (new signup or full profile update).
-  // Scoring registration never collects auction-style registration fees.
-  // Closed self-updates are photo/role/specs only and skip these gates.
-  const paymentConfig = !scoring && status.open ? await fetchTournamentPaymentConfig(tid) : null;
-  if (status.open && paymentConfig?.enableRegistrationPayment) {
-    const method = paymentConfig.paymentVerificationMethod;
-    if (!method) {
-      res.status(400).json({ error: "Tournament payment settings are incomplete. Contact the organizer." });
-      return;
-    }
-    const proofResult = validatePlayerPaymentProof(method as typeof PAYMENT_VERIFICATION_METHODS[number], {
-      utrNumber: d.utrNumber,
-      paymentScreenshotUrl: d.paymentScreenshotUrl,
-    });
-    if (!proofResult.ok) {
-      res.status(400).json({ error: proofResult.error, field: proofResult.field });
-      return;
-    }
-  }
-
-  const paymentFields = buildPaymentInsertFields(paymentConfig, d, "public");
-
-  const declarationRequired =
-    status.open
-    && status.enableRegistrationDeclaration === true
-    && parseRegistrationDeclarationPoints(status.registrationDeclarationText).length > 0;
-  if (declarationRequired && d.registrationDeclarationAccepted !== true) {
-    res.status(400).json({
-      error: "You must accept the registration declaration to continue.",
-      field: "registrationDeclarationAccepted",
-    });
-    return;
-  }
-
   const existingDup = await findDuplicatePlayerMobile(tid, mobileNumber);
   if (existingDup) {
     // SEC-2026-04: Existing player profiles must not be overwritten by unauthenticated
@@ -1141,6 +1113,53 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
       res.status(404).json({ error: "Not found" });
       return;
     }
+
+    const paymentConfig = !scoring && status.open ? await fetchTournamentPaymentConfig(tid) : null;
+    const effectiveUtr = d.utrNumber?.trim() || existing.utrNumber || undefined;
+    const effectiveScreenshotUrl = d.paymentScreenshotUrl?.trim() || existing.paymentScreenshotUrl || undefined;
+    const effectiveScreenshotPublicId = d.paymentScreenshotPublicId?.trim() || existing.paymentScreenshotPublicId || undefined;
+
+    if (
+      status.open &&
+      paymentConfig?.enableRegistrationPayment &&
+      existing.registrationPaymentStatus !== "approved"
+    ) {
+      const method = paymentConfig.paymentVerificationMethod;
+      if (!method) {
+        res.status(400).json({ error: "Tournament payment settings are incomplete. Contact the organizer." });
+        return;
+      }
+      const proofResult = validatePlayerPaymentProof(method as typeof PAYMENT_VERIFICATION_METHODS[number], {
+        utrNumber: effectiveUtr,
+        paymentScreenshotUrl: effectiveScreenshotUrl,
+      });
+      if (!proofResult.ok) {
+        res.status(400).json({ error: proofResult.error, field: proofResult.field });
+        return;
+      }
+    }
+
+    const declarationRequired =
+      status.open
+      && status.enableRegistrationDeclaration === true
+      && parseRegistrationDeclarationPoints(status.registrationDeclarationText).length > 0;
+    if (declarationRequired && d.registrationDeclarationAccepted !== true) {
+      res.status(400).json({
+        error: "You must accept the registration declaration to continue.",
+        field: "registrationDeclarationAccepted",
+      });
+      return;
+    }
+
+    const paymentFields = buildPaymentInsertFields(
+      paymentConfig,
+      {
+        utrNumber: effectiveUtr,
+        paymentScreenshotUrl: effectiveScreenshotUrl,
+        paymentScreenshotPublicId: effectiveScreenshotPublicId,
+      },
+      "public",
+    );
 
     // After registration closes: only photo + role/specs, and only while auction is in setup.
     if (!status.open) {
@@ -1367,6 +1386,36 @@ async function handlePublicPlayerRegistration(req: Request, res: Response, tid: 
   }
 
   if (!status.open) { res.status(403).json(status); return; }
+
+  const paymentConfig = !scoring ? await fetchTournamentPaymentConfig(tid) : null;
+  if (paymentConfig?.enableRegistrationPayment) {
+    const method = paymentConfig.paymentVerificationMethod;
+    if (!method) {
+      res.status(400).json({ error: "Tournament payment settings are incomplete. Contact the organizer." });
+      return;
+    }
+    const proofResult = validatePlayerPaymentProof(method as typeof PAYMENT_VERIFICATION_METHODS[number], {
+      utrNumber: d.utrNumber,
+      paymentScreenshotUrl: d.paymentScreenshotUrl,
+    });
+    if (!proofResult.ok) {
+      res.status(400).json({ error: proofResult.error, field: proofResult.field });
+      return;
+    }
+  }
+
+  const paymentFields = buildPaymentInsertFields(paymentConfig, d, "public");
+
+  const declarationRequired =
+    status.enableRegistrationDeclaration === true
+    && parseRegistrationDeclarationPoints(status.registrationDeclarationText).length > 0;
+  if (declarationRequired && d.registrationDeclarationAccepted !== true) {
+    res.status(400).json({
+      error: "You must accept the registration declaration to continue.",
+      field: "registrationDeclarationAccepted",
+    });
+    return;
+  }
 
   const publicCategoryId = shouldAcceptPublicRegistrationCategoryId(
     parsePlayerRegistrationMode(status.playerRegistrationMode),

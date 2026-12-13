@@ -673,6 +673,12 @@ export default function PlayerRegister() {
                 bowlingArm: tp.bowlingArm ?? prev.bowlingArm,
                 bowlingSpecialization: tp.bowlingSpecialization ?? prev.bowlingSpecialization,
               }));
+              if (tp.utrNumber) setUtrNumber(tp.utrNumber);
+              if (tp.paymentScreenshotUrl) setPaymentScreenshotUrl(tp.paymentScreenshotUrl);
+              if (tp.paymentScreenshotPublicId) setPaymentScreenshotPublicId(tp.paymentScreenshotPublicId);
+              if (tp.whatsappConsent) setWaConsent(true);
+              setDeclarationAccepted(true);
+              if (tp.selectedBidValue) setSelectedBidValue(String(tp.selectedBidValue));
               armAutofill(gen, tp.id, before, after);
             }
           } else if (globalRes) {
@@ -776,6 +782,12 @@ export default function PlayerRegister() {
         bowlingArm: tp.bowlingArm ?? prev.bowlingArm,
         bowlingSpecialization: tp.bowlingSpecialization ?? prev.bowlingSpecialization,
       }));
+      if (tp.utrNumber) setUtrNumber(tp.utrNumber);
+      if (tp.paymentScreenshotUrl) setPaymentScreenshotUrl(tp.paymentScreenshotUrl);
+      if (tp.paymentScreenshotPublicId) setPaymentScreenshotPublicId(tp.paymentScreenshotPublicId);
+      if (tp.whatsappConsent) setWaConsent(true);
+      setDeclarationAccepted(true);
+      if (tp.selectedBidValue) setSelectedBidValue(String(tp.selectedBidValue));
       armAutofill(gen, tp.id, before, after);
     } catch {
       setOtpError("Verification failed. Please try again.");
@@ -833,7 +845,9 @@ export default function PlayerRegister() {
       ? (specSelections[sortedSpecs[2].id] || form.specialization || undefined)
       : (form.specialization || undefined);
 
-    if (!closedSelfUpdateMode && paymentConfigured) {
+    const existingPaymentApproved =
+      (existingRegistration as { registrationPaymentStatus?: string | null } | null)?.registrationPaymentStatus === "approved";
+    if (!closedSelfUpdateMode && paymentConfigured && !existingPaymentApproved) {
       const needsUtr = verificationMethod === "utr" || verificationMethod === "utr_and_screenshot";
       const needsScreenshot = verificationMethod === "screenshot" || verificationMethod === "utr_and_screenshot";
       if (needsUtr && !utrNumber.trim()) {
