@@ -12,6 +12,7 @@ export type AutofillProfile = {
   gender?: string | null;
   role?: string | null;
   photoUrl?: string | null;
+  photoPublicId?: string | null;
   battingStyle?: string | null;
   bowlingStyle?: string | null;
   specialization?: string | null;
@@ -81,6 +82,7 @@ export function mergeTournamentProfile<T extends AutofillFormFields>(prev: T, tp
     gender: tp.gender ?? prev.gender,
     role: tp.role ?? prev.role,
     photoUrl: tp.photoUrl ?? prev.photoUrl,
+    ...("photoPublicId" in prev ? { photoPublicId: tp.photoPublicId ?? (prev as any).photoPublicId } : {}),
     battingStyle: tp.battingStyle ?? prev.battingStyle,
     bowlingStyle: tp.bowlingStyle ?? prev.bowlingStyle,
     specialization: tp.specialization ?? prev.specialization,
