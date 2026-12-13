@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Search, Star, Crown, Shield, X, Users } from "lucide-react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Search, Star, Crown, Shield, X, Users, ImageDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cldUrl } from "@/lib/cloudinary";
 import { formatShortAuctionAmount, type AuctionUnit } from "@/lib/format";
@@ -9,12 +9,22 @@ import {
   formatTeamDisplayName,
   resolvePlayerHighlightKind,
 } from "@/lib/display-names";
+import type {
+  PlayerCardSpecEntry,
+  PlayerCardTournamentInfo,
+} from "@/components/fan/player-collector-card";
+
+const LazyPlayerCardPreviewModal = lazy(() => import("@/components/fan/player-card-preview-modal"));
 
 export interface DirectoryPlayer {
   id: number;
   serialNo?: number;
   name: string;
   role: string | null;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
+  specialization?: string | null;
+  specifications?: PlayerCardSpecEntry[];
   photoUrl: string | null;
   basePrice: number | null;
   soldPrice: number | null;
@@ -23,6 +33,8 @@ export interface DirectoryPlayer {
   teamId: number | null;
   playerTag?: string | null;
   city?: string | null;
+  age?: number | null;
+  jerseyNumber?: string | null;
 }
 
 export interface DirectoryTeamInfo {
@@ -40,6 +52,7 @@ export interface AuctionPlayersViewProps {
   onClearTeamFilter?: () => void;
   auctionUnit: AuctionUnit;
   isCompleted?: boolean;
+  tournament?: PlayerCardTournamentInfo;
 }
 
 type PlayersStatusFilter = "all" | "sold" | "others";
@@ -148,9 +161,11 @@ export function AuctionPlayersView({
   onClearTeamFilter,
   auctionUnit,
   isCompleted = false,
+  tournament,
 }: AuctionPlayersViewProps) {
   const [statusFilter, setStatusFilter] = useState<PlayersStatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [cardPlayerId, setCardPlayerId] = useState<number | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window === "undefined" || !window.matchMedia) return false;
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -219,6 +234,22 @@ export function AuctionPlayersView({
   ];
 
   const isSearching = searchQuery.trim().length > 0;
+
+  const selectedCardPlayer = useMemo(() => {
+    if (cardPlayerId == null) return null;
+    return players.find((p) => p.id === cardPlayerId) ?? null;
+  }, [players, cardPlayerId]);
+
+  const selectedCardTeam = useMemo(() => {
+    if (!selectedCardPlayer || !isAcquiredPlayerStatus(selectedCardPlayer.status)) return null;
+    return selectedCardPlayer.teamId != null
+      ? teamMap.get(selectedCardPlayer.teamId) ?? null
+      : null;
+  }, [selectedCardPlayer, teamMap]);
+
+  const cardTournamentInfo: PlayerCardTournamentInfo = tournament ?? {
+    tournamentName: "Tournament",
+  };
 
   return (
     <section aria-label="Players directory" className="space-y-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-8">
@@ -441,21 +472,46 @@ export function AuctionPlayersView({
                   ) : null}
                 </div>
 
-                {/* Right-side vertically centered status badge (omitted for upcoming/available) */}
-                {showRightStatus && (
-                  <span
-                    className={cn(
-                      "shrink-0 inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-black uppercase tracking-wider",
-                      badge.className,
-                    )}
+                {/* Right-side status badge + Player Card trigger */}
+                <div className="shrink-0 flex items-center gap-1.5">
+                  {showRightStatus && (
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-black uppercase tracking-wider",
+                        badge.className,
+                      )}
+                    >
+                      {badge.label}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCardPlayerId(player.id)}
+                    aria-label={`Player card for ${displayPlayerName}`}
+                    title="View & download 4:5 Player Card"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 hover:border-slate-300 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12] transition-colors cursor-pointer"
                   >
-                    {badge.label}
-                  </span>
-                )}
+                    <ImageDown className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span className="hidden sm:inline">Card</span>
+                  </button>
+                </div>
               </article>
             );
           })}
         </div>
+      )}
+
+      {selectedCardPlayer && (
+        <Suspense fallback={null}>
+          <LazyPlayerCardPreviewModal
+            open={Boolean(selectedCardPlayer)}
+            onClose={() => setCardPlayerId(null)}
+            player={selectedCardPlayer}
+            team={selectedCardTeam}
+            tournament={cardTournamentInfo}
+            auctionUnit={auctionUnit}
+          />
+        </Suspense>
       )}
     </section>
   );

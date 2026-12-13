@@ -68,6 +68,9 @@ export interface AuctionFanRendererProps {
   tournamentId: number;
   sponsorLogos?: string | null;
   tournamentName?: string;
+  tournamentLogoUrl?: string | null;
+  tournamentCity?: string | null;
+  tournamentSport?: string | null;
   auctionDate?: string | null;
   auctionTime?: string | null;
   auctionVenue?: string | null;
@@ -557,6 +560,9 @@ export function AuctionFanRenderer({
   tournamentId,
   sponsorLogos,
   tournamentName,
+  tournamentLogoUrl,
+  tournamentCity,
+  tournamentSport,
   auctionDate,
   auctionTime,
   auctionVenue,
@@ -1757,6 +1763,12 @@ export function AuctionFanRenderer({
           onClearTeamFilter={() => setPlayersTeamFilterId(null)}
           auctionUnit={auctionUnit}
           isCompleted={isCompleted}
+          tournament={{
+            tournamentName: tournamentName || "Tournament",
+            tournamentLogoUrl,
+            sport: tournamentSport || nav.sport,
+            city: tournamentCity,
+          }}
         />
       )}
 

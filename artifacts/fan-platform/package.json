@@ -16,6 +16,7 @@
     "@workspace/platform-core": "workspace:*",
     "clsx": "catalog:",
     "framer-motion": "catalog:",
+    "html2canvas-pro": "^2.0.4",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

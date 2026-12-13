@@ -478,6 +478,9 @@ export default function UnifiedFanPage({ routeIdentifier, theme, toggleTheme }: 
             tournamentId={tournamentId}
             sponsorLogos={(tournament as any)?.sponsorLogos}
             tournamentName={tournament.name}
+            tournamentLogoUrl={tournament.logoUrl}
+            tournamentCity={tournament.city}
+            tournamentSport={tournament.sport}
             auctionDate={(tournament as any)?.auctionDate}
             auctionTime={(tournament as any)?.auctionTime}
             auctionVenue={(tournament as any)?.auctionVenue || (tournament as any)?.venue}
