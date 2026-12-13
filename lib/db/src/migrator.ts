@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type pg from "pg";
+import pg from "pg";
 import { findRepoRoot } from "./repo-root.js";
+import { resolveDirectDatabaseUrl } from "./database-url.js";
 
 export type MigrationResult = {
   totalMigrations: number;
@@ -520,8 +521,75 @@ WHERE NOT EXISTS (SELECT 1 FROM sports LIMIT 1);
   `,
 };
 
+export const MIGRATION_ADVISORY_LOCK_KEY_1 = 0x42494457; // 'BIDW'
+export const MIGRATION_ADVISORY_LOCK_KEY_2 = 0x4d494752; // 'MIGR'
+export const DEFAULT_MIGRATION_LOCK_TIMEOUT_MS = 30_000;
+export const DEFAULT_MIGRATION_LOCK_POLL_MS = 250;
+
+export class MigrationLockTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`Timed out waiting for PostgreSQL migration advisory lock after ${timeoutMs}ms.`);
+    this.name = "MigrationLockTimeoutError";
+  }
+}
+
+export async function acquireMigrationAdvisoryLock(
+  client: pg.Client | pg.PoolClient,
+  options: {
+    timeoutMs?: number;
+    pollIntervalMs?: number;
+    log?: (msg: string) => void;
+  } = {},
+): Promise<void> {
+  const timeoutMs =
+    options.timeoutMs ??
+    Math.max(1000, Number(process.env.MIGRATION_LOCK_TIMEOUT_MS ?? DEFAULT_MIGRATION_LOCK_TIMEOUT_MS));
+  const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_MIGRATION_LOCK_POLL_MS;
+  const log = options.log ?? console.log;
+  const deadline = Date.now() + timeoutMs;
+
+  while (true) {
+    const res = await client.query<{ acquired: boolean }>(
+      `SELECT pg_try_advisory_lock($1, $2) AS acquired`,
+      [MIGRATION_ADVISORY_LOCK_KEY_1, MIGRATION_ADVISORY_LOCK_KEY_2],
+    );
+    if (res.rows[0]?.acquired === true) {
+      log("[migrate] Acquired PostgreSQL migration advisory lock.");
+      return;
+    }
+
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      throw new MigrationLockTimeoutError(timeoutMs);
+    }
+    await new Promise((r) => setTimeout(r, Math.min(pollIntervalMs, remaining)));
+  }
+}
+
+export async function releaseMigrationAdvisoryLock(
+  client: pg.Client | pg.PoolClient,
+  log: (msg: string) => void = console.log,
+): Promise<void> {
+  try {
+    await client.query(`SELECT pg_advisory_unlock($1, $2)`, [
+      MIGRATION_ADVISORY_LOCK_KEY_1,
+      MIGRATION_ADVISORY_LOCK_KEY_2,
+    ]);
+    log("[migrate] Released PostgreSQL migration advisory lock.");
+  } catch (unlockErr) {
+    // Do not mask an earlier migration error if the DB connection was lost.
+    log(
+      `[migrate] Warning releasing advisory lock: ${
+        unlockErr instanceof Error ? unlockErr.message : String(unlockErr)
+      }`,
+    );
+  }
+}
+
 function resolveMigrationsDirectory(explicit?: string): string | null {
-  if (explicit && fs.existsSync(explicit)) return explicit;
+  if (explicit !== undefined) {
+    return fs.existsSync(explicit) ? explicit : null;
+  }
 
   const candidates: string[] = [
     path.resolve(process.cwd(), "lib/db/migrations"),
@@ -551,16 +619,36 @@ export async function runVersionedMigrations(
   options: {
     log?: (msg: string) => void;
     migrationsDir?: string;
+    requireMigrationsDir?: boolean;
+    lockTimeoutMs?: number;
+    lockPollIntervalMs?: number;
   } = {},
 ): Promise<MigrationResult> {
   const log = options.log ?? console.log;
+  const requireDiskDir =
+    options.requireMigrationsDir ?? (process.env.NODE_ENV === "production" || options.migrationsDir !== undefined);
 
   const migrationsDir = resolveMigrationsDirectory(options.migrationsDir);
   if (!migrationsDir) {
+    if (requireDiskDir) {
+      throw new Error(
+        options.migrationsDir
+          ? `Migrations directory not found at "${options.migrationsDir}".`
+          : "Migrations directory not found on disk (checked repo root, cwd, and /app/lib/db/migrations).",
+      );
+    }
     log("[migrate] Migrations directory not found on disk — using embedded migrations.");
   } else {
     log(`[migrate] Using migrations directory at: ${migrationsDir}`);
   }
+
+  await acquireMigrationAdvisoryLock(client, {
+    timeoutMs: options.lockTimeoutMs,
+    pollIntervalMs: options.lockPollIntervalMs,
+    log,
+  });
+
+  try {
 
   // 1. Ensure migration ledger tables exist in both drizzle schema and public schema
   await client.query(`
@@ -668,4 +756,33 @@ export async function runVersionedMigrations(
     alreadyAppliedCount,
     appliedFiles,
   };
+  } finally {
+    await releaseMigrationAdvisoryLock(client, log);
+  }
+}
+
+export async function runDirectMigrations(
+  options: {
+    log?: (msg: string) => void;
+    migrationsDir?: string;
+    lockTimeoutMs?: number;
+    lockPollIntervalMs?: number;
+  } = {},
+): Promise<MigrationResult> {
+  const connectionString = resolveDirectDatabaseUrl();
+  const { Client } = pg;
+  const client = new Client({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+  });
+
+  await client.connect();
+  try {
+    return await runVersionedMigrations(client, {
+      ...options,
+      requireMigrationsDir: true,
+    });
+  } finally {
+    await client.end().catch(() => {});
+  }
 }

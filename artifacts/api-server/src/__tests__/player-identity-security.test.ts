@@ -154,9 +154,14 @@ describe("Player Identity Ownership, PIN Security & P0 Regression Suite", () => 
       __dirname,
       "../../../../lib/db/migrations/0050_player_identity_ownership_pin_reports.sql",
     );
+    const sql51Path = path.resolve(
+      __dirname,
+      "../../../../lib/db/migrations/0051_members_verified_mobile_unique_index.sql",
+    );
     const sqlText = fs.readFileSync(sqlPath, "utf8");
-    expect(sqlText).toContain("CREATE UNIQUE INDEX IF NOT EXISTS uq_members_verified_mobile");
-    expect(sqlText).toContain("WHERE is_mobile_verified = true AND primary_mobile IS NOT NULL");
+    const sql51Text = fs.readFileSync(sql51Path, "utf8");
+    expect(sql51Text).toContain("CREATE UNIQUE INDEX IF NOT EXISTS uq_members_verified_mobile");
+    expect(sql51Text).toContain("WHERE is_mobile_verified = true AND primary_mobile IS NOT NULL");
     expect(sqlText).toContain("CREATE UNIQUE INDEX IF NOT EXISTS uq_gp_owner_member_id");
     expect(sqlText).toContain("CREATE TABLE IF NOT EXISTS player_identity_reports");
     expect(sqlText).toContain("ADD COLUMN IF NOT EXISTS failed_attempts");

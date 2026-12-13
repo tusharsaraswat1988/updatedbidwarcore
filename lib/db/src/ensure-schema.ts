@@ -93,7 +93,13 @@ async function runEnsureCoreSchemaWithClient(pool: pg.Pool): Promise<void> {
       });
       executedQueryCount += migResult.appliedCount;
     } catch (migErr) {
-      console.error("[schema] versioned migrations execution error:", migErr);
+      console.error("[schema] versioned migrations execution error:", {
+        message: migErr instanceof Error ? migErr.message : String(migErr),
+        code: (migErr as { code?: string })?.code,
+      });
+      if (environment === "production" || !autoHeal) {
+        throw migErr;
+      }
     }
 
     // Idempotent safe additive bootstrap: ensures all IF NOT EXISTS tables and columns are created (local/staging only)

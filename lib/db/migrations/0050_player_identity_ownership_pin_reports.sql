@@ -1,8 +1,5 @@
 -- 0050: Player Identity Ownership, 4-Digit PIN Lockout, and Identity Reports
-
-CREATE UNIQUE INDEX IF NOT EXISTS uq_members_verified_mobile
-  ON members (primary_mobile)
-  WHERE is_mobile_verified = true AND primary_mobile IS NOT NULL;
+-- Note: uq_members_verified_mobile is applied separately in 0051 with an explicit duplicate pre-check.
 
 ALTER TABLE member_auth_identities
   ADD COLUMN IF NOT EXISTS failed_attempts integer NOT NULL DEFAULT 0,

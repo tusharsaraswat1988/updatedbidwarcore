@@ -126,6 +126,28 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     await cp(srcAssetsDir, distAssetsDir, { recursive: true });
     console.log(`Copied assets from ${srcAssetsDir} to ${distAssetsDir}`);
   }
+
+  // Build self-contained migration runner (dist/migrate.mjs) for Dockerfile & Railway preDeployCommand
+  await esbuild({
+    entryPoints: [path.resolve(artifactDir, "src/migrate.ts")],
+    platform: "node",
+    bundle: true,
+    format: "esm",
+    outfile: path.resolve(distDir, "migrate.mjs"),
+    logLevel: "info",
+    external: ["*.node", "pg-native"],
+    sourcemap: "linked",
+    banner: {
+      js: `import { createRequire as __bannerCrReq } from 'node:module';
+import __bannerPath from 'node:path';
+import __bannerUrl from 'node:url';
+
+globalThis.require = __bannerCrReq(import.meta.url);
+globalThis.__filename = __bannerUrl.fileURLToPath(import.meta.url);
+globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
+    `,
+    },
+  });
 }
 
 buildAll().catch((err) => {
