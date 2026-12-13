@@ -150,6 +150,14 @@ export function getPortalThemeClass(pathname?: string): string {
   if (isOrganizerRoute(pathname)) return "bw-organizer-light";
   if (isAdminRoute(pathname)) return "bw-admin-dark dark";
 
+  const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+  if (
+    currentPath.includes("/register") ||
+    (typeof document !== "undefined" && document.querySelector("#root .registration-experience"))
+  ) {
+    return "lovable-theme registration-portal";
+  }
+
   if (typeof document !== "undefined") {
     if (document.querySelector("#root .bw-home-light")) {
       return "lovable-home bw-home-light";

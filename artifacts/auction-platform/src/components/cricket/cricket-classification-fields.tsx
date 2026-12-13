@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { CricketPublicConfig, CricketAttributeGroup } from "@/hooks/use-cricket-config";
 
 export type CricketCapabilityKey = "batting" | "bowling" | "wicketkeeping";
@@ -35,6 +36,8 @@ export function CricketClassificationFields({
   roleOptions,
   showRole = true,
   isDark = false,
+  selectContentClassName,
+  triggerClassName,
 }: {
   config: CricketPublicConfig;
   value: CricketClassificationValue;
@@ -47,6 +50,8 @@ export function CricketClassificationFields({
   roleOptions: { value: string; label: string }[];
   showRole?: boolean;
   isDark?: boolean;
+  selectContentClassName?: string;
+  triggerClassName?: string;
 }) {
   const getFieldRule = (fieldKey: string) => {
     const fc = config.fieldConfigs.find((f) => f.fieldKey === fieldKey);
@@ -108,10 +113,10 @@ export function CricketClassificationFields({
           value={currentVal || NONE_VALUE}
           onValueChange={(v) => onAttributeChange(fieldKey, v === NONE_VALUE ? "" : v)}
         >
-          <SelectTrigger className="h-9 text-xs sm:text-sm">
+          <SelectTrigger className={cn("h-9 text-xs sm:text-sm", triggerClassName)}>
             <SelectValue placeholder={`Select ${group.groupName}`} />
           </SelectTrigger>
-          <SelectContent position="popper" className="max-h-60">
+          <SelectContent position="popper" className={cn("max-h-60", selectContentClassName)}>
             {!isRequired && (
               <SelectItem value={NONE_VALUE}>Unknown / Not specified</SelectItem>
             )}
@@ -143,10 +148,10 @@ export function CricketClassificationFields({
             )}
           </Label>
           <Select value={value.role} onValueChange={onRoleChange}>
-            <SelectTrigger className="h-9 text-xs sm:text-sm">
+            <SelectTrigger className={cn("h-9 text-xs sm:text-sm", triggerClassName)}>
               <SelectValue placeholder="Select Primary Role" />
             </SelectTrigger>
-            <SelectContent position="popper" className="max-h-60">
+            <SelectContent position="popper" className={cn("max-h-60", selectContentClassName)}>
               {roleOptions.map((r) => (
                 <SelectItem key={r.value} value={r.value}>
                   {r.label}
@@ -179,7 +184,7 @@ export function CricketClassificationFields({
                   className={
                     isDark
                       ? "flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
-                      : "flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2"
+                      : "flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2"
                   }
                 >
                   <div className="min-w-0">

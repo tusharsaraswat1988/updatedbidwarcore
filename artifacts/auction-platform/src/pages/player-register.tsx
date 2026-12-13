@@ -1695,6 +1695,8 @@ export default function PlayerRegister() {
                 {isCricket && cricketConfig ? (
                   <CricketClassificationFields
                     config={cricketConfig}
+                    selectContentClassName={registrationSelectContentClass}
+                    triggerClassName="h-11 min-h-11 text-base md:text-sm"
                     roleOptions={[...cricketConfig.roles]
                       .filter((r) => r.active)
                       .sort((a, b) => a.displayOrder - b.displayOrder)
