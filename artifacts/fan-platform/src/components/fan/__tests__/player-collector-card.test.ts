@@ -11,6 +11,7 @@ import {
   resolvePlayerCardSpecs,
   resolveSplitPlayerName,
   resolveTagHighlightVisuals,
+  resolveTopSoldMilestone,
 } from "../player-collector-card";
 
 describe("PlayerCollectorCard4x5 design & data contracts", () => {
@@ -133,6 +134,37 @@ describe("PlayerCollectorCard4x5 design & data contracts", () => {
     expect(rankMap.get(12)).toBe(1); // 1,20,000
     expect(rankMap.get(3)).toBe(10); // 30,000
     expect(rankMap.has(2)).toBe(false); // 20,000 excluded (11th)
+  });
+
+  it("maps Top 10 ranks 1..10 to unambiguous championship milestone headlines & tiers", () => {
+    expect(resolveTopSoldMilestone(1)).toMatchObject({
+      cardHeadline: "HIGHEST BID OF TOURNAMENT",
+      directoryLabel: "Highest Bid",
+      tier: "gold",
+      shortRank: "#1",
+    });
+    expect(resolveTopSoldMilestone(2)).toMatchObject({
+      cardHeadline: "SECOND HIGHEST",
+      directoryLabel: "2nd Highest",
+      tier: "silver",
+      shortRank: "#2",
+    });
+    expect(resolveTopSoldMilestone(3)).toMatchObject({
+      cardHeadline: "THIRD HIGHEST",
+      directoryLabel: "3rd Highest",
+      tier: "bronze",
+    });
+    expect(resolveTopSoldMilestone(4)?.cardHeadline).toBe("FOURTH HIGHEST");
+    expect(resolveTopSoldMilestone(5)?.cardHeadline).toBe("FIFTH HIGHEST");
+    expect(resolveTopSoldMilestone(6)).toMatchObject({
+      cardHeadline: "TOP 6TH",
+      directoryLabel: "Top 6th",
+      tier: "lime",
+    });
+    expect(resolveTopSoldMilestone(7)?.cardHeadline).toBe("TOP 7TH");
+    expect(resolveTopSoldMilestone(10)?.cardHeadline).toBe("TOP 10TH");
+    expect(resolveTopSoldMilestone(11)).toBeNull();
+    expect(resolveTopSoldMilestone(null)).toBeNull();
   });
 
   it("assigns distinct highlight stage visuals for Icon, Star, Captain, and Elite tags", () => {
