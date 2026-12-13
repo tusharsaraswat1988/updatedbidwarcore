@@ -2,27 +2,48 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { db } from "@workspace/db";
 import { heavyLimiter, exportLimiter } from "../lib/rate-limiters";
 import {
-  tournamentsTable, teamsTable, categoriesTable, playersTable,
+  tournamentsTable, teamsTable, categoriesTable, playersTable, purseBoostersTable,
 } from "@workspace/db";
 import { brandingService } from "../lib/branding-service.js";
 import { parseSponsorLogos, getSponsorsByPriority, SponsorPriorityType } from "@workspace/branding/sponsor-priority";
 import { drawPdfPageWatermark } from "../lib/pdf-branding.js";
-import { and, eq, inArray, gte, lte, ilike, desc } from "drizzle-orm";
+import { and, eq, inArray, ilike, desc } from "drizzle-orm";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import { z } from "zod";
-import { JERSEY_SIZE_VALUES, jerseySizeLabel } from "@workspace/api-base/jersey-size";
+import {
+  JERSEY_SIZE_VALUES,
+  jerseySizeLabel,
+  normalizeJerseySize,
+  LOWER_SIZE_VALUES,
+  lowerSizeLabel,
+  normalizeLowerSize,
+  resolveRetainedSpend,
+  computeEffectiveCapacity,
+  playerTagLabel,
+  formatPlayerGender,
+  resolveRegistrationFieldVisibilityFromTournament,
+  parseRegistrationCustomQuestions,
+  bidValueSourceLabel,
+} from "@workspace/api-base";
 
 import { requireTournamentOrganizer } from "../middleware/require-organizer";
 
 const filtersSchema = z.object({
   categoryIds: z.array(z.number().int()).optional(),
   teamIds: z.array(z.number().int()).optional(),
-  statuses: z.array(z.enum(["available", "sold", "unsold", "retained"])).optional(),
+  statuses: z.array(z.enum(["available", "sold", "unsold", "retained", "withdrawn"])).optional(),
   roles: z.array(z.string()).optional(),
   city: z.string().optional(),
   cities: z.array(z.string()).optional(),
   jerseySizes: z.array(z.string()).optional(),
+  lowerSizes: z.array(z.string()).optional(),
+  genders: z.array(z.string()).optional(),
+  playerTags: z.array(z.string()).optional(),
+  paymentStatuses: z.array(z.enum(["pending", "approved", "rejected", "unsubmitted"])).optional(),
+  nonPlayingFilter: z.enum(["all", "playing_only", "non_playing_only"]).optional(),
+  includeLowerSize: z.boolean().optional(),
+  jerseyGroupBy: z.enum(["jerseySize", "lowerSize", "team", "flat"]).optional(),
   search: z.string().optional(),
   minPrice: z.number().optional(),
   maxPrice: z.number().optional(),
@@ -72,11 +93,18 @@ async function verifyReportAccess(req: Request, res: Response, tournamentId: num
 type Filters = {
   categoryIds?: number[];
   teamIds?: number[];
-  statuses?: string[];        // available | sold | unsold | retained
+  statuses?: string[];        // available | sold | unsold | retained | withdrawn
   roles?: string[];
   city?: string;
   cities?: string[];
   jerseySizes?: string[];
+  lowerSizes?: string[];
+  genders?: string[];
+  playerTags?: string[];
+  paymentStatuses?: ("pending" | "approved" | "rejected" | "unsubmitted")[];
+  nonPlayingFilter?: "all" | "playing_only" | "non_playing_only";
+  includeLowerSize?: boolean;
+  jerseyGroupBy?: "jerseySize" | "lowerSize" | "team" | "flat";
   search?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -125,27 +153,42 @@ type ReportData = {
   sections: ReportSection[];
 };
 
+export type UsageCategory =
+  | "registration"
+  | "logistics"
+  | "directory"
+  | "franchise"
+  | "auction_audit"
+  | "posters";
+
 type ReportType = {
   id: string;
   title: string;
   description: string;
   category: "pre" | "live" | "post" | "directory";
+  usageCategory: UsageCategory;
+  modules: ("auction" | "scoring" | "all")[];
 };
 
 // ─── Report catalogue ─────────────────────────────────────────────────────────
 
 const REPORT_TYPES: ReportType[] = [
-  { id: "top_5_showcase", title: "Top 5 Sold Players (Poster Showcase)", description: "Visual poster of top 5 highest sold players with photo, team logo and bid price.", category: "live" },
-  { id: "team_showcase", title: "Team-Wise Sold Players Showcase", description: "Visual squad cards with player photos, team logos and prices for community sharing.", category: "post" },
-  { id: "master_catalogue", title: "Master Player Catalogue", description: "Full player registry with role, base price and status.", category: "pre" },
-  { id: "jersey_sizing", title: "Jersey Sizing Report", description: "Players grouped by jersey size with team allocation and jersey numbers.", category: "pre" },
-  { id: "contact_directory", title: "Player Contact Directory", description: "Player names, mobile numbers, email, role, city and team.", category: "directory" },
-  { id: "sold_players", title: "Sold Player Report", description: "All sold players with team, price and category.", category: "live" },
-  { id: "unsold_players", title: "Unsold Player Report", description: "Players that did not get sold (re-auction candidates).", category: "live" },
-  { id: "top_sold", title: "Top Sold Players", description: "Top 25 most expensive sold players.", category: "live" },
-  { id: "team_squad", title: "Team Squad Rosters", description: "Detailed roster for each team with player status, category and acquisition price.", category: "post" },
-  { id: "team_purse", title: "Team Purse Breakdown", description: "Purse used, remaining and player count for each team.", category: "post" },
-  { id: "financial_summary", title: "Financial & Spend Analysis", description: "Comprehensive tournament purse, top spend, and auction expenditure breakdown.", category: "post" },
+  { id: "top_5_showcase", title: "Top 5 Sold Players (Poster Showcase)", description: "Visual poster of top 5 highest sold players with photo, team logo and bid price.", category: "live", usageCategory: "posters", modules: ["auction"] },
+  { id: "team_showcase", title: "Team-Wise Sold Players Showcase", description: "Visual squad cards with player photos, team logos and prices for community sharing.", category: "post", usageCategory: "posters", modules: ["auction"] },
+  { id: "master_catalogue", title: "Master Player Catalogue", description: "Full player registry with role, cricket intelligence, base price, tag, and status.", category: "pre", usageCategory: "registration", modules: ["all"] },
+  { id: "category_wise", title: "Category-Wise Player Roster", description: "Players grouped by auction/tournament category with base price and status.", category: "pre", usageCategory: "registration", modules: ["all"] },
+  { id: "city_wise", title: "City-Wise Player Distribution", description: "Registered players grouped by city for travel, logistics, and outreach.", category: "pre", usageCategory: "registration", modules: ["all"] },
+  { id: "registration_reconciliation", title: "Registration, Fee & Custom Form Audit", description: "Registration fee verification, UTR/payment proof, bid choice, WA consent, and custom answers.", category: "pre", usageCategory: "registration", modules: ["all"] },
+  { id: "availability_matrix", title: "Match Dates Availability Matrix", description: "Player match-day availability mapped against configured tournament dates.", category: "pre", usageCategory: "registration", modules: ["all"] },
+  { id: "jersey_sizing", title: "Jersey & Kit Sizing Report", description: "Players grouped by jersey/lower size with team allocation, jersey numbers, and vendor count summary.", category: "pre", usageCategory: "logistics", modules: ["all"] },
+  { id: "contact_directory", title: "Player Contact Directory", description: "Player names, mobile numbers, WhatsApp consent, email, role, city, and team.", category: "directory", usageCategory: "directory", modules: ["all"] },
+  { id: "non_playing_directory", title: "Team Owners & Non-Playing Staff", description: "Team owners, coaches, mentors, and non-playing members excluded from squad size caps.", category: "directory", usageCategory: "directory", modules: ["all"] },
+  { id: "sold_players", title: "Sold Player Report", description: "All sold players with team, hammer price, tag, and category.", category: "live", usageCategory: "auction_audit", modules: ["auction"] },
+  { id: "unsold_players", title: "Unsold Player Report", description: "Players that did not get sold (re-auction candidates).", category: "live", usageCategory: "auction_audit", modules: ["auction"] },
+  { id: "top_sold", title: "Top Sold Players", description: "Top 25 most expensive sold players.", category: "live", usageCategory: "auction_audit", modules: ["auction"] },
+  { id: "team_squad", title: "Team Squad Rosters", description: "Detailed roster for each team with player status, tag, category, and acquisition price.", category: "post", usageCategory: "auction_audit", modules: ["all"] },
+  { id: "team_purse", title: "Team Purse Breakdown", description: "Original purse, active boosters, spent, remaining, and squad count for each team.", category: "post", usageCategory: "auction_audit", modules: ["auction"] },
+  { id: "financial_summary", title: "Financial & Spend Analysis", description: "Comprehensive tournament purse, top spend, retained vs auction expenditure breakdown.", category: "post", usageCategory: "auction_audit", modules: ["auction"] },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -192,6 +235,42 @@ function formatJerseySize(v: unknown): string {
   return jerseySizeLabel(text);
 }
 
+function formatLowerSize(v: unknown): string {
+  const text = fmtText(v);
+  if (text === "-") return text;
+  const label = lowerSizeLabel(text);
+  return label || text;
+}
+
+function resolveAcquisitionPrice(p: {
+  status: string;
+  soldPrice: number | null;
+  retainedPrice: number | null;
+  basePrice: number;
+}): number | null {
+  if (p.status === "retained") return resolveRetainedSpend(p);
+  if (p.status === "sold") return p.soldPrice ?? 0;
+  return p.soldPrice ?? p.retainedPrice ?? null;
+}
+
+function formatCricketProfile(p: typeof playersTable.$inferSelect): string {
+  const parts: string[] = [];
+  if (p.canBat) {
+    const sub = [p.battingHand, p.battingSpecialization].filter(Boolean).join(" · ");
+    parts.push(sub ? `Bat (${sub})` : "Bat");
+  } else if (p.battingStyle) {
+    parts.push(p.battingStyle);
+  }
+  if (p.canBowl) {
+    const sub = [p.bowlingArm, p.bowlingSpecialization].filter(Boolean).join(" · ");
+    parts.push(sub ? `Bowl (${sub})` : "Bowl");
+  } else if (p.bowlingStyle) {
+    parts.push(p.bowlingStyle);
+  }
+  if (p.canKeep) parts.push("WK");
+  return parts.length > 0 ? parts.join(" | ") : "-";
+}
+
 function buildFiltersDescription(
   f: Filters,
   ctx: { categories: Map<number, string>; teams: Map<number, string> },
@@ -202,9 +281,16 @@ function buildFiltersDescription(
   if (f.teamIds?.length) out.push(`Teams: ${f.teamIds.map(id => ctx.teams.get(id) ?? `#${id}`).join(", ")}`);
   if (f.statuses?.length) out.push(`Status: ${f.statuses.join(", ")}`);
   if (f.roles?.length) out.push(`Role: ${f.roles.join(", ")}`);
+  if (f.genders?.length) out.push(`Gender: ${f.genders.map(g => formatPlayerGender(g) ?? g).join(", ")}`);
+  if (f.playerTags?.length) out.push(`Tag: ${f.playerTags.map(t => playerTagLabel(t) ?? t).join(", ")}`);
+  if (f.paymentStatuses?.length) out.push(`Payment: ${f.paymentStatuses.join(", ")}`);
+  if (f.nonPlayingFilter && f.nonPlayingFilter !== "all") {
+    out.push(f.nonPlayingFilter === "non_playing_only" ? "Members: Non-Playing Only" : "Members: Playing Squad Only");
+  }
   if (f.city) out.push(`City: ${f.city}`);
   if (f.cities?.length) out.push(`Cities: ${f.cities.join(", ")}`);
   if (f.jerseySizes?.length) out.push(`Jersey sizes: ${f.jerseySizes.map(jerseySizeLabel).join(", ")}`);
+  if (f.lowerSizes?.length) out.push(`Lower sizes: ${f.lowerSizes.map(lowerSizeLabel).join(", ")}`);
   if (f.search) out.push(`Name contains: ${f.search}`);
   if (f.minPrice !== undefined) out.push(`Min price: ${fmtAmount(f.minPrice, unit)}`);
   if (f.maxPrice !== undefined) out.push(`Max price: ${fmtAmount(f.maxPrice, unit)}`);
@@ -214,17 +300,31 @@ function buildFiltersDescription(
 async function loadContext(tournamentId: number) {
   const [tournament] = await db.select().from(tournamentsTable).where(eq(tournamentsTable.id, tournamentId));
   if (!tournament) return null;
-  const teams = await db.select().from(teamsTable).where(eq(teamsTable.tournamentId, tournamentId));
-  const categories = await db.select().from(categoriesTable).where(eq(categoriesTable.tournamentId, tournamentId));
+  const [teams, categories, activeBoosters] = await Promise.all([
+    db.select().from(teamsTable).where(eq(teamsTable.tournamentId, tournamentId)),
+    db.select().from(categoriesTable).where(eq(categoriesTable.tournamentId, tournamentId)),
+    db
+      .select({ teamId: purseBoostersTable.teamId, amount: purseBoostersTable.amount })
+      .from(purseBoostersTable)
+      .where(and(eq(purseBoostersTable.tournamentId, tournamentId), eq(purseBoostersTable.status, "active"))),
+  ]);
+  const boosterMap = new Map<number, number>();
+  for (const b of activeBoosters) {
+    boosterMap.set(b.teamId, (boosterMap.get(b.teamId) ?? 0) + (b.amount ?? 0));
+  }
   const teamMap = new Map(teams.map(t => [t.id, t.name]));
   const teamShortCodeMap = new Map(teams.map(t => [t.id, t.shortCode]));
   const teamColorMap = new Map(teams.map(t => [t.id, t.color ?? "#3B82F6"]));
   const teamLogoMap = new Map(teams.map(t => [t.id, t.logoUrl ?? null]));
   const categoryMap = new Map(categories.map(c => [c.id, c.name]));
-  return { tournament, teams, categories, teamMap, teamShortCodeMap, teamColorMap, teamLogoMap, categoryMap };
+  return { tournament, teams, categories, boosterMap, teamMap, teamShortCodeMap, teamColorMap, teamLogoMap, categoryMap };
 }
 
-async function loadFilteredPlayers(tournamentId: number, f: Filters) {
+async function loadFilteredPlayers(
+  tournamentId: number,
+  f: Filters,
+  options?: { excludeWithdrawnByDefault?: boolean },
+) {
   const conditions = [eq(playersTable.tournamentId, tournamentId)];
   if (f.categoryIds?.length) conditions.push(inArray(playersTable.categoryId, f.categoryIds));
   if (f.teamIds?.length) conditions.push(inArray(playersTable.teamId, f.teamIds));
@@ -232,28 +332,78 @@ async function loadFilteredPlayers(tournamentId: number, f: Filters) {
   if (f.roles?.length) conditions.push(inArray(playersTable.role, f.roles));
   if (f.city) conditions.push(ilike(playersTable.city, `%${f.city}%`));
   if (f.cities?.length) conditions.push(inArray(playersTable.city, f.cities));
-  if (f.jerseySizes?.length) conditions.push(inArray(playersTable.jerseySize, f.jerseySizes));
   if (f.search) conditions.push(ilike(playersTable.name, `%${f.search}%`));
-  if (f.minPrice !== undefined) conditions.push(gte(playersTable.soldPrice, f.minPrice));
-  if (f.maxPrice !== undefined) conditions.push(lte(playersTable.soldPrice, f.maxPrice));
-  return await db.select().from(playersTable).where(and(...conditions)).orderBy(playersTable.serialNo);
+
+  const rows = await db.select().from(playersTable).where(and(...conditions)).orderBy(playersTable.serialNo);
+
+  const wantedJerseySet = f.jerseySizes?.length
+    ? new Set(f.jerseySizes.map(s => normalizeJerseySize(s) ?? s.trim()))
+    : null;
+  const wantedLowerSet = f.lowerSizes?.length
+    ? new Set(f.lowerSizes.map(s => normalizeLowerSize(s) ?? s.trim()))
+    : null;
+  const wantedGenderSet = f.genders?.length ? new Set(f.genders.map(g => g.toLowerCase().trim())) : null;
+  const wantedTagSet = f.playerTags?.length ? new Set(f.playerTags) : null;
+  const wantedPaymentSet = f.paymentStatuses?.length ? new Set(f.paymentStatuses) : null;
+
+  return rows.filter((p) => {
+    if (options?.excludeWithdrawnByDefault && !f.statuses?.length && p.status === "withdrawn") {
+      return false;
+    }
+    if (wantedJerseySet) {
+      const norm = p.jerseySize ? (normalizeJerseySize(p.jerseySize) ?? p.jerseySize.trim()) : null;
+      if (!norm || !wantedJerseySet.has(norm)) return false;
+    }
+    if (wantedLowerSet) {
+      const norm = p.lowerSize ? (normalizeLowerSize(p.lowerSize) ?? p.lowerSize.trim()) : null;
+      if (!norm || !wantedLowerSet.has(norm)) return false;
+    }
+    if (wantedGenderSet) {
+      const g = p.gender?.toLowerCase().trim() ?? "";
+      if (!g || !wantedGenderSet.has(g)) return false;
+    }
+    if (wantedTagSet) {
+      if (!p.playerTag || !wantedTagSet.has(p.playerTag)) return false;
+    }
+    if (wantedPaymentSet) {
+      const st = p.registrationPaymentStatus ?? (p.utrNumber || p.paymentScreenshotUrl ? "pending" : "unsubmitted");
+      if (!wantedPaymentSet.has(st as "pending" | "approved" | "rejected" | "unsubmitted")) return false;
+    }
+    if (f.nonPlayingFilter === "playing_only" && p.isNonPlayingMember) return false;
+    if (f.nonPlayingFilter === "non_playing_only" && !p.isNonPlayingMember) return false;
+
+    if (f.minPrice !== undefined || f.maxPrice !== undefined) {
+      const amt = resolveAcquisitionPrice(p);
+      if (amt === null) return false;
+      if (f.minPrice !== undefined && amt < f.minPrice) return false;
+      if (f.maxPrice !== undefined && amt > f.maxPrice) return false;
+    }
+    return true;
+  });
 }
 
 // ─── Column definitions ─────────────────────────────────────────────────────
 
-function getMasterCatalogueColumns(unit: "rupee" | "points"): Column[] {
+function getMasterCatalogueColumns(unit: "rupee" | "points", sport?: string): Column[] {
   const priceUnitSuffix = unit === "points" ? " (Pt.)" : " (₹)";
-  return [
+  const cols: Column[] = [
     { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
-    { key: "name", label: "Name", width: 1.6 },
+    { key: "name", label: "Name", width: 1.5 },
     { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
-    { key: "city", label: "City", width: 1.1, format: v => fmtText(v) },
-    { key: "categoryName", label: "Category", width: 1, format: v => fmtText(v) },
-    { key: "basePrice", label: `Base Price${priceUnitSuffix}`, width: 1.1, format: v => fmtShortAmount(v as number, unit) },
-    { key: "status", label: "Status", width: 0.8, format: v => fmtText(v).toUpperCase() },
-    { key: "teamName", label: "Team", width: 1.2, format: v => fmtText(v) },
-    { key: "soldPrice", label: `Final Price${priceUnitSuffix}`, width: 1.1, format: v => fmtShortAmount(v as number, unit) },
   ];
+  if (sport?.toLowerCase() === "cricket") {
+    cols.push({ key: "cricketProfile", label: "Cricket Profile", width: 1.6, format: v => fmtText(v) });
+  }
+  cols.push(
+    { key: "city", label: "City", width: 1, format: v => fmtText(v) },
+    { key: "categoryName", label: "Category", width: 1, format: v => fmtText(v) },
+    { key: "basePrice", label: `Base Price${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
+    { key: "status", label: "Status", width: 0.85, format: v => fmtText(v).toUpperCase() },
+    { key: "teamName", label: "Team", width: 1.15, format: v => fmtText(v) },
+    { key: "playerTagLabel", label: "Tag", width: 0.85, format: v => fmtText(v) },
+    { key: "acquisitionPrice", label: `Final Price${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
+  );
+  return cols;
 }
 
 function getSoldPlayerColumns(unit: "rupee" | "points", options?: { hideStatus?: boolean }): Column[] {
@@ -272,8 +422,9 @@ function getSoldPlayerColumns(unit: "rupee" | "points", options?: { hideStatus?:
   }
 
   cols.push(
-    { key: "teamName", label: "Team", width: 1.3, format: v => fmtText(v) },
-    { key: "soldPrice", label: `Sold Price${priceUnitSuffix}`, width: 1.2, format: v => fmtShortAmount(v as number, unit) },
+    { key: "teamName", label: "Team", width: 1.25, format: v => fmtText(v) },
+    { key: "playerTagLabel", label: "Tag", width: 0.85, format: v => fmtText(v) },
+    { key: "acquisitionPrice", label: `Sold / Final${priceUnitSuffix}`, width: 1.15, format: v => fmtShortAmount(v as number, unit) },
   );
 
   return cols;
@@ -282,42 +433,61 @@ function getSoldPlayerColumns(unit: "rupee" | "points", options?: { hideStatus?:
 function getContactColumns(): Column[] {
   return [
     { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
-    { key: "name", label: "Name", width: 1.6 },
-    { key: "mobileNumber", label: "Mobile", width: 1.3, format: v => fmtText(v) },
-    { key: "email", label: "Email", width: 1.6, format: v => fmtText(v) },
-    { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
-    { key: "city", label: "City", width: 1.1, format: v => fmtText(v) },
-    { key: "teamName", label: "Team", width: 1.2, format: v => fmtText(v) },
+    { key: "name", label: "Name", width: 1.5 },
+    { key: "mobileNumber", label: "Mobile", width: 1.2, format: v => fmtText(v) },
+    { key: "whatsappConsentLabel", label: "WA Opt-In", width: 0.85, format: v => fmtText(v) },
+    { key: "email", label: "Email", width: 1.5, format: v => fmtText(v) },
+    { key: "role", label: "Role", width: 0.95, format: v => fmtText(v).replace(/_/g, " ") },
+    { key: "city", label: "City", width: 1, format: v => fmtText(v) },
+    { key: "teamName", label: "Team", width: 1.1, format: v => fmtText(v) },
     { key: "status", label: "Status", width: 0.8, format: v => fmtText(v).toUpperCase() },
   ];
 }
 
-function getJerseyColumns(): Column[] {
-  return [
+function getJerseyColumns(includeLowerSize: boolean): Column[] {
+  const cols: Column[] = [
     { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
-    { key: "name", label: "Name", width: 1.6 },
-    { key: "teamName", label: "Team", width: 1.3, format: v => fmtText(v) },
-    { key: "jerseyNumber", label: "Jersey No.", width: 0.8, format: v => fmtText(v) },
-    { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
-    { key: "city", label: "City", width: 1.1, format: v => fmtText(v) },
-    { key: "mobileNumber", label: "Mobile", width: 1.2, format: v => fmtText(v) },
+    { key: "name", label: "Name", width: 1.5 },
+    { key: "teamName", label: "Team", width: 1.2, format: v => fmtText(v) },
+    { key: "jerseyNumber", label: "Jersey No.", width: 0.75, format: v => fmtText(v) },
+    { key: "jerseySize", label: "Jersey Size", width: 1.15, format: v => formatJerseySize(v) },
   ];
+  if (includeLowerSize) {
+    cols.push({ key: "lowerSize", label: "Lower Size", width: 0.85, format: v => formatLowerSize(v) });
+  }
+  cols.push(
+    { key: "role", label: "Role", width: 0.95, format: v => fmtText(v).replace(/_/g, " ") },
+    { key: "city", label: "City", width: 1, format: v => fmtText(v) },
+    { key: "mobileNumber", label: "Mobile", width: 1.15, format: v => fmtText(v) },
+  );
+  return cols;
 }
 
-function getTeamPurseColumns(unit: "rupee" | "points"): Column[] {
+function getTeamPurseColumns(unit: "rupee" | "points", includeBooster: boolean): Column[] {
   const priceUnitSuffix = unit === "points" ? " (Pt.)" : " (₹)";
-  return [
-    { key: "name", label: "Team", width: 2 },
+  const cols: Column[] = [
+    { key: "name", label: "Team", width: 1.9 },
     { key: "shortCode", label: "Code", width: 0.6 },
-    { key: "playerCount", label: "Players", width: 0.7 },
-    { key: "purse", label: `Purse${priceUnitSuffix}`, width: 1.1, format: v => fmtShortAmount(v as number, unit) },
-    { key: "purseUsed", label: `Spent${priceUnitSuffix}`, width: 1.1, format: v => fmtShortAmount(v as number, unit) },
-    { key: "purseRemaining", label: `Remaining${priceUnitSuffix}`, width: 1.1, format: v => fmtShortAmount(v as number, unit) },
-    { key: "utilization", label: "Used %", width: 0.7, format: v => `${(v as number).toFixed(1)}%` },
+    { key: "playerCount", label: "Players", width: 0.65 },
+    { key: "purse", label: `Base Purse${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
   ];
+  if (includeBooster) {
+    cols.push(
+      { key: "boosterAmount", label: `Booster${priceUnitSuffix}`, width: 0.95, format: v => fmtShortAmount(v as number, unit) },
+      { key: "effectivePurse", label: `Total Cap${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
+    );
+  }
+  cols.push(
+    { key: "purseUsed", label: `Spent${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
+    { key: "purseRemaining", label: `Remaining${priceUnitSuffix}`, width: 1.05, format: v => fmtShortAmount(v as number, unit) },
+    { key: "utilization", label: "Used %", width: 0.7, format: v => `${(v as number).toFixed(1)}%` },
+  );
+  return cols;
 }
 
 // ─── Report builder ──────────────────────────────────────────────────────────
+
+export { REPORT_TYPES, buildReport };
 
 async function buildReport(typeId: string, tournamentId: number, filters: Filters): Promise<ReportData | null> {
   const ctx = await loadContext(tournamentId);
@@ -326,6 +496,8 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
   const unit: "rupee" | "points" = (t.auctionUnit === "rupee" ? "rupee" : "points");
   const generatedAt = new Date().toISOString();
   const filtersApplied = buildFiltersDescription(filters, { categories: ctx.categoryMap, teams: ctx.teamMap }, unit);
+  const regVisibility = resolveRegistrationFieldVisibilityFromTournament(t);
+  const customQuestions = parseRegistrationCustomQuestions(t.registrationFieldsJson?.customQuestions);
 
   const enrich = (p: typeof playersTable.$inferSelect) => ({
     ...p,
@@ -334,6 +506,17 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
     teamColor: p.teamId ? ctx.teamColorMap.get(p.teamId) ?? null : null,
     teamLogoUrl: p.teamId ? ctx.teamLogoMap.get(p.teamId) ?? null : null,
     categoryName: p.categoryId ? ctx.categoryMap.get(p.categoryId) ?? null : null,
+    acquisitionPrice: resolveAcquisitionPrice(p),
+    playerTagLabel: playerTagLabel(p.playerTag),
+    genderLabel: formatPlayerGender(p.gender) ?? null,
+    cricketProfile: formatCricketProfile(p),
+    whatsappConsentLabel: p.whatsappConsent ? "Opted In" : "No",
+    bidValueSourceLabel: bidValueSourceLabel(p.bidValueSource as "system" | "player" | null | undefined),
+    paymentStatusLabel: p.registrationPaymentStatus
+      ? p.registrationPaymentStatus.toUpperCase()
+      : t.enableRegistrationPayment
+        ? "UNSUBMITTED"
+        : "-",
   });
 
   const meta = REPORT_TYPES.find(r => r.id === typeId);
@@ -366,16 +549,17 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
   if (typeId === "top_5_showcase") {
     const f: Filters = { ...filters, statuses: ["sold"] };
     const top5 = (await loadFilteredPlayers(tournamentId, f))
+      .filter(p => !p.isNonPlayingMember)
       .map(enrich)
-      .sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0))
+      .sort((a, b) => (b.acquisitionPrice ?? 0) - (a.acquisitionPrice ?? 0))
       .slice(0, 5);
-    const totalSpend = top5.reduce((s, p) => s + (p.soldPrice ?? 0), 0);
+    const totalSpend = top5.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
     return {
       ...baseHeader,
       summary: [
         { label: "Top Players", value: String(top5.length) },
         { label: "Combined Spend", value: fmtShortAmount(totalSpend, unit) },
-        { label: "#1 Highest Sold", value: fmtShortAmount(top5[0]?.soldPrice ?? 0, unit) },
+        { label: "#1 Highest Sold", value: fmtShortAmount(top5[0]?.acquisitionPrice ?? 0, unit) },
       ],
       sections: [{
         heading: "Top 5 Highest Sold Players",
@@ -386,14 +570,16 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
   }
 
   if (typeId === "team_showcase") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true }))
+      .filter(p => !p.isNonPlayingMember)
+      .map(enrich);
     const sections: ReportSection[] = [];
     const teams = filters.teamIds?.length ? ctx.teams.filter(t => filters.teamIds!.includes(t.id)) : ctx.teams;
     for (const team of teams) {
       const rows = players.filter(p => p.teamId === team.id && (p.status === "sold" || p.status === "retained"))
-        .sort((a, b) => (b.soldPrice ?? b.retainedPrice ?? 0) - (a.soldPrice ?? a.retainedPrice ?? 0));
+        .sort((a, b) => (b.acquisitionPrice ?? 0) - (a.acquisitionPrice ?? 0));
       if (!rows.length) continue;
-      const totalSpent = rows.reduce((s, p) => s + (p.soldPrice ?? p.retainedPrice ?? 0), 0);
+      const totalSpent = rows.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
       sections.push({
         heading: `${team.name} (${rows.length} players · Spent: ${fmtShortAmount(totalSpent, unit)})`,
         teamMeta: {
@@ -423,6 +609,7 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
     const retainedCount = players.filter(p => p.status === "retained").length;
     const unsoldCount = players.filter(p => p.status === "unsold").length;
     const availableCount = players.filter(p => p.status === "available").length;
+    const withdrawnCount = players.filter(p => p.status === "withdrawn").length;
     return {
       ...baseHeader,
       summary: [
@@ -431,25 +618,26 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
         { label: "Retained", value: String(retainedCount) },
         { label: "Unsold", value: String(unsoldCount) },
         { label: "Available", value: String(availableCount) },
+        ...(withdrawnCount > 0 ? [{ label: "Withdrawn", value: String(withdrawnCount) }] : []),
       ],
-      sections: [{ columns: getMasterCatalogueColumns(unit), rows: players as unknown as Record<string, unknown>[] }],
+      sections: [{ columns: getMasterCatalogueColumns(unit, t.sport), rows: players as unknown as Record<string, unknown>[] }],
     };
   }
 
   if (typeId === "category_wise") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
     const sections: ReportSection[] = [];
     for (const cat of ctx.categories) {
       const rows = players.filter(p => p.categoryId === cat.id);
-      if (rows.length) sections.push({ heading: `${cat.name} (${rows.length})`, columns: getMasterCatalogueColumns(unit), rows: rows as unknown as Record<string, unknown>[] });
+      if (rows.length) sections.push({ heading: `${cat.name} (${rows.length})`, columns: getMasterCatalogueColumns(unit, t.sport), rows: rows as unknown as Record<string, unknown>[] });
     }
     const uncategorised = players.filter(p => !p.categoryId);
-    if (uncategorised.length) sections.push({ heading: `Uncategorised (${uncategorised.length})`, columns: getMasterCatalogueColumns(unit), rows: uncategorised as unknown as Record<string, unknown>[] });
+    if (uncategorised.length) sections.push({ heading: `Uncategorised (${uncategorised.length})`, columns: getMasterCatalogueColumns(unit, t.sport), rows: uncategorised as unknown as Record<string, unknown>[] });
     return { ...baseHeader, summary: [{ label: "Categories", value: String(sections.length) }, { label: "Players", value: String(players.length) }], sections };
   }
 
   if (typeId === "city_wise") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
     const groups = new Map<string, typeof players>();
     for (const p of players) {
       const key = p.city?.trim() || "Unknown";
@@ -458,59 +646,268 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
     }
     const sections = [...groups.entries()]
       .sort((a, b) => b[1].length - a[1].length)
-      .map(([city, rows]) => ({ heading: `${city} (${rows.length})`, columns: getMasterCatalogueColumns(unit), rows: rows as unknown as Record<string, unknown>[] }));
+      .map(([city, rows]) => ({ heading: `${city} (${rows.length})`, columns: getMasterCatalogueColumns(unit, t.sport), rows: rows as unknown as Record<string, unknown>[] }));
     return { ...baseHeader, summary: [{ label: "Cities", value: String(groups.size) }, { label: "Players", value: String(players.length) }], sections };
   }
 
-  if (typeId === "jersey_sizing") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
-    const sizeOrder = [...JERSEY_SIZE_VALUES, "Unspecified"];
-    const groups = new Map<string, typeof players>();
-    for (const p of players) {
-      const key = p.jerseySize?.trim() || "Unspecified";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(p);
+  if (typeId === "registration_reconciliation") {
+    const players = (await loadFilteredPlayers(tournamentId, filters)).map((p) => {
+      const base = enrich(p);
+      const rawAnswers = (p.customAnswersJson ?? {}) as Record<string, unknown>;
+      const customExtras: Record<string, unknown> = {};
+      for (const q of customQuestions) {
+        const val = rawAnswers[q.id];
+        customExtras[`custom_${q.id}`] = Array.isArray(val) ? val.join(", ") : val ?? "";
+      }
+      return { ...base, ...customExtras };
+    });
+
+    const cols: Column[] = [
+      { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
+      { key: "name", label: "Name", width: 1.5 },
+      { key: "mobileNumber", label: "Mobile", width: 1.15, format: v => fmtText(v) },
+      { key: "status", label: "Status", width: 0.85, format: v => fmtText(v).toUpperCase() },
+      { key: "paymentStatusLabel", label: "Fee Status", width: 0.95, format: v => fmtText(v) },
+      { key: "utrNumber", label: "UTR / Ref", width: 1.1, format: v => fmtText(v) },
+      { key: "bidValueSourceLabel", label: "Bid Source", width: 0.9, format: v => fmtText(v) },
+      { key: "basePrice", label: `Base Price${unit === "points" ? " (Pt.)" : " (₹)"}`, width: 1, format: v => fmtShortAmount(v as number, unit) },
+      { key: "whatsappConsentLabel", label: "WA Opt-In", width: 0.85, format: v => fmtText(v) },
+      { key: "globalPlayerId", label: "Global ID", width: 1.1, format: v => fmtText(v) },
+    ];
+    for (const q of customQuestions) {
+      cols.push({ key: `custom_${q.id}`, label: q.label, width: 1.1, format: v => fmtText(v) });
     }
-    const sections = sizeOrder
-      .filter(size => groups.has(size))
-      .map(size => ({
-        heading: `${jerseySizeLabel(size)} (${groups.get(size)!.length} players)`,
-        columns: getJerseyColumns(),
-        rows: groups.get(size)! as unknown as Record<string, unknown>[],
-      }));
+
+    const approved = players.filter(p => p.registrationPaymentStatus === "approved").length;
+    const pending = players.filter(p => p.registrationPaymentStatus === "pending").length;
+    const optedIn = players.filter(p => p.whatsappConsent).length;
     return {
       ...baseHeader,
       summary: [
-        { label: "Sizes", value: String(sections.length) },
-        { label: "Total Players", value: String(players.length) },
-        { label: "With Size Assigned", value: String(players.filter(p => p.jerseySize).length) },
+        { label: "Registrations", value: String(players.length) },
+        { label: "Fee Approved", value: String(approved) },
+        { label: "Fee Pending", value: String(pending) },
+        { label: "WA Opted-In", value: String(optedIn) },
       ],
+      sections: [{ columns: cols, rows: players as unknown as Record<string, unknown>[] }],
+    };
+  }
+
+  if (typeId === "availability_matrix") {
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
+    const configuredDates = (t.matchDates ?? "")
+      .split(",")
+      .map(d => d.trim())
+      .filter(Boolean);
+    const withAvailability = players.filter(p => p.availabilityDates && p.availabilityDates.trim().length > 0).length;
+    const cols: Column[] = [
+      { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
+      { key: "name", label: "Name", width: 1.5 },
+      { key: "teamName", label: "Team", width: 1.2, format: v => fmtText(v) },
+      { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
+      { key: "status", label: "Status", width: 0.85, format: v => fmtText(v).toUpperCase() },
+      { key: "availabilityDates", label: "Available Match Dates", width: 2.2, format: v => fmtText(v) },
+      { key: "mobileNumber", label: "Mobile", width: 1.15, format: v => fmtText(v) },
+    ];
+    return {
+      ...baseHeader,
+      summary: [
+        { label: "Tournament Dates", value: String(configuredDates.length) },
+        { label: "Active Players", value: String(players.length) },
+        { label: "With Dates Set", value: String(withAvailability) },
+      ],
+      sections: [{
+        heading: configuredDates.length > 0 ? `Configured Dates: ${configuredDates.join(", ")}` : "Player Availability Schedule",
+        columns: cols,
+        rows: players as unknown as Record<string, unknown>[],
+      }],
+    };
+  }
+
+  if (typeId === "jersey_sizing") {
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
+    const anyHasLower = players.some(p => Boolean(p.lowerSize && p.lowerSize.trim()));
+    const includeLowerSize =
+      filters.includeLowerSize !== undefined
+        ? filters.includeLowerSize
+        : regVisibility.lowerSize || anyHasLower;
+    const groupBy = filters.jerseyGroupBy ?? "jerseySize";
+    const cols = getJerseyColumns(includeLowerSize);
+
+    const sections: ReportSection[] = [];
+    let jerseyAssignedCount = 0;
+    let lowerAssignedCount = 0;
+    const jerseyCountMap = new Map<string, number>();
+    const lowerCountMap = new Map<string, number>();
+
+    for (const p of players) {
+      const normJ = p.jerseySize?.trim() ? (normalizeJerseySize(p.jerseySize) ?? "Other") : "Unspecified";
+      if (p.jerseySize?.trim()) jerseyAssignedCount += 1;
+      jerseyCountMap.set(normJ, (jerseyCountMap.get(normJ) ?? 0) + 1);
+
+      const normL = p.lowerSize?.trim() ? (normalizeLowerSize(p.lowerSize) ?? "Other") : "Unspecified";
+      if (p.lowerSize?.trim()) lowerAssignedCount += 1;
+      lowerCountMap.set(normL, (lowerCountMap.get(normL) ?? 0) + 1);
+    }
+
+    if (groupBy === "flat") {
+      sections.push({
+        heading: `All Players Kit Sheet (${players.length})`,
+        columns: cols,
+        rows: players as unknown as Record<string, unknown>[],
+      });
+    } else if (groupBy === "team") {
+      const byTeam = new Map<string, typeof players>();
+      for (const p of players) {
+        const key = p.teamName ?? "Unassigned";
+        if (!byTeam.has(key)) byTeam.set(key, []);
+        byTeam.get(key)!.push(p);
+      }
+      for (const [teamLabel, rows] of [...byTeam.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        sections.push({
+          heading: `${teamLabel} (${rows.length} players)`,
+          columns: cols,
+          rows: rows as unknown as Record<string, unknown>[],
+        });
+      }
+    } else if (groupBy === "lowerSize") {
+      const lowerOrder = [...LOWER_SIZE_VALUES, "Other", "Unspecified"];
+      const groups = new Map<string, typeof players>();
+      for (const p of players) {
+        const key = p.lowerSize?.trim() ? (normalizeLowerSize(p.lowerSize) ?? "Other") : "Unspecified";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(p);
+      }
+      for (const size of lowerOrder) {
+        const rows = groups.get(size);
+        if (!rows?.length) continue;
+        const label = size === "Unspecified" ? "Unspecified" : size === "Other" ? "Other / Legacy" : `Lower ${lowerSizeLabel(size)}`;
+        sections.push({
+          heading: `${label} (${rows.length} players)`,
+          columns: cols,
+          rows: rows as unknown as Record<string, unknown>[],
+        });
+      }
+    } else {
+      const sizeOrder = [...JERSEY_SIZE_VALUES, "Other", "Unspecified"];
+      const groups = new Map<string, typeof players>();
+      for (const p of players) {
+        const key = p.jerseySize?.trim() ? (normalizeJerseySize(p.jerseySize) ?? "Other") : "Unspecified";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(p);
+      }
+      for (const size of sizeOrder) {
+        const rows = groups.get(size);
+        if (!rows?.length) continue;
+        const label = size === "Unspecified" ? "Unspecified" : size === "Other" ? "Other / Legacy" : jerseySizeLabel(size);
+        sections.push({
+          heading: `${label} (${rows.length} players)`,
+          columns: cols,
+          rows: rows as unknown as Record<string, unknown>[],
+        });
+      }
+    }
+
+    // Vendor count summary section
+    const countRows: Record<string, unknown>[] = [];
+    for (const size of [...JERSEY_SIZE_VALUES, "Other", "Unspecified"]) {
+      const count = jerseyCountMap.get(size) ?? 0;
+      if (count > 0) {
+        countRows.push({
+          kitType: "Jersey",
+          sizeLabel: size === "Unspecified" ? "Unspecified" : size === "Other" ? "Other / Legacy" : jerseySizeLabel(size),
+          count,
+        });
+      }
+    }
+    if (includeLowerSize) {
+      for (const size of [...LOWER_SIZE_VALUES, "Other", "Unspecified"]) {
+        const count = lowerCountMap.get(size) ?? 0;
+        if (count > 0) {
+          countRows.push({
+            kitType: "Lower",
+            sizeLabel: size === "Unspecified" ? "Unspecified" : size === "Other" ? "Other / Legacy" : lowerSizeLabel(size),
+            count,
+          });
+        }
+      }
+    }
+    if (countRows.length > 0) {
+      sections.push({
+        heading: "Vendor Order Size Summary",
+        columns: [
+          { key: "kitType", label: "Kit Item", width: 1 },
+          { key: "sizeLabel", label: "Size", width: 1.6 },
+          { key: "count", label: "Quantity", width: 0.8 },
+        ],
+        rows: countRows,
+      });
+    }
+
+    const summary = [
+      { label: "Groups", value: String(Math.max(0, sections.length - (countRows.length > 0 ? 1 : 0))) },
+      { label: "Total Players", value: String(players.length) },
+      { label: "With Jersey Size", value: String(jerseyAssignedCount) },
+    ];
+    if (includeLowerSize) {
+      summary.push({ label: "With Lower Size", value: String(lowerAssignedCount) });
+    }
+
+    return {
+      ...baseHeader,
+      summary,
       sections,
     };
   }
 
   if (typeId === "contact_directory") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
     const withMobile = players.filter(p => p.mobileNumber && p.mobileNumber.trim());
     const withEmail = players.filter(p => p.email && p.email.trim());
+    const withWaConsent = players.filter(p => p.whatsappConsent);
     return {
       ...baseHeader,
       summary: [
         { label: "Total Players", value: String(players.length) },
         { label: "With Mobile", value: String(withMobile.length) },
+        { label: "WA Opted-In", value: String(withWaConsent.length) },
         { label: "With Email", value: String(withEmail.length) },
       ],
       sections: [{ columns: getContactColumns(), rows: players as unknown as Record<string, unknown>[] }],
     };
   }
 
+  if (typeId === "non_playing_directory") {
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true }))
+      .filter(p => p.isNonPlayingMember || p.playerTag === "owner" || p.playerTag === "co_owner")
+      .map(enrich);
+    const cols: Column[] = [
+      { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
+      { key: "name", label: "Name", width: 1.5 },
+      { key: "teamName", label: "Team", width: 1.3, format: v => fmtText(v) },
+      { key: "playerTagLabel", label: "Tag", width: 1, format: v => fmtText(v) },
+      { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
+      { key: "mobileNumber", label: "Mobile", width: 1.2, format: v => fmtText(v) },
+      { key: "email", label: "Email", width: 1.4, format: v => fmtText(v) },
+    ];
+    return {
+      ...baseHeader,
+      summary: [{ label: "Non-Playing / Owners", value: String(players.length) }],
+      sections: [{ columns: cols, rows: players as unknown as Record<string, unknown>[] }],
+    };
+  }
+
   if (typeId === "sold_players") {
     const f: Filters = { ...filters, statuses: ["sold"] };
-    const players = (await loadFilteredPlayers(tournamentId, f)).map(enrich)
-      .sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0));
-    const retainedOnly = (await loadFilteredPlayers(tournamentId, { ...filters, statuses: ["retained"] })).map(enrich);
-    const totalSoldSpend = players.reduce((s, p) => s + (p.soldPrice ?? 0), 0);
-    const totalRetainedSpend = retainedOnly.reduce((s, p) => s + (p.retainedPrice ?? 0), 0);
+    const players = (await loadFilteredPlayers(tournamentId, f))
+      .filter(p => !p.isNonPlayingMember)
+      .map(enrich)
+      .sort((a, b) => (b.acquisitionPrice ?? 0) - (a.acquisitionPrice ?? 0));
+    const retainedOnly = (await loadFilteredPlayers(tournamentId, { ...filters, statuses: ["retained"] }))
+      .filter(p => !p.isNonPlayingMember)
+      .map(enrich);
+    const totalSoldSpend = players.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
+    const totalRetainedSpend = retainedOnly.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
     const totalSquadSpend = totalSoldSpend + totalRetainedSpend;
     const avg = players.length ? totalSoldSpend / players.length : 0;
     return {
@@ -521,7 +918,7 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
         { label: "Retained Spend", value: fmtShortAmount(totalRetainedSpend, unit) },
         { label: "Total Squad Spend", value: fmtShortAmount(totalSquadSpend, unit) },
         { label: "Average Bid", value: fmtShortAmount(avg, unit) },
-        { label: "Highest Bid", value: fmtShortAmount(players[0]?.soldPrice ?? 0, unit) },
+        { label: "Highest Bid", value: fmtShortAmount(players[0]?.acquisitionPrice ?? 0, unit) },
       ],
       sections: [{ columns: getSoldPlayerColumns(unit, { hideStatus: true }), rows: players as unknown as Record<string, unknown>[] }],
     };
@@ -533,16 +930,18 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
     return {
       ...baseHeader,
       summary: [{ label: "Unsold Players", value: String(players.length) }],
-      sections: [{ columns: getMasterCatalogueColumns(unit), rows: players as unknown as Record<string, unknown>[] }],
+      sections: [{ columns: getMasterCatalogueColumns(unit, t.sport), rows: players as unknown as Record<string, unknown>[] }],
     };
   }
 
   if (typeId === "top_sold") {
     const f: Filters = { ...filters, statuses: ["sold"] };
-    const all = (await loadFilteredPlayers(tournamentId, f)).map(enrich)
-      .sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0))
+    const all = (await loadFilteredPlayers(tournamentId, f))
+      .filter(p => !p.isNonPlayingMember)
+      .map(enrich)
+      .sort((a, b) => (b.acquisitionPrice ?? 0) - (a.acquisitionPrice ?? 0))
       .slice(0, 25);
-    const totalSpend = all.reduce((s, p) => s + (p.soldPrice ?? 0), 0);
+    const totalSpend = all.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
     const avg = all.length ? totalSpend / all.length : 0;
     return {
       ...baseHeader,
@@ -550,75 +949,122 @@ async function buildReport(typeId: string, tournamentId: number, filters: Filter
         { label: "Showing", value: `Top ${all.length}` },
         { label: `Top ${all.length} Spend`, value: fmtShortAmount(totalSpend, unit) },
         { label: "Average Top Bid", value: fmtShortAmount(avg, unit) },
-        { label: "Highest Bid", value: fmtShortAmount(all[0]?.soldPrice ?? 0, unit) },
+        { label: "Highest Bid", value: fmtShortAmount(all[0]?.acquisitionPrice ?? 0, unit) },
       ],
       sections: [{ columns: getSoldPlayerColumns(unit, { hideStatus: true }), rows: all as unknown as Record<string, unknown>[] }],
     };
   }
 
   if (typeId === "team_squad") {
-    const players = (await loadFilteredPlayers(tournamentId, filters)).map(enrich);
+    const players = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true })).map(enrich);
     const sections: ReportSection[] = [];
     const teams = filters.teamIds?.length ? ctx.teams.filter(t => filters.teamIds!.includes(t.id)) : ctx.teams;
+    const isAuctionActive = t.auctionEnabled !== false;
+
     for (const team of teams) {
-      const rows = players.filter(p => p.teamId === team.id && (p.status === "sold" || p.status === "retained"));
-      if (!rows.length) continue;
-      const totalSpent = rows.reduce((s, p) => s + (p.soldPrice ?? p.retainedPrice ?? 0), 0);
+      const teamPlayers = players.filter((p) => {
+        if (p.teamId !== team.id) return false;
+        if (!isAuctionActive) return true;
+        return p.status === "sold" || p.status === "retained";
+      });
+      const playingRows = teamPlayers.filter(p => !p.isNonPlayingMember);
+      const nonPlayingRows = teamPlayers.filter(p => p.isNonPlayingMember);
+      if (!playingRows.length && !nonPlayingRows.length) continue;
+
+      const booster = ctx.boosterMap.get(team.id) ?? 0;
+      const effectivePurse = computeEffectiveCapacity(team.purse, booster);
+      const totalSpent = playingRows.reduce((s, p) => s + (p.acquisitionPrice ?? 0), 0);
+      const heading = isAuctionActive
+        ? `${team.name} (${playingRows.length} players${nonPlayingRows.length ? ` + ${nonPlayingRows.length} staff` : ""} · Spent: ${fmtShortAmount(totalSpent, unit)} · Purse: ${fmtShortAmount(effectivePurse, unit)})`
+        : `${team.name} (${playingRows.length} players${nonPlayingRows.length ? ` + ${nonPlayingRows.length} staff` : ""})`;
+
       sections.push({
-        heading: `${team.name}  (${rows.length} players · Spent: ${fmtShortAmount(totalSpent, unit)} · Purse: ${fmtShortAmount(team.purse, unit)})`,
-        columns: getSoldPlayerColumns(unit),
-        rows: rows as unknown as Record<string, unknown>[],
+        heading,
+        columns: isAuctionActive
+          ? getSoldPlayerColumns(unit)
+          : [
+              { key: "serialNo", label: "Serial #", width: 0.6, format: v => fmtText(v) },
+              { key: "name", label: "Name", width: 1.6 },
+              { key: "role", label: "Role", width: 1, format: v => fmtText(v).replace(/_/g, " ") },
+              { key: "playerTagLabel", label: "Tag", width: 0.9, format: v => fmtText(v) },
+              { key: "city", label: "City", width: 1.1, format: v => fmtText(v) },
+              { key: "mobileNumber", label: "Mobile", width: 1.2, format: v => fmtText(v) },
+            ],
+        rows: [...playingRows, ...nonPlayingRows] as unknown as Record<string, unknown>[],
       });
     }
-    return { ...baseHeader, summary: [{ label: "Teams", value: String(sections.length) }], sections };
+    return {
+      ...baseHeader,
+      summary: [
+        { label: "Teams", value: String(sections.length) },
+        { label: "Total Players", value: String(sections.reduce((s, sec) => s + sec.rows.length, 0)) },
+      ],
+      sections,
+    };
   }
 
   if (typeId === "team_purse") {
-    const filteredPlayers = await loadFilteredPlayers(tournamentId, filters);
+    const filteredPlayers = await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true });
     const counts = new Map<number, number>();
     const spentByTeam = new Map<number, number>();
     for (const p of filteredPlayers) {
-      if (p.teamId && (p.status === "sold" || p.status === "retained")) {
+      if (p.teamId && !p.isNonPlayingMember && (p.status === "sold" || p.status === "retained")) {
         counts.set(p.teamId, (counts.get(p.teamId) ?? 0) + 1);
-        const amt = p.soldPrice ?? p.retainedPrice ?? 0;
+        const amt = resolveAcquisitionPrice(p) ?? 0;
         spentByTeam.set(p.teamId, (spentByTeam.get(p.teamId) ?? 0) + amt);
       }
     }
     const teamScope = filters.teamIds?.length ? ctx.teams.filter(t => filters.teamIds!.includes(t.id)) : ctx.teams;
-    const filtersNarrowSpend = !!(filters.categoryIds?.length || filters.statuses?.length || filters.roles?.length || filters.cities?.length || filters.search || filters.minPrice != null || filters.maxPrice != null);
-    const rows = teamScope.map(t => {
-      const used = filtersNarrowSpend ? (spentByTeam.get(t.id) ?? 0) : t.purseUsed;
+    const anyBooster = teamScope.some(team => (ctx.boosterMap.get(team.id) ?? 0) > 0);
+    const filtersNarrowSpend = !!(
+      filters.categoryIds?.length ||
+      filters.statuses?.length ||
+      filters.roles?.length ||
+      filters.cities?.length ||
+      filters.genders?.length ||
+      filters.playerTags?.length ||
+      filters.search ||
+      filters.minPrice != null ||
+      filters.maxPrice != null
+    );
+    const rows = teamScope.map(team => {
+      const boosterAmount = ctx.boosterMap.get(team.id) ?? 0;
+      const effectivePurse = computeEffectiveCapacity(team.purse, boosterAmount);
+      const used = filtersNarrowSpend ? (spentByTeam.get(team.id) ?? 0) : team.purseUsed;
       return {
-        name: t.name,
-        shortCode: t.shortCode,
-        playerCount: counts.get(t.id) ?? 0,
-        purse: t.purse,
+        name: team.name,
+        shortCode: team.shortCode,
+        playerCount: counts.get(team.id) ?? 0,
+        purse: team.purse,
+        boosterAmount,
+        effectivePurse,
         purseUsed: used,
-        purseRemaining: t.purse - used,
-        utilization: t.purse > 0 ? (used / t.purse) * 100 : 0,
+        purseRemaining: effectivePurse - used,
+        utilization: effectivePurse > 0 ? (used / effectivePurse) * 100 : 0,
       };
     }).sort((a, b) => b.purseUsed - a.purseUsed);
     const totalSpent = rows.reduce((s, r) => s + r.purseUsed, 0);
-    const totalPurse = rows.reduce((s, r) => s + r.purse, 0);
+    const totalPurse = rows.reduce((s, r) => s + r.effectivePurse, 0);
     return {
       ...baseHeader,
       summary: [
         { label: "Teams", value: String(rows.length) },
-        { label: "Total Purse", value: fmtShortAmount(totalPurse, unit) },
+        { label: "Total Capacity", value: fmtShortAmount(totalPurse, unit) },
         { label: "Total Spent", value: fmtShortAmount(totalSpent, unit) },
         { label: "Remaining", value: fmtShortAmount(totalPurse - totalSpent, unit) },
       ],
-      sections: [{ columns: getTeamPurseColumns(unit), rows: rows as unknown as Record<string, unknown>[] }],
+      sections: [{ columns: getTeamPurseColumns(unit, anyBooster), rows: rows as unknown as Record<string, unknown>[] }],
     };
   }
 
   if (typeId === "financial_summary") {
-    const allPlayers = await loadFilteredPlayers(tournamentId, filters);
+    const allPlayers = (await loadFilteredPlayers(tournamentId, filters, { excludeWithdrawnByDefault: true }))
+      .filter(p => !p.isNonPlayingMember);
     const sold = allPlayers.filter(p => p.status === "sold");
     const unsold = allPlayers.filter(p => p.status === "unsold");
     const retained = allPlayers.filter(p => p.status === "retained");
     const totalSoldSpend = sold.reduce((s, p) => s + (p.soldPrice ?? 0), 0);
-    const totalRetainedSpend = retained.reduce((s, p) => s + (p.retainedPrice ?? 0), 0);
+    const totalRetainedSpend = retained.reduce((s, p) => s + resolveRetainedSpend(p), 0);
     const totalSpend = totalSoldSpend + totalRetainedSpend;
     const avg = sold.length ? totalSoldSpend / sold.length : 0;
     const sortedSold = [...sold].sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0));
@@ -840,7 +1286,7 @@ async function renderExcel(report: ReportData, res: Response, branding: Branding
         const cell = r.getCell(colIdx + 2);
 
         // Numeric money fields
-        if (["basePrice", "soldPrice", "retainedPrice", "purse", "purseUsed", "purseRemaining"].includes(c.key)) {
+        if (["basePrice", "soldPrice", "retainedPrice", "acquisitionPrice", "purse", "boosterAmount", "effectivePurse", "purseUsed", "purseRemaining"].includes(c.key)) {
           if (raw !== null && raw !== undefined && !Number.isNaN(Number(raw))) {
             cell.value = Number(raw);
             if (report.auctionUnit === "rupee") {
@@ -858,7 +1304,7 @@ async function renderExcel(report: ReportData, res: Response, branding: Branding
           } else {
             cell.value = "";
           }
-        } else if (c.key === "playerCount" || c.key === "serialNo") {
+        } else if (c.key === "playerCount" || c.key === "serialNo" || c.key === "count") {
           if (raw !== null && raw !== undefined && !Number.isNaN(Number(raw))) {
             cell.value = Number(raw);
             cell.numFmt = "#,##0";
@@ -954,16 +1400,26 @@ router.get("/auth/admin/reports/:tournamentId/context", requireReportAuth, heavy
   if (!(await verifyReportAccess(req, res, tournamentId))) return;
   const ctx = await loadContext(tournamentId);
   if (!ctx) { res.status(404).json({ error: "Tournament not found" }); return; }
-  // distinct roles + cities for filter dropdowns
+  // distinct roles, cities, sizes, genders, tags for filter dropdowns
   const allPlayers = await db.select().from(playersTable).where(eq(playersTable.tournamentId, tournamentId));
   const roles = [...new Set(allPlayers.map(p => p.role).filter((r): r is string => !!r))].sort();
   const cities = [...new Set(allPlayers.map(p => p.city).filter((c): c is string => !!c))].sort();
-  const jerseySizes = [...new Set(allPlayers.map(p => p.jerseySize).filter((s): s is string => !!s))]
+  const genders = [...new Set(allPlayers.map(p => p.gender).filter((g): g is string => !!g))].sort();
+  const playerTags = [...new Set(allPlayers.map(p => p.playerTag).filter((t): t is string => !!t))].sort();
+  const jerseySizes = [...new Set(allPlayers.map(p => p.jerseySize ? (normalizeJerseySize(p.jerseySize) ?? p.jerseySize.trim()) : null).filter((s): s is string => !!s))]
     .sort((a, b) => {
       const ai = JERSEY_SIZE_VALUES.indexOf(a as typeof JERSEY_SIZE_VALUES[number]);
       const bi = JERSEY_SIZE_VALUES.indexOf(b as typeof JERSEY_SIZE_VALUES[number]);
       return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
     });
+  const lowerSizes = [...new Set(allPlayers.map(p => p.lowerSize ? (normalizeLowerSize(p.lowerSize) ?? p.lowerSize.trim()) : null).filter((s): s is string => !!s))]
+    .sort((a, b) => {
+      const ai = LOWER_SIZE_VALUES.indexOf(a as typeof LOWER_SIZE_VALUES[number]);
+      const bi = LOWER_SIZE_VALUES.indexOf(b as typeof LOWER_SIZE_VALUES[number]);
+      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    });
+  const regVisibility = resolveRegistrationFieldVisibilityFromTournament(ctx.tournament);
+  const anyHasLowerSize = allPlayers.some(p => Boolean(p.lowerSize?.trim()));
   res.json({
     tournament: {
       id: ctx.tournament.id,
@@ -973,13 +1429,23 @@ router.get("/auth/admin/reports/:tournamentId/context", requireReportAuth, heavy
       season: ctx.tournament.season ?? null,
       city: ctx.tournament.city ?? null,
       auctionUnit: ctx.tournament.auctionUnit ?? "points",
+      auctionEnabled: ctx.tournament.auctionEnabled !== false,
+      scoringEnabled: ctx.tournament.scoringEnabled === true,
+      enableRegistrationPayment: ctx.tournament.enableRegistrationPayment === true,
+      bidValueMode: ctx.tournament.bidValueMode ?? "system",
+      matchDates: ctx.tournament.matchDates ?? null,
+      hasLowerSizeConfigured: regVisibility.lowerSize || anyHasLowerSize,
     },
     teams: ctx.teams.map(t => ({ id: t.id, name: t.name, shortCode: t.shortCode, color: t.color })),
     categories: ctx.categories.map(c => ({ id: c.id, name: c.name, colorCode: c.colorCode })),
     roles,
     cities,
+    genders,
+    playerTags,
     jerseySizes,
     jerseySizeOptions: [...JERSEY_SIZE_VALUES],
+    lowerSizes,
+    lowerSizeOptions: [...LOWER_SIZE_VALUES],
     playerCount: allPlayers.length,
   });
 });

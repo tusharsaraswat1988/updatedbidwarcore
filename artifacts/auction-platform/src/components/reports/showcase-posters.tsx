@@ -1195,7 +1195,7 @@ export function Top5ShowcasePoster({
                 >
                   {p.photoUrl ? (
                     <img
-                      src={cldUrl(p.photoUrl as string, isHero ? "soldCard" : "avatar")}
+                      src={cldUrl(p.photoUrl as string, "soldCard")}
                       alt={playerName}
                       crossOrigin="anonymous"
                       style={{
@@ -1393,10 +1393,11 @@ export function Top5ShowcasePoster({
                   </div>
 
                   <div
+                    data-testid={`top5-rank-badge-${rank}`}
                     style={{
                       position: "absolute",
                       top: "-9px",
-                      [isFlipped ? "right" : "left"]: "8px",
+                      [isFlipped ? "right" : "left"]: isHero ? "118px" : "104px",
                       background: isHero ? "#FFFFFF" : "#BFFF00",
                       color: "#050814",
                       fontFamily: HEADLINE_FONT_STACK,

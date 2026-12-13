@@ -12,6 +12,7 @@ import { canAccessPrivateTournamentData } from "../middleware/require-organizer"
 import { brandingService } from "../lib/branding-service.js";
 import { drawPdfPageWatermark, fetchImageBuffer } from "../lib/pdf-branding.js";
 import { jerseySizeLabel } from "@workspace/api-base/jersey-size";
+import { lowerSizeLabel } from "@workspace/api-base/lower-size";
 
 function playerAcquisitionAmount(p: {
   status: string;
@@ -122,6 +123,8 @@ router.get("/tournaments/:tournamentId/team-reports/:teamId", async (req: Reques
     email: p.email ?? null,
     jerseyNumber: p.jerseyNumber ?? null,
     jerseySize: p.jerseySize ?? null,
+    lowerSize: p.lowerSize ?? null,
+    playerTag: p.playerTag ?? null,
     categoryId: p.categoryId ?? null,
     categoryName: p.categoryId ? (catMap.get(p.categoryId)?.name ?? null) : null,
     categoryColor: p.categoryId ? (catMap.get(p.categoryId)?.colorCode ?? null) : null,
@@ -242,7 +245,7 @@ router.post("/tournaments/:tournamentId/team-reports/:teamId/pdf", async (req: R
 
   type EnrichedPlayer = {
     id: number; serialNo: number; name: string; role: string | null; city: string | null; age: number | null;
-    mobileNumber: string | null; email: string | null; jerseyNumber: string | null; jerseySize: string | null; categoryName: string | null;
+    mobileNumber: string | null; email: string | null; jerseyNumber: string | null; jerseySize: string | null; lowerSize: string | null; playerTag: string | null; categoryName: string | null;
     basePrice: number;
     soldPrice: number | null; retainedPrice: number | null; status: string; isNonPlayingMember: boolean;
   };
@@ -250,6 +253,7 @@ router.post("/tournaments/:tournamentId/team-reports/:teamId/pdf", async (req: R
   const enrich = (p: typeof playersTable.$inferSelect): EnrichedPlayer => ({
     id: p.id, serialNo: p.serialNo, name: p.name, role: p.role ?? null, city: p.city ?? null, age: p.age ?? null,
     mobileNumber: p.mobileNumber || null, email: p.email ?? null, jerseyNumber: p.jerseyNumber ?? null, jerseySize: p.jerseySize ?? null,
+    lowerSize: p.lowerSize ?? null, playerTag: p.playerTag ?? null,
     categoryName: p.categoryId ? (catMap.get(p.categoryId)?.name ?? null) : null,
     basePrice: p.basePrice,
     soldPrice: p.soldPrice ?? null, retainedPrice: p.retainedPrice ?? null,
@@ -281,6 +285,7 @@ router.post("/tournaments/:tournamentId/team-reports/:teamId/pdf", async (req: R
     { key: "role", label: "Role" },
     { key: "jerseyNumber", label: "Jersey No." },
     { key: "jerseySize", label: "Jersey Size" },
+    { key: "lowerSize", label: "Lower Size" },
     { key: "status", label: "Type" },
     { key: "remainingBalance", label: "Balance" },
   ].filter(c => selectedCols.includes(c.key));
@@ -401,6 +406,7 @@ router.post("/tournaments/:tournamentId/team-reports/:teamId/pdf", async (req: R
     role: { label: "Role", width: 0.9, get: (p) => p.role?.replace(/_/g, " ") || "-" },
     jerseyNumber: { label: "Jersey", width: 0.55, get: (p) => p.jerseyNumber || "-" },
     jerseySize: { label: "Size", width: 1.45, get: (p) => p.jerseySize ? jerseySizeLabel(p.jerseySize) : "-" },
+    lowerSize: { label: "Lower", width: 0.7, get: (p) => p.lowerSize ? (lowerSizeLabel(p.lowerSize) || p.lowerSize) : "-" },
     status: { label: "Type", width: 0.7, get: (p) => p.status === "retained" ? "Retained" : (isCompleted ? "Acquired" : "Pre-Sold") },
     remainingBalance: { label: "Balance", width: 0.95, get: (_p, balance) => fmtShort(balance, unit, true) },
   };

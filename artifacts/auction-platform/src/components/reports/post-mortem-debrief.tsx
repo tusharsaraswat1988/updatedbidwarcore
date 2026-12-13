@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { formatShortIndianRupee } from "@/lib/format";
+import { formatShortIndianRupee, normalizeAuctionUnit } from "@/lib/format";
 
 export interface MoneyballTeamEfficiency {
   teamId: number;
@@ -109,6 +109,7 @@ export interface PostMortemReport {
   tournamentName: string;
   sport: string;
   status: string;
+  auctionUnit?: "rupee" | "points";
   generatedAt: string;
   moneyballIndex: MoneyballTeamEfficiency[];
   marketOverview: TournamentMarketOverview;
@@ -131,7 +132,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"moneyball" | "highlights" | "categories">("moneyball");
-  const [downloading, setDownloading] = useState<"csv" | "pdf" | "json" | null>(null);
+  const [downloading, setDownloading] = useState<"csv" | "xlsx" | "pdf" | "json" | null>(null);
 
   const fetchDebrief = useCallback(async () => {
     if (!tournamentId) return;
@@ -166,7 +167,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
     fetchDebrief();
   }, [fetchDebrief]);
 
-  const handleDownload = async (format: "csv" | "pdf" | "json") => {
+  const handleDownload = async (format: "csv" | "xlsx" | "pdf" | "json") => {
     if (!tournamentId) return;
     setDownloading(format);
     try {
@@ -240,6 +241,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
 
   const { marketOverview, moneyballIndex, highlights } = report;
   const isLivePreview = report.status !== "completed";
+  const unit = normalizeAuctionUnit(report.auctionUnit);
 
   return (
     <div
@@ -305,6 +307,17 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
           <Button
             size="sm"
             variant="outline"
+            className="h-8 text-xs gap-1.5 hidden sm:flex border-border"
+            onClick={() => handleDownload("xlsx")}
+            disabled={downloading !== null}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+            {downloading === "xlsx" ? "Exporting…" : "Excel"}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
             className="h-8 text-xs gap-1.5 hidden md:flex border-border"
             onClick={() => handleDownload("pdf")}
             disabled={downloading !== null}
@@ -322,7 +335,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
             <Wallet className="w-3.5 h-3.5 text-blue-500" /> Total Market Turnover
           </span>
           <p className="text-lg sm:text-xl font-bold text-foreground">
-            {formatShortIndianRupee(marketOverview.totalTurnover)}
+            {formatShortIndianRupee(marketOverview.totalTurnover, unit)}
           </p>
           <p className="text-[10px] text-muted-foreground">
             Across {marketOverview.soldCount} concluded sales
@@ -356,7 +369,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
             <Users className="w-3.5 h-3.5 text-purple-500" /> Market Cost / Player
           </span>
           <p className="text-lg sm:text-xl font-bold text-foreground">
-            {formatShortIndianRupee(marketOverview.tournamentAvgCostPerPlayer)}
+            {formatShortIndianRupee(marketOverview.tournamentAvgCostPerPlayer, unit)}
           </p>
           <p className="text-[10px] text-muted-foreground">Benchmark player average</p>
         </div>
@@ -513,16 +526,16 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
 
                       <td className="py-3 px-3">
                         <div className="font-mono text-xs text-foreground">
-                          {formatShortIndianRupee(team.totalSpent)}
+                          {formatShortIndianRupee(team.totalSpent, unit)}
                         </div>
                         <div className="text-[10px] text-muted-foreground">
-                          {formatShortIndianRupee(team.remainingPurse)} left
+                          {formatShortIndianRupee(team.remainingPurse, unit)} left
                         </div>
                       </td>
 
                       <td className="py-3 px-3">
                         <div className="font-mono text-xs font-semibold text-foreground">
-                          {formatShortIndianRupee(team.costPerPlayer)}
+                          {formatShortIndianRupee(team.costPerPlayer, unit)}
                         </div>
                         {team.playersBought > 0 && varianceBadge}
                       </td>
@@ -604,10 +617,10 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
                       </div>
                       <div className="text-right">
                         <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400">
-                          {formatShortIndianRupee(b.finalAmount)}
+                          {formatShortIndianRupee(b.finalAmount, unit)}
                         </span>
                         <p className="text-[10px] text-muted-foreground">
-                          Base: {formatShortIndianRupee(b.basePrice)}
+                          Base: {formatShortIndianRupee(b.basePrice, unit)}
                         </p>
                       </div>
                     </div>
@@ -657,10 +670,10 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
                       </div>
                       <div className="text-right">
                         <span className="text-xs font-bold font-mono text-rose-700 dark:text-rose-400">
-                          {formatShortIndianRupee(w.finalAmount)}
+                          {formatShortIndianRupee(w.finalAmount, unit)}
                         </span>
                         <p className="text-[10px] text-muted-foreground">
-                          +{formatShortIndianRupee(w.escalation)} above base
+                          +{formatShortIndianRupee(w.escalation, unit)} above base
                         </p>
                       </div>
                     </div>
@@ -714,8 +727,8 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
                       <td className="py-2.5 px-3 font-mono">{cat.lotCount}</td>
                       <td className="py-2.5 px-3 font-mono text-emerald-600 font-semibold">{cat.soldCount}</td>
                       <td className="py-2.5 px-3 font-mono text-rose-600">{cat.unsoldCount}</td>
-                      <td className="py-2.5 px-3 font-mono">{formatShortIndianRupee(cat.totalSpent)}</td>
-                      <td className="py-2.5 px-3 font-mono">{formatShortIndianRupee(cat.averageSoldPrice)}</td>
+                      <td className="py-2.5 px-3 font-mono">{formatShortIndianRupee(cat.totalSpent, unit)}</td>
+                      <td className="py-2.5 px-3 font-mono">{formatShortIndianRupee(cat.averageSoldPrice, unit)}</td>
                       <td className="py-2.5 px-3 font-mono font-bold text-right text-amber-600">
                         +{cat.inflationPct}%
                       </td>
@@ -759,7 +772,7 @@ export function PostMortemDebrief({ tournamentId, className = "", embedded = fal
                     <div className="text-xs text-muted-foreground">
                       Unallocated Reserve Value:{" "}
                       <strong className="text-foreground font-mono">
-                        {formatShortIndianRupee(u.totalBasePrice)}
+                        {formatShortIndianRupee(u.totalBasePrice, unit)}
                       </strong>
                     </div>
 

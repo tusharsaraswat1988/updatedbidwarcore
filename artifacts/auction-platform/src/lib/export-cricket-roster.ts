@@ -1,5 +1,42 @@
 import type { Player, Team } from "@workspace/api-client-react";
 import { formatPlayerGender } from "@/components/player-gender-select";
+import { jerseySizeLabel } from "@workspace/api-base/jersey-size";
+import { lowerSizeLabel } from "@workspace/api-base/lower-size";
+
+type PlayerWithCricketIntel = Player & {
+  canBat?: boolean | null;
+  canBowl?: boolean | null;
+  canKeep?: boolean | null;
+  battingHand?: string | null;
+  battingSpecialization?: string | null;
+  bowlingArm?: string | null;
+  bowlingSpecialization?: string | null;
+  lowerSize?: string | null;
+};
+
+function resolveBattingDisplay(p: PlayerWithCricketIntel): string {
+  const parts = [p.battingHand, p.battingSpecialization].filter(Boolean);
+  if (parts.length > 0) return parts.join(" · ");
+  if (p.battingStyle) return p.battingStyle;
+  if (p.canBat) return "Batsman";
+  return "—";
+}
+
+function resolveBowlingDisplay(p: PlayerWithCricketIntel): string {
+  const parts = [p.bowlingArm, p.bowlingSpecialization].filter(Boolean);
+  if (parts.length > 0) return parts.join(" · ");
+  if (p.bowlingStyle) return p.bowlingStyle;
+  if (p.canBowl) return "Bowler";
+  return "—";
+}
+
+function resolveCapabilitiesDisplay(p: PlayerWithCricketIntel): string {
+  const caps: string[] = [];
+  if (p.canBat) caps.push("Bat");
+  if (p.canBowl) caps.push("Bowl");
+  if (p.canKeep) caps.push("WK");
+  return caps.length > 0 ? caps.join(" / ") : "—";
+}
 
 export type ExportRosterFormat = "excel" | "pdf";
 export type ExportRosterScope = "all" | "multi-sheet" | number;
@@ -45,7 +82,7 @@ export function orderPlayersByTeam(players: Player[], teams: Team[]): Player[] {
 }
 
 function buildPlayerRow(
-  p: Player,
+  p: PlayerWithCricketIntel,
   teamName: string,
   categoriesMap: Map<number, string>,
   index: number,
@@ -56,8 +93,11 @@ function buildPlayerRow(
     "Player Name": p.name || "",
     Team: teamName,
     Role: p.role || "—",
-    "Batting Style": p.battingStyle || "—",
-    "Bowling Style": p.bowlingStyle || "—",
+    Capabilities: resolveCapabilitiesDisplay(p),
+    "Batting Profile": resolveBattingDisplay(p),
+    "Bowling Profile": resolveBowlingDisplay(p),
+    "Jersey Size": p.jerseySize ? jerseySizeLabel(p.jerseySize) : "—",
+    "Lower Size": p.lowerSize ? (lowerSizeLabel(p.lowerSize) || p.lowerSize) : "—",
     Mobile: p.mobileNumber || "—",
     City: p.city || "—",
     Gender: p.gender ? formatPlayerGender(p.gender) : "—",
@@ -90,8 +130,11 @@ export async function exportCricketRosterToExcel({
     { wch: 26 }, // Player Name
     { wch: 22 }, // Team
     { wch: 18 }, // Role
-    { wch: 18 }, // Batting Style
-    { wch: 20 }, // Bowling Style
+    { wch: 16 }, // Capabilities
+    { wch: 22 }, // Batting Profile
+    { wch: 22 }, // Bowling Profile
+    { wch: 16 }, // Jersey Size
+    { wch: 12 }, // Lower Size
     { wch: 15 }, // Mobile
     { wch: 15 }, // City
     { wch: 12 }, // Gender
@@ -277,7 +320,7 @@ export async function exportCricketRosterToPdf({
     drawTableHeader();
   }
 
-  function drawPlayerRow(p: Player, idx: number) {
+  function drawPlayerRow(p: PlayerWithCricketIntel, idx: number) {
     const rowHeight = 6.2;
     if (currentY + rowHeight > bottomLimit) {
       doc.addPage();
@@ -304,8 +347,8 @@ export async function exportCricketRosterToPdf({
       String(p.serialNo ?? (idx + 1)),
       p.jerseyNumber ? `${p.name} (#${p.jerseyNumber})` : (p.name || "—"),
       p.role || "—",
-      p.battingStyle || "—",
-      p.bowlingStyle || "—",
+      resolveBattingDisplay(p),
+      resolveBowlingDisplay(p),
       p.mobileNumber || "—",
     ];
 

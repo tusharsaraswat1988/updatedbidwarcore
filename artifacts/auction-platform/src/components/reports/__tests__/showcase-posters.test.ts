@@ -65,6 +65,8 @@ describe("Broadcast Showcase Posters (Top 5 & Team-Wise Squad)", () => {
       expect(showcaseSrc).toContain("rosterCardEven");
       expect(showcaseSrc).toContain("rosterCardOdd");
       expect(showcaseSrc).toContain("squadBackdropGradient");
+      expect(showcaseSrc).toContain('top5-rank-badge-${rank}');
+      expect(showcaseSrc).toContain('isHero ? "118px" : "104px"');
       expect(showcaseSrc).not.toContain("OFFICIAL AUCTION PARTNER");
       expect(showcaseSrc).not.toContain("AUCTION HIGHLIGHTS");
       expect(showcaseSrc).not.toContain("OFFICIAL SQUAD");

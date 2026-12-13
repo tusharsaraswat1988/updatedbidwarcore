@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import PDFDocument from "pdfkit";
+import ExcelJS from "exceljs";
 import { pool } from "@workspace/db";
 
 export interface MoneyballTeamEfficiency {
@@ -106,6 +107,7 @@ export interface PostMortemReport {
   tournamentName: string;
   sport: string;
   status: string;
+  auctionUnit?: "rupee" | "points";
   generatedAt: string;
   moneyballIndex: MoneyballTeamEfficiency[];
   marketOverview: TournamentMarketOverview;
@@ -121,13 +123,15 @@ function csvEscape(val: unknown): string {
   return s;
 }
 
-function formatInr(val: number): string {
-  if (isNaN(val) || val == null) return "Rs. 0";
-  if (val < 0) return `-${formatInr(-val)}`;
-  if (val >= 10_000_000) return `Rs. ${(val / 10_000_000).toFixed(2)} Cr`;
-  if (val >= 100_000) return `Rs. ${(val / 100_000).toFixed(2)} L`;
-  if (val >= 1_000) return `Rs. ${(val / 1_000).toFixed(0)} K`;
-  return `Rs. ${val.toLocaleString("en-IN")}`;
+function formatInr(val: number, unit: "rupee" | "points" = "rupee"): string {
+  if (isNaN(val) || val == null) return unit === "rupee" ? "Rs. 0" : "0 Pt.";
+  if (val < 0) return `-${formatInr(-val, unit)}`;
+  const prefix = unit === "rupee" ? "Rs. " : "";
+  const suffix = unit === "points" ? " Pt." : "";
+  if (val >= 10_000_000) return `${prefix}${(val / 10_000_000).toFixed(2)} Cr${suffix}`;
+  if (val >= 100_000) return `${prefix}${(val / 100_000).toFixed(2)} L${suffix}`;
+  if (val >= 1_000) return `${prefix}${(val / 1_000).toFixed(0)} K${suffix}`;
+  return `${prefix}${val.toLocaleString("en-IN")}${suffix}`;
 }
 
 function cleanPdfText(val: unknown): string {
@@ -145,7 +149,7 @@ function cleanPdfText(val: unknown): string {
 export async function computePostMortemReport(tournamentId: number): Promise<PostMortemReport> {
   // 1. Fetch tournament metadata and settings
   const tourneyRes = await pool.query(
-    `SELECT id, name, sport, status, base_purse, min_bid, minimum_squad_size, maximum_squad_size
+    `SELECT id, name, sport, status, auction_unit, base_purse, min_bid, minimum_squad_size, maximum_squad_size
      FROM tournaments WHERE id = $1`,
     [tournamentId],
   );
@@ -153,6 +157,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     throw new Error("Tournament not found");
   }
   const tournament = tourneyRes.rows[0];
+  const auctionUnit: "rupee" | "points" = tournament.auction_unit === "rupee" ? "rupee" : "points";
   const targetSquadSize = Math.max(1, tournament.minimum_squad_size || tournament.maximum_squad_size || 11);
   const basePurse = Number(tournament.base_purse) || 0;
 
@@ -207,13 +212,15 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     const playersFallbackRes = await pool.query(
       `SELECT p.id AS player_id, p.name AS player_name, p.role AS player_role,
               p.category_id, c.name AS category_name, c.color_code,
-              p.base_price, p.buy_price AS final_amount, p.status AS outcome,
+              p.base_price, COALESCE(p.sold_price, p.retained_price, 0) AS final_amount, p.status AS outcome,
               p.team_id AS sold_to_team_id, t.name AS sold_to_team_name,
               0 AS total_bids
        FROM players p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN teams t ON t.id = p.team_id
        WHERE p.tournament_id = $1
+         AND COALESCE(p.is_non_playing_member, false) = false
+         AND p.status != 'withdrawn'
        ORDER BY p.id ASC`,
       [tournamentId],
     );
@@ -274,7 +281,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     };
   });
 
-  const soldLots = normalizedPlayers.filter((p) => p.outcome === "sold");
+  const soldLots = normalizedPlayers.filter((p) => p.outcome === "sold" || p.outcome === "retained");
   const unsoldLots = normalizedPlayers.filter((p) => p.outcome === "unsold");
 
   const totalTurnover = soldLots.reduce((sum, p) => sum + p.finalAmount, 0);
@@ -577,6 +584,7 @@ export async function computePostMortemReport(tournamentId: number): Promise<Pos
     tournamentName: tournament.name,
     sport: tournament.sport,
     status: tournament.status,
+    auctionUnit,
     generatedAt: new Date().toISOString(),
     moneyballIndex: teamEfficiencies,
     marketOverview: {
@@ -822,9 +830,76 @@ export function generatePostMortemCsv(report: PostMortemReport): string {
 }
 
 /**
+ * Generates an executive Excel (.xlsx) workbook and streams it to the response.
+ */
+export async function streamPostMortemXlsx(report: PostMortemReport, res: Response): Promise<void> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "BidWar Intelligence Engine";
+  wb.created = new Date();
+  const unit: "rupee" | "points" = report.auctionUnit === "rupee" ? "rupee" : "points";
+  const moneyFmt = unit === "rupee" ? "[$₹-4009]#,##,##0" : '#,##,##0 "Pt."';
+
+  const summarySheet = wb.addWorksheet("Summary");
+  summarySheet.addRow([`${report.tournamentName} — Moneyball & Post-Auction Debrief`]);
+  summarySheet.getRow(1).font = { bold: true, size: 13 };
+  summarySheet.addRow(["Generated At", report.generatedAt]);
+  summarySheet.addRow(["Status", report.status]);
+  summarySheet.addRow(["Unit", unit === "rupee" ? "INR (₹)" : "Points (Pt.)"]);
+  summarySheet.addRow([]);
+  summarySheet.addRow(["Metric", "Value"]);
+  summarySheet.getRow(6).font = { bold: true };
+  summarySheet.addRow(["Total Turnover", report.marketOverview.totalTurnover]).getCell(2).numFmt = moneyFmt;
+  summarySheet.addRow(["Average Inflation %", report.marketOverview.averageInflationPct / 100]).getCell(2).numFmt = "0.0%";
+  summarySheet.addRow(["Clearance Ratio", report.marketOverview.soldRatio]).getCell(2).numFmt = "0.0%";
+  summarySheet.addRow(["Avg Cost / Player", report.marketOverview.tournamentAvgCostPerPlayer]).getCell(2).numFmt = moneyFmt;
+  summarySheet.getColumn(1).width = 26;
+  summarySheet.getColumn(2).width = 24;
+
+  const lbSheet = wb.addWorksheet("Moneyball Index");
+  lbSheet.addRow(["Rank", "Team", "Code", "Starting Purse", "Total Spent", "Remaining", "Bought", "Target", "Completion %", "Cost / Player", "Budget Deployed %", "Score"]);
+  lbSheet.getRow(1).font = { bold: true };
+  for (const t of report.moneyballIndex) {
+    const r = lbSheet.addRow([
+      t.rank,
+      t.teamName,
+      t.shortCode,
+      t.startingPurse,
+      t.totalSpent,
+      t.remainingPurse,
+      t.playersBought,
+      t.targetSquadSize,
+      t.squadCompletionRate,
+      t.costPerPlayer,
+      t.budgetDeploymentRate,
+      t.efficiencyScore,
+    ]);
+    [4, 5, 6, 10].forEach(c => { r.getCell(c).numFmt = moneyFmt; });
+    [9, 11].forEach(c => { r.getCell(c).numFmt = "0.0%"; });
+  }
+  lbSheet.columns.forEach(c => { c.width = 16; });
+
+  const catSheet = wb.addWorksheet("Category Inflation");
+  catSheet.addRow(["Category", "Lots", "Sold", "Unsold", "Total Spent", "Avg Base", "Avg Sold", "Inflation %"]);
+  catSheet.getRow(1).font = { bold: true };
+  for (const c of report.marketOverview.categoryBreakdown) {
+    const r = catSheet.addRow([c.categoryName, c.lotCount, c.soldCount, c.unsoldCount, c.totalSpent, c.averageBasePrice, c.averageSoldPrice, c.inflationPct / 100]);
+    [5, 6, 7].forEach(idx => { r.getCell(idx).numFmt = moneyFmt; });
+    r.getCell(8).numFmt = "0.0%";
+  }
+  catSheet.columns.forEach(c => { c.width = 18; });
+
+  const filename = `post-mortem-${report.tournamentId}-${Date.now()}.xlsx`;
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  await wb.xlsx.write(res);
+  res.end();
+}
+
+/**
  * Generates an executive PDF report and streams it to the response.
  */
 export async function streamPostMortemPdf(report: PostMortemReport, res: Response): Promise<void> {
+  const unit: "rupee" | "points" = report.auctionUnit === "rupee" ? "rupee" : "points";
   const doc = new PDFDocument({ size: "A4", margin: 36 });
   const filename = `post-mortem-${report.tournamentId}-${Date.now()}.pdf`;
 
@@ -851,7 +926,7 @@ export async function streamPostMortemPdf(report: PostMortemReport, res: Respons
   const kpiY = startY + 24;
 
   doc.font("Helvetica").fontSize(8).fillColor("#64748b").text("TOTAL TURNOVER", 46, kpiY);
-  doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(formatInr(report.marketOverview.totalTurnover), 46, kpiY + 11);
+  doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(formatInr(report.marketOverview.totalTurnover, unit), 46, kpiY + 11);
 
   doc.font("Helvetica").fontSize(8).fillColor("#64748b").text("AVG INFLATION", 46 + colW, kpiY);
   doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(`+${report.marketOverview.averageInflationPct}%`, 46 + colW, kpiY + 11);
@@ -860,7 +935,7 @@ export async function streamPostMortemPdf(report: PostMortemReport, res: Respons
   doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(`${(report.marketOverview.soldRatio * 100).toFixed(1)}% (${report.marketOverview.soldCount}/${report.marketOverview.lotCount})`, 46 + colW * 2, kpiY + 11);
 
   doc.font("Helvetica").fontSize(8).fillColor("#64748b").text("AVG COST / PLAYER", 46 + colW * 3, kpiY);
-  doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(formatInr(report.marketOverview.tournamentAvgCostPerPlayer), 46 + colW * 3, kpiY + 11);
+  doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text(formatInr(report.marketOverview.tournamentAvgCostPerPlayer, unit), 46 + colW * 3, kpiY + 11);
 
   doc.y = startY + 74;
 
@@ -904,9 +979,9 @@ export async function streamPostMortemPdf(report: PostMortemReport, res: Respons
       doc.text(`#${t.rank}`, 42, curY + 2);
       const cleanTeam = cleanPdfText(`${t.teamName} (${t.shortCode})`);
       doc.font("Helvetica").text(cleanTeam, 80, curY + 2, { width: 115, ellipsis: true });
-      doc.text(`${formatInr(t.totalSpent)} / ${formatInr(t.startingPurse)}`, 200, curY + 2);
+      doc.text(`${formatInr(t.totalSpent, unit)} / ${formatInr(t.startingPurse, unit)}`, 200, curY + 2);
       doc.text(`${t.playersBought}/${t.targetSquadSize} (${(t.squadCompletionRate * 100).toFixed(0)}%)`, 320, curY + 2);
-      doc.text(`${formatInr(t.costPerPlayer)}`, 390, curY + 2);
+      doc.text(`${formatInr(t.costPerPlayer, unit)}`, 390, curY + 2);
 
       const scoreColor = t.efficiencyScore >= 80 ? "#16a34a" : t.efficiencyScore >= 60 ? "#d97706" : "#dc2626";
       doc.fillColor(scoreColor).font("Helvetica-Bold").text(`${t.efficiencyScore}/100`, 495, curY + 2);
@@ -937,7 +1012,7 @@ export async function streamPostMortemPdf(report: PostMortemReport, res: Respons
       const pRole = cleanPdfText(b.role || "Player");
       const tName = cleanPdfText(b.teamName || "Unassigned");
       doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(8.5).text(`• ${pName} (${pRole}) — ${tName}`);
-      doc.fillColor("#475569").font("Helvetica").fontSize(8).text(`   Bought for ${formatInr(b.finalAmount)} (${b.multiplier}x base: ${formatInr(b.basePrice)}) after ${b.totalBids} bids.`);
+      doc.fillColor("#475569").font("Helvetica").fontSize(8).text(`   Bought for ${formatInr(b.finalAmount, unit)} (${b.multiplier}x base: ${formatInr(b.basePrice, unit)}) after ${b.totalBids} bids.`);
     }
   }
 
@@ -956,7 +1031,7 @@ export async function streamPostMortemPdf(report: PostMortemReport, res: Respons
       const pRole = cleanPdfText(w.role || "Player");
       const tName = cleanPdfText(w.teamName || "Unassigned");
       doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(8.5).text(`• ${pName} (${pRole}) — ${tName}`);
-      doc.fillColor("#475569").font("Helvetica").fontSize(8).text(`   Hammer fell at ${formatInr(w.finalAmount)} (+${w.inflationPct}% escalation: +${formatInr(w.escalation)}) with ${w.totalBids} bids.`);
+      doc.fillColor("#475569").font("Helvetica").fontSize(8).text(`   Hammer fell at ${formatInr(w.finalAmount, unit)} (+${w.inflationPct}% escalation: +${formatInr(w.escalation, unit)}) with ${w.totalBids} bids.`);
     }
   }
 

@@ -23,6 +23,8 @@ import { getBrandLogoAlt, getPublicBrandLogoSrc } from "@/lib/brand-assets";
 import { resolveRetainedSpend, type TeamReportAuctionRules } from "@workspace/api-base";
 import { PLATFORM_BASE_URL } from "@workspace/api-base/branding-assets";
 import { jerseySizeLabel } from "@workspace/api-base/jersey-size";
+import { lowerSizeLabel } from "@workspace/api-base/lower-size";
+import { playerTagLabel } from "@workspace/api-base";
 import { toast } from "@/hooks/use-toast";
 import {
   FileText, Printer, Download, Lock, ChevronRight,
@@ -39,6 +41,7 @@ const OPTIONAL_COLS = [
   { key: "role",             label: "Role" },
   { key: "jerseyNumber",     label: "Jersey Number" },
   { key: "jerseySize",       label: "Jersey Size" },
+  { key: "lowerSize",        label: "Lower Size" },
   { key: "status",           label: "Type (Retained/Pre-Sold)" },
   { key: "remainingBalance", label: "Remaining Balance" },
 ] as const;
@@ -50,7 +53,7 @@ type PresetKey = (typeof PRESET_KEYS)[number];
 const PRESETS: Record<PresetKey, ColKey[]> = {
   basic:    [],
   auction:  ["photo", "categoryName", "remainingBalance"],
-  detailed: ["photo", "mobileNumber", "email", "age", "city", "categoryName", "role", "jerseyNumber", "jerseySize", "status", "remainingBalance"],
+  detailed: ["photo", "mobileNumber", "email", "age", "city", "categoryName", "role", "jerseyNumber", "jerseySize", "lowerSize", "status", "remainingBalance"],
 };
 
 function matchingPreset(cols: Set<ColKey>): PresetKey | null {
@@ -101,6 +104,9 @@ function getActiveColumns(cols: Set<ColKey>): ActiveColumnDef[] {
   }
   if (cols.has("jerseySize")) {
     result.push({ key: "jerseySize", header: "Jersey Size", weight: 0.7, align: "center" });
+  }
+  if (cols.has("lowerSize")) {
+    result.push({ key: "lowerSize", header: "Lower Size", weight: 0.65, align: "center" });
   }
   if (cols.has("status")) {
     result.push({ key: "status", header: "Type", weight: 0.8, align: "left" });
@@ -183,7 +189,7 @@ function buildAuctionRuleLines(
 
 type ReportPlayer = {
   id: number; serialNo: number; name: string; role: string | null; city: string | null; age: number | null;
-  photoUrl: string | null; mobileNumber: string | null; email: string | null; jerseyNumber: string | null; jerseySize: string | null;
+  photoUrl: string | null; mobileNumber: string | null; email: string | null; jerseyNumber: string | null; jerseySize: string | null; lowerSize?: string | null; playerTag?: string | null;
   categoryName: string | null; categoryColor: string | null;
   basePrice: number;
   soldPrice: number | null; retainedPrice: number | null;
@@ -254,13 +260,14 @@ function PlayerNameCell({
 }
 
 function PlayerTable({
-  players, cols, initialBalance, sectionLabel, showPhoto,
+  players, cols, initialBalance, sectionLabel, showPhoto, auctionUnit = "points",
 }: {
   players: ReportPlayer[];
   cols: Set<ColKey>;
   initialBalance: number;
   sectionLabel: string;
   showPhoto: boolean;
+  auctionUnit?: "rupee" | "points";
 }) {
   if (players.length === 0) return null;
 
@@ -309,7 +316,14 @@ function PlayerTable({
                   {p.serialNo ?? p.id}
                 </td>
                 <td className={cn(cell, "text-left")}>
-                  <PlayerNameCell name={p.name} photoUrl={p.photoUrl} showPhoto={showPhoto} />
+                  <div className="flex items-center gap-1 min-w-0">
+                    <PlayerNameCell name={p.name} photoUrl={p.photoUrl} showPhoto={showPhoto} />
+                    {p.playerTag && playerTagLabel(p.playerTag) ? (
+                      <span className="inline-block shrink-0 rounded bg-amber-100 px-1 py-0.2 text-[9px] font-bold text-amber-800">
+                        {playerTagLabel(p.playerTag)}
+                      </span>
+                    ) : null}
+                  </div>
                 </td>
                 {cols.has("age") && (
                   <td className={cn(cell, "text-center text-gray-600 whitespace-nowrap")}>
@@ -358,6 +372,11 @@ function PlayerTable({
                     {p.jerseySize ? jerseySizeLabel(p.jerseySize) : "-"}
                   </td>
                 )}
+                {cols.has("lowerSize") && (
+                  <td className={cn(cell, "text-center text-gray-600 whitespace-nowrap text-[11px]")}>
+                    {p.lowerSize ? (lowerSizeLabel(p.lowerSize) || p.lowerSize) : "-"}
+                  </td>
+                )}
                 {cols.has("status") && (
                   <td className={cn(cell, "text-left")}>
                     <span
@@ -371,11 +390,11 @@ function PlayerTable({
                   </td>
                 )}
                 <td className={cn(cell, "text-right font-mono font-semibold text-gray-900 whitespace-nowrap")}>
-                  {formatShortIndianRupee(price)}
+                  {formatShortIndianRupee(price, auctionUnit)}
                 </td>
                 {cols.has("remainingBalance") && (
                   <td className={cn(cell, "text-right font-mono font-semibold text-emerald-700 whitespace-nowrap")}>
-                    {formatShortIndianRupee(rowBalance)}
+                    {formatShortIndianRupee(rowBalance, auctionUnit)}
                   </td>
                 )}
               </tr>
@@ -459,6 +478,7 @@ function AuctionPlanningTable({
               {cols.has("role") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
               {cols.has("jerseyNumber") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
               {cols.has("jerseySize") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
+              {cols.has("lowerSize") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
               {cols.has("status") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
               <td className={bodyCell} style={rowStyle}>&nbsp;</td>
               {cols.has("remainingBalance") && <td className={bodyCell} style={rowStyle}>&nbsp;</td>}
@@ -655,6 +675,7 @@ function ReportPreview({
             initialBalance={purgeSummary.totalPurse}
             sectionLabel={`Retained Players (${retainedPlayers.length})`}
             showPhoto={showPhoto}
+            auctionUnit={auctionUnit}
           />
 
           <PlayerTable
@@ -663,6 +684,7 @@ function ReportPreview({
             initialBalance={purgeSummary.totalPurse - purgeSummary.retainedSpend}
             sectionLabel={acquiredSectionLabel}
             showPhoto={showPhoto}
+            auctionUnit={auctionUnit}
           />
         </div>
 

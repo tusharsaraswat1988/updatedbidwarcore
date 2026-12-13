@@ -15,6 +15,7 @@ import { writeIntelligenceCsv, type ExportDataset } from "../lib/intelligence-ex
 import {
   computePostMortemReport,
   generatePostMortemCsv,
+  streamPostMortemXlsx,
   streamPostMortemPdf,
 } from "../lib/post-mortem-service";
 import { intelligenceArchivesTable } from "@workspace/db";
@@ -2421,6 +2422,11 @@ export async function handlePostMortemExport(req: Request, res: Response): Promi
 
     if (format === "pdf") {
       await streamPostMortemPdf(report, res);
+      return;
+    }
+
+    if (format === "xlsx") {
+      await streamPostMortemXlsx(report, res);
       return;
     }
 
