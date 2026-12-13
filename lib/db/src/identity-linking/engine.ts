@@ -276,9 +276,20 @@ export async function runIdentityLinkingDryRun(
   const proposedParticipations: ProposedTournamentParticipation[] = [];
   const proposedLinks: ProposedIdentityLink[] = [];
 
-  // Map to deduplicate canonical member creation for the same proven human (e.g. verified mobile + same name)
+  // Map to deduplicate canonical member creation for the same proven human (e.g. normalized mobile + same name)
   const mobileToMemberIdMap = new Map<string, string>();
   const sourceToMemberIdMap = new Map<string, string>();
+
+  // Preload existing members by normalized mobile so we never create duplicate canonical members
+  const existingMembersRes = await pool.query<{ id: string; primary_mobile: string | null }>(
+    `SELECT id, primary_mobile FROM members WHERE primary_mobile IS NOT NULL ORDER BY created_at ASC, id ASC`,
+  );
+  for (const em of existingMembersRes.rows) {
+    const norm = normalizeMobile(em.primary_mobile);
+    if (norm && !mobileToMemberIdMap.has(norm)) {
+      mobileToMemberIdMap.set(norm, em.id);
+    }
+  }
 
   // Check existing links first
   for (const [sourceKey, existingMemberId] of existingLinkMap.entries()) {
@@ -312,9 +323,10 @@ export async function runIdentityLinkingDryRun(
         proposedMembers.push({
           id: resolvedMemberId,
           displayName: org.name,
-          primaryMobile: org.mobile,
+          primaryMobile: cand.normalizedMobile || org.mobile,
           primaryEmail: org.email,
-          isMobileVerified: Boolean(org.phone_verified),
+          // Historical organizer records must not be marked mobile-verified without member OTP verification
+          isMobileVerified: false,
           isEmailVerified: Boolean(org.google_id),
           accountStatus: "active",
           metadataJson: { migrationRunId, source: "organizers" },
@@ -350,8 +362,9 @@ export async function runIdentityLinkingDryRun(
         proposedMembers.push({
           id: resolvedMemberId,
           displayName: sa.name,
-          primaryMobile: sa.mobile,
-          isMobileVerified: true,
+          primaryMobile: cand.normalizedMobile || sa.mobile,
+          // Historical scorer accounts must not be marked mobile-verified without member OTP verification
+          isMobileVerified: false,
           isEmailVerified: false,
           accountStatus: "active",
           metadataJson: { migrationRunId, source: "scorer_accounts" },

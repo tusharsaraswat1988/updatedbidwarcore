@@ -129,7 +129,10 @@ export async function reconcileAllPlatformMembers(targetPool: InstanceType<typeo
   const mobileMap = new Map<string, string>();
   const emailMap = new Map<string, string>();
   for (const m of membersRes.rows) {
-    if (m.primary_mobile) mobileMap.set(m.primary_mobile, m.id);
+    if (m.primary_mobile) {
+      const normalized = normalizeIndianMobile(m.primary_mobile) ?? m.primary_mobile;
+      if (!mobileMap.has(normalized)) mobileMap.set(normalized, m.id);
+    }
     if (m.primary_email) emailMap.set(m.primary_email.toLowerCase(), m.id);
   }
 
@@ -195,7 +198,7 @@ export async function reconcileAllPlatformMembers(targetPool: InstanceType<typeo
 
     let memberId = linkMap.get(`${sourceTable}:${sourceId}`);
     if (!memberId && cleanMobile) memberId = mobileMap.get(cleanMobile);
-    if (!memberId && cleanEmail) memberId = emailMap.get(cleanEmail);
+    if (!memberId && !cleanMobile && cleanEmail) memberId = emailMap.get(cleanEmail);
 
     if (!memberId) {
       memberId = generateMemberId();
@@ -203,13 +206,15 @@ export async function reconcileAllPlatformMembers(targetPool: InstanceType<typeo
       if (cleanEmail) emailMap.set(cleanEmail, memberId);
       linkMap.set(`${sourceTable}:${sourceId}`, memberId);
 
+      // Directory reconciliation must NEVER mark imported/legacy mobile numbers as OTP-verified
+      void isVerifiedPhone;
       newMembers.push({
         id: memberId,
         displayName: name?.trim() || (cleanMobile ? `User ${cleanMobile}` : `Member #${sourceId}`),
         primaryMobile: cleanMobile,
         primaryEmail: cleanEmail,
-        isMobileVerified: Boolean(isVerifiedPhone && cleanMobile),
-        isEmailVerified: Boolean(cleanEmail),
+        isMobileVerified: false,
+        isEmailVerified: false,
         accountStatus: "active",
       });
     }
@@ -218,7 +223,7 @@ export async function reconcileAllPlatformMembers(targetPool: InstanceType<typeo
       memberId,
       sourceTable,
       sourceRecordId: String(sourceId),
-      linkType: cleanMobile ? "verified_phone" : "direct_fk",
+      linkType: cleanMobile ? "legacy_import" : "direct_fk",
     });
 
     return { memberId, cleanMobile, cleanEmail };
