@@ -307,6 +307,19 @@ describe("P2 Stage Prompter & Tactical Scarcity Intelligence", () => {
     expect(alert.message).toContain("Strugglers has spent 84% of purse with 4 mandatory slots left");
   });
 
+  it("formats rivalry bulletins using tournament auctionUnit (Pt. by default) and filters purse_boosters to active only", async () => {
+    const res = await request(app).get("/api/intelligence/stage-prompter/1");
+    expect(res.status).toBe(200);
+
+    const bulletin = res.body.rivalryBulletins[0];
+    expect(bulletin.message).toContain("Pt.");
+    expect(bulletin.message).not.toContain("₹");
+
+    const teamsQuery = capturedQueries.find((q) => q.sql.includes("FROM teams t"));
+    expect(teamsQuery).toBeDefined();
+    expect(teamsQuery!.sql).toContain("status = 'active'");
+  });
+
   it("supports the alternative endpoint path /tournaments/:tournamentId/intelligence/stage-prompter", async () => {
     const res = await request(app).get("/tournaments/1/intelligence/stage-prompter");
     expect(res.status).toBe(200);

@@ -1349,12 +1349,16 @@ const handleUpdateAuctionSettings = async (req: import("express").Request, res: 
 
   const schema = z.object({
     ownerBiddingEnabled: z.boolean().optional(),
+    allowOwnerSelfBidding: z.boolean().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid settings payload", details: parsed.error.issues });
     return;
   }
+
+  let updated = false;
+  const tournamentUpdate: Record<string, unknown> = {};
 
   if (parsed.data.ownerBiddingEnabled !== undefined) {
     const previousValue = tournament.ownerBiddingEnabled ?? true;
@@ -1372,9 +1376,43 @@ const handleUpdateAuctionSettings = async (req: import("express").Request, res: 
       },
     });
 
+    tournamentUpdate.ownerBiddingEnabled = newValue;
+    updated = true;
+  }
+
+  if (parsed.data.allowOwnerSelfBidding !== undefined) {
+    const existingFeatures =
+      (tournament.featuresJson && typeof tournament.featuresJson === "object"
+        ? (tournament.featuresJson as Record<string, unknown>)
+        : {});
+    const previousValue = Boolean(existingFeatures.allowOwnerSelfBidding);
+    const newValue = parsed.data.allowOwnerSelfBidding;
+
+    auditLog(req, {
+      category: "auction",
+      action: newValue
+        ? "auction.allow_owner_self_bidding_enabled"
+        : "auction.allow_owner_self_bidding_disabled",
+      summary: `Owner self-bidding ${newValue ? "enabled" : "disabled"}`,
+      tournamentId: tid,
+      resource: { type: "tournament", id: tid },
+      metadata: {
+        previousValue,
+        newValue,
+      },
+    });
+
+    tournamentUpdate.featuresJson = {
+      ...existingFeatures,
+      allowOwnerSelfBidding: newValue,
+    };
+    updated = true;
+  }
+
+  if (updated) {
     await db
       .update(tournamentsTable)
-      .set({ ownerBiddingEnabled: newValue })
+      .set(tournamentUpdate)
       .where(eq(tournamentsTable.id, tid));
 
     invalidateAuctionBuildCache(tid, "static");
@@ -1822,11 +1860,16 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
   const [tournament] = await db.select().from(tournamentsTable).where(eq(tournamentsTable.id, tid));
   if (!requireAuctionModule(res, tournament)) return;
 
-  const schema = z.object({ teamId: z.number().int(), amount: z.number().int(), accessCode: z.string().optional() });
+  const schema = z.object({
+    teamId: z.number().int(),
+    amount: z.number().int(),
+    accessCode: z.string().optional(),
+    confirmSelfBid: z.boolean().optional(),
+  });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
-  const { teamId, amount, accessCode } = parsed.data;
+  const { teamId, amount, accessCode, confirmSelfBid } = parsed.data;
   const rawIdempotencyKey = req.header("idempotency-key")?.trim();
   let idempotencyKey: string | undefined;
   if (rawIdempotencyKey) {
@@ -1971,6 +2014,7 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
   }
 
   // ── Conflict of Interest: Self-Bidding Prevention (P0-C) ─────────────────────
+  let selfBidConfirmed = false;
   if (session.currentPlayerId) {
     const [currentPlayer] = await db
       .select()
@@ -1988,8 +2032,16 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
       )
     );
 
+    const isOrganizerTeam = Boolean(
+      (rawOrganizerDigits && rawOwnerDigits && rawOrganizerDigits === rawOwnerDigits) ||
+      (tournament?.organizerEmail && team.ownerEmail && tournament.organizerEmail.trim().toLowerCase() === team.ownerEmail.trim().toLowerCase())
+    );
+
+    // Only flag organizer self-bidding when the bidding team itself is the organizer's team;
+    // unrelated teams bidding on a player who shares the organizer's mobile are not self-bidding.
     const isOrganizerSelfBidding = Boolean(
       isOrganizerOverride &&
+      isOrganizerTeam &&
       currentPlayer &&
       rawOrganizerDigits &&
       rawPlayerDigits &&
@@ -2000,11 +2052,33 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
     const allowOwnerSelfBidding = Boolean(tournamentFeatures.allowOwnerSelfBidding);
 
     if ((isSelfBidding || isOrganizerSelfBidding) && !allowOwnerSelfBidding) {
-      res.status(403).json({
-        error: "SELF_BIDDING_DISALLOWED",
-        message: "Team owners and organizers cannot bid on their own player profile.",
-      });
-      return;
+      if (tournamentFeatures.strictConflictPolicy) {
+        res.status(403).json({
+          error: "CONFLICT_OF_INTEREST_PROHIBITED",
+          message: "Self-bidding is prohibited under strict tournament conflict policy.",
+        });
+        return;
+      }
+
+      if (!isOrganizerOverride) {
+        res.status(403).json({
+          error: "SELF_BIDDING_DISALLOWED",
+          message: "Team owners and organizers cannot bid on their own player profile.",
+        });
+        return;
+      }
+
+      if (confirmSelfBid !== true) {
+        res.status(400).json({
+          error: "SELF_BIDDING_CONFIRMATION_REQUIRED",
+          message: "This team's owner matches the player on stage. Confirm to place a proxy bid or allow self-bidding.",
+          requiresConfirmation: true,
+          conflictType: isOrganizerSelfBidding ? "organizer_self_bid" : "owner_self_bid",
+        });
+        return;
+      }
+
+      selfBidConfirmed = true;
     }
   }
 
@@ -2177,6 +2251,7 @@ router.post("/tournaments/:tournamentId/auction/bid", async (req, res) => {
     metadata: {
       amount,
       isProxyBid: isOrganizerOverride,
+      ...(selfBidConfirmed ? { selfBidConfirmed: true } : {}),
       bidIncrement,
     },
   });

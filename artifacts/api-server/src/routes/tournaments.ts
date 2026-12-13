@@ -471,6 +471,8 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
         ownerAppHistory: z.boolean().optional(),
         obsHistory: z.boolean().optional(),
         ledHistory: z.boolean().optional(),
+        allowOwnerSelfBidding: z.boolean().optional(),
+        strictConflictPolicy: z.boolean().optional(),
         featuredEnabled: z.boolean().optional(),
         featuredStartDate: z.string().nullable().optional(),
         featuredEndDate: z.string().nullable().optional(),

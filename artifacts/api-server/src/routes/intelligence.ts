@@ -19,6 +19,11 @@ import {
 } from "../lib/post-mortem-service";
 import { intelligenceArchivesTable } from "@workspace/db";
 import { desc, eq as drizzleEq, inArray, or } from "drizzle-orm";
+import {
+  formatShortAuctionAmount,
+  normalizeAuctionUnit,
+  type AuctionUnit,
+} from "@workspace/api-base/auction-unit";
 
 const router = Router();
 
@@ -2000,17 +2005,8 @@ adminIntel.get("/export/archive/:archiveId", async (req, res) => {
 
 // ─── Stage Prompter & Tactical Scarcity Radar (P2) ───────────────────────────
 
-function formatIntelCurrency(amount: number): string {
-  if (amount >= 10_000_000) {
-    return `₹${(amount / 10_000_000).toFixed(2).replace(/\.00$/, "")}Cr`;
-  }
-  if (amount >= 100_000) {
-    return `₹${(amount / 100_000).toFixed(1).replace(/\.0$/, "")}L`;
-  }
-  if (amount >= 1000) {
-    return `₹${(amount / 1000).toFixed(0)}k`;
-  }
-  return `₹${amount}`;
+function formatIntelCurrency(amount: number, unit: AuctionUnit): string {
+  return formatShortAuctionAmount(amount, unit);
 }
 
 export async function handleStagePrompter(req: Request, res: Response): Promise<void> {
@@ -2047,9 +2043,9 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
     }
   }
 
-  // Fetch tournament config (min squad size, min bid, base purse)
+  // Fetch tournament config (min squad size, min bid, base purse, auction unit)
   const tConfigRes = await pool.query(
-    `SELECT minimum_squad_size, maximum_squad_size, min_bid, base_purse FROM tournaments WHERE id = $1 LIMIT 1`,
+    `SELECT minimum_squad_size, maximum_squad_size, min_bid, base_purse, auction_unit FROM tournaments WHERE id = $1 LIMIT 1`,
     [tid],
   );
   const tConfig = tConfigRes.rows[0] ?? {
@@ -2057,11 +2053,13 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
     maximum_squad_size: 0,
     min_bid: 100000,
     base_purse: 10000000,
+    auction_unit: null,
   };
+  const auctionUnit = normalizeAuctionUnit(tConfig.auction_unit);
   const minSquad = tConfig.minimum_squad_size ?? 0;
   const minBasePrice = (tConfig.min_bid && tConfig.min_bid > 0) ? tConfig.min_bid : 100000;
 
-  // Fetch active teams and purse details
+  // Fetch active teams and purse details (only active boosters contribute to capacity)
   const teamsRes = await pool.query(
     `SELECT t.id, t.name, t.short_code, t.color, t.purse, COALESCE(t.purse_used, 0)::int AS purse_used,
             COALESCE(pb.booster_total, 0)::int AS booster_total
@@ -2069,7 +2067,7 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
      LEFT JOIN (
        SELECT team_id, SUM(amount)::int AS booster_total
        FROM purse_boosters
-       WHERE tournament_id = $1
+       WHERE tournament_id = $1 AND status = 'active'
        GROUP BY team_id
      ) pb ON pb.team_id = t.id
      WHERE t.tournament_id = $1
@@ -2159,7 +2157,7 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
     roomLiquidityRatio = Math.round((totalPurseRemaining / requiredPurse) * 100) / 100;
     roomLiquidityDeficit = roomLiquidityRatio < 1.0;
     roomLiquidityMessage = roomLiquidityDeficit
-      ? `Room liquidity deficit: Total purse (${formatIntelCurrency(totalPurseRemaining)}) is below required reserve (${formatIntelCurrency(requiredPurse)}) for ${totalUnfilledMandatorySlots} unfilled slots.`
+      ? `Room liquidity deficit: Total purse (${formatIntelCurrency(totalPurseRemaining, auctionUnit)}) is below required reserve (${formatIntelCurrency(requiredPurse, auctionUnit)}) for ${totalUnfilledMandatorySlots} unfilled slots.`
       : `Room liquidity healthy at ${roomLiquidityRatio.toFixed(2)}x minimum reserve.`;
   }
 
@@ -2257,7 +2255,7 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
     rivalryTeams.sort((a, b) => b.purseRemaining - a.purseRemaining);
     const t1 = rivalryTeams[0];
     const t2 = rivalryTeams[1];
-    const thresholdPurse = formatIntelCurrency(Math.min(t1.purseRemaining, t2.purseRemaining));
+    const thresholdPurse = formatIntelCurrency(Math.min(t1.purseRemaining, t2.purseRemaining), auctionUnit);
     rivalryBulletins.push({
       teams: rivalryTeams,
       message: `${t1.name} and ${t2.name} both have 0 ${pluralCategory} with > ${thresholdPurse} purse. Expect a bidding duel.`,
@@ -2266,7 +2264,7 @@ export async function handleStagePrompter(req: Request, res: Response): Promise<
     const t1 = rivalryTeams[0];
     rivalryBulletins.push({
       teams: rivalryTeams,
-      message: `${t1.name} has 0 ${pluralCategory} and ${formatIntelCurrency(t1.purseRemaining)} purse to bid.`,
+      message: `${t1.name} has 0 ${pluralCategory} and ${formatIntelCurrency(t1.purseRemaining, auctionUnit)} purse to bid.`,
     });
   }
 

@@ -273,6 +273,7 @@ export default function TournamentSettings() {
       liveStreamEnabled: (t as any)?.featuresJson?.liveStreamEnabled ?? (t as any)?.features?.liveStreamEnabled ?? Boolean((t as any)?.featuresJson?.liveStreamUrl ?? (t as any)?.features?.liveStreamUrl),
       liveStreamUrl: (t as any)?.featuresJson?.liveStreamUrl ?? (t as any)?.features?.liveStreamUrl ?? "",
       auctionOperatorVersion: (t as any)?.featuresJson?.auctionOperatorVersion ?? (t as any)?.features?.auctionOperatorVersion ?? "v1",
+      allowOwnerSelfBidding: Boolean((t as any)?.featuresJson?.allowOwnerSelfBidding ?? (t as any)?.features?.allowOwnerSelfBidding ?? false),
     };
     setEditForm(initialForm);
 
@@ -770,6 +771,7 @@ export default function TournamentSettings() {
           ? editForm.liveStreamUrl.trim()
           : null,
         auctionOperatorVersion: editForm.auctionOperatorVersion === "v2" ? "v2" : "v1",
+        allowOwnerSelfBidding: editForm.allowOwnerSelfBidding === true,
         ledDesignSystem: editForm.ledDesignSystem === "ipl-style" ? "ipl-style" : "standard",
         ledTheme:
           editForm.ledTheme && editForm.ledTheme !== "ipl-style"
@@ -2253,6 +2255,25 @@ export default function TournamentSettings() {
                               </p>
                             </div>
                           )}
+                        </div>
+
+                        {/* Owner Self-Bidding Policy */}
+                        <div className="pt-3 border-t border-border/60">
+                          <div className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border/60 bg-muted/20">
+                            <div className="space-y-0.5">
+                              <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer">
+                                Allow Owner Self-Bidding
+                                <FieldTooltip text="When enabled, team owners who are also registered as players can place bids on their own player profile without a conflict-of-interest block." />
+                              </Label>
+                              <p className="text-[11px] text-muted-foreground">
+                                Permit team owners and playing organizers to bid on their own player cards during live auctions.
+                              </p>
+                            </div>
+                            <Switch
+                              checked={editForm.allowOwnerSelfBidding === true}
+                              onCheckedChange={(v) => setEditForm((f) => ({ ...f, allowOwnerSelfBidding: v }))}
+                            />
+                          </div>
                         </div>
 
                         {/* Auction Operator Workspace Version */}

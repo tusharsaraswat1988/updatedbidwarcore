@@ -242,12 +242,15 @@ vi.mock("@workspace/db", () => ({
   playerSpecValuesTable: { tournamentId: {}, playerId: {} },
   categoriesTable: { id: {}, bidTiers: {}, bidIncrement: {} },
   organizersTable: { id: {} },
+  ownerSessionsTable: { id: {}, tournamentId: {}, teamId: {}, expiresAt: {} },
+  bidIdempotencyKeysTable: { tournamentId: {}, teamId: {}, idempotencyKey: {} },
   smsNotificationSettingsTable: {},
 }));
 
 vi.mock("../lib/runtime-env", () => ({
   getAdminPassword: () => "admin-secret",
   getPublicOrigin: () => "http://localhost",
+  getSessionSecret: () => "test-session-secret",
   getRuntimeConfig: () => ({ isProduction: false }),
 }));
 
@@ -321,8 +324,16 @@ describe("Tournament-wide Owner Bidding Enable/Disable Suite", () => {
     resetAuctionBuildCacheForTests();
     resetAuctionStateCacheForTests();
     mockTournament.ownerBiddingEnabled = true;
+    mockTournament.organizerMobile = null;
+    mockTournament.organizerEmail = null;
+    mockTournament.featuresJson = {};
     mockTeam1.isBiddingEnabled = true;
+    mockTeam1.ownerMobile = null;
+    mockTeam1.ownerEmail = null;
     mockTeam2.isBiddingEnabled = false;
+    mockPlayer.mobileNumber = "9876543210";
+    mockPlayer.playerTag = null;
+    mockPlayer.playerTagTeamId = null;
     selectedTeamForQuery = mockTeam1;
     activeSession = {
       id: 1,
@@ -641,6 +652,97 @@ describe("Tournament-wide Owner Bidding Enable/Disable Suite", () => {
 
       expect(res.status).toBe(403);
       expect(res.body.error).toBe("OWNER_BIDDING_DISABLED");
+    });
+  });
+
+  // ── 7. Self-Bidding Guard & Organizer Proxy Confirmation ─────────────────
+  describe("7. Self-bidding guard and organizer proxy override", () => {
+    it("allows organizer to bid for an unrelated team even when active player shares organizerMobile", async () => {
+      mockTournament.organizerMobile = "9876543210";
+      mockPlayer.mobileNumber = "9876543210";
+      mockTeam1.ownerMobile = "9111111111"; // Different team owner
+      selectedTeamForQuery = mockTeam1;
+
+      const res = await request(app)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({ teamId: mockTeam1.id, amount: 100_000 });
+
+      expect(res.status).toBe(200);
+      expect(activeSession.currentBidTeamId).toBe(mockTeam1.id);
+    });
+
+    it("requires confirmation from organizer when team owner matches active player, and succeeds when confirmSelfBid=true", async () => {
+      mockTeam1.ownerMobile = "9876543210";
+      mockPlayer.mobileNumber = "9876543210";
+      selectedTeamForQuery = mockTeam1;
+
+      const first = await request(app)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({ teamId: mockTeam1.id, amount: 100_000 });
+
+      expect(first.status).toBe(400);
+      expect(first.body.error).toBe("SELF_BIDDING_CONFIRMATION_REQUIRED");
+      expect(first.body.requiresConfirmation).toBe(true);
+
+      const confirmed = await request(app)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({ teamId: mockTeam1.id, amount: 100_000, confirmSelfBid: true });
+
+      expect(confirmed.status).toBe(200);
+      expect(activeSession.currentBidTeamId).toBe(mockTeam1.id);
+    });
+
+    it("rejects direct team owner self-bid with 403 unless allowOwnerSelfBidding is enabled via settings", async () => {
+      mockTeam1.ownerMobile = "9876543210";
+      mockPlayer.mobileNumber = "9876543210";
+      selectedTeamForQuery = mockTeam1;
+
+      // Non-organizer app with team accessCode
+      const ownerApp = express();
+      ownerApp.use(express.json());
+      ownerApp.use("/api", auctionRouter);
+
+      const blocked = await request(ownerApp)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({
+          teamId: mockTeam1.id,
+          amount: 100_000,
+          accessCode: mockTeam1.accessCode,
+        });
+
+      expect(blocked.status).toBe(403);
+      expect(blocked.body.error).toBe("SELF_BIDDING_DISALLOWED");
+
+      // Organizer enables allowOwnerSelfBidding via PATCH /auction/settings
+      const settingsRes = await request(app)
+        .patch(`/api/tournaments/${TOURNAMENT_ID}/auction/settings`)
+        .send({ allowOwnerSelfBidding: true });
+      expect(settingsRes.status).toBe(200);
+      expect(mockTournament.featuresJson.allowOwnerSelfBidding).toBe(true);
+
+      const allowed = await request(ownerApp)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({
+          teamId: mockTeam1.id,
+          amount: 100_000,
+          accessCode: mockTeam1.accessCode,
+        });
+
+      expect(allowed.status).toBe(200);
+    });
+
+    it("blocks organizer self-bid with 403 when strictConflictPolicy is enabled", async () => {
+      mockTournament.featuresJson = { strictConflictPolicy: true };
+      mockTeam1.ownerMobile = "9876543210";
+      mockPlayer.mobileNumber = "9876543210";
+      selectedTeamForQuery = mockTeam1;
+
+      const res = await request(app)
+        .post(`/api/tournaments/${TOURNAMENT_ID}/auction/bid`)
+        .send({ teamId: mockTeam1.id, amount: 100_000, confirmSelfBid: true });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("CONFLICT_OF_INTEREST_PROHIBITED");
     });
   });
 });

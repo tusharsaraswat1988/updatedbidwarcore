@@ -359,6 +359,14 @@ export default function AuctionOperatorV2() {
   const [showAdvancedReason, setShowAdvancedReason] = useState(false);
   const [selfDealConfirmOpen, setSelfDealConfirmOpen] = useState(false);
   const [selfDealConflictType, setSelfDealConflictType] = useState<"organizer_team" | "self_purchase" | null>(null);
+  const [selfBidConfirmState, setSelfBidConfirmState] = useState<{
+    teamId: number;
+    teamName: string;
+    playerId: number;
+    playerName: string;
+    conflictType: "organizer_self_bid" | "owner_self_bid";
+  } | null>(null);
+  const confirmedSelfBidsRef = useRef<Set<string>>(new Set());
   const [showBatchReAuctionConfirm, setShowBatchReAuctionConfirm] = useState(false);
   const [reAuctionTargetPlayer, setReAuctionTargetPlayer] = useState<ReAuctionTargetPlayer | null>(null);
   const [concludeDialogOpen, setConcludeDialogOpen] = useState(false);
@@ -663,7 +671,7 @@ export default function AuctionOperatorV2() {
     }
   }
 
-  function handleBid(teamId: number) {
+  function handleBid(teamId: number, confirmSelfBidOverride = false) {
     if (controlsLocked || bidGateLocked) return;
     if (!hasPlayer) return;
     if (!timerActive) {
@@ -675,8 +683,12 @@ export default function AuctionOperatorV2() {
       return;
     }
     const now = Date.now();
-    if ((bidDebounce.current.get(teamId) ?? 0) + 150 > now) return;
+    if (!confirmSelfBidOverride && (bidDebounce.current.get(teamId) ?? 0) + 150 > now) return;
     bidDebounce.current.set(teamId, now);
+
+    const activePlayerId = state?.currentPlayer?.id ?? 0;
+    const selfBidKey = `${activePlayerId}:${teamId}`;
+    const confirmSelfBid = confirmSelfBidOverride || confirmedSelfBidsRef.current.has(selfBidKey);
 
     const bidTeam = teamMap[teamId];
     qc.setQueryData(getGetAuctionStateQueryKey(tournamentId), (old: any) => {
@@ -698,10 +710,27 @@ export default function AuctionOperatorV2() {
     }, BID_ACK_TIMEOUT_MS);
 
     placeBid
-      .mutateAsync({ tournamentId, data: { teamId, amount: nextBidAmount } })
+      .mutateAsync({
+        tournamentId,
+        data: {
+          teamId,
+          amount: nextBidAmount,
+          ...(confirmSelfBid ? { confirmSelfBid: true } : {}),
+        } as any,
+      })
       .then((result) => applyMutationResult(result))
-      .catch((err) => {
+      .catch((err: any) => {
         invalidateFallback();
+        if (err?.data?.error === "SELF_BIDDING_CONFIRMATION_REQUIRED") {
+          setSelfBidConfirmState({
+            teamId,
+            teamName: bidTeam?.name ?? "This team",
+            playerId: activePlayerId,
+            playerName: state?.currentPlayer?.name ?? "the current player",
+            conflictType: err?.data?.conflictType === "organizer_self_bid" ? "organizer_self_bid" : "owner_self_bid",
+          });
+          return;
+        }
         toast({
           title: "Bid not placed",
           description: mutationErrorMessage(err, "Could not place bid"),
@@ -2689,6 +2718,86 @@ export default function AuctionOperatorV2() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Self-Bid Proxy Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(selfBidConfirmState)}
+        onOpenChange={(open) => {
+          if (!open) setSelfBidConfirmState(null);
+        }}
+      >
+        <AlertDialogContent className="sm:max-w-lg bg-[#0D1527] border-2 border-white/20 text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-amber-400">
+              <AlertTriangle className="w-5 h-5" />
+              Self-Bidding Confirmation
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-white/75">
+                <p>
+                  <strong className="text-white">{selfBidConfirmState?.teamName}</strong> is associated with{" "}
+                  <strong className="text-white">{selfBidConfirmState?.playerName}</strong>
+                  {selfBidConfirmState?.conflictType === "organizer_self_bid"
+                    ? " (matches organizer contact)."
+                    : " (player is tagged as owner/co-owner or shares the owner's mobile number)."}
+                </p>
+                <p>
+                  Confirm to place this proxy bid for this player, or enable owner self-bidding for the entire tournament.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel
+              onClick={() => setSelfBidConfirmState(null)}
+              className="bg-white/5 border-white/15 text-white hover:bg-white/10"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={updateAuctionSettingsMut.isPending}
+              onClick={async () => {
+                if (!selfBidConfirmState) return;
+                const pending = selfBidConfirmState;
+                try {
+                  const res = await updateAuctionSettingsMut.mutateAsync({
+                    tournamentId,
+                    data: { allowOwnerSelfBidding: true } as any,
+                  });
+                  applyMutationResult(res);
+                  confirmedSelfBidsRef.current.add(`${pending.playerId}:${pending.teamId}`);
+                  setSelfBidConfirmState(null);
+                  toast({ title: "Owner self-bidding enabled for tournament" });
+                  handleBid(pending.teamId, true);
+                } catch (err) {
+                  toast({
+                    title: "Could not update setting",
+                    description: mutationErrorMessage(err, "Failed to enable self-bidding."),
+                    variant: "destructive",
+                  });
+                }
+              }}
+              className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+            >
+              Allow for Entire Auction
+            </Button>
+            <AlertDialogAction
+              onClick={() => {
+                if (!selfBidConfirmState) return;
+                const pending = selfBidConfirmState;
+                confirmedSelfBidsRef.current.add(`${pending.playerId}:${pending.teamId}`);
+                setSelfBidConfirmState(null);
+                handleBid(pending.teamId, true);
+              }}
+              className="bg-amber-600 hover:bg-amber-500 text-white"
+            >
+              Place Proxy Bid
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Self-Deal Conflict-of-Interest Confirmation Dialog */}
       <AlertDialog open={selfDealConfirmOpen} onOpenChange={setSelfDealConfirmOpen}>
