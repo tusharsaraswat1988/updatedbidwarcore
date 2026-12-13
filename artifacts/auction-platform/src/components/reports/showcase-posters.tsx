@@ -170,11 +170,18 @@ export function getTeamBroadcastTheme(rawColor?: string | null) {
       ? mixRgb(base, darkNavy, 0.54)
       : lum < 0.04
       ? mixRgb(base, { r: 30, g: 64, b: 175 }, 0.38)
-      : mixRgb(base, darkNavy, 0.2);
-  const midSurface = mixRgb(richSurface, deepInk, 0.38);
-  const deepSurface = mixRgb(richSurface, deepInk, 0.74);
+      : mixRgb(base, darkNavy, 0.18);
+  const midSurface = mixRgb(richSurface, deepInk, 0.34);
+  const deepSurface = mixRgb(richSurface, deepInk, 0.62);
   const glowTint = lum < 0.08 ? mixRgb(base, white, 0.45) : lum > 0.7 ? base : mixRgb(base, white, 0.24);
   const borderTint = mixRgb(glowTint, white, 0.28);
+
+  // Team-tinted roster row tiers (alternating shades with high readability for white names & lime prices)
+  const rosterEvenStart = mixRgb(richSurface, deepInk, 0.32);
+  const rosterEvenEnd = mixRgb(midSurface, deepInk, 0.38);
+  const rosterOddStart = mixRgb(midSurface, deepInk, 0.44);
+  const rosterOddEnd = mixRgb(deepSurface, deepInk, 0.48);
+  const portraitBacking = rgbStr(mixRgb(deepSurface, deepInk, 0.45), 0.82);
 
   return {
     baseCss: rgbStr(base),
@@ -182,9 +189,13 @@ export function getTeamBroadcastTheme(rawColor?: string | null) {
     deepSurface: rgbStr(deepSurface),
     glowRgba: (alpha: number) => rgbStr(glowTint, alpha),
     borderRgba: (alpha: number) => rgbStr(borderTint, alpha),
+    portraitBacking,
     ribbonGradient: `linear-gradient(105deg, ${rgbStr(richSurface, 0.96)} 0%, ${rgbStr(midSurface, 0.96)} 52%, ${rgbStr(deepSurface, 0.98)} 100%)`,
     ribbonGradientFlipped: `linear-gradient(255deg, ${rgbStr(richSurface, 0.96)} 0%, ${rgbStr(midSurface, 0.96)} 52%, ${rgbStr(deepSurface, 0.98)} 100%)`,
-    backdropGradient: `radial-gradient(ellipse 84% 44% at 50% 24%, ${rgbStr(glowTint, 0.28)} 0%, ${rgbStr(richSurface, 0.2)} 45%, transparent 72%), radial-gradient(ellipse at 18% 85%, ${rgbStr(richSurface, 0.28)} 0%, transparent 55%), linear-gradient(175deg, ${rgbStr(mixRgb(base, deepInk, 0.76))} 0%, ${rgbStr(deepSurface)} 48%, #040713 100%)`,
+    rosterCardEven: `linear-gradient(105deg, ${rgbStr(rosterEvenStart, 0.92)} 0%, ${rgbStr(rosterEvenEnd, 0.94)} 100%)`,
+    rosterCardOdd: `linear-gradient(105deg, ${rgbStr(rosterOddStart, 0.88)} 0%, ${rgbStr(rosterOddEnd, 0.92)} 100%)`,
+    backdropGradient: `radial-gradient(ellipse 84% 44% at 50% 24%, ${rgbStr(glowTint, 0.28)} 0%, ${rgbStr(richSurface, 0.2)} 45%, transparent 72%), radial-gradient(ellipse at 18% 85%, ${rgbStr(richSurface, 0.28)} 0%, transparent 55%), linear-gradient(175deg, ${rgbStr(mixRgb(base, deepInk, 0.72))} 0%, ${rgbStr(deepSurface)} 48%, #040713 100%)`,
+    squadBackdropGradient: `radial-gradient(ellipse 84% 40% at 50% 18%, ${rgbStr(glowTint, 0.3)} 0%, ${rgbStr(richSurface, 0.22)} 46%, transparent 74%), radial-gradient(ellipse 90% 52% at 50% 64%, ${rgbStr(glowTint, 0.2)} 0%, ${rgbStr(richSurface, 0.26)} 46%, transparent 78%), radial-gradient(ellipse 75% 26% at 50% 94%, ${rgbStr(glowTint, 0.16)} 0%, transparent 72%), linear-gradient(175deg, ${rgbStr(mixRgb(richSurface, deepInk, 0.42))} 0%, ${rgbStr(mixRgb(midSurface, deepInk, 0.46))} 54%, ${rgbStr(mixRgb(deepSurface, deepInk, 0.48))} 100%)`,
   };
 }
 
@@ -211,10 +222,12 @@ function BidWarSignatureBackdrop({
   watermarkText,
   gradient,
   meshStroke = "#818CF8",
+  vignetteAlpha = 0.72,
 }: {
   watermarkText: string;
   gradient: string;
   meshStroke?: string;
+  vignetteAlpha?: number;
 }) {
   const patternId = useId().replace(/:/g, "");
   return (
@@ -265,7 +278,7 @@ function BidWarSignatureBackdrop({
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(ellipse 76% 34% at 50% 8%, rgba(96, 165, 250, 0.16) 0%, transparent 65%), radial-gradient(ellipse 96% 92% at 50% 50%, transparent 40%, rgba(2, 4, 12, 0.72) 100%)",
+            `radial-gradient(ellipse 76% 34% at 50% 8%, rgba(96, 165, 250, 0.14) 0%, transparent 65%), radial-gradient(ellipse 96% 92% at 50% 50%, transparent 45%, rgba(2, 4, 12, ${vignetteAlpha}) 100%)`,
           pointerEvents: "none",
         }}
       />
@@ -525,7 +538,7 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
             style={{
               height: "34px",
               width: "auto",
-              maxWidth: "148px",
+              maxWidth: hasSponsors ? "122px" : "148px",
               objectFit: "contain",
               display: "block",
             }}
@@ -539,7 +552,7 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
               display: "flex",
               alignItems: "flex-start",
               justifyContent: "flex-end",
-              gap: "14px",
+              gap: "10px",
               flexWrap: "wrap",
               flex: 1,
               minWidth: 0,
@@ -573,10 +586,10 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                   style={{
                     background: "#FFFFFF",
                     borderRadius: "6px",
-                    padding: "4px 12px",
-                    height: "42px",
-                    minWidth: "92px",
-                    maxWidth: "136px",
+                    padding: "3px 8px",
+                    height: "52px",
+                    minWidth: "96px",
+                    maxWidth: "142px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -585,13 +598,14 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                   }}
                 >
                   <img
-                    src={cldUrl(titleSponsor.url, "teamLogo")}
+                    src={cldUrl(titleSponsor.url, "sponsorLogo") || titleSponsor.url}
                     alt={titleSponsor.name || "Title Sponsor"}
                     crossOrigin="anonymous"
                     style={{
-                      maxHeight: "30px",
-                      maxWidth: "112px",
-                      width: "auto",
+                      maxHeight: "44px",
+                      maxWidth: "126px",
+                      width: "100%",
+                      height: "100%",
                       objectFit: "contain",
                       display: "block",
                     }}
@@ -608,7 +622,7 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                       color: "#FFFFFF",
                       lineHeight: 1.05,
                       textAlign: "center",
-                      maxWidth: "140px",
+                      maxWidth: "142px",
                       wordBreak: "normal",
                       overflowWrap: "break-word",
                     }}
@@ -625,14 +639,14 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                 aria-hidden="true"
                 style={{
                   width: "1px",
-                  height: "54px",
+                  height: "62px",
                   background: "rgba(255, 255, 255, 0.16)",
                   alignSelf: "center",
                 }}
               />
             )}
 
-            {/* Tier 2: Co-Sponsors (Subordinate Scale & Weight) */}
+            {/* Tier 2: Co-Sponsors (Crisp Readable Subordinate Scale) */}
             {coSponsors.length > 0 && (
               <div
                 style={{
@@ -657,7 +671,10 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                   {coSponsors.length === 1 ? "CO-SPONSOR" : "CO-SPONSORS"}
                 </span>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
-                  {coSponsors.map((s, idx) => (
+                  {coSponsors.map((s, idx) => {
+                    const plateMaxW = coSponsors.length >= 3 ? 88 : 98;
+                    const imgMaxW = coSponsors.length >= 3 ? 74 : 84;
+                    return (
                     <div
                       key={idx}
                       style={{
@@ -671,10 +688,10 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                         style={{
                           background: "#FFFFFF",
                           borderRadius: "5px",
-                          padding: "3px 8px",
-                          height: "30px",
-                          minWidth: "60px",
-                          maxWidth: "90px",
+                          padding: "3px 7px",
+                          height: "42px",
+                          minWidth: "68px",
+                          maxWidth: `${plateMaxW}px`,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -682,13 +699,14 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                         }}
                       >
                         <img
-                          src={cldUrl(s.url, "teamLogo")}
+                          src={cldUrl(s.url, "sponsorLogo") || s.url}
                           alt={s.name || `Co-Sponsor ${idx + 1}`}
                           crossOrigin="anonymous"
                           style={{
-                            maxHeight: "22px",
-                            maxWidth: "74px",
-                            width: "auto",
+                            maxHeight: "34px",
+                            maxWidth: `${imgMaxW}px`,
+                            width: "100%",
+                            height: "100%",
                             objectFit: "contain",
                             display: "block",
                           }}
@@ -705,7 +723,7 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                             color: "#CBD5E1",
                             lineHeight: 1.05,
                             textAlign: "center",
-                            maxWidth: "106px",
+                            maxWidth: `${plateMaxW + 8}px`,
                             wordBreak: "normal",
                             overflowWrap: "break-word",
                           }}
@@ -714,7 +732,8 @@ function UnifiedSponsorsAndBidWarFooter({ data }: { data: ShowcaseReportData }) 
                         </span>
                       )}
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               </div>
             )}
@@ -1609,8 +1628,9 @@ export function TeamSoldSquadShowcase({ data }: { data: ShowcaseReportData }) {
               >
                 <BidWarSignatureBackdrop
                   watermarkText={teamShortCode || teamName}
-                  gradient={theme.backdropGradient}
-                  meshStroke={theme.glowRgba(0.9)}
+                  gradient={theme.squadBackdropGradient}
+                  meshStroke={theme.glowRgba(0.95)}
+                  vignetteAlpha={0.34}
                 />
 
                 <TournamentMasthead data={data} accentColor="#BFFF00" />
@@ -1917,13 +1937,15 @@ export function TeamSoldSquadShowcase({ data }: { data: ShowcaseReportData }) {
                             background: isTopBuyCard
                               ? theme.ribbonGradient
                               : pIdx % 2 === 0
-                              ? "rgba(5, 10, 26, 0.72)"
-                              : "rgba(15, 28, 60, 0.48)",
+                              ? theme.rosterCardEven
+                              : theme.rosterCardOdd,
                             borderLeft: `3px solid ${isTopBuyCard ? "#FFFFFF" : "#BFFF00"}`,
-                            borderTop: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.35)" : "none",
-                            borderRight: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.16)" : "none",
-                            borderBottom: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.25)" : "none",
+                            borderTop: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.35)" : "1px solid rgba(255, 255, 255, 0.12)",
+                            borderRight: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.16)" : `1px solid ${theme.borderRgba(0.2)}`,
+                            borderBottom: isTopBuyCard ? "1px solid rgba(255, 255, 255, 0.25)" : `1px solid ${theme.borderRgba(0.22)}`,
+                            borderRadius: "4px",
                             padding: isDenseGrid ? "4px 7px" : "5px 8px",
+                            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
                           }}
                         >
                           <div
@@ -1931,7 +1953,8 @@ export function TeamSoldSquadShowcase({ data }: { data: ShowcaseReportData }) {
                               width: isDenseGrid ? "30px" : "34px",
                               height: isDenseGrid ? "32px" : "36px",
                               borderRadius: "4px",
-                              background: "rgba(3, 7, 20, 0.76)",
+                              background: theme.portraitBacking,
+                              border: `1px solid ${theme.borderRgba(0.28)}`,
                               overflow: "hidden",
                               flexShrink: 0,
                               display: "flex",
@@ -2032,10 +2055,15 @@ export function TeamSoldSquadShowcase({ data }: { data: ShowcaseReportData }) {
                                     style={{
                                       fontFamily: LABEL_FONT_STACK,
                                       fontSize: "7px",
-                                      fontWeight: 700,
+                                      fontWeight: 800,
                                       textTransform: "uppercase",
-                                      color: "#93C5FD",
-                                      letterSpacing: "0.04em",
+                                      color: "#67E8F9",
+                                      background: "rgba(6, 182, 212, 0.16)",
+                                      border: "1px solid rgba(103, 232, 249, 0.42)",
+                                      padding: "1px 4px",
+                                      borderRadius: "3px",
+                                      letterSpacing: "0.05em",
+                                      lineHeight: 1,
                                     }}
                                   >
                                     RET

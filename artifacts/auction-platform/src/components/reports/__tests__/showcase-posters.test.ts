@@ -57,7 +57,14 @@ describe("Broadcast Showcase Posters (Top 5 & Team-Wise Squad)", () => {
       expect(showcaseSrc).toContain("usePosterBranding");
       expect(showcaseSrc).toContain("POWERED BY");
       expect(showcaseSrc).toContain("UnifiedSponsorsAndBidWarFooter");
+      expect(showcaseSrc).toContain('cldUrl(titleSponsor.url, "sponsorLogo")');
+      expect(showcaseSrc).toContain('cldUrl(s.url, "sponsorLogo")');
+      expect(showcaseSrc).not.toContain('cldUrl(titleSponsor.url, "teamLogo")');
+      expect(showcaseSrc).not.toContain('cldUrl(s.url, "teamLogo")');
       expect(showcaseSrc).toContain("BidWarSignatureBackdrop");
+      expect(showcaseSrc).toContain("rosterCardEven");
+      expect(showcaseSrc).toContain("rosterCardOdd");
+      expect(showcaseSrc).toContain("squadBackdropGradient");
       expect(showcaseSrc).not.toContain("OFFICIAL AUCTION PARTNER");
       expect(showcaseSrc).not.toContain("AUCTION HIGHLIGHTS");
       expect(showcaseSrc).not.toContain("OFFICIAL SQUAD");

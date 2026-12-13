@@ -43,6 +43,11 @@ const PRESETS = {
   teamLogo: "w_200,h_200,c_pad,b_transparent,f_auto,q_auto",
 
   /**
+   * Sponsor logos (Title & Co-Sponsors) — trim dead whitespace margins and preserve natural aspect ratio.
+   */
+  sponsorLogo: "w_480,c_limit,e_trim,f_auto,q_auto:good",
+
+  /**
    * 112×112 px — compact square slots (sidebar icon, mini avatar contexts).
    * Do not use for horizontal main/reverse wordmarks — use brandWordmark instead.
    */
