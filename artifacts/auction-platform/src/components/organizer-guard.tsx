@@ -110,16 +110,10 @@ export function OrganizerGuard({
             return;
           }
 
-          // Account present but not owner after claim — scoring shows 403.
-          // Auction keeps the per-tournament password / operator gate.
-          if (inScoringApp) {
-            setAccessDenied(true);
-            setResolvingAccount(false);
-            return;
-          }
-
-          const loginPath = `/tournament/${tournamentId}/login?next=${encodeURIComponent(returnTo)}`;
-          navigate(loginPath);
+          // Account present but not owner after claim — show 403 Access Denied
+          // instead of falling back to the legacy per-tournament password gate.
+          setAccessDenied(true);
+          setResolvingAccount(false);
           return;
         }
 
@@ -163,7 +157,11 @@ export function OrganizerGuard({
           void (async () => {
             await logoutOrganizerAccount();
             clearOrganizerClientState(queryClient);
-            window.location.href = scoringLoginUrl(returnTo);
+            if (inScoringApp) {
+              window.location.href = scoringLoginUrl(returnTo);
+              return;
+            }
+            navigate(`/organizer?next=${encodeURIComponent(returnTo)}`);
           })();
         }}
       />

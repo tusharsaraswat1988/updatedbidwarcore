@@ -51,6 +51,7 @@ export function isOrganizerRoute(pathname?: string): boolean {
     p.includes("/register") ||
     p === "/login" ||
     p === "/scoring-app/login" ||
+    /^\/tournament\/\d+\/login(\/|$)/.test(p) ||
     p.includes("/scorer") ||
     /\/score(\/|$)/.test(p) ||
     (p.includes("/score/") && p.includes("/live")) ||
