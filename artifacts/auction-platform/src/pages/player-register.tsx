@@ -10,12 +10,7 @@ import { FullscreenLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, User, MessageSquare, Loader2, Upload, Pencil, X, ShieldCheck, Flag } from "lucide-react";
-import {
-  PlayerIdentityVerificationPanel,
-  type IdentityState,
-} from "@/components/identity/player-identity-verification-panel";
-import { ReportIdentityDialog } from "@/components/identity/report-identity-dialog";
+import { CheckCircle2, User, MessageSquare, Loader2, Upload, Pencil, X, ShieldCheck } from "lucide-react";
 import { ImageEditorDialog } from "@/components/image-editor-dialog";
 import {
   PLAYER_PHOTO_ASPECT,
@@ -213,12 +208,6 @@ export default function PlayerRegister() {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpInfo, setOtpInfo] = useState<string | null>(null);
   const [registrationUpdated, setRegistrationUpdated] = useState(false);
-  const [identityState, setIdentityState] = useState<IdentityState | null>(null);
-  const [identityAuthenticated, setIdentityAuthenticated] = useState(false);
-  const [signupOtpChallengeToken, setSignupOtpChallengeToken] = useState<string | null>(null);
-  const [signupPin, setSignupPin] = useState("");
-  const [reportDialogOpen, setReportDialogOpen] = useState(false);
-  const [reportDefaultCategory, setReportDefaultCategory] = useState("incorrect_profile");
   const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photoFieldRef = useRef<HTMLDivElement>(null);
@@ -632,10 +621,6 @@ export default function PlayerRegister() {
     setOtpCode("");
     setOtpError(null);
     setOtpInfo(null);
-    setIdentityState(null);
-    setIdentityAuthenticated(false);
-    setSignupOtpChallengeToken(null);
-    setSignupPin("");
     if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current);
     if (sanitized.length >= 10) {
       mobileDebounceRef.current = setTimeout(async () => {
@@ -643,19 +628,19 @@ export default function PlayerRegister() {
         if (!registrationCode) return;
         setLookupLoading(true);
         try {
-          const [identityRes, tournamentRes] = await Promise.all([
-            fetch(
-              `/api/player-identity/status?mobile=${encodeURIComponent(sanitized)}&code=${encodeURIComponent(registrationCode)}`,
-            ),
-            fetch(
-              `/api/register/${encodeURIComponent(registrationCode)}/lookup?mobile=${encodeURIComponent(sanitized)}`,
-            ),
-          ]);
+          const registrationClosedNow = status && !status.open;
+          const sportQ = tournament?.sport ? `&sport=${encodeURIComponent(tournament.sport)}` : "";
+          const tournamentLookupPromise = fetch(
+            `/api/register/${encodeURIComponent(registrationCode)}/lookup?mobile=${encodeURIComponent(sanitized)}`,
+          );
+          const globalLookupPromise = registrationClosedNow
+            ? Promise.resolve(null)
+            : fetch(`/api/global-players/search?q=${encodeURIComponent(sanitized)}&limit=1${sportQ}`);
 
-          if (identityRes.ok) {
-            const idData = await identityRes.json().catch(() => ({}));
-            if (idData?.state) setIdentityState(idData.state as IdentityState);
-          }
+          const [globalRes, tournamentRes] = await Promise.all([
+            globalLookupPromise,
+            tournamentLookupPromise,
+          ]);
 
           const tournamentLookup = await tournamentRes.json() as {
             registered?: boolean;
@@ -669,7 +654,6 @@ export default function PlayerRegister() {
               setExistingRegistration(null);
             } else if (tournamentLookup.player) {
               setVerificationRequired(false);
-              setIdentityAuthenticated(true);
               setExistingRegistration(tournamentLookup.player);
               const tp = tournamentLookup.player as any;
               const before = formRef.current;
@@ -697,6 +681,18 @@ export default function PlayerRegister() {
               if (tp.selectedBidValue) setSelectedBidValue(String(tp.selectedBidValue));
               if (tp.customAnswers && typeof tp.customAnswers === "object") setCustomAnswers(tp.customAnswers);
               armAutofill(gen, tp.id, before, after);
+            }
+          } else if (globalRes) {
+            const data: GlobalPlayerLookup[] = await globalRes.json();
+            const match = Array.isArray(data) && data.length > 0
+              ? (sanitized.length >= 10 ? data[0] : data.find(p => p.name && sanitized.length >= 2))
+              : undefined;
+            if (match) {
+              setFoundProfile(match);
+              const before = formRef.current;
+              const after = mergeGlobalProfile(before, match);
+              setForm(prev => mergeGlobalProfile(prev, match));
+              armAutofill(gen, match.id, before, after);
             }
           }
         } catch { /* ignore */ } finally {
@@ -802,77 +798,6 @@ export default function PlayerRegister() {
     }
   }
 
-  function handleIdentityAuthenticated(payload: {
-    globalPlayer?: any;
-    sportProfiles?: any[];
-    tournamentPlayer?: any;
-  }) {
-    setIdentityAuthenticated(true);
-    setVerificationRequired(false);
-    setErrorMsg(null);
-    const tp = payload.tournamentPlayer;
-    if (tp) {
-      setExistingRegistration(tp);
-      setManualCapOverrides({
-        batting: typeof tp.canBat === "boolean",
-        bowling: typeof tp.canBowl === "boolean",
-        wicketkeeping: typeof tp.canKeep === "boolean",
-      });
-      setForm(prev => ({
-        ...mergeTournamentProfile(prev, tp),
-        canBat: typeof tp.canBat === "boolean" ? tp.canBat : null,
-        canBowl: typeof tp.canBowl === "boolean" ? tp.canBowl : null,
-        canKeep: typeof tp.canKeep === "boolean" ? tp.canKeep : null,
-        battingHand: tp.battingHand ?? tp.battingStyle ?? prev.battingHand,
-        battingSpecialization: tp.battingSpecialization ?? prev.battingSpecialization,
-        bowlingArm: tp.bowlingArm ?? prev.bowlingArm,
-        bowlingSpecialization: tp.bowlingSpecialization ?? prev.bowlingSpecialization,
-      }));
-      if (tp.utrNumber) setUtrNumber(tp.utrNumber);
-      if (tp.paymentScreenshotUrl) setPaymentScreenshotUrl(tp.paymentScreenshotUrl);
-      if (tp.paymentScreenshotPublicId) setPaymentScreenshotPublicId(tp.paymentScreenshotPublicId);
-      if (tp.whatsappConsent) setWaConsent(true);
-      setDeclarationAccepted(true);
-      if (tp.selectedBidValue) setSelectedBidValue(String(tp.selectedBidValue));
-      if (tp.customAnswers && typeof tp.customAnswers === "object") setCustomAnswers(tp.customAnswers);
-      return;
-    }
-
-    const gp = payload.globalPlayer;
-    if (gp) {
-      const sportSlug = (tournament?.sport ?? "cricket").toLowerCase();
-      const sp = Array.isArray(payload.sportProfiles)
-        ? payload.sportProfiles.find((s: any) => s.sportSlug === sportSlug) ?? payload.sportProfiles[0]
-        : null;
-      const pj = (sp?.profileJson ?? {}) as Record<string, any>;
-      const mapped: GlobalPlayerLookup = {
-        id: 0,
-        name: gp.canonicalName ?? "",
-        mobileNumber: gp.mobileNumber ?? null,
-        email: gp.email ?? null,
-        city: gp.city ?? null,
-        age: gp.age ?? null,
-        gender: gp.gender ?? null,
-        role: sp?.defaultRole ?? gp.defaultRole ?? null,
-        photoUrl: gp.photoUrl ?? null,
-        battingStyle: pj.battingHand ?? null,
-        bowlingStyle: pj.bowlingStyle ?? null,
-        specialization: pj.battingSpecialization ?? pj.bowlingSpecialization ?? null,
-      };
-      setFoundProfile(mapped);
-      setForm(prev => ({
-        ...mergeGlobalProfile(prev, mapped),
-        canBat: typeof pj.canBat === "boolean" ? pj.canBat : prev.canBat,
-        canBowl: typeof pj.canBowl === "boolean" ? pj.canBowl : prev.canBowl,
-        canKeep: typeof pj.canKeep === "boolean" ? pj.canKeep : prev.canKeep,
-        battingHand: typeof pj.battingHand === "string" ? pj.battingHand : prev.battingHand,
-        battingSpecialization: typeof pj.battingSpecialization === "string" ? pj.battingSpecialization : prev.battingSpecialization,
-        bowlingArm: typeof pj.bowlingArm === "string" ? pj.bowlingArm : prev.bowlingArm,
-        bowlingSpecialization: typeof pj.bowlingSpecialization === "string" ? pj.bowlingSpecialization : prev.bowlingSpecialization,
-      }));
-    }
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (closedUpdateReadOnly) {
@@ -881,12 +806,8 @@ export default function PlayerRegister() {
         : "Profile updates are locked because the auction has started. Contact your organiser.");
       return;
     }
-    if (!identityAuthenticated && !playerUpdateToken && !signupOtpChallengeToken) {
-      setErrorMsg("Please verify your mobile number via Security PIN or OTP before submitting.");
-      return;
-    }
-    if (signupOtpChallengeToken && !/^\d{4}$/.test(signupPin)) {
-      setErrorMsg("Please create a 4-digit Security PIN to protect your profile.");
+    if (verificationRequired && !playerUpdateToken) {
+      setErrorMsg("This mobile number is already registered. Please verify via OTP below the mobile number field to update your registration.");
       return;
     }
     const mobileResult = parseIndianMobile(form.mobileNumber);
@@ -1116,6 +1037,7 @@ export default function PlayerRegister() {
             photoUrl: form.photoUrl || undefined,
             photoPublicId: form.photoPublicId || undefined,
             categoryId: publicRegistrationCategoryIdPayload(showCategorySelect, form.categoryId),
+            teamId: form.teamId ? parseInt(form.teamId, 10) : undefined,
             basePrice: scoringMode ? undefined : (playerBidValueMode ? undefined : (tournament?.minBid ?? 100000)),
             selectedBidValue: !scoringMode && playerBidValueMode && !existingRegistration
               ? parseInt(selectedBidValue, 10)
@@ -1133,7 +1055,6 @@ export default function PlayerRegister() {
         body: JSON.stringify({
           ...closedPayload,
           ...(playerUpdateToken ? { playerUpdateToken } : {}),
-          ...(signupOtpChallengeToken ? { otpChallengeToken: signupOtpChallengeToken, pin: signupPin } : {}),
         }),
       });
       const result = await res.json().catch(() => ({}));
@@ -1374,23 +1295,6 @@ export default function PlayerRegister() {
                     </div>
                     <div id="register-mobile-closed-status" aria-live="polite">
                       {lookupLoading ? <p className="reg-hint">Looking up your registration…</p> : null}
-                      {!lookupLoading && form.mobileNumber.length >= 10 ? (
-                        <PlayerIdentityVerificationPanel
-                          mobileNumber={form.mobileNumber}
-                          registrationCode={registrationCode}
-                          identityState={identityState}
-                          authenticated={identityAuthenticated || Boolean(playerUpdateToken)}
-                          signupVerified={Boolean(signupOtpChallengeToken)}
-                          signupPin={signupPin}
-                          onSignupPinChange={setSignupPin}
-                          onAuthenticated={handleIdentityAuthenticated}
-                          onSignupOtpVerified={(token) => setSignupOtpChallengeToken(token)}
-                          onOpenReportDialog={(cat) => {
-                            if (cat) setReportDefaultCategory(cat);
-                            setReportDialogOpen(true);
-                          }}
-                        />
-                      ) : null}
                       {!lookupLoading && verificationRequired ? (
                         <div className="mt-2 space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                           <RegNotice tone="pending">
@@ -1581,36 +1485,6 @@ export default function PlayerRegister() {
                   </div>
                   <div id="register-mobile-status" aria-live="polite">
                     {lookupLoading ? <p className="reg-hint">Checking your mobile number in our player database…</p> : null}
-                    {!lookupLoading && form.mobileNumber.length >= 10 ? (
-                      <PlayerIdentityVerificationPanel
-                        mobileNumber={form.mobileNumber}
-                        registrationCode={registrationCode}
-                        identityState={identityState}
-                        authenticated={identityAuthenticated || Boolean(playerUpdateToken)}
-                        signupVerified={Boolean(signupOtpChallengeToken)}
-                        signupPin={signupPin}
-                        onSignupPinChange={setSignupPin}
-                        onAuthenticated={handleIdentityAuthenticated}
-                        onSignupOtpVerified={(token) => setSignupOtpChallengeToken(token)}
-                        onOpenReportDialog={(cat) => {
-                          if (cat) setReportDefaultCategory(cat);
-                          setReportDialogOpen(true);
-                        }}
-                      />
-                    ) : null}
-                    <div className="mt-1.5 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReportDefaultCategory("incorrect_profile");
-                          setReportDialogOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        <Flag className="h-3 w-3" />
-                        Report mobile / identity issue to Admin
-                      </button>
-                    </div>
                     {!lookupLoading && verificationRequired ? (
                       <div className="mt-2 space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                         <RegNotice tone="pending">
@@ -2468,15 +2342,6 @@ export default function PlayerRegister() {
           )}
         </div>
       </div>
-      <ReportIdentityDialog
-        open={reportDialogOpen}
-        onOpenChange={setReportDialogOpen}
-        defaultMobile={form.mobileNumber}
-        registrationCode={registrationCode}
-        tournamentId={tournament?.id}
-        playerId={existingRegistration?.id}
-        defaultCategory={reportDefaultCategory}
-      />
     </RegistrationFrame>
   );
 }
