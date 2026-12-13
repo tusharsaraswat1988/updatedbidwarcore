@@ -5,9 +5,10 @@ import {
   COLLECTOR_CARD_HEIGHT,
   COLLECTOR_CARD_WIDTH,
   buildPlayerCardFilename,
-  resolveBackdropNameParts,
   resolveCollectorCardTheme,
+  resolvePlayerCardBadge,
   resolvePlayerCardSpecs,
+  resolveSplitPlayerName,
 } from "../player-collector-card";
 
 describe("PlayerCollectorCard4x5 design & data contracts", () => {
@@ -17,36 +18,67 @@ describe("PlayerCollectorCard4x5 design & data contracts", () => {
     expect(COLLECTOR_CARD_WIDTH / COLLECTOR_CARD_HEIGHT).toBeCloseTo(4 / 5, 5);
   });
 
-  it("extracts up to 4 deduplicated real player specs without placeholders", () => {
-    const specs = resolvePlayerCardSpecs({
+  it("prioritizes Role, City, Age and gracefully fills missing optional specs", () => {
+    const coreSpecs = resolvePlayerCardSpecs({
       id: 1,
-      name: "Dr Prashant Singh",
-      role: "all_rounder",
-      battingStyle: "Right Hand",
-      bowlingStyle: "Right Arm Medium",
-      city: "Varanasi",
-      age: 31,
+      name: "Ankit Jain",
+      role: "Player",
+      city: "Delhi",
+      age: 32,
       status: "available",
-      specifications: [
-        { groupName: "Role", value: "All Rounder" },
-        { groupName: "Batting Style", value: "Right Hand" },
-        { groupName: "Category", value: "Marquee" },
-      ],
     });
+    expect(coreSpecs).toEqual([
+      { label: "ROLE", value: "Player", kind: "role" },
+      { label: "CITY", value: "Delhi", kind: "city" },
+      { label: "AGE", value: "32 Yrs", kind: "age" },
+    ]);
 
-    expect(specs.length).toBeLessThanOrEqual(4);
-    expect(specs[0]).toEqual({ label: "ROLE", value: "All Rounder" });
-    expect(specs.some((s) => s.label === "BATTING STYLE" && s.value === "Right Hand")).toBe(true);
-    expect(specs.some((s) => s.label === "CATEGORY" && s.value === "Marquee")).toBe(true);
-    expect(specs.filter((s) => s.value === "Right Hand")).toHaveLength(1);
-    expect(specs.every((s) => s.value !== "—" && s.value.length > 0)).toBe(true);
+    const sparseSpecs = resolvePlayerCardSpecs({
+      id: 2,
+      name: "Avijjit Soni",
+      role: "Batsman",
+      battingStyle: "Right-Hand",
+      status: "available",
+    });
+    expect(sparseSpecs).toEqual([
+      { label: "ROLE", value: "Batsman", kind: "role" },
+      { label: "BATTING", value: "Right-Hand", kind: "skill" },
+    ]);
   });
 
-  it("differentiates pre-auction, sold/retained (team-colored), and unsold card themes", () => {
-    const available = resolveCollectorCardTheme("available", "#FF0000");
+  it("splits first & remaining names cleanly for backdrop and two-tone nameplate", () => {
+    expect(resolveSplitPlayerName("Ankit Jain")).toMatchObject({
+      backdropText: "ANKIT",
+      firstPart: "ANKIT",
+      secondPart: "JAIN",
+    });
+    expect(resolveSplitPlayerName("Dr Prashant Singh")).toMatchObject({
+      backdropText: "PRASHANT",
+      firstPart: "DR PRASHANT",
+      secondPart: "SINGH",
+    });
+    expect(resolveSplitPlayerName("Rohit")).toMatchObject({
+      backdropText: "ROHIT",
+      firstPart: "ROHIT",
+      secondPart: null,
+    });
+  });
+
+  it("maps Star, Icon, Captain, Elite, and Emerging player badges", () => {
+    expect(resolvePlayerCardBadge("star_player")).toEqual({ label: "STAR PLAYER", kind: "star" });
+    expect(resolvePlayerCardBadge("icon")).toEqual({ label: "ICON PLAYER", kind: "icon" });
+    expect(resolvePlayerCardBadge("captain")).toEqual({ label: "CAPTAIN", kind: "captain" });
+    expect(resolvePlayerCardBadge("elite")).toEqual({ label: "ELITE", kind: "elite" });
+    expect(resolvePlayerCardBadge("emerging")).toEqual({ label: "EMERGING", kind: "star" });
+    expect(resolvePlayerCardBadge(null)).toBeNull();
+  });
+
+  it("uses required navy/lime/cyan palette and adapts for sold, retained, unsold states", () => {
+    const available = resolveCollectorCardTheme("available");
     expect(available.state).toBe("available");
+    expect(available.primaryAccent).toBe("#A6FF00");
+    expect(available.secondaryAccent).toBe("#16C7E8");
     expect(available.badgeLabel).toBeNull();
-    expect(available.accentHex).toBe("#38BDF8");
 
     const sold = resolveCollectorCardTheme("sold", "#16A34A");
     expect(sold.state).toBe("sold");
@@ -55,46 +87,33 @@ describe("PlayerCollectorCard4x5 design & data contracts", () => {
     const retained = resolveCollectorCardTheme("retained", "#0F172A");
     expect(retained.state).toBe("retained");
     expect(retained.badgeLabel).toBe("RETAINED");
-    // Very dark team colors must be lifted for crisp contrast on dark canvas
-    expect(retained.accentHex).not.toBe("#0F172A");
+    expect(retained.teamAccent).not.toBe("#0F172A");
 
     const unsold = resolveCollectorCardTheme("unsold", "#FF0000");
     expect(unsold.state).toBe("unsold");
     expect(unsold.badgeLabel).toBe("UNSOLD");
   });
 
-  it("keeps cards sponsor-free and free of gold glow or truncation ellipsis", () => {
+  it("keeps cards sponsor-free with FAN PLATFORM footer lockup and no ellipsis truncation", () => {
     const src = fs.readFileSync(
       path.resolve(__dirname, "../player-collector-card.tsx"),
       "utf8",
     );
+    expect(src).toContain("#071426");
+    expect(src).toContain("#0B1D35");
+    expect(src).toContain("#A6FF00");
+    expect(src).toContain("#16C7E8");
+    expect(src).toContain("FAN PLATFORM");
     expect(src).not.toContain("TITLE SPONSOR");
     expect(src).not.toContain("CO-SPONSOR");
     expect(src).not.toContain("sponsorLogos");
     expect(src).not.toContain("textOverflow");
     expect(src).not.toContain("text-ellipsis");
-    expect(src).not.toContain("boxShadow");
-    expect(src).not.toContain("textShadow");
-  });
-
-  it("renders player first and last names in backdrop instead of numbers", () => {
-    expect(resolveBackdropNameParts("Tushar Saraswat")).toMatchObject({
-      primary: "TUSHAR",
-      secondary: "SARASWAT",
-    });
-    expect(resolveBackdropNameParts("Dr Prashant Singh")).toMatchObject({
-      primary: "PRASHANT",
-      secondary: "SINGH",
-    });
-    expect(resolveBackdropNameParts("Rohit")).toMatchObject({
-      primary: "ROHIT",
-      secondary: "ROHIT",
-    });
   });
 
   it("builds safe download filenames", () => {
     expect(
-      buildPlayerCardFilename("Dr Prashant Singh", "Vyapari Network Cricket League 4.0"),
-    ).toBe("bidwar-dr-prashant-singh-vyapari-network-cricket-league-4-0-card.png");
+      buildPlayerCardFilename("Ankit Jain", "Ishita School Premier Cricket League"),
+    ).toBe("bidwar-ankit-jain-ishita-school-premier-cricket-league-card.png");
   });
 });

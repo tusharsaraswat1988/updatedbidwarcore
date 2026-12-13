@@ -54,6 +54,20 @@ export interface PlayerCardPreviewModalProps {
   auctionUnit: AuctionUnit;
 }
 
+function computePreviewScale(measuredWidth?: number | null): number {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  const maxWidth =
+    measuredWidth && measuredWidth > 120
+      ? measuredWidth
+      : Math.max(240, Math.min(460, vw - 44));
+  const chromeReserve = vh < 640 ? 175 : 210;
+  const availHeight = Math.max(300, vh - chromeReserve);
+  const scaleW = maxWidth / COLLECTOR_CARD_WIDTH;
+  const scaleH = availHeight / COLLECTOR_CARD_HEIGHT;
+  return Math.max(0.42, Math.min(1, scaleW, scaleH));
+}
+
 export function PlayerCardPreviewModal({
   open,
   onClose,
@@ -66,9 +80,9 @@ export function PlayerCardPreviewModal({
   const bidwarLogoUrl = getBrandWordmarkSrc(logos, ["mainReverse", "main"]) || null;
 
   const captureRef = useRef<HTMLDivElement | null>(null);
-  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
 
-  const [previewScale, setPreviewScale] = useState(0.72);
+  const [previewScale, setPreviewScale] = useState(() => computePreviewScale(null));
   const [preparedBlob, setPreparedBlob] = useState<Blob | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -78,29 +92,27 @@ export function PlayerCardPreviewModal({
   const nativeFileShareSupported = supportsNativeFileShare();
   const clipboardCopySupported = supportsClipboardImageCopy();
 
-  // Scale preview smoothly to fit phone and desktop modal widths without distortion
+  // Fit 4:5 card cleanly on initial portal mount AND resize (mobile + desktop)
   useEffect(() => {
     if (!open) return;
     const measure = () => {
-      const el = stageContainerRef.current;
-      if (!el) return;
-      const availWidth = el.clientWidth;
-      if (availWidth > 0) {
-        const nextScale = Math.min(1, availWidth / COLLECTOR_CARD_WIDTH);
-        setPreviewScale(nextScale);
-      }
+      setPreviewScale(computePreviewScale(stageEl?.clientWidth));
     };
     measure();
+    const raf = window.requestAnimationFrame(measure);
+    const settleTimer = window.setTimeout(measure, 120);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    if (ro && stageContainerRef.current) ro.observe(stageContainerRef.current);
+    if (ro && stageEl) ro.observe(stageEl);
     window.addEventListener("resize", measure);
     return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [open]);
+  }, [open, stageEl]);
 
-  // Reset cached blob when switching player / modal state and pre-render PNG for instant mobile Story sharing
+  // Reset cached blob when switching player and warm-cache PNG for synchronous mobile Web Share activation
   useEffect(() => {
     if (!open || !player) {
       setPreparedBlob(null);
@@ -121,9 +133,9 @@ export function PlayerCardPreviewModal({
         const blob = await captureCollectorCardToBlob(el);
         if (!cancelled) setPreparedBlob(blob);
       } catch {
-        // Fallback: on-demand capture remains active on button click
+        // Fallback: captured on button tap
       }
-    }, 180);
+    }, 220);
 
     return () => {
       cancelled = true;
@@ -148,7 +160,7 @@ export function PlayerCardPreviewModal({
       const blob = await getOrCaptureBlob();
       if (!blob) throw new Error("Unable to generate card");
       triggerBlobDownload(blob, buildPlayerCardFilename(player.name, tournament.tournamentName));
-      setStatusNote("Saved 1080×1350 PNG (4:5).");
+      setStatusNote("Downloaded 1080 × 1350 PNG (4:5).");
     } catch {
       setStatusNote("Could not export PNG. Please try again.");
     } finally {
@@ -167,7 +179,7 @@ export function PlayerCardPreviewModal({
       setStatusNote("Card image copied to clipboard.");
       window.setTimeout(() => setCopiedImage(false), 2500);
     } catch {
-      setStatusNote("Clipboard copy blocked by browser — use Download PNG instead.");
+      setStatusNote("Clipboard image copy blocked by browser — use Download PNG.");
     }
   }, [player, clipboardCopySupported, getOrCaptureBlob]);
 
@@ -179,7 +191,6 @@ export function PlayerCardPreviewModal({
     const displayName = formatPlayerDisplayName(player.name);
 
     try {
-      // Mobile browsers with Web Share Level 2 file support -> opens Instagram / Facebook Stories directly in OS sheet
       if (nativeFileShareSupported) {
         let blob = preparedBlob;
         const hadCachedBlob = Boolean(blob);
@@ -206,7 +217,7 @@ export function PlayerCardPreviewModal({
         }
       }
 
-      // Desktop / non-file-share browsers: cannot invoke Meta Story deep links from web; save PNG (+ copy if allowed) cleanly
+      // Unsupported desktop/browser fallback: never fake Story success; download clean 1080x1350 PNG
       const fallbackBlob = await getOrCaptureBlob();
       if (!fallbackBlob) throw new Error("Unable to generate card");
       triggerBlobDownload(fallbackBlob, filename);
@@ -214,14 +225,14 @@ export function PlayerCardPreviewModal({
         try {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": fallbackBlob })]);
         } catch {
-          // Ignore clipboard permissions on fallback
+          // Ignore clipboard refusal
         }
       }
       setStatusNote(
-        "PNG saved — upload it to Instagram or Facebook Stories from your phone (web browsers on desktop cannot open Stories directly).",
+        "Direct Story upload requires a mobile share sheet. Downloaded 1080 × 1350 PNG so you can upload it directly to Instagram or Facebook Stories.",
       );
     } catch {
-      setStatusNote("Could not prepare Story card. Please use Download PNG.");
+      setStatusNote("Could not share card. Please use Download PNG.");
     } finally {
       setIsSharing(false);
     }
@@ -238,32 +249,35 @@ export function PlayerCardPreviewModal({
   if (!player) return null;
 
   const displayName = formatPlayerDisplayName(player.name);
+  const scaledWidth = Math.round(COLLECTOR_CARD_WIDTH * previewScale);
   const scaledHeight = Math.round(COLLECTOR_CARD_HEIGHT * previewScale);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-[460px] p-4 sm:p-5 gap-3">
-        <DialogHeader className="text-left pr-6">
-          <DialogTitle className="text-base font-bold text-slate-900 dark:text-white truncate">
+      <DialogContent
+        data-testid="player-card-preview-modal"
+        className="w-[calc(100%-0.75rem)] max-w-[490px] sm:max-w-[500px] max-h-[96dvh] p-3.5 sm:p-5 gap-3 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#0D1526] dark:text-white overflow-x-hidden overflow-y-auto"
+      >
+        <DialogHeader className="text-left pr-8 space-y-0.5">
+          <DialogTitle className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
             {displayName}
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+          <DialogDescription className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Instagram 4:5 Card (1080 × 1350)
           </DialogDescription>
         </DialogHeader>
 
-        {/* Scaled Live Preview */}
+        {/* Centered Scaled Preview Stage (exact 1:1 parity with exported PNG) */}
         <div
-          ref={stageContainerRef}
-          className="w-full flex justify-center overflow-hidden rounded-xl bg-slate-950/95 p-2 border border-slate-200 dark:border-white/10"
+          ref={setStageEl}
+          className="w-full flex items-center justify-center py-0.5"
         >
           <div
+            data-testid="player-card-preview-stage"
+            className="relative overflow-hidden rounded-[14px] shadow-xl ring-1 ring-slate-900/10 dark:ring-white/15 bg-[#071426]"
             style={{
-              width: `${Math.round(COLLECTOR_CARD_WIDTH * previewScale)}px`,
+              width: `${scaledWidth}px`,
               height: `${scaledHeight}px`,
-              position: "relative",
-              overflow: "hidden",
-              borderRadius: "10px",
             }}
           >
             <div
@@ -285,7 +299,7 @@ export function PlayerCardPreviewModal({
           </div>
         </div>
 
-        {/* Offscreen canonical 540x675 capture node (exports exact 1080x1350 PNG @ 2x) */}
+        {/* Dedicated Offscreen Canonical 540x675 Node (exports clean 1080x1350 PNG without modal chrome) */}
         <div
           aria-hidden="true"
           style={{
@@ -307,17 +321,17 @@ export function PlayerCardPreviewModal({
         </div>
 
         {/* Primary Export & Social Story Actions */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <button
             type="button"
             onClick={handleDownload}
             disabled={isDownloading}
-            className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400 cursor-pointer transition-colors"
+            className="flex-1 min-w-[140px] min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#071426] px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white hover:bg-[#0B1D35] disabled:opacity-60 dark:bg-[#A6FF00] dark:text-[#04121F] dark:hover:bg-[#b7ff33] cursor-pointer transition-colors"
           >
             {isDownloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
             ) : (
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 shrink-0" />
             )}
             <span>Download PNG</span>
           </button>
@@ -326,25 +340,25 @@ export function PlayerCardPreviewModal({
             type="button"
             onClick={handleStoryShare}
             disabled={isSharing}
-            className="flex-1 min-w-[155px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E1306C] to-[#1877F2] px-3.5 py-2.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer transition-opacity"
+            className="flex-1 min-w-[150px] min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E1306C] to-[#1877F2] px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer transition-opacity"
           >
             {isSharing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
             ) : nativeFileShareSupported ? (
-              <Instagram className="h-4 w-4" />
+              <Instagram className="h-4 w-4 shrink-0" />
             ) : (
-              <Share2 className="h-4 w-4" />
+              <Share2 className="h-4 w-4 shrink-0" />
             )}
-            <span>{nativeFileShareSupported ? "Share to Story" : "Insta / FB Story"}</span>
+            <span>Share to Story</span>
           </button>
 
           {!nativeFileShareSupported && clipboardCopySupported && (
             <button
               type="button"
               onClick={handleCopyImage}
-              title="Copy image to clipboard"
+              title="Copy card image to clipboard"
               aria-label="Copy card image"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
             >
               {copiedImage ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
               <span>{copiedImage ? "Copied" : "Copy"}</span>
@@ -353,7 +367,7 @@ export function PlayerCardPreviewModal({
         </div>
 
         {statusNote && (
-          <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+          <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300 text-center">
             {statusNote}
           </p>
         )}
