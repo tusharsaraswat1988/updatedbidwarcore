@@ -1346,10 +1346,9 @@ export default function PlayerRegister() {
   const teamAuto = autofillAttrs("team");
   const categoryAuto = autofillAttrs("category");
 
-  const submittedCategoryName = useMemo(() => {
-    if (!form.categoryId) return "";
-    return publicCategories.find((c) => String(c.id) === String(form.categoryId))?.name ?? "";
-  }, [form.categoryId, publicCategories]);
+  const submittedCategoryName = form.categoryId
+    ? (publicCategories.find((c) => String(c.id) === String(form.categoryId))?.name ?? "")
+    : "";
 
   return (
     <RegistrationFrame wide registrationState={registrationClosed ? "closed" : "open"}>
