@@ -1,5 +1,5 @@
 import type { BroadcastFrame, SponsorLogo } from "../contracts";
-import { formatAmount } from "../format";
+import { formatObsFullAmount } from "../format";
 import { splitBroadcastSponsors } from "../branding";
 
 /** How long the operator must be quiet before the patti replays older lines. */
@@ -98,7 +98,8 @@ export function buildPattiLine(frame: BroadcastFrame, priorUnsoldNames: string[]
   if (frame.scene === "SOLD") {
     const name = frame.model.player.name.trim() || "Player";
     const price = frame.model.soldPrice;
-    const amount = formatAmount(price);
+    const unit = frame.settings?.auctionUnit ?? "rupee";
+    const amount = formatObsFullAmount(price, unit);
     return {
       id: `sold:${name.toLowerCase()}:${price}`,
       tone: "sold",

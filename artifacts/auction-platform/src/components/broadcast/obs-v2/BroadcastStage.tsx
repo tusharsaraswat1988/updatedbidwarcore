@@ -214,7 +214,11 @@ function BroadcastStageInner({
             </motion.div>
           </AnimatePresence>
           {showIplEvent ? (
-            <IplEventGraphic event={iplEvent} performanceMode={frame.settings.performanceMode} />
+            <IplEventGraphic
+              event={iplEvent}
+              performanceMode={frame.settings.performanceMode}
+              auctionUnit={frame.settings.auctionUnit ?? "rupee"}
+            />
           ) : null}
         </section>
       )}
@@ -255,22 +259,30 @@ function SceneSwitch({ frame }: { frame: BroadcastFrame }) {
       return (
         <AuctionScene
           model={frame.model}
+          teams={frame.teams}
+          auctionUnit={frame.settings?.auctionUnit ?? "rupee"}
           tournamentId={frame.settings?.tournamentId}
           features={frame.settings?.features}
         />
       );
     case "SOLD":
-      return <SoldScene model={frame.model} teams={frame.teams} />;
+      return (
+        <SoldScene
+          model={frame.model}
+          teams={frame.teams}
+          auctionUnit={frame.settings?.auctionUnit ?? "rupee"}
+        />
+      );
     case "UNSOLD":
-      return <UnsoldScene model={frame.model} />;
+      return <UnsoldScene model={frame.model} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />;
     case "BREAK":
       return <BreakScene model={frame.model} sponsor={frame.sponsors.find((s) => s.tier === "title")} />;
     case "SUMMARY":
-      return <SummaryScene model={frame.model} />;
+      return <SummaryScene model={frame.model} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />;
     case "TOP5":
-      return <Top5Scene model={frame.model} />;
+      return <Top5Scene model={frame.model} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />;
     case "TEAM":
-      return <TeamScene model={frame.model} />;
+      return <TeamScene model={frame.model} teams={frame.teams} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />;
   }
 }
 
@@ -299,7 +311,7 @@ function FooterLeft({ frame }: { frame: BroadcastFrame }) {
 function FooterTicker({ frame }: { frame: BroadcastFrame }) {
   const auctionish = ["AUCTION", "SOLD", "UNSOLD", "TEAM", "WAITING"].includes(frame.scene);
   return auctionish && frame.teams.length ? (
-    <TeamTicker teams={frame.teams} />
+    <TeamTicker teams={frame.teams} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />
   ) : (
     <SponsorTicker sponsors={frame.sponsors} />
   );

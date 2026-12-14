@@ -34,7 +34,7 @@ export const IPL_EVENT_PRIORITY: Record<IplAuctionEventKind, number> = {
   DEFERRED: 10,
 };
 
-export const IPL_DEFAULT_EVENT_HOLD_MS = 5500;
+export const IPL_DEFAULT_EVENT_HOLD_MS = 7000;
 export const IPL_MIN_EVENT_HOLD_MS = 3500;
 export const IPL_MAX_EVENT_HOLD_MS = 12000;
 

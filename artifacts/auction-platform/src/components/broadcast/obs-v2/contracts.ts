@@ -52,6 +52,7 @@ export interface TeamPurse {
   short: string;
   logoUrl?: string;
   purseRemaining: number;
+  maxAllowedBid?: number;
   playersBought: number;
   slotsRemaining: number;
 }
@@ -135,6 +136,10 @@ export interface Top5Model {
 export interface TeamModel {
   team: TeamPurse;
   squad: { name: string; role: string; price: number }[];
+  /** Optional list of all teams & their squads for 4-second auto-rotation in OBS. */
+  allTeams?: { team: TeamPurse; squad: { name: string; role: string; price: number }[] }[];
+  /** Whether TeamScene should auto-rotate across teams (defaults to true when multiple teams exist). */
+  cycleTeams?: boolean;
 }
 
 /* ------------------------------ Cricket ------------------------------ */
@@ -218,6 +223,8 @@ export interface BroadcastSettings {
   showTicker: boolean;
   tournamentId?: number;
   features?: unknown;
+  /** Backend tournament auction unit ("rupee" | "points"). Drives currency symbols across OBS. */
+  auctionUnit?: "rupee" | "points";
 }
 
 export type FeedStatus = "live" | "stale" | "disconnected";

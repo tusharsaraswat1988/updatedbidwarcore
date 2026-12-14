@@ -78,11 +78,28 @@ export function IplSponsorShowcase({
       data-pages={groups.length}
     >
       <div className="bw-sp-header">
-        <span className="bw-sp-kicker">OUR SPONSORS</span>
-        {groups.length > 1 ? (
-          <span className="bw-sp-counter">
-            {groupIndex + 1}/{groups.length}
+        <div className="bw-sp-header-left">
+          <span className="bw-sp-kicker">
+            <i className="bw-sp-star" aria-hidden="true">✦</i>
+            OUR SPONSORS
           </span>
+          <span className="bw-sp-rule" aria-hidden="true" />
+        </div>
+        {groups.length > 1 ? (
+          <div className="bw-sp-pager">
+            <div className="bw-sp-dots" aria-hidden="true">
+              {groups.map((_, idx) => (
+                <span
+                  key={idx}
+                  className="bw-sp-dot"
+                  data-active={idx === groupIndex ? "true" : "false"}
+                />
+              ))}
+            </div>
+            <span className="bw-sp-counter">
+              {groupIndex + 1}/{groups.length}
+            </span>
+          </div>
         ) : null}
       </div>
 
@@ -91,24 +108,54 @@ export function IplSponsorShowcase({
           key={`showcase-${groupIndex}-${activeGroup.map((s) => s.id || s.name).join("|")}`}
           className="bw-sp-grid"
           data-cols={activeGroup.length}
-          initial={performanceMode ? { opacity: 1 } : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={performanceMode ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          transition={
-            performanceMode
-              ? { duration: 0.1 }
-              : { duration: 0.32, ease: [0.16, 1, 0.3, 1] }
-          }
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          variants={{
+            hidden: {},
+            visible: {
+              transition: performanceMode ? {} : { staggerChildren: 0.065, delayChildren: 0.03 },
+            },
+            exit: {
+              transition: performanceMode ? {} : { staggerChildren: 0.035, staggerDirection: -1 },
+            },
+          }}
         >
           {activeGroup.map((sponsor) => {
             const tierRank = resolveSponsorTierRank(sponsor);
             const category = resolveSponsorCategoryLabel(sponsor);
             return (
-              <article
+              <motion.article
                 key={sponsor.id || sponsor.name}
                 className="bw-sp-card"
                 data-tier-rank={tierRank}
+                variants={
+                  performanceMode
+                    ? {
+                        hidden: { opacity: 1 },
+                        visible: { opacity: 1 },
+                        exit: { opacity: 0, transition: { duration: 0.1 } },
+                      }
+                    : {
+                        hidden: { opacity: 0, x: 42, scale: 0.92, rotateY: -8 },
+                        visible: {
+                          opacity: 1,
+                          x: 0,
+                          scale: 1,
+                          rotateY: 0,
+                          transition: { duration: 0.44, ease: [0.16, 1, 0.3, 1] },
+                        },
+                        exit: {
+                          opacity: 0,
+                          x: -36,
+                          scale: 0.94,
+                          rotateY: 6,
+                          transition: { duration: 0.26, ease: [0.4, 0, 1, 1] },
+                        },
+                      }
+                }
               >
+                <span className="bw-sp-card-sheen" aria-hidden="true" />
                 <SponsorCardVisual sponsor={sponsor} />
                 <div className="bw-sp-copy">
                   <span className="bw-sp-category">{category}</span>
@@ -116,11 +163,20 @@ export function IplSponsorShowcase({
                     {sponsor.name || category}
                   </strong>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </motion.div>
       </AnimatePresence>
+
+      {groups.length > 1 && !performanceMode ? (
+        <div className="bw-sp-progress" aria-hidden="true">
+          <span
+            key={`progress-${groupIndex}`}
+            style={{ animationDuration: `${intervalMs}ms` }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

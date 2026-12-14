@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { IplAuctionEventPayload } from "../ipl-event-queue";
-import { formatAmount } from "../format";
+import { formatObsFullAmount, type ObsAuctionUnit } from "../format";
 import { Avatar, Crest } from "../primitives";
 
 export interface IplEventGraphicProps {
   event: IplAuctionEventPayload | null;
   performanceMode?: boolean;
+  auctionUnit?: ObsAuctionUnit;
 }
 
 /**
@@ -13,7 +14,7 @@ export interface IplEventGraphicProps {
  * Anchored cleanly inside the lower-third zone (880–1040px) so the transparent
  * camera-safe zone (96–880px) remains unobstructed.
  */
-export function IplEventGraphic({ event, performanceMode = false }: IplEventGraphicProps) {
+export function IplEventGraphic({ event, performanceMode = false, auctionUnit = "rupee" }: IplEventGraphicProps) {
   return (
     <AnimatePresence mode="wait">
       {event ? (
@@ -46,17 +47,26 @@ export function IplEventGraphic({ event, performanceMode = false }: IplEventGrap
             </div>
 
             <div className="bw-ipl-event-center">
-              <span className="bw-ipl-event-badge" data-kind={event.kind}>
+              <span
+                key={`badge-${event.eventKey}`}
+                className={`bw-ipl-event-badge ${!performanceMode && event.kind === "SOLD" ? "bw-sold-badge-animate" : ""}`}
+                data-kind={event.kind}
+              >
                 {event.kind}
               </span>
               {event.kind === "SOLD" && event.amount != null ? (
-                <strong className="bw-ipl-event-amount">{formatAmount(event.amount)}</strong>
+                <strong
+                  key={`amt-${event.eventKey}`}
+                  className={`bw-ipl-event-amount ${!performanceMode ? "bw-sold-amount-pop" : ""}`}
+                >
+                  {formatObsFullAmount(event.amount, auctionUnit)}
+                </strong>
               ) : event.kind === "UNSOLD" && event.amount != null && event.amount > 0 ? (
-                <span className="bw-ipl-event-meta">BASE {formatAmount(event.amount)}</span>
+                <span className="bw-ipl-event-meta">BASE {formatObsFullAmount(event.amount, auctionUnit)}</span>
               ) : event.kind === "DEFERRED" ? (
                 <span className="bw-ipl-event-meta">
                   {event.amount != null && event.amount > 0
-                    ? `RETURNED TO QUEUE · BASE ${formatAmount(event.amount)}`
+                    ? `RETURNED TO QUEUE · BASE ${formatObsFullAmount(event.amount, auctionUnit)}`
                     : "RETURNED TO QUEUE"}
                 </span>
               ) : null}

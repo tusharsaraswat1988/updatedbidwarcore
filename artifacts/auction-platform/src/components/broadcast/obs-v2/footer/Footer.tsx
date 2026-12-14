@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { FeedStatus, SponsorLogo, TeamPurse } from "../contracts";
-import { formatAmount } from "../format";
+import { formatObsAmount, type ObsAuctionUnit } from "../format";
 
 /** Left status chip + text, e.g. FINAL / WON BY WALKOVER */
 export function FooterStatus({ chip, text }: { chip?: string; text: string }) {
@@ -26,12 +26,12 @@ function Marquee({ children }: { children: ReactNode }) {
   );
 }
 
-export function TeamTicker({ teams }: { teams: TeamPurse[] }) {
+export function TeamTicker({ teams, auctionUnit = "rupee" }: { teams: TeamPurse[]; auctionUnit?: ObsAuctionUnit }) {
   return (
     <Marquee>
       {teams.map((t) => (
         <span key={t.teamId} className="bw-tick-item">
-          <b>{t.short}</b> {formatAmount(t.purseRemaining)} <small>· {t.slotsRemaining} slots</small>
+          <b>{t.short}</b> {formatObsAmount(t.purseRemaining, auctionUnit, { compact: true })} <small>· {t.slotsRemaining} slots</small>
         </span>
       ))}
     </Marquee>

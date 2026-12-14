@@ -142,9 +142,26 @@ describe("auction outcome patti", () => {
       }),
       [],
     );
-    expect(line?.text).toBe("Tushar Saraswat SOLD AT ₹3.6 L");
-    expect(line?.amount).toBe("₹3.6 L");
+    expect(line?.text).toBe("Tushar Saraswat SOLD AT ₹3,60,000");
+    expect(line?.amount).toBe("₹3,60,000");
     expect(line?.tone).toBe("sold");
+  });
+
+  it("uses points unit from backend settings when auctionUnit is points", () => {
+    const line = buildPattiLine(
+      frame({
+        scene: "SOLD",
+        settings: { performanceMode: false, showTicker: true, auctionUnit: "points" },
+        model: {
+          player: { id: "1", name: "Tushar Saraswat", role: "Player", basePrice: 0 },
+          soldPrice: 360000,
+          team: { teamId: "1", name: "Tushar Warriors", short: "TW", purseRemaining: 0, playersBought: 1, slotsRemaining: 2 },
+        },
+      }),
+      [],
+    );
+    expect(line?.text).toBe("Tushar Saraswat SOLD AT 3,60,000 Pt.");
+    expect(line?.amount).toBe("3,60,000 Pt.");
   });
 
   it("calls the first unsold out, and the next one a repeat", () => {

@@ -112,6 +112,7 @@ export function mapTeamPurses(purses?: BidWarTeamPurse[]): LovableTeamPurse[] {
       short: shortCode,
       logoUrl: t.logoUrl && !t.logoUrl.startsWith("data:") ? t.logoUrl : undefined,
       purseRemaining: remaining,
+      maxAllowedBid: typeof t.maxAllowedBid === "number" ? t.maxAllowedBid : undefined,
       playersBought: bought,
       slotsRemaining: slots,
     };

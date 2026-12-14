@@ -151,7 +151,7 @@ export default function ObsV2Overlay() {
     },
   });
 
-  const { formatAmount } = useAuctionUnit(tournament);
+  const { unit, formatAmount } = useAuctionUnit(tournament);
 
   const sponsorLogos = useMemo(
     () => getSponsorsByPriority(parseSponsorLogos(tournament?.sponsorLogos)),
@@ -190,6 +190,7 @@ export default function ObsV2Overlay() {
       settings={effectiveSettings}
       isObsMode={isObsMode}
       formatAmount={formatAmount}
+      auctionUnit={unit}
       feedState={feed.state}
       secondsSinceLastActivity={feed.secondsSinceLastActivity}
       isStaleFeed={isStaleFeed}

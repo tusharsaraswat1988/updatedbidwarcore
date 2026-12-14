@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePlayerAuctionHistory } from "@/components/player-auction-history";
 import { isObsHistoryEnabled } from "@workspace/platform-core";
 import type {
@@ -13,7 +13,7 @@ import type {
   UnsoldSceneModel,
   WaitingSceneModel,
 } from "../contracts";
-import { formatAmount } from "../format";
+import { formatObsAmount, formatObsFullAmount, type ObsAuctionUnit } from "../format";
 import { Avatar, Crest } from "../primitives";
 
 export function WaitingScene({ model }: { model: WaitingSceneModel }) {
@@ -66,25 +66,29 @@ export function PrizePlate({ line1, line2 }: { line1: string; line2: string }) {
   );
 }
 
-function formatObsHistoryAmount(amount: number): string {
+function formatObsHistoryAmount(amount: number, unit: ObsAuctionUnit = "rupee"): string {
+  const sym = unit === "points" ? "" : "₹";
+  const suf = unit === "points" ? " PT." : "";
   if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(2)} CR`;
+    return `${sym}${(amount / 10000000).toFixed(2)} CR${suf}`;
   }
   if (amount >= 100000) {
     const l = amount / 100000;
-    return `₹${Number.isInteger(l) ? l : l.toFixed(2).replace(/\.?0+$/, "")} LAKH`;
+    return `${sym}${Number.isInteger(l) ? l : l.toFixed(2).replace(/\.?0+$/, "")} LAKH${suf}`;
   }
-  return `₹${amount.toLocaleString("en-IN")}`;
+  return `${sym}${amount.toLocaleString("en-IN")}${suf}`;
 }
 
 export function ObsPlayerHistoryChip({
   tournamentId,
   playerId,
   features,
+  auctionUnit = "rupee",
 }: {
   tournamentId?: number;
   playerId?: number | string | null;
   features?: unknown;
+  auctionUnit?: ObsAuctionUnit;
 }) {
   const numericPlayerId = typeof playerId === "string" ? parseInt(playerId, 10) : playerId;
   const isEnabled = Boolean(
@@ -146,9 +150,9 @@ export function ObsPlayerHistoryChip({
               overflow: "hidden",
               textOverflow: "ellipsis",
             }}
-            title={`PAST HIGHEST & LAST AUCTION: ${formatObsHistoryAmount(bestSoldRecord.soldPrice)}${isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}`}
+            title={`PAST HIGHEST & LAST AUCTION: ${formatObsHistoryAmount(bestSoldRecord.soldPrice, auctionUnit)}${isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}`}
           >
-            PAST HIGHEST &amp; LAST AUCTION: {formatObsHistoryAmount(bestSoldRecord.soldPrice)}
+            PAST HIGHEST &amp; LAST AUCTION: {formatObsHistoryAmount(bestSoldRecord.soldPrice, auctionUnit)}
             {isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}
           </div>
           <div
@@ -181,9 +185,9 @@ export function ObsPlayerHistoryChip({
               overflow: "hidden",
               textOverflow: "ellipsis",
             }}
-            title={`HIGHEST PRICE IN PAST AUCTIONS: ${formatObsHistoryAmount(bestSoldRecord.soldPrice)}${isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}`}
+            title={`HIGHEST PRICE IN PAST AUCTIONS: ${formatObsHistoryAmount(bestSoldRecord.soldPrice, auctionUnit)}${isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}`}
           >
-            HIGHEST PRICE IN PAST AUCTIONS: {formatObsHistoryAmount(bestSoldRecord.soldPrice)}
+            HIGHEST PRICE IN PAST AUCTIONS: {formatObsHistoryAmount(bestSoldRecord.soldPrice, auctionUnit)}
             {isTop5 ? " · PAST TOURNAMENT TOP 5" : ""}
           </div>
           {lastSoldRecord ? (
@@ -198,9 +202,9 @@ export function ObsPlayerHistoryChip({
                 overflow: "hidden",
                 textOverflow: "ellipsis",
               }}
-              title={`PRICE IN MOST RECENT AUCTION: ${formatObsHistoryAmount(lastSoldRecord.soldPrice)}${lastSoldRecord.buyingTeamName ? ` · BOUGHT BY ${lastSoldRecord.buyingTeamName}` : ""}`}
+              title={`PRICE IN MOST RECENT AUCTION: ${formatObsHistoryAmount(lastSoldRecord.soldPrice, auctionUnit)}${lastSoldRecord.buyingTeamName ? ` · BOUGHT BY ${lastSoldRecord.buyingTeamName}` : ""}`}
             >
-              PRICE IN MOST RECENT AUCTION: {formatObsHistoryAmount(lastSoldRecord.soldPrice)}
+              PRICE IN MOST RECENT AUCTION: {formatObsHistoryAmount(lastSoldRecord.soldPrice, auctionUnit)}
               {lastSoldRecord.buyingTeamName ? ` · BOUGHT BY ${lastSoldRecord.buyingTeamName}` : ""}
             </div>
           ) : null}
@@ -212,23 +216,55 @@ export function ObsPlayerHistoryChip({
 
 export function AuctionScene({
   model,
+  teams = [],
+  auctionUnit = "rupee",
   tournamentId,
   features,
 }: {
   model: AuctionSceneModel;
+  teams?: TeamPurse[];
+  auctionUnit?: ObsAuctionUnit;
   tournamentId?: number;
   features?: unknown;
 }) {
   const { player } = model;
   const roleText = (player.role || player.category || "PLAYER").trim();
 
+  // Track manual / live bid step per player: FIRST BID -> NEXT BID (never SECOND/THIRD/FOURTH)
+  const bidTrackerRef = useRef<{
+    playerId: string;
+    lastBid: number;
+    stepCount: number;
+  }>({ playerId: "", lastBid: 0, stepCount: 0 });
+
+  if (bidTrackerRef.current.playerId !== player.id) {
+    bidTrackerRef.current = {
+      playerId: player.id,
+      lastBid: model.currentBid,
+      stepCount: model.currentBid > 0 ? 1 : 0,
+    };
+  } else if (model.currentBid !== bidTrackerRef.current.lastBid) {
+    if (model.currentBid > 0) {
+      bidTrackerRef.current.stepCount = bidTrackerRef.current.stepCount === 0 ? 1 : bidTrackerRef.current.stepCount + 1;
+    }
+    bidTrackerRef.current.lastBid = model.currentBid;
+  }
+
+  const effectiveStep = Math.max(bidTrackerRef.current.stepCount, model.bidCount);
+  const bidLabel =
+    model.currentBid <= 0
+      ? "OPENING BID"
+      : effectiveStep <= 1
+        ? "FIRST BID"
+        : "NEXT BID";
+
   return (
     <div className="bw-lt-row bw-lt-solid">
-      <div className="bw-seg bw-seg-player" style={{ width: "580px", maxWidth: "620px" }}>
+      <div className="bw-seg bw-seg-player" style={{ width: "610px", maxWidth: "650px" }}>
         <div style={{ flexShrink: 0 }}>
           <Avatar name={player.name} photoUrl={player.photoUrl} />
         </div>
-        <div className="bw-stack" style={{ minWidth: 0, flex: 1, justifyContent: "center", gap: "2px" }}>
+        <div className="bw-stack" style={{ minWidth: 0, flex: 1, justifyContent: "center", gap: "6px" }}>
           <strong
             className="bw-headline"
             style={{
@@ -236,70 +272,82 @@ export function AuctionScene({
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
-              lineHeight: 1.1,
+              lineHeight: 1.05,
             }}
             title={player.name}
           >
             {player.name}
           </strong>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", lineHeight: 1.2 }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--bw-cyan)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap", lineHeight: 1.15 }}>
+            <span
+              style={{
+                fontSize: "21px",
+                fontWeight: 800,
+                color: "var(--bw-cyan)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+              }}
+            >
               {roleText}
             </span>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--bw-ink-dim, rgba(255, 255, 255, 0.75))", textTransform: "uppercase" }}>
-              BASE PRICE: {formatAmount(player.basePrice || 0)}
+            <span
+              style={{
+                fontSize: "19px",
+                fontWeight: 700,
+                color: "var(--bw-ink-dim, rgba(255, 255, 255, 0.85))",
+                textTransform: "uppercase",
+                letterSpacing: "0.03em",
+              }}
+            >
+              BASE: {formatObsFullAmount(player.basePrice || 0, auctionUnit)}
             </span>
           </div>
           <ObsPlayerHistoryChip
             tournamentId={tournamentId}
             playerId={player.id}
             features={features}
+            auctionUnit={auctionUnit}
           />
         </div>
       </div>
-      <div className="bw-seg bw-stat bw-stat-hero bw-seg-bid">
-        {!model.manualBiddingStage && <span className="bw-kicker bw-gold">CURRENT BID</span>}
-        <strong key={`${player.id}-${model.currentBid}`} className="bw-bid">
-          {formatAmount(model.currentBid)}
+      <div className="bw-seg bw-stat bw-stat-hero bw-seg-bid bw-bid-stage">
+        <span key={`glow-${player.id}-${model.currentBid}`} className="bw-bid-glow-burst" aria-hidden />
+        <span className="bw-kicker bw-gold bw-bid-label">{bidLabel}</span>
+        <strong key={`${player.id}-${model.currentBid}`} className="bw-bid bw-bid-pop">
+          {formatObsFullAmount(model.currentBid, auctionUnit)}
         </strong>
-        {!model.manualBiddingStage && (
-          <small className="bw-sub">{model.bidCount} bids</small>
+        {!model.manualBiddingStage && model.bidCount > 0 && (
+          <small className="bw-sub">{model.bidCount} {model.bidCount === 1 ? "bid" : "bids"}</small>
         )}
       </div>
       <div className="bw-seg bw-seg-lead">
-        {model.manualBiddingStage === "bidding" ? (
-          <div className="bw-stack">
-            <strong
-              className="bw-sub"
-              style={{ color: "#22c55e", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em" }}
-            >
-              ● LIVE
-            </strong>
-          </div>
-        ) : model.manualBiddingStage === "closed" ? (
-          <div className="bw-stack">
-            <strong
-              className="bw-sub"
-              style={{ color: "var(--bw-gold)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em" }}
-            >
-              CLOSED
-            </strong>
-          </div>
-        ) : model.leadingTeam ? (
+        {model.leadingTeam ? (
           <div key={model.leadingTeam.teamId} className="bw-lead-inner">
-            <Crest text={model.leadingTeam.short} logoUrl={model.leadingTeam.logoUrl} size={60} />
-            <div className="bw-stack">
+            <Crest text={model.leadingTeam.short} logoUrl={model.leadingTeam.logoUrl} size={62} />
+            <div className="bw-stack" style={{ gap: "2px", minWidth: 0 }}>
               <span className="bw-kicker bw-cyan">LEADING</span>
-              <strong>{model.leadingTeam.name}</strong>
+              <strong style={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "280px" }}>
+                {model.leadingTeam.name}
+              </strong>
               <small className="bw-sub">
-                Purse {formatAmount(model.leadingTeam.purseRemaining)}
+                Purse {formatObsFullAmount(model.leadingTeam.purseRemaining, auctionUnit)}
+                {model.leadingTeam.maxAllowedBid != null
+                  ? ` · Max ${formatObsFullAmount(model.leadingTeam.maxAllowedBid, auctionUnit)}`
+                  : ""}
                 {model.timerSeconds !== undefined ? ` · ${model.timerSeconds}s` : ""}
               </small>
             </div>
           </div>
+        ) : teams.length > 0 ? (
+          <TeamPurseLoop
+            teams={teams}
+            auctionUnit={auctionUnit}
+            showMaxBid
+            statusLabel={model.manualBiddingStage === "closed" ? "CLOSED" : undefined}
+          />
         ) : (
           <div className="bw-stack">
-            <span className="bw-kicker">LEADING</span>
+            <span className="bw-kicker">{model.manualBiddingStage === "closed" ? "CLOSED" : "LEADING"}</span>
             <strong className="bw-sub">Awaiting opening bid</strong>
             {model.timerSeconds !== undefined && <small className="bw-sub">{model.timerSeconds}s</small>}
           </div>
@@ -309,45 +357,90 @@ export function AuctionScene({
   );
 }
 
-export function SoldScene({ model, teams = [] }: { model: SoldSceneModel; teams?: TeamPurse[] }) {
+const SOLD_DISPLAY_HOLD_MS = 7000;
+
+export function SoldScene({
+  model,
+  teams = [],
+  auctionUnit = "rupee",
+}: {
+  model: SoldSceneModel;
+  teams?: TeamPurse[];
+  auctionUnit?: ObsAuctionUnit;
+}) {
   const roster = teams.length ? teams : [model.team];
+  const saleKey = `${model.player.id}-${model.soldPrice}-${model.team.teamId}`;
+  const [showWaiting, setShowWaiting] = useState(false);
+
+  useEffect(() => {
+    setShowWaiting(false);
+    const timer = window.setTimeout(() => {
+      setShowWaiting(true);
+    }, SOLD_DISPLAY_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [saleKey]);
+
   return (
     <div className="bw-lt-row bw-lt-solid">
-      <div className="bw-seg bw-seg-player">
-        <Avatar name={model.player.name} photoUrl={model.player.photoUrl} />
-        <div className="bw-stack" style={{ minWidth: 0, flex: 1 }}>
-          <span className="bw-kicker">{model.player.role}</span>
-          <strong
-            className="bw-headline"
-            style={{
-              fontSize: getHeadlinePlayerFontSize(model.player.name),
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-            }}
-            title={model.player.name}
-          >
-            {model.player.name}
-          </strong>
-          {model.player.detail ? <small className="bw-sub">{model.player.detail}</small> : null}
+      {showWaiting ? (
+        <div key="waiting-after-sold" className="bw-seg bw-seg-grow bw-center bw-scene-fade-in">
+          <span className="bw-pulse-dot" />
+          <div className="bw-stack" style={{ gap: "2px" }}>
+            <span className="bw-kicker bw-cyan">UP NEXT</span>
+            <strong className="bw-headline" style={{ fontSize: "40px", letterSpacing: "0.04em" }}>
+              WAITING FOR THE NEXT PLAYER
+            </strong>
+          </div>
         </div>
-      </div>
-      <div className="bw-seg bw-seg-grow bw-sold-block">
-        <div className="bw-sold-line">
-          <span className="bw-sold-kicker">SOLD AT</span>
-          <strong key={`${model.player.id}-${model.soldPrice}`} className="bw-sold-amount">
-            {formatAmount(model.soldPrice)}
-          </strong>
-        </div>
-        <span className="bw-sold-team">{model.team.name}</span>
-      </div>
+      ) : (
+        <>
+          <div className="bw-seg bw-seg-player">
+            <Avatar name={model.player.name} photoUrl={model.player.photoUrl} />
+            <div className="bw-stack" style={{ minWidth: 0, flex: 1 }}>
+              <span className="bw-kicker bw-cyan" style={{ fontSize: "19px" }}>{model.player.role}</span>
+              <strong
+                className="bw-headline"
+                style={{
+                  fontSize: getHeadlinePlayerFontSize(model.player.name),
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                }}
+                title={model.player.name}
+              >
+                {model.player.name}
+              </strong>
+              {model.player.detail ? <small className="bw-sub">{model.player.detail}</small> : null}
+            </div>
+          </div>
+          <div className="bw-seg bw-seg-grow bw-sold-block">
+            <div className="bw-sold-line">
+              <span key={`badge-${saleKey}`} className="bw-sold-kicker bw-sold-badge-animate">SOLD</span>
+              <strong key={`amt-${saleKey}`} className="bw-sold-amount bw-sold-amount-pop">
+                {formatObsFullAmount(model.soldPrice, auctionUnit)}
+              </strong>
+            </div>
+            <span className="bw-sold-team">{model.team.name}</span>
+          </div>
+        </>
+      )}
       <div className="bw-seg bw-seg-lead">
-        <TeamPurseLoop teams={roster} />
+        <TeamPurseLoop teams={roster} auctionUnit={auctionUnit} showMaxBid />
       </div>
     </div>
   );
 }
 
-function TeamPurseLoop({ teams }: { teams: TeamPurse[] }) {
+function TeamPurseLoop({
+  teams,
+  auctionUnit = "rupee",
+  showMaxBid = false,
+  statusLabel,
+}: {
+  teams: TeamPurse[];
+  auctionUnit?: ObsAuctionUnit;
+  showMaxBid?: boolean;
+  statusLabel?: string;
+}) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -358,7 +451,7 @@ function TeamPurseLoop({ teams }: { teams: TeamPurse[] }) {
     if (teams.length < 2) return;
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % teams.length);
-    }, 3400);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [teams.length]);
 
@@ -369,17 +462,34 @@ function TeamPurseLoop({ teams }: { teams: TeamPurse[] }) {
 
   return (
     <div key={team.teamId} className="bw-team-loop">
-      <Crest text={team.short} logoUrl={team.logoUrl} size={58} />
-      <div className="bw-stack">
-        <strong>{team.name}</strong>
-        <small className="bw-sub">Squad {squad}</small>
-        <small className="bw-sub bw-gold">{formatAmount(team.purseRemaining)} available</small>
+      <Crest text={team.short} logoUrl={team.logoUrl} size={62} />
+      <div className="bw-stack" style={{ gap: "2px", minWidth: 0 }}>
+        {statusLabel && (
+          <span className="bw-kicker bw-gold" style={{ fontSize: "13px", letterSpacing: "0.14em" }}>
+            {statusLabel}
+          </span>
+        )}
+        <strong style={{ maxWidth: "280px" }}>{team.name}</strong>
+        <small className="bw-sub">
+          Squad {squad} · Purse {formatObsAmount(team.purseRemaining, auctionUnit, { compact: true })}
+        </small>
+        {showMaxBid && (
+          <small className="bw-sub bw-gold" style={{ fontWeight: 700 }}>
+            Max Bid {formatObsFullAmount(team.maxAllowedBid ?? team.purseRemaining, auctionUnit)}
+          </small>
+        )}
       </div>
     </div>
   );
 }
 
-export function UnsoldScene({ model }: { model: UnsoldSceneModel }) {
+export function UnsoldScene({
+  model,
+  auctionUnit = "rupee",
+}: {
+  model: UnsoldSceneModel;
+  auctionUnit?: ObsAuctionUnit;
+}) {
   return (
     <div className="bw-lt-row bw-lt-solid" data-muted>
       <div className="bw-seg bw-seg-player">
@@ -404,7 +514,7 @@ export function UnsoldScene({ model }: { model: UnsoldSceneModel }) {
       </div>
       <div className="bw-seg bw-stat bw-seg-purse">
         <span className="bw-kicker">BASE</span>
-        <strong>{formatAmount(model.player.basePrice)}</strong>
+        <strong>{formatObsFullAmount(model.player.basePrice, auctionUnit)}</strong>
       </div>
     </div>
   );
@@ -431,11 +541,17 @@ export function BreakScene({ model, sponsor }: { model: BreakSceneModel; sponsor
   );
 }
 
-export function SummaryScene({ model }: { model: SummaryModel }) {
+export function SummaryScene({
+  model,
+  auctionUnit = "rupee",
+}: {
+  model: SummaryModel;
+  auctionUnit?: ObsAuctionUnit;
+}) {
   const stats = [
     { k: "PLAYERS SOLD", v: String(model.totalSold) },
     { k: "UNSOLD", v: String(model.totalUnsold) },
-    { k: "TOTAL SPENT", v: formatAmount(model.totalSpent) },
+    { k: "TOTAL SPENT", v: formatObsAmount(model.totalSpent, auctionUnit, { compact: true }) },
   ];
   return (
     <div className="bw-lt-row bw-lt-solid">
@@ -455,7 +571,7 @@ export function SummaryScene({ model }: { model: SummaryModel }) {
             <span className="bw-result-kicker">HIGHEST BID</span>
             <strong>{model.highest.playerName}</strong>
             <small>
-              {formatAmount(model.highest.price)} · {model.highest.teamShort}
+              {formatObsFullAmount(model.highest.price, auctionUnit)} · {model.highest.teamShort}
             </small>
           </div>
         </div>
@@ -472,7 +588,13 @@ function top5Subtitle(entry: Top5Model["entries"][number], count: number): strin
   return team || namedRole;
 }
 
-export function Top5Scene({ model }: { model: Top5Model }) {
+export function Top5Scene({
+  model,
+  auctionUnit = "rupee",
+}: {
+  model: Top5Model;
+  auctionUnit?: ObsAuctionUnit;
+}) {
   const entries = model.entries.slice(0, 5);
   return (
     <div className="bw-lt-row bw-lt-solid bw-top5-row">
@@ -513,7 +635,7 @@ export function Top5Scene({ model }: { model: Top5Model }) {
               <div className="bw-top5-copy">
                 <strong title={e.playerName}>{e.playerName}</strong>
                 <small>{top5Subtitle(e, entries.length)}</small>
-                <span className="bw-top5-price">{formatAmount(e.price)}</span>
+                <span className="bw-top5-price">{formatObsFullAmount(e.price, auctionUnit)}</span>
               </div>
             </article>
           ))}
@@ -523,16 +645,62 @@ export function Top5Scene({ model }: { model: Top5Model }) {
   );
 }
 
-export function TeamScene({ model }: { model: TeamModel }) {
-  const { team } = model;
+const TEAM_ROTATE_INTERVAL_MS = 4000;
+
+export function TeamScene({
+  model,
+  teams = [],
+  auctionUnit = "rupee",
+}: {
+  model: TeamModel;
+  teams?: TeamPurse[];
+  auctionUnit?: ObsAuctionUnit;
+}) {
+  const rotationList = useMemo(() => {
+    if (model.allTeams && model.allTeams.length > 0) {
+      return model.allTeams;
+    }
+    if (teams.length > 1) {
+      return teams.map((t) => ({
+        team: t,
+        squad: t.teamId === model.team.teamId ? model.squad : [],
+      }));
+    }
+    return [{ team: model.team, squad: model.squad }];
+  }, [model.allTeams, model.team, model.squad, teams]);
+
+  const initialIndex = useMemo(() => {
+    const idx = rotationList.findIndex((entry) => entry.team.teamId === model.team.teamId);
+    return idx >= 0 ? idx : 0;
+  }, [rotationList, model.team.teamId]);
+
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+
+  useEffect(() => {
+    setActiveIndex(initialIndex);
+  }, [initialIndex, rotationList.length]);
+
+  useEffect(() => {
+    if (model.cycleTeams === false || rotationList.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % rotationList.length);
+    }, TEAM_ROTATE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [model.cycleTeams, rotationList.length]);
+
+  const current = rotationList[activeIndex % rotationList.length] ?? { team: model.team, squad: model.squad };
+  const { team, squad } = current;
+
   return (
-    <div className="bw-lt-row bw-lt-solid bw-team-row" data-scene="team">
+    <div key={team.teamId} className="bw-lt-row bw-lt-solid bw-team-row bw-scene-fade-in" data-scene="team">
       <div className="bw-seg bw-seg-player bw-team-hero">
         <div className="bw-team-crest">
           <Crest text={team.short} logoUrl={team.logoUrl} size={104} />
         </div>
         <div className="bw-stack">
-          <span className="bw-kicker bw-cyan">SQUAD</span>
+          <span className="bw-kicker bw-cyan">
+            SQUAD{rotationList.length > 1 ? ` · ${(activeIndex % rotationList.length) + 1}/${rotationList.length}` : ""}
+          </span>
           <strong className="bw-headline">{team.name}</strong>
           <small className="bw-sub">
             {team.playersBought} bought · {team.slotsRemaining} slots left
@@ -540,18 +708,18 @@ export function TeamScene({ model }: { model: TeamModel }) {
         </div>
       </div>
       <div className="bw-seg bw-seg-grow bw-squad-row">
-        {model.squad.slice(0, 6).map((p, i) => (
+        {squad.slice(0, 6).map((p, i) => (
           <span key={`${p.name}-${i}`} className="bw-squad-chip bw-stagger" style={{ animationDelay: `${i * 40}ms` }}>
             <b>{p.name}</b>
             <small>
-              {p.role} · {formatAmount(p.price)}
+              {p.role} · {formatObsFullAmount(p.price, auctionUnit)}
             </small>
           </span>
         ))}
       </div>
       <div className="bw-seg bw-stat bw-seg-purse">
         <span className="bw-kicker bw-gold">PURSE LEFT</span>
-        <strong>{formatAmount(team.purseRemaining)}</strong>
+        <strong>{formatObsAmount(team.purseRemaining, auctionUnit, { compact: true })}</strong>
       </div>
     </div>
   );

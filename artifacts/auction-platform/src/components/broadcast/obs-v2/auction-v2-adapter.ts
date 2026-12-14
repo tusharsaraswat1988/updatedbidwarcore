@@ -28,6 +28,7 @@ export interface AdaptAuctionToBroadcastFrameOptions {
   showTicker?: boolean;
   tournamentId?: number;
   features?: unknown;
+  auctionUnit?: "rupee" | "points";
 }
 
 import { deriveBranding, mapSponsors, mapTeamPurses } from "./branding";
@@ -78,6 +79,7 @@ export function adaptAuctionToBroadcastFrame(
       showTicker,
       tournamentId: opts.tournamentId,
       features: opts.features,
+      auctionUnit: opts.auctionUnit ?? "rupee",
     },
     feed: {
       status: feedStatus,
@@ -293,11 +295,24 @@ export function adaptAuctionToBroadcastFrame(
           }))
       : [];
 
+    const allTeams = teams.map((t) => ({
+      team: t,
+      squad: (soldPlayers ?? [])
+        .filter((p) => String(p.teamId) === t.teamId)
+        .map((p) => ({
+          name: p.name,
+          role: p.role || "Player",
+          price: squadAcquisitionPrice(p),
+        })),
+    }));
+
     const payload: ScenePayload = {
       scene: "TEAM",
       model: {
         team: teamObj,
         squad,
+        allTeams,
+        cycleTeams: true,
       },
     };
 

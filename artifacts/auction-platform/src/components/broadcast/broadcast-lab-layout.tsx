@@ -33,6 +33,7 @@ export type BroadcastLabLayoutProps = {
   settings: BroadcastSettings;
   isObsMode: boolean;
   formatAmount: (n: number) => string;
+  auctionUnit?: "rupee" | "points";
   feedState: AuctionFeedState;
   secondsSinceLastActivity: number | null;
   isStaleFeed: boolean;
@@ -158,6 +159,7 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
       teamPurses: props.teamPurses,
       soldPlayers: props.soldPlayers,
       formatAmount: props.formatAmount,
+      auctionUnit: props.auctionUnit,
       isStaleFeed: props.isStaleFeed,
       feedState: props.feedState,
       secondsSinceLastActivity: props.secondsSinceLastActivity,
@@ -176,6 +178,7 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
     props.teamPurses,
     props.soldPlayers,
     props.formatAmount,
+    props.auctionUnit,
     props.isStaleFeed,
     props.feedState,
     props.secondsSinceLastActivity,
