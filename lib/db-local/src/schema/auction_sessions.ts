@@ -30,6 +30,8 @@ export const auctionSessionsTable = sqliteTable("auction_sessions", {
   unsoldPlayersCount: integer("unsold_players_count").notNull().default(0),
   lastPurseBoosterJson: text("last_purse_booster_json"),
   lastLedToastJson: text("last_led_toast_json"),
+  manualBiddingStage: text("manual_bidding_stage"),
+  manualBidRoundId: text("manual_bid_round_id"),
   updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
 

@@ -42,6 +42,10 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
 
     function connect() {
       if (destroyed) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        markReconnecting();
+        return;
+      }
       clearTimeout(retryTimer);
       current?.close();
 
@@ -50,7 +54,11 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
 
       es.onopen = () => {
         if (es !== current) return;
+        const wasReconnect = reconnectAttempt > 0;
         markConnected();
+        if (wasReconnect) {
+          qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+        }
       };
 
       es.onmessage = (event) => {
@@ -75,6 +83,7 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
         if (es !== current) return;
         es.close();
         markReconnecting();
+        resetAuctionEventVersion(tournamentId);
         if (!destroyed) {
           const delay = nextSseReconnectDelayMs(reconnectAttempt);
           reconnectAttempt += 1;
@@ -85,14 +94,34 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
 
     function handleVisibilityChange() {
       if (document.visibilityState === "visible") {
-        resetAuctionEventVersion(tournamentId);
-        qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
-        reconnectAttempt = 0;
+        if (!current || current.readyState === EventSource.CLOSED) {
+          resetAuctionEventVersion(tournamentId);
+          qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+          reconnectAttempt = 0;
+          connect();
+        }
+      }
+    }
+
+    function handleOffline() {
+      clearTimeout(retryTimer);
+      current?.close();
+      current = null;
+      markReconnecting();
+    }
+
+    function handleOnline() {
+      resetAuctionEventVersion(tournamentId);
+      qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+      reconnectAttempt = 0;
+      if (!current || current.readyState === EventSource.CLOSED) {
         connect();
       }
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
     connect();
 
     return () => {
@@ -102,6 +131,8 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
       current?.close();
       current = null;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
     };
   }, [tournamentId, qc]);
 

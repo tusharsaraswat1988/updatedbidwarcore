@@ -145,6 +145,7 @@ export type AuctionSceneModel = {
   bidTimeline: BidTimelineItemModel[];
   remainingPoolLabel: string;
   showBidPulse: boolean;
+  manualBiddingStage?: "bidding" | "closed" | null;
 };
 
 export type SoldSceneModel = {
@@ -242,6 +243,7 @@ export type DirectorContext = {
   currentBidTeamName: string | null;
   currentBidTeamColor: string | null;
   currentBidTeamLogoUrl: string | null;
+  manualBiddingStage?: "bidding" | "closed" | null;
   timerEndsAt: string | null;
   remainingPlayersCount: number | null;
   currentCategoryName: string | null;

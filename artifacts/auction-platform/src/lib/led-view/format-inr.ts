@@ -16,11 +16,17 @@ export function nextIncrement(
   currentBid: number,
   tiers: { upTo: number; step: number }[],
   baseStep = 0,
-  observedStep = 0,
+  authoritativeStep = 0,
 ): number {
-  if (observedStep > 0) return observedStep;
+  if (authoritativeStep > 0) return authoritativeStep;
+  const activeTiers = tiers.filter((t) => t.step > 0);
+  if (activeTiers.length > 0) {
+    const tierStep =
+      activeTiers.find((t) => currentBid < t.upTo)?.step ??
+      activeTiers[activeTiers.length - 1]?.step ??
+      0;
+    if (tierStep > 0) return tierStep;
+  }
   if (baseStep > 0) return baseStep;
-  const tierStep =
-    tiers.find((t) => currentBid < t.upTo)?.step ?? tiers[tiers.length - 1]?.step ?? 0;
-  return tierStep > 0 ? tierStep : 10_000;
+  return 10_000;
 }

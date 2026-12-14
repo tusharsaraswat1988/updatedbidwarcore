@@ -78,6 +78,7 @@ export interface AuctionSceneModel {
   bidCount: number;
   /** Seconds remaining on the hammer timer, if BidWar exposes one */
   timerSeconds?: number;
+  manualBiddingStage?: "bidding" | "closed" | null;
 }
 
 /** Production: SoldSceneModel */

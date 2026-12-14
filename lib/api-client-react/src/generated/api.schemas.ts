@@ -1118,11 +1118,108 @@ export interface BidInput {
   accessCode?: string;
 }
 
+export interface StartManualBiddingInput {
+  expectedRevision: number;
+  clientRequestId?: string;
+  confirmOverridePreviousLeader?: boolean;
+  reason?: string;
+}
+
+export type ManualBidInputAction =
+  (typeof ManualBidInputAction)[keyof typeof ManualBidInputAction];
+
+export const ManualBidInputAction = {
+  bid: "bid",
+  correction: "correction",
+} as const;
+
+export interface ManualBidInput {
+  amount: number;
+  action?: ManualBidInputAction;
+  expectedRevision: number;
+  clientRequestId: string;
+  reason?: string;
+}
+
+export type ManualBiddingStageInputStage =
+  (typeof ManualBiddingStageInputStage)[keyof typeof ManualBiddingStageInputStage];
+
+export const ManualBiddingStageInputStage = {
+  closed: "closed",
+  bidding: "bidding",
+} as const;
+
+export interface ManualBiddingStageInput {
+  stage: ManualBiddingStageInputStage;
+  expectedRevision: number;
+  clientRequestId?: string;
+  reason?: string;
+}
+
+export type ManualBidEntryAction =
+  (typeof ManualBidEntryAction)[keyof typeof ManualBidEntryAction];
+
+export const ManualBidEntryAction = {
+  start: "start",
+  bid: "bid",
+  correction: "correction",
+  close: "close",
+  reopen: "reopen",
+} as const;
+
+export interface ManualBidEntry {
+  id: number;
+  sequenceNo: number;
+  action: ManualBidEntryAction;
+  amount: number;
+  /** @nullable */
+  previousAmount?: number | null;
+  /** @nullable */
+  reason?: string | null;
+  /** @nullable */
+  operatorActorId?: string | null;
+  /** @nullable */
+  operatorActorLabel?: string | null;
+  resultingRevision: number;
+  createdAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type ManualBidHistoryResponseManualBiddingStage =
+  | (typeof ManualBidHistoryResponseManualBiddingStage)[keyof typeof ManualBidHistoryResponseManualBiddingStage]
+  | null;
+
+export const ManualBidHistoryResponseManualBiddingStage = {
+  bidding: "bidding",
+  closed: "closed",
+} as const;
+
+export interface ManualBidHistoryResponse {
+  /** @nullable */
+  manualBiddingStage: ManualBidHistoryResponseManualBiddingStage;
+  /** @nullable */
+  roundId: string | null;
+  /** @nullable */
+  playerId: number | null;
+  /** @nullable */
+  currentBid: number | null;
+  hasRecordedBid: boolean;
+  entries: ManualBidEntry[];
+}
+
 export interface ManualSellInput {
   teamId: number;
-  amount: number;
+  /** Selling amount (required for direct manual sell; when manualBiddingStage is closed, inherited exclusively from server locked currentBid) */
+  amount?: number;
+  /** Expected auction session revision for optimistic concurrency control */
+  expectedRevision?: number;
   /** Optional audit reason for manual sell */
   reason?: string;
+  /** Explicit organizer confirmation required when the player or target team is identified as a conflict-of-interest (owner tag, co_owner tag, or matching mobile number). Must be true to proceed when the server responds with CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED.
+   */
+  confirmSelfDeal?: boolean;
 }
 
 export interface UnsoldInput {
@@ -1267,6 +1364,19 @@ export type AuctionStateTimerType =
 export const AuctionStateTimerType = {
   start: "start",
   bid: "bid",
+} as const;
+
+/**
+ * Live two-stage manual bidding state for the active player (null when not in manual floor bidding).
+ * @nullable
+ */
+export type AuctionStateManualBiddingStage =
+  | (typeof AuctionStateManualBiddingStage)[keyof typeof AuctionStateManualBiddingStage]
+  | null;
+
+export const AuctionStateManualBiddingStage = {
+  bidding: "bidding",
+  closed: "closed",
 } as const;
 
 /**
@@ -1500,6 +1610,11 @@ export interface AuctionState {
    * @nullable
    */
   timerType?: AuctionStateTimerType;
+  /**
+   * Live two-stage manual bidding state for the active player (null when not in manual floor bidding).
+   * @nullable
+   */
+  manualBiddingStage?: AuctionStateManualBiddingStage;
   /** @nullable */
   lastAction?: string | null;
   outcome?: AuctionOutcome | null;

@@ -917,6 +917,100 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuctionState"
 
+  /tournaments/{tournamentId}/auction/manual-bidding/start:
+    post:
+      operationId: startManualBidding
+      tags: [auction]
+      summary: Start Stage 1 live manual floor bidding for the active player
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartManualBiddingInput"
+      responses:
+        "200":
+          description: Live manual bidding started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuctionState"
+
+  /tournaments/{tournamentId}/auction/manual-bid:
+    post:
+      operationId: placeManualBid
+      tags: [auction]
+      summary: Record a Stage 1 live manual floor bid or audited correction
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualBidInput"
+      responses:
+        "200":
+          description: Manual bid or correction recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuctionState"
+
+  /tournaments/{tournamentId}/auction/manual-bidding/stage:
+    post:
+      operationId: setManualBiddingStage
+      tags: [auction]
+      summary: Close Stage 1 manual bidding (advance to Stage 2) or reopen Stage 1
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualBiddingStageInput"
+      responses:
+        "200":
+          description: Manual bidding stage updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuctionState"
+
+  /tournaments/{tournamentId}/auction/manual-bids:
+    get:
+      operationId: getManualBidHistory
+      tags: [auction]
+      summary: Get private organizer-only manual bid and correction history for the active lot
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Organizer-only manual bid history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManualBidHistoryResponse"
+
   /tournaments/{tournamentId}/auction/manual-sell:
     post:
       operationId: manualSell
@@ -3301,14 +3395,107 @@ components:
           type: string
           description: Team access code — required if the team has one configured
 
+    StartManualBiddingInput:
+      type: object
+      required: [expectedRevision]
+      properties:
+        expectedRevision:
+          type: integer
+        clientRequestId:
+          type: string
+        confirmOverridePreviousLeader:
+          type: boolean
+        reason:
+          type: string
+
+    ManualBidInput:
+      type: object
+      required: [amount, expectedRevision, clientRequestId]
+      properties:
+        amount:
+          type: integer
+        action:
+          type: string
+          enum: [bid, correction]
+        expectedRevision:
+          type: integer
+        clientRequestId:
+          type: string
+        reason:
+          type: string
+
+    ManualBiddingStageInput:
+      type: object
+      required: [stage, expectedRevision]
+      properties:
+        stage:
+          type: string
+          enum: [closed, bidding]
+        expectedRevision:
+          type: integer
+        clientRequestId:
+          type: string
+        reason:
+          type: string
+
+    ManualBidEntry:
+      type: object
+      required: [id, sequenceNo, action, amount, resultingRevision, createdAt]
+      properties:
+        id:
+          type: integer
+        sequenceNo:
+          type: integer
+        action:
+          type: string
+          enum: [start, bid, correction, close, reopen]
+        amount:
+          type: integer
+        previousAmount:
+          type: ["integer", "null"]
+        reason:
+          type: ["string", "null"]
+        operatorActorId:
+          type: ["string", "null"]
+        operatorActorLabel:
+          type: ["string", "null"]
+        resultingRevision:
+          type: integer
+        createdAt:
+          type: string
+
+    ManualBidHistoryResponse:
+      type: object
+      required: [manualBiddingStage, roundId, playerId, currentBid, hasRecordedBid, entries]
+      properties:
+        manualBiddingStage:
+          type: ["string", "null"]
+          enum: [bidding, closed, null]
+        roundId:
+          type: ["string", "null"]
+        playerId:
+          type: ["integer", "null"]
+        currentBid:
+          type: ["integer", "null"]
+        hasRecordedBid:
+          type: boolean
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ManualBidEntry"
+
     ManualSellInput:
       type: object
-      required: [teamId, amount]
+      required: [teamId]
       properties:
         teamId:
           type: integer
         amount:
           type: integer
+          description: Selling amount (required for direct manual sell; when manualBiddingStage is closed, inherited exclusively from server locked currentBid)
+        expectedRevision:
+          type: integer
+          description: Expected auction session revision for optimistic concurrency control
         reason:
           type: string
           description: Optional audit reason for manual sell
@@ -3483,6 +3670,10 @@ components:
           type: ["string", "null"]
           enum: ["start", "bid", null]
           description: Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.
+        manualBiddingStage:
+          type: ["string", "null"]
+          enum: ["bidding", "closed", null]
+          description: Live two-stage manual bidding state for the active player (null when not in manual floor bidding).
         lastAction:
           type: ["string", "null"]
         outcome:

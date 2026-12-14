@@ -291,11 +291,17 @@ export function adaptAuctionToBroadcastFrame(
     const basePrice = currentPlayer?.basePrice ?? 0;
     const category = p?.category || currentPlayer?.role || "ON THE BLOCK";
 
+    const manualBiddingStage =
+      ((state as { manualBiddingStage?: "bidding" | "closed" | null } | undefined)
+        ?.manualBiddingStage) ?? null;
+    const isManualMode = manualBiddingStage === "bidding" || manualBiddingStage === "closed";
+
     const currentBid = state?.currentBid ?? 0;
     const currentBidTeamId = state?.currentBidTeamId;
-    const leadingTeam = currentBidTeamId
-      ? teams.find((t) => t.teamId === String(currentBidTeamId))
-      : undefined;
+    const leadingTeam =
+      !isManualMode && currentBidTeamId
+        ? teams.find((t) => t.teamId === String(currentBidTeamId))
+        : undefined;
 
     const bidCount = directorFrame.scene.kind === "AUCTION"
       ? (directorFrame.scene.bidTimeline?.length ?? 0)
@@ -315,7 +321,8 @@ export function adaptAuctionToBroadcastFrame(
         currentBid,
         leadingTeam,
         bidCount,
-        timerSeconds: state?.timerSeconds ?? undefined,
+        timerSeconds: isManualMode ? undefined : (state?.timerSeconds ?? undefined),
+        manualBiddingStage,
       },
     };
 

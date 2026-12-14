@@ -485,7 +485,7 @@ function AllTeamsSheet({
                       }}
                       className="flex flex-col items-center gap-2 p-3 rounded-xl border text-center transition-all active:scale-[0.97]"
                       style={{
-                        borderColor: isLeading ? `${tc}88` : "rgba(var(--border), 0.5)",
+                        borderColor: isLeading ? `${tc}88` : "color-mix(in srgb, var(--color-border) 70%, transparent)",
                         backgroundColor: isLeading ? `${tc}12` : "transparent",
                       }}
                     >
@@ -1529,9 +1529,18 @@ export default function LiveViewerPage({
         age: state.currentPlayer.age ?? null,
         jerseyNumber: state.currentPlayer.jerseyNumber ?? null,
         soldPrice: state.currentBid ?? undefined,
-        soldToTeam: state.currentBidTeamName ?? undefined,
-        soldToTeamColor: state.currentBidTeamColor ?? undefined,
-        soldToTeamLogo: state.currentBidTeamLogoUrl ?? null,
+        soldToTeam:
+          state.manualBiddingStage === "bidding" || state.manualBiddingStage === "closed"
+            ? undefined
+            : (state.currentBidTeamName ?? undefined),
+        soldToTeamColor:
+          state.manualBiddingStage === "bidding" || state.manualBiddingStage === "closed"
+            ? undefined
+            : (state.currentBidTeamColor ?? undefined),
+        soldToTeamLogo:
+          state.manualBiddingStage === "bidding" || state.manualBiddingStage === "closed"
+            ? null
+            : (state.currentBidTeamLogoUrl ?? null),
       };
     }
 
@@ -1587,7 +1596,11 @@ export default function LiveViewerPage({
   }, [state, displayMode.outcome]);
 
   // ── Derived values ────────────────────────────────────────────────────────
-  const teamColor = state?.currentBidTeamColor || "#F59E0B";
+  const manualBiddingStage =
+    ((state as { manualBiddingStage?: "bidding" | "closed" | null } | undefined)
+      ?.manualBiddingStage) ?? null;
+  const isManualFloorMode =
+    manualBiddingStage === "bidding" || manualBiddingStage === "closed";
   const hasPlayer = !!state?.currentPlayer;
   const isActive = displayMode.isLive;
   const isPaused = displayMode.isPaused;
@@ -1595,6 +1608,33 @@ export default function LiveViewerPage({
   const isIdle = !state || state.status === "idle";
   const isSold = displayMode.phase === "sold";
   const isUnsold = displayMode.phase === "unsold";
+  const teamColor =
+    isManualFloorMode && !isSold ? "#F59E0B" : (state?.currentBidTeamColor || "#F59E0B");
+  const visibleLeadingTeamName =
+    isManualFloorMode && !isSold ? null : (state?.currentBidTeamName ?? null);
+
+  // Track both bid raises and downward corrections for smooth viewer animation + pill feedback
+  const prevViewerBidRef = useRef<{ playerId?: number | null; bid?: number | null }>({});
+  const [viewerBidDelta, setViewerBidDelta] = useState<{
+    key: number;
+    amount: number;
+    direction: "up" | "down";
+  } | null>(null);
+  useEffect(() => {
+    const pid = state?.currentPlayer?.id ?? null;
+    const bid = state?.currentBid ?? null;
+    const prev = prevViewerBidRef.current;
+    if (pid && bid != null && prev.playerId === pid && prev.bid != null && bid !== prev.bid) {
+      setViewerBidDelta({
+        key: Date.now(),
+        amount: Math.abs(bid - prev.bid),
+        direction: bid > prev.bid ? "up" : "down",
+      });
+    } else if (pid !== prev.playerId) {
+      setViewerBidDelta(null);
+    }
+    prevViewerBidRef.current = { playerId: pid, bid };
+  }, [state?.currentPlayer?.id, state?.currentBid]);
   // Show outcome card whenever the server has cleared the active player.
   const showFrozenCard = !hasPlayer && !!lastResult;
   const soldCount = state?.soldPlayersCount ?? 0;
@@ -1633,6 +1673,8 @@ export default function LiveViewerPage({
 
   const statusLabel = isSold ? "SOLD"
     : isUnsold ? "UNSOLD"
+    : manualBiddingStage === "bidding" && isActive ? "FLOOR BIDDING"
+    : manualBiddingStage === "closed" && isActive ? "BIDDING CLOSED"
     : isActive ? "LIVE"
     : isPaused ? "PAUSED"
     : "IDLE";
@@ -1926,12 +1968,12 @@ export default function LiveViewerPage({
                   ? `${teamColor}10`
                   : isUnsold
                   ? "rgba(239,68,68,0.06)"
-                  : "rgba(var(--card), 0.5)",
+                  : "color-mix(in srgb, var(--color-card) 82%, transparent)",
                 borderColor: isSold
                   ? `${teamColor}45`
                   : isUnsold
                   ? "rgba(239,68,68,0.3)"
-                  : "rgba(var(--border), 0.5)",
+                  : "color-mix(in srgb, var(--color-border) 70%, transparent)",
               }}
             >
               <div className="flex flex-row items-start gap-3.5 sm:gap-5 md:gap-6">
@@ -2040,6 +2082,7 @@ export default function LiveViewerPage({
                         {formatAmount(state?.currentBid || 0)}
                       </p>
                     ) : (
+                    <div className="flex flex-wrap items-center gap-2.5">
                     <motion.p
                       key={state?.currentBid ?? 0}
                       initial={{ scale: 0.82, opacity: 0 }}
@@ -2050,11 +2093,47 @@ export default function LiveViewerPage({
                     >
                       {formatAmount(state?.currentBid || 0)}
                     </motion.p>
+                    <AnimatePresence>
+                      {viewerBidDelta && !isSold && !isUnsold && (
+                        <motion.span
+                          key={viewerBidDelta.key}
+                          initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.25 }}
+                          className={cn(
+                            "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold border tabular-nums",
+                            viewerBidDelta.direction === "up"
+                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                              : "border-amber-500/40 bg-amber-500/15 text-amber-300",
+                          )}
+                        >
+                          {viewerBidDelta.direction === "up"
+                            ? `+${formatAmount(viewerBidDelta.amount)}`
+                            : `Corrected -${formatAmount(viewerBidDelta.amount)}`}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    </div>
                     )}
                   </div>
 
                   {/* Leading / sold-to team chip */}
-                  {state?.currentBidTeamName ? (
+                  {manualBiddingStage === "bidding" && !isSold && !isUnsold ? (
+                    <div className="flex justify-center sm:justify-start">
+                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold border-emerald-500/40 bg-emerald-500/15 text-emerald-300 shadow-sm">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+                        LIVE FLOOR BIDDING
+                      </span>
+                    </div>
+                  ) : manualBiddingStage === "closed" && !isSold && !isUnsold ? (
+                    <div className="flex justify-center sm:justify-start">
+                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold border-amber-500/40 bg-amber-500/15 text-amber-300 shadow-sm">
+                        <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                        BIDDING CLOSED · Confirming Winning Team
+                      </span>
+                    </div>
+                  ) : visibleLeadingTeamName ? (
                     freezeBidUpdates ? (
                       <div>
                       <span
@@ -2074,12 +2153,12 @@ export default function LiveViewerPage({
                         ) : (
                           <Trophy className="w-4 h-4 flex-shrink-0" />
                         )}
-                        {isSold ? `Sold to ${state.currentBidTeamName}` : state.currentBidTeamName}
+                        {isSold ? `Sold to ${visibleLeadingTeamName}` : visibleLeadingTeamName}
                       </span>
                       </div>
                     ) : (
                     <motion.div
-                      key={state.currentBidTeamId}
+                      key={state?.currentBidTeamId}
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       >
@@ -2100,7 +2179,7 @@ export default function LiveViewerPage({
                         ) : (
                           <Trophy className="w-4 h-4 flex-shrink-0" />
                         )}
-                        {isSold ? `Sold to ${state.currentBidTeamName}` : state.currentBidTeamName}
+                        {isSold ? `Sold to ${visibleLeadingTeamName}` : visibleLeadingTeamName}
                       </span>
                     </motion.div>
                     )
@@ -2217,7 +2296,7 @@ export default function LiveViewerPage({
               }`}
             >
               {previewTeams.map((team) => {
-                const isLeading = state?.currentBidTeamId === team.teamId;
+                const isLeading = !isManualFloorMode && state?.currentBidTeamId === team.teamId;
                 const tc = team.color || "#F59E0B";
                 const hasDiffCode = team.shortCode && team.teamName && team.shortCode.toLowerCase() !== team.teamName.toLowerCase();
                 return (

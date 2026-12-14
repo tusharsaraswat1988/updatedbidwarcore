@@ -53,6 +53,9 @@ import type {
   LocalSyncResult,
   LookupOwnerOnboarding200,
   LookupOwnerOnboardingBody,
+  ManualBidHistoryResponse,
+  ManualBidInput,
+  ManualBiddingStageInput,
   ManualSellInput,
   MirrorAuctionState200,
   MirrorPayload,
@@ -78,6 +81,7 @@ import type {
   SetPresentationContextBody,
   ShowcaseEvent,
   ShowcaseEventInput,
+  StartManualBiddingInput,
   Team,
   TeamInput,
   TeamPurse,
@@ -3435,6 +3439,363 @@ export const useSellPlayer = <
 > => {
   return useMutation(getSellPlayerMutationOptions(options));
 };
+
+/**
+ * @summary Start Stage 1 live manual floor bidding for the active player
+ */
+export const getStartManualBiddingUrl = (tournamentId: number) => {
+  return `/api/tournaments/${tournamentId}/auction/manual-bidding/start`;
+};
+
+export const startManualBidding = async (
+  tournamentId: number,
+  startManualBiddingInput: StartManualBiddingInput,
+  options?: RequestInit,
+): Promise<AuctionState> => {
+  return customFetch<AuctionState>(getStartManualBiddingUrl(tournamentId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(startManualBiddingInput),
+  });
+};
+
+export const getStartManualBiddingMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startManualBidding>>,
+    TError,
+    { tournamentId: number; data: BodyType<StartManualBiddingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startManualBidding>>,
+  TError,
+  { tournamentId: number; data: BodyType<StartManualBiddingInput> },
+  TContext
+> => {
+  const mutationKey = ["startManualBidding"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startManualBidding>>,
+    { tournamentId: number; data: BodyType<StartManualBiddingInput> }
+  > = (props) => {
+    const { tournamentId, data } = props ?? {};
+
+    return startManualBidding(tournamentId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartManualBiddingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startManualBidding>>
+>;
+export type StartManualBiddingMutationBody = BodyType<StartManualBiddingInput>;
+export type StartManualBiddingMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Start Stage 1 live manual floor bidding for the active player
+ */
+export const useStartManualBidding = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startManualBidding>>,
+    TError,
+    { tournamentId: number; data: BodyType<StartManualBiddingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startManualBidding>>,
+  TError,
+  { tournamentId: number; data: BodyType<StartManualBiddingInput> },
+  TContext
+> => {
+  return useMutation(getStartManualBiddingMutationOptions(options));
+};
+
+/**
+ * @summary Record a Stage 1 live manual floor bid or audited correction
+ */
+export const getPlaceManualBidUrl = (tournamentId: number) => {
+  return `/api/tournaments/${tournamentId}/auction/manual-bid`;
+};
+
+export const placeManualBid = async (
+  tournamentId: number,
+  manualBidInput: ManualBidInput,
+  options?: RequestInit,
+): Promise<AuctionState> => {
+  return customFetch<AuctionState>(getPlaceManualBidUrl(tournamentId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(manualBidInput),
+  });
+};
+
+export const getPlaceManualBidMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof placeManualBid>>,
+    TError,
+    { tournamentId: number; data: BodyType<ManualBidInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof placeManualBid>>,
+  TError,
+  { tournamentId: number; data: BodyType<ManualBidInput> },
+  TContext
+> => {
+  const mutationKey = ["placeManualBid"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof placeManualBid>>,
+    { tournamentId: number; data: BodyType<ManualBidInput> }
+  > = (props) => {
+    const { tournamentId, data } = props ?? {};
+
+    return placeManualBid(tournamentId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PlaceManualBidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof placeManualBid>>
+>;
+export type PlaceManualBidMutationBody = BodyType<ManualBidInput>;
+export type PlaceManualBidMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Record a Stage 1 live manual floor bid or audited correction
+ */
+export const usePlaceManualBid = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof placeManualBid>>,
+    TError,
+    { tournamentId: number; data: BodyType<ManualBidInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof placeManualBid>>,
+  TError,
+  { tournamentId: number; data: BodyType<ManualBidInput> },
+  TContext
+> => {
+  return useMutation(getPlaceManualBidMutationOptions(options));
+};
+
+/**
+ * @summary Close Stage 1 manual bidding (advance to Stage 2) or reopen Stage 1
+ */
+export const getSetManualBiddingStageUrl = (tournamentId: number) => {
+  return `/api/tournaments/${tournamentId}/auction/manual-bidding/stage`;
+};
+
+export const setManualBiddingStage = async (
+  tournamentId: number,
+  manualBiddingStageInput: ManualBiddingStageInput,
+  options?: RequestInit,
+): Promise<AuctionState> => {
+  return customFetch<AuctionState>(getSetManualBiddingStageUrl(tournamentId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(manualBiddingStageInput),
+  });
+};
+
+export const getSetManualBiddingStageMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setManualBiddingStage>>,
+    TError,
+    { tournamentId: number; data: BodyType<ManualBiddingStageInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setManualBiddingStage>>,
+  TError,
+  { tournamentId: number; data: BodyType<ManualBiddingStageInput> },
+  TContext
+> => {
+  const mutationKey = ["setManualBiddingStage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setManualBiddingStage>>,
+    { tournamentId: number; data: BodyType<ManualBiddingStageInput> }
+  > = (props) => {
+    const { tournamentId, data } = props ?? {};
+
+    return setManualBiddingStage(tournamentId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetManualBiddingStageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setManualBiddingStage>>
+>;
+export type SetManualBiddingStageMutationBody =
+  BodyType<ManualBiddingStageInput>;
+export type SetManualBiddingStageMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Close Stage 1 manual bidding (advance to Stage 2) or reopen Stage 1
+ */
+export const useSetManualBiddingStage = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setManualBiddingStage>>,
+    TError,
+    { tournamentId: number; data: BodyType<ManualBiddingStageInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setManualBiddingStage>>,
+  TError,
+  { tournamentId: number; data: BodyType<ManualBiddingStageInput> },
+  TContext
+> => {
+  return useMutation(getSetManualBiddingStageMutationOptions(options));
+};
+
+/**
+ * @summary Get private organizer-only manual bid and correction history for the active lot
+ */
+export const getGetManualBidHistoryUrl = (tournamentId: number) => {
+  return `/api/tournaments/${tournamentId}/auction/manual-bids`;
+};
+
+export const getManualBidHistory = async (
+  tournamentId: number,
+  options?: RequestInit,
+): Promise<ManualBidHistoryResponse> => {
+  return customFetch<ManualBidHistoryResponse>(
+    getGetManualBidHistoryUrl(tournamentId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetManualBidHistoryQueryKey = (tournamentId: number) => {
+  return [`/api/tournaments/${tournamentId}/auction/manual-bids`] as const;
+};
+
+export const getGetManualBidHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getManualBidHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  tournamentId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getManualBidHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetManualBidHistoryQueryKey(tournamentId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getManualBidHistory>>
+  > = ({ signal }) =>
+    getManualBidHistory(tournamentId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!tournamentId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getManualBidHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetManualBidHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getManualBidHistory>>
+>;
+export type GetManualBidHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get private organizer-only manual bid and correction history for the active lot
+ */
+
+export function useGetManualBidHistory<
+  TData = Awaited<ReturnType<typeof getManualBidHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  tournamentId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getManualBidHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetManualBidHistoryQueryOptions(
+    tournamentId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Manually sell current player to a specific team at a set price

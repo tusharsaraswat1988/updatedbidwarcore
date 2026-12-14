@@ -31,10 +31,14 @@ export const AuctionLowerThird = memo(function AuctionLowerThird({
   if (!player) return null;
 
   const isActive = model.phase === "live";
-  const hasBid = !!model.bidTeamName;
+  const manualStage = model.manualBiddingStage ?? null;
+  const isManualBidding = manualStage === "bidding";
+  const isManualClosed = manualStage === "closed";
+  const isManualMode = isManualBidding || isManualClosed;
+  const hasBid = !isManualMode && !!model.bidTeamName;
   const panelAccent = BIDWAR_BROADCAST_YELLOW;
-  const teamAccent = model.bidColor || panelAccent;
-  const borderAccent = isActive && hasBid ? teamAccent : isActive ? panelAccent : "rgba(255,255,255,0.1)";
+  const teamAccent = isManualMode ? panelAccent : (model.bidColor || panelAccent);
+  const borderAccent = isActive && (hasBid || isManualMode) ? teamAccent : isActive ? panelAccent : "rgba(255,255,255,0.1)";
 
   return (
     <motion.div
@@ -90,15 +94,15 @@ export const AuctionLowerThird = memo(function AuctionLowerThird({
               marginBottom: OBS_BID_PANEL.statusGap,
             }}
           >
-            {isActive ? (
+            {isActive || isManualMode ? (
               <>
                 <div
                   style={{
                     width: 7,
                     height: 7,
                     borderRadius: "50%",
-                    background: hasBid ? teamAccent : "#22c55e",
-                    animation: "livePulse 1s infinite",
+                    background: isManualClosed ? BIDWAR_BROADCAST_YELLOW : hasBid ? teamAccent : "#22c55e",
+                    animation: isManualClosed ? undefined : "livePulse 1s infinite",
                     boxShadow: hasBid ? `0 0 8px ${teamAccent}` : undefined,
                   }}
                 />
@@ -106,11 +110,15 @@ export const AuctionLowerThird = memo(function AuctionLowerThird({
                   style={{
                     fontSize: OBS_BID_PANEL.statusFont,
                     fontWeight: 700,
-                    color: hasBid ? teamAccent : "#22c55e",
+                    color: isManualClosed ? BIDWAR_BROADCAST_YELLOW : hasBid ? teamAccent : "#22c55e",
                     letterSpacing: "0.25em",
                   }}
                 >
-                  LIVE AUCTION
+                  {isManualBidding
+                    ? "FLOOR BIDDING"
+                    : isManualClosed
+                      ? "BIDDING CLOSED"
+                      : "LIVE AUCTION"}
                 </span>
               </>
             ) : (
@@ -240,7 +248,29 @@ export const AuctionLowerThird = memo(function AuctionLowerThird({
             minWidth: OBS_BID_PANEL.bidSectionMinW,
           }}
         >
-          {hasBid ? (
+          {isManualMode ? (
+            <div>
+              <BidBlock
+                label="CURRENT BID"
+                amount={model.bidAmountLabel}
+                color={panelAccent}
+                teamName={null}
+                teamLogoSrc={null}
+                animateAmount={!freezeBidUpdates}
+              />
+              <div
+                style={{
+                  fontSize: OBS_BID_PANEL.hintFont,
+                  color: isManualClosed ? BIDWAR_BROADCAST_YELLOW : "#86efac",
+                  fontWeight: 800,
+                  letterSpacing: "0.14em",
+                  marginTop: OBS_BID_PANEL.bidTeamMt,
+                }}
+              >
+                {isManualClosed ? "BIDDING CLOSED" : "FLOOR BIDDING"}
+              </div>
+            </div>
+          ) : hasBid ? (
             <BidBlock
               label="CURRENT BID"
               amount={model.bidAmountLabel}

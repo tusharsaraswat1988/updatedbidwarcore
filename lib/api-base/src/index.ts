@@ -8,7 +8,14 @@
 export {
   computeNextBidAmount,
   validateBidAmount,
+  computeLiveManualBidLadder,
+  validateManualFloorBid,
   type BidAmountInput,
+  type LiveManualBidLadderInput,
+  type LiveManualBidLadderResult,
+  type ManualBidIncrementChoice,
+  type ManualBiddingStage,
+  type ValidateManualFloorBidInput,
 } from "./auction-bid";
 
 export {

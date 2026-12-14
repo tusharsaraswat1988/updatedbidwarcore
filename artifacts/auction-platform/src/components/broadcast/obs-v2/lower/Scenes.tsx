@@ -259,11 +259,39 @@ export function AuctionScene({
       </div>
       <div className="bw-seg bw-stat bw-stat-hero bw-seg-bid">
         <span className="bw-kicker bw-gold">CURRENT BID</span>
-        <strong className="bw-bid">{formatAmount(model.currentBid)}</strong>
-        <small className="bw-sub">{model.bidCount} bids</small>
+        <strong key={`${player.id}-${model.currentBid}`} className="bw-bid">
+          {formatAmount(model.currentBid)}
+        </strong>
+        <small className="bw-sub">
+          {model.manualBiddingStage === "bidding"
+            ? "Live floor"
+            : model.manualBiddingStage === "closed"
+              ? "Bidding locked"
+              : `${model.bidCount} bids`}
+        </small>
       </div>
       <div className="bw-seg bw-seg-lead">
-        {model.leadingTeam ? (
+        {model.manualBiddingStage === "bidding" ? (
+          <div className="bw-stack">
+            <span className="bw-kicker bw-gold">MANUAL BIDDING</span>
+            <strong
+              className="bw-sub"
+              style={{ color: "#ffffff", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
+              FLOOR BIDDING
+            </strong>
+          </div>
+        ) : model.manualBiddingStage === "closed" ? (
+          <div className="bw-stack">
+            <span className="bw-kicker bw-gold">MANUAL BIDDING</span>
+            <strong
+              className="bw-sub"
+              style={{ color: "var(--bw-gold)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
+              BIDDING CLOSED
+            </strong>
+          </div>
+        ) : model.leadingTeam ? (
           <div key={model.leadingTeam.teamId} className="bw-lead-inner">
             <Crest text={model.leadingTeam.short} logoUrl={model.leadingTeam.logoUrl} size={60} />
             <div className="bw-stack">

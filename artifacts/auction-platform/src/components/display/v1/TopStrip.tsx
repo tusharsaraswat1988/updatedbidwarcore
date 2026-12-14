@@ -18,9 +18,11 @@ export function getTopStripStandbyLabel({
  * TOP STRIP — OBS crest (center), tournament line, LIVE pill, remaining counter.
  */
 export const TopStrip = memo(function TopStrip({ view }: { view: LedView }) {
-  const { tournament, state, remaining, totalPlayers, sponsors } = view;
+  const { tournament, state, remaining, totalPlayers, sponsors, manualBiddingStage } = view;
   const paused = view.derivedState === "paused";
   const awaitingNext = view.derivedState === "awaitingNext";
+  const isManualBidding = manualBiddingStage === "bidding" && !paused;
+  const isManualClosed = manualBiddingStage === "closed" && !paused;
   const live = state.isBidding && !paused;
   const stageLiveStandby =
     view.auctionStatus === "active" &&
@@ -36,6 +38,8 @@ export const TopStrip = memo(function TopStrip({ view }: { view: LedView }) {
   // show a reverse-color LIVE pill in the header when the auction has started on deck.
   const showStatusPill =
     live ||
+    isManualBidding ||
+    isManualClosed ||
     paused ||
     awaitingNext ||
     stageLiveStandby ||
@@ -172,7 +176,11 @@ export const TopStrip = memo(function TopStrip({ view }: { view: LedView }) {
                     awaitingNext ? "text-amber-200" : "text-white/95"
                   }`}
                 >
-                  {standbyLabel}
+                  {isManualBidding
+                    ? "Live · Floor Bidding"
+                    : isManualClosed
+                      ? "Bidding Closed"
+                      : standbyLabel}
                 </span>
               </>
             ) : (

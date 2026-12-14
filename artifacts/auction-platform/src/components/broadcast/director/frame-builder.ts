@@ -34,21 +34,24 @@ function buildPlayerModel(ctx: DirectorContext, accentColor: string): PlayerCard
 }
 
 function buildAuctionModel(ctx: DirectorContext, accent: string): BroadcastSceneModel {
-  const hasBid = !!ctx.currentBidTeamName;
+  const manualStage = ctx.manualBiddingStage ?? null;
+  const isManualMode = manualStage === "bidding" || manualStage === "closed";
+  const hasBid = !isManualMode && !!ctx.currentBidTeamName;
   const isActive = ctx.auctionStatus === "active";
   return {
     kind: "AUCTION",
     player: buildPlayerModel(ctx, accent),
     phase: isActive ? "live" : "up-next",
-    bidLabel: hasBid ? "CURRENT BID" : "OPENING BID",
+    bidLabel: isManualMode || hasBid ? "CURRENT BID" : "OPENING BID",
     bidAmountLabel: ctx.formatAmount(ctx.currentBid ?? ctx.playerBasePrice ?? 0),
-    bidTeamName: ctx.currentBidTeamName,
-    bidTeamLogoSrc: ctx.resolvePhotoSrc(ctx.currentBidTeamLogoUrl, "teamLogo"),
-    bidColor: ctx.currentBidTeamColor ?? accent,
-    timerEndsAt: isActive ? ctx.timerEndsAt : null,
+    bidTeamName: isManualMode ? null : ctx.currentBidTeamName,
+    bidTeamLogoSrc: isManualMode ? null : ctx.resolvePhotoSrc(ctx.currentBidTeamLogoUrl, "teamLogo"),
+    bidColor: isManualMode ? accent : (ctx.currentBidTeamColor ?? accent),
+    timerEndsAt: isActive && !isManualMode ? ctx.timerEndsAt : null,
     bidTimeline: [],
     remainingPoolLabel: ctx.remainingPlayersCount != null ? String(ctx.remainingPlayersCount) : "—",
-    showBidPulse: isActive && hasBid,
+    showBidPulse: isActive && (hasBid || manualStage === "bidding"),
+    manualBiddingStage: manualStage,
   };
 }
 

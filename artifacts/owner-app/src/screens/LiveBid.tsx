@@ -71,6 +71,7 @@ interface AuctionState {
   currentBid?: number | null;
   currentBidTeamId?: number | null;
   currentBidTeamName?: string | null;
+  manualBiddingStage?: "bidding" | "closed" | null;
   timerEndsAt?: string | null;
   timerType?: string | null;
   bidIncrement?: number;
@@ -1632,11 +1633,13 @@ function LivePursePreservationSimulator({
 
 function BidButton({
   ownerBiddingEnabled = true,
+  manualBiddingStage = null,
   canBid, isLeading, timerExpired, timerActive, hasPlayer, isActive, isPaused, isIdle, isOnBreak,
   hasLiveCountdown, breakMins, breakSecs, breakMessage, breakLabel,
   bidding, bidFeedback, nextBidAmount, teamColor, onBid, layout, tier, unit, dock = false, isPreAuction = false,
 }: {
   ownerBiddingEnabled?: boolean;
+  manualBiddingStage?: "bidding" | "closed" | null;
   canBid: boolean;
   isLeading: boolean;
   timerExpired: boolean;
@@ -1722,6 +1725,33 @@ function BidButton({
           </p>
           {!dock && <p className="text-xs text-slate-400 mt-0.5">You hold the current bid</p>}
         </div>
+      </motion.div>
+    );
+  }
+
+  if (isActive && hasPlayer && (manualBiddingStage === "bidding" || manualBiddingStage === "closed")) {
+    const closed = manualBiddingStage === "closed";
+    return (
+      <motion.div
+        key={`manual-floor-${manualBiddingStage}`}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className={`w-full ${dock ? dockStatusH : buttonH} rounded-2xl border ${
+          closed ? "border-amber-500/35 bg-amber-500/10" : "border-slate-400/30 bg-[#17233B]/90"
+        } flex flex-col items-center justify-center ${dock && tier === "mobile" ? "gap-0.5 px-3" : "gap-1 px-5"} text-center`}
+      >
+        <p
+          className={`font-display font-bold tracking-wide ${
+            closed ? "text-amber-300" : "text-slate-100"
+          } ${dock ? (tier === "mobile" ? "text-sm" : "text-base") : "text-lg sm:text-xl"}`}
+        >
+          {closed ? "BIDDING CLOSED" : "LIVE FLOOR BIDDING"}
+        </p>
+        <p className={`text-slate-400 font-medium ${dock ? "text-[10px]" : "text-xs"}`}>
+          {closed
+            ? "Awaiting operator team confirmation"
+            : "Manual floor auction in progress — online bidding disabled"}
+        </p>
       </motion.div>
     );
   }
@@ -2502,8 +2532,10 @@ export function LiveBid({
   const teamColor = team.color || "#F59E0B";
   const unit = resolveAuctionUnit(tournament?.auctionUnit);
   const fmt = (amount: number | null | undefined) => formatIndianRupee(amount, unit);
+  const manualBiddingStage = state?.manualBiddingStage ?? null;
+  const isManualFloorMode = manualBiddingStage === "bidding" || manualBiddingStage === "closed";
   const currentBidTeamId = Number(state?.currentBidTeamId);
-  const isLeading = Number.isFinite(currentBidTeamId) && currentBidTeamId === teamId;
+  const isLeading = !isManualFloorMode && Number.isFinite(currentBidTeamId) && currentBidTeamId === teamId;
   const isActive  = state?.status === "active";
   const hasPlayer = !!state?.currentPlayer;
   const navBlocked = isPlayerOnAuctionStage(state);
@@ -2572,6 +2604,7 @@ export function LiveBid({
 
   const canBid =
     isActive && hasPlayer && timerActive && !isLeading && !isOnBreak &&
+    !isManualFloorMode &&
     ownerBiddingEnabled &&
     maxAllowedBid >= nextBidAmount &&
     (team.isBiddingEnabled ?? true) &&
@@ -2727,7 +2760,7 @@ export function LiveBid({
   const isIdle = state?.status === "idle";
 
   const bidDisabledHint =
-    !isOnBreak && !canBid && !isLeading && !expired && hasPlayer
+    !isOnBreak && !canBid && !isLeading && !expired && hasPlayer && !isManualFloorMode
       ? getBidDisabledHint({
           ownerBiddingEnabled,
           isPaused,
@@ -2754,6 +2787,8 @@ export function LiveBid({
     isTrialRestricted ? "TRIAL" :
     isOnBreak ? "BREAK" :
     isPreAuction ? "PRE-AUCTION" :
+    manualBiddingStage === "bidding" && state?.status === "active" ? "FLOOR BID" :
+    manualBiddingStage === "closed" && state?.status === "active" ? "CLOSED" :
     state?.status === "active"  ? "LIVE" :
     state?.status === "paused"  ? "PAUSED" :
     state?.status               ? state.status.toUpperCase() : "IDLE";
@@ -3070,7 +3105,7 @@ export function LiveBid({
               amount={state?.currentBid || 0}
               isLeading={isLeading}
               teamColor={teamColor}
-              leadingTeam={state?.currentBidTeamName}
+              leadingTeam={isManualFloorMode ? null : state?.currentBidTeamName}
               unit={unit}
               tier={tier}
               hasPlayer={hasPlayer}
@@ -3126,8 +3161,9 @@ export function LiveBid({
 
           <AnimatePresence mode="wait">
             <BidButton
-              key={`${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
+              key={`${manualBiddingStage ?? "auto"}-${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
               ownerBiddingEnabled={ownerBiddingEnabled}
+              manualBiddingStage={manualBiddingStage}
               canBid={canBid}
               isLeading={isLeading}
               timerExpired={expired}
@@ -3362,7 +3398,7 @@ export function LiveBid({
               amount={state?.currentBid || 0}
               isLeading={isLeading}
               teamColor={teamColor}
-              leadingTeam={state?.currentBidTeamName}
+              leadingTeam={isManualFloorMode ? null : state?.currentBidTeamName}
               unit={unit}
               tier={tier}
               hasPlayer={hasPlayer}
@@ -3428,7 +3464,15 @@ export function LiveBid({
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full ${timerActive ? "bg-cyan-400 animate-pulse" : "bg-amber-400"}`} />
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                      {isOnBreak ? "Auction Break" : timerActive ? "Live Bidding Action" : "Operator Standby"}
+                      {isOnBreak
+                        ? "Auction Break"
+                        : manualBiddingStage === "bidding"
+                          ? "Live Floor Bidding"
+                          : manualBiddingStage === "closed"
+                            ? "Bidding Closed"
+                            : timerActive
+                              ? "Live Bidding Action"
+                              : "Operator Standby"}
                     </span>
                   </div>
                   {hasPlayer && state?.currentPlayer && (
@@ -3447,13 +3491,13 @@ export function LiveBid({
                       <p className={`font-display font-bold text-2xl sm:text-3xl tabular-nums mt-0.5 ${isLeading ? "text-emerald-400" : "text-slate-50"}`}>
                         {formatIndianRupee(state?.currentBid || 0, unit)}
                       </p>
-                      {!isLeading && state?.currentBidTeamName && (
+                      {!isLeading && !isManualFloorMode && state?.currentBidTeamName && (
                         <p className="text-xs text-slate-400 truncate mt-0.5">
                           Leading: <span className="text-cyan-300 font-semibold">{state.currentBidTeamName}</span>
                         </p>
                       )}
                     </div>
-                    {!isLeading && !isOnBreak && timerActive && (
+                    {!isLeading && !isOnBreak && !isManualFloorMode && timerActive && (
                       <div className="text-right shrink-0">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Next Bid</p>
                         <p className="font-display font-bold text-lg text-cyan-300 tabular-nums mt-0.5">
@@ -3466,8 +3510,9 @@ export function LiveBid({
 
                 <div className="flex-1 flex flex-col justify-center">
                   <BidButton
-                    key={`split-${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
+                    key={`split-${manualBiddingStage ?? "auto"}-${ownerBiddingEnabled}-${isOnBreak}-${isLeading}-${expired}-${timerActive}-${isActive}-${hasPlayer}-${breakMins}-${breakSecs}`}
                     ownerBiddingEnabled={ownerBiddingEnabled}
+                    manualBiddingStage={manualBiddingStage}
                     canBid={canBid}
                     isLeading={isLeading}
                     timerExpired={expired}

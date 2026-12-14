@@ -142,6 +142,7 @@ export function buildPublicGatedAuctionState(tournamentId: number) {
     bidTimerSeconds: 0,
     timerEndsAt: null,
     timerType: null,
+    manualBiddingStage: null,
     mainRoundExhausted: false,
     allPlayersSold: false,
     lastAction: null,

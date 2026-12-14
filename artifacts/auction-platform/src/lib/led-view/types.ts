@@ -219,6 +219,7 @@ export type LedView = {
   leadingTeam: LedTeam | null;
   /** True once any team has placed a bid on the current player (including at base price). */
   hasTeamBid: boolean;
+  manualBiddingStage?: "bidding" | "closed" | null;
   remaining: number;
   totalPlayers: number;
   derivedState: DerivedState;

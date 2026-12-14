@@ -7,9 +7,12 @@ import { WaitingBroadcastCenter } from "../waiting-stage-visuals";
  * Pure presentation. Re-flashes via key on currentBid change.
  */
 export const BidCenter = memo(function BidCenter({ view }: { view: LedView }) {
-  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid, currentPlayer } = view;
-  const showLeading = state.isBidding || derivedState === "sold";
-  const bidAmountLabel = hasTeamBid ? "Current Bid" : "Bid Starts At";
+  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid, manualBiddingStage, currentPlayer } = view;
+  const isManualBidding = manualBiddingStage === "bidding";
+  const isManualClosed = manualBiddingStage === "closed";
+  const isManualMode = isManualBidding || isManualClosed;
+  const showLeading = !isManualMode && (state.isBidding || derivedState === "sold");
+  const bidAmountLabel = isManualMode || hasTeamBid ? "Current Bid" : "Bid Starts At";
 
   if (derivedState === "awaitingNext" || !currentPlayer) {
     return <WaitingBroadcastCenter />;
@@ -73,6 +76,19 @@ export const BidCenter = memo(function BidCenter({ view }: { view: LedView }) {
             <span className="size-2 rounded-full bg-white animate-pulse shrink-0" />
             Highest Bidder
           </div>
+        </div>
+      ) : isManualBidding && derivedState !== "sold" ? (
+        <div className="mt-4 inline-flex items-center gap-2.5 px-5 py-1.5 rounded border border-emerald-400/50 bg-emerald-500/15 shadow-md">
+          <span className="size-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.95rem,1.35cqw,1.5rem)] font-black uppercase tracking-[0.08em] text-emerald-300">
+            Live Floor Bidding
+          </span>
+        </div>
+      ) : isManualClosed && derivedState !== "sold" ? (
+        <div className="mt-4 inline-flex items-center gap-2.5 px-5 py-1.5 rounded border border-amber-400/50 bg-amber-500/15 shadow-md">
+          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.95rem,1.35cqw,1.5rem)] font-black uppercase tracking-[0.08em] text-amber-300">
+            Bidding Closed
+          </span>
         </div>
       ) : showLeading && state.isBidding ? (
         <div className="mt-4 led-status text-[clamp(0.95rem,1.3cqw,1.45rem)] font-bold uppercase tracking-[0.06em] text-white/80">

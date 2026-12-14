@@ -47,6 +47,10 @@ export const auctionSessionsTable = pgTable("auction_sessions", {
   // Incremented on every /bid and /next-player write so concurrent requests
   // can detect a lost update without a row-level lock.
   revision: integer("revision").notNull().default(0),
+  // Live two-stage manual bidding state: null (normal/automatic) | "bidding" | "closed"
+  manualBiddingStage: text("manual_bidding_stage"),
+  // Round identifier scoping private manual bid audit/idempotency rows to the active lot
+  manualBidRoundId: text("manual_bid_round_id"),
 });
 
 export const insertAuctionSessionSchema = createInsertSchema(auctionSessionsTable).omit({

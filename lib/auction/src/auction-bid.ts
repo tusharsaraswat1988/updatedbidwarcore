@@ -276,3 +276,205 @@ export function computeManualSellSuggestions(input: ManualSellSuggestionsInput):
   }
   return sorted;
 }
+
+export type ManualBiddingStage = "bidding" | "closed";
+
+export type LiveManualBidLadderInput = {
+  basePrice?: number | null;
+  currentBid?: number | null;
+  hasRecordedBid?: boolean;
+  activeTiers: BidTierRule[];
+  fallbackIncrement?: number | null;
+  stepCount?: number;
+  quickRaiseMultipliers?: number[];
+  maxAllowedBid?: number | null;
+};
+
+export type ManualBidIncrementChoice = {
+  multiplier: number;
+  delta: number;
+  targetAmount: number;
+};
+
+export type LiveManualBidLadderResult = {
+  openingBid: number;
+  currentAmount: number;
+  currentIncrement: number;
+  nextSuggestedBid: number;
+  ladderAmounts: number[];
+  incrementChoices: ManualBidIncrementChoice[];
+};
+
+/**
+ * Computes the dynamic live manual bidding ladder for Stage 1 floor bidding.
+ * - Before any bid is recorded, suggests opening at `basePrice` (or first tier step if base is 0)
+ *   plus ascending tiered amounts.
+ * - After any bid (including non-linear/custom jumps), anchors on `currentBid`, evaluates the
+ *   active tier bracket at `currentBid`, and generates the next suggested bid + dynamic chips.
+ */
+export function computeLiveManualBidLadder(
+  input: LiveManualBidLadderInput,
+): LiveManualBidLadderResult {
+  const stepCount = input.stepCount ?? 8;
+  const openingBid = Math.max(0, Math.trunc(input.basePrice ?? 0));
+  const currentAmount = Math.max(0, Math.trunc(input.currentBid ?? 0));
+  const hasRecordedBid = Boolean(input.hasRecordedBid);
+  const fallback =
+    input.fallbackIncrement && input.fallbackIncrement > 0
+      ? Math.trunc(input.fallbackIncrement)
+      : 50_000;
+  const multipliers = input.quickRaiseMultipliers ?? [1, 2, 5];
+
+  if (!hasRecordedBid) {
+    const firstBid =
+      openingBid > 0
+        ? openingBid
+        : computeTieredBidIncrement(0, input.activeTiers, fallback);
+    const currentIncrement = computeTieredBidIncrement(
+      firstBid,
+      input.activeTiers,
+      fallback,
+    );
+
+    const ladderAmounts: number[] = [];
+    if (stepCount > 0) {
+      let cursor = firstBid;
+      ladderAmounts.push(cursor);
+      while (ladderAmounts.length < stepCount) {
+        const step = computeTieredBidIncrement(cursor, input.activeTiers, fallback);
+        if (step <= 0) break;
+        cursor += step;
+        ladderAmounts.push(cursor);
+      }
+    }
+
+    const filteredLadder =
+      input.maxAllowedBid != null
+        ? ladderAmounts.filter((amt) => amt <= input.maxAllowedBid!)
+        : ladderAmounts;
+
+    return {
+      openingBid,
+      currentAmount,
+      currentIncrement,
+      nextSuggestedBid: firstBid,
+      ladderAmounts: filteredLadder,
+      incrementChoices: [],
+    };
+  }
+
+  const anchor = currentAmount > 0 ? currentAmount : openingBid;
+  const currentIncrement = computeTieredBidIncrement(
+    anchor,
+    input.activeTiers,
+    fallback,
+  );
+  const nextSuggestedBid = anchor + currentIncrement;
+
+  const ladderAmounts: number[] = [];
+  if (stepCount > 0) {
+    let cursor = anchor;
+    while (ladderAmounts.length < stepCount) {
+      const step = computeTieredBidIncrement(cursor, input.activeTiers, fallback);
+      if (step <= 0) break;
+      cursor += step;
+      ladderAmounts.push(cursor);
+    }
+  }
+
+  const incrementChoices: ManualBidIncrementChoice[] = [];
+  const seenTargets = new Set<number>();
+  for (const rawMult of multipliers) {
+    const multiplier = Math.trunc(rawMult);
+    if (multiplier <= 0) continue;
+    const delta = multiplier * currentIncrement;
+    const targetAmount = anchor + delta;
+    if (seenTargets.has(targetAmount)) continue;
+    if (input.maxAllowedBid != null && targetAmount > input.maxAllowedBid) continue;
+    seenTargets.add(targetAmount);
+    incrementChoices.push({ multiplier, delta, targetAmount });
+  }
+
+  const filteredLadder =
+    input.maxAllowedBid != null
+      ? ladderAmounts.filter((amt) => amt <= input.maxAllowedBid!)
+      : ladderAmounts;
+
+  return {
+    openingBid,
+    currentAmount: anchor,
+    currentIncrement,
+    nextSuggestedBid,
+    ladderAmounts: filteredLadder,
+    incrementChoices,
+  };
+}
+
+export type ValidateManualFloorBidInput = {
+  amount: number;
+  action: "bid" | "correction";
+  basePrice?: number | null;
+  currentBid?: number | null;
+  hasRecordedBid?: boolean;
+};
+
+/**
+ * Validates Stage 1 live manual bids and audited bid corrections.
+ * - First bid must meet/exceed `basePrice` (or > 0 when basePrice is 0).
+ * - Subsequent normal bids must strictly increase `currentBid` (non-linear jumps allowed).
+ * - Downward adjustments or exact overrides require explicit `action: "correction"`.
+ */
+export function validateManualFloorBid(
+  input: ValidateManualFloorBidInput,
+): { ok: true } | { ok: false; error: string } {
+  if (!Number.isInteger(input.amount) || input.amount < 0) {
+    return { ok: false, error: "Bid amount must be a valid non-negative integer" };
+  }
+
+  const basePrice = Math.max(0, Math.trunc(input.basePrice ?? 0));
+  const currentBid = Math.max(0, Math.trunc(input.currentBid ?? 0));
+  const hasRecordedBid = Boolean(input.hasRecordedBid);
+
+  if (input.action === "bid") {
+    if (!hasRecordedBid) {
+      if (basePrice > 0 && input.amount < basePrice) {
+        return {
+          ok: false,
+          error: `First bid must be at least the player's base price (₹${basePrice.toLocaleString("en-IN")})`,
+        };
+      }
+      if (basePrice === 0 && input.amount <= 0) {
+        return { ok: false, error: "First bid must be greater than ₹0" };
+      }
+      return { ok: true };
+    }
+
+    if (input.amount <= currentBid) {
+      return {
+        ok: false,
+        error: `Bid amount must be greater than current bid (₹${currentBid.toLocaleString("en-IN")}). Use bid correction to adjust downward.`,
+      };
+    }
+    return { ok: true };
+  }
+
+  if (!hasRecordedBid) {
+    return { ok: false, error: "No recorded bid yet to correct" };
+  }
+  if (input.amount === currentBid) {
+    return {
+      ok: false,
+      error: `Corrected amount must differ from current bid (₹${currentBid.toLocaleString("en-IN")})`,
+    };
+  }
+  if (basePrice > 0 && input.amount < basePrice) {
+    return {
+      ok: false,
+      error: `Corrected amount cannot be lower than base price (₹${basePrice.toLocaleString("en-IN")})`,
+    };
+  }
+  if (basePrice === 0 && input.amount <= 0) {
+    return { ok: false, error: "Corrected amount must be greater than ₹0" };
+  }
+  return { ok: true };
+}

@@ -128,6 +128,8 @@ export async function setupTables(client: Client): Promise<void> {
       display_countdown TEXT,
       sold_players_count INTEGER NOT NULL DEFAULT 0,
       unsold_players_count INTEGER NOT NULL DEFAULT 0,
+      manual_bidding_stage TEXT,
+      manual_bid_round_id TEXT,
       updated_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sync_queue (
@@ -183,6 +185,8 @@ export async function setupTables(client: Client): Promise<void> {
     "ALTER TABLE auction_sessions ADD COLUMN display_player_filter TEXT",
     "ALTER TABLE auction_sessions ADD COLUMN obs_context_json TEXT",
     "ALTER TABLE auction_sessions ADD COLUMN current_player_started_at TEXT",
+    "ALTER TABLE auction_sessions ADD COLUMN manual_bidding_stage TEXT",
+    "ALTER TABLE auction_sessions ADD COLUMN manual_bid_round_id TEXT",
     "ALTER TABLE teams ADD COLUMN owner_email TEXT",
     "ALTER TABLE teams ADD COLUMN owner_photo_url TEXT",
     "ALTER TABLE players ADD COLUMN email TEXT",

@@ -17,7 +17,6 @@ import {
   useNextPlayer,
   usePlaceBid,
   useSellPlayer,
-  useManualSell,
   useMarkUnsold,
   useReAuctionPlayer,
   useReAuctionAllUnsold,
@@ -99,12 +98,9 @@ import { useBranding } from "@/hooks/use-branding";
 import { broadcastPlayerLoadReveal } from "@/lib/auction-reveal-broadcast";
 import { getRevealDurations } from "@/components/display/random-player-reveal";
 import { getBrandLogoSrc, getBrandWordmarkSrc } from "@/lib/brand-assets";
-import { IndianAmountHint } from "@/components/ui/indian-amount-hint";
+import { ManualBiddingDialog } from "@/components/auction/manual-bidding-dialog";
 import {
-  computeManualSellSuggestions,
   computeNextBidAmount,
-  isValidAuctionBidStep,
-  resolveActiveBidTiers,
 } from "@workspace/api-base/auction-bid";
 import { BID_ACK_TIMEOUT_MS, logBidLifecycle } from "@workspace/api-base/auction-bid-sync";
 import {
@@ -352,13 +348,7 @@ export default function AuctionOperatorV2() {
     setStudioDrawerOpen(true);
   }
   const [manualSellOpen, setManualSellOpen] = useState(false);
-  const [manualTeamId, setManualTeamId] = useState("");
-  const [manualAmount, setManualAmount] = useState("");
-  const [manualAnchorAmounts, setManualAnchorAmounts] = useState<number[]>([]);
-  const [manualSellReason, setManualSellReason] = useState("");
-  const [showAdvancedReason, setShowAdvancedReason] = useState(false);
-  const [selfDealConfirmOpen, setSelfDealConfirmOpen] = useState(false);
-  const [selfDealConflictType, setSelfDealConflictType] = useState<"organizer_team" | "self_purchase" | null>(null);
+  const [dismissedManualRoundKey, setDismissedManualRoundKey] = useState<string | null>(null);
   const [selfBidConfirmState, setSelfBidConfirmState] = useState<{
     teamId: number;
     teamName: string;
@@ -455,7 +445,6 @@ export default function AuctionOperatorV2() {
   const nextPlayer = useNextPlayer();
   const placeBid = usePlaceBid();
   const sellPlayer = useSellPlayer();
-  const manualSellMut = useManualSell();
   const markUnsold = useMarkUnsold();
   const reAuction = useReAuctionPlayer();
   const reAuctionAllUnsoldMut = useReAuctionAllUnsold();
@@ -511,17 +500,8 @@ export default function AuctionOperatorV2() {
   );
 
   useEffect(() => {
-    if (!manualSellOpen) {
-      setManualAnchorAmounts([]);
-    }
-  }, [manualSellOpen]);
-
-  useEffect(() => {
-    setManualAnchorAmounts([]);
-  }, [state?.currentPlayer?.id, state?.currentBid]);
-
-  useEffect(() => {
     setCurrentBidPaused(false);
+    setDismissedManualRoundKey(null);
   }, [state?.currentPlayer?.id]);
 
   const ownerBiddingEnabled =
@@ -553,7 +533,19 @@ export default function AuctionOperatorV2() {
   const currentPlayer = state?.currentPlayer;
   const currentBid = state?.currentBid || 0;
   const hasBid = Boolean(state?.currentBidTeamId && state.currentBidTeamId > 0);
+  const manualBiddingStage = state?.manualBiddingStage ?? null;
+  const manualBiddingActive = manualBiddingStage === "bidding" || manualBiddingStage === "closed";
   const timerEndsAt = state?.timerEndsAt;
+
+  useEffect(() => {
+    if (!hasPlayer || !manualBiddingActive) {
+      setDismissedManualRoundKey(null);
+      return;
+    }
+    if (!dismissedManualRoundKey && !manualSellOpen) {
+      setManualSellOpen(true);
+    }
+  }, [hasPlayer, manualBiddingActive, state?.currentPlayer?.id, dismissedManualRoundKey, manualSellOpen]);
   const timerExpired = useTimerExpired(timerEndsAt);
   const timerActive = Boolean(timerEndsAt && !timerExpired);
 
@@ -672,7 +664,7 @@ export default function AuctionOperatorV2() {
   }
 
   function handleBid(teamId: number, confirmSelfBidOverride = false) {
-    if (controlsLocked || bidGateLocked) return;
+    if (controlsLocked || bidGateLocked || manualBiddingActive) return;
     if (!hasPlayer) return;
     if (!timerActive) {
       toast({
@@ -988,25 +980,25 @@ export default function AuctionOperatorV2() {
   // Keyboard Shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (controlsLocked) return;
+      if (controlsLocked || manualSellOpen) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       switch (e.key.toLowerCase()) {
         case "enter":
           if (isPreAuction && !controlsLocked && !startAuction.isPending) {
             handleStartAuction();
-          } else if (!timerActive && hasBid && isActive && !sellPlayer.isPending) {
+          } else if (!timerActive && hasBid && isActive && !manualBiddingActive && !sellPlayer.isPending) {
             handleSell();
           }
           break;
         case "s":
-          if (!timerActive && hasBid && isActive && !sellPlayer.isPending) handleSell();
+          if (!timerActive && hasBid && isActive && !manualBiddingActive && !sellPlayer.isPending) handleSell();
           break;
         case "u":
-          if (!timerActive && hasPlayer && !hasBid && isActive && !markUnsold.isPending) handleUnsold();
+          if (!timerActive && hasPlayer && !hasBid && isActive && !manualBiddingActive && !markUnsold.isPending) handleUnsold();
           break;
         case "d":
-          if (!timerActive && hasPlayer && isActive && !deferPlayerMut.isPending) handleDeferPlayer();
+          if (!timerActive && hasPlayer && isActive && !manualBiddingActive && !deferPlayerMut.isPending) handleDeferPlayer();
           break;
         case "m":
           if (!timerActive && hasPlayer && !isPaused) openManualSellDialog();
@@ -1021,7 +1013,7 @@ export default function AuctionOperatorV2() {
           break;
         case " ":
           e.preventDefault();
-          if (isActive && hasPlayer) {
+          if (isActive && hasPlayer && !manualBiddingActive) {
             timerActive ? handleStopTimer() : handleStartBiddingClick();
           }
           break;
@@ -1029,7 +1021,7 @@ export default function AuctionOperatorV2() {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode, canReauctionLastSale, openingTimerSecs, bidTimerSecs, currentBidPaused, state?.timerType, state?.timerSeconds, state?.bidTimerSeconds]);
+  }, [isActive, hasPlayer, timerActive, hasBid, controlsLocked, isPreAuction, selectionMode, canReauctionLastSale, openingTimerSecs, bidTimerSecs, currentBidPaused, state?.timerType, state?.timerSeconds, state?.bidTimerSeconds, manualSellOpen, manualBiddingActive]);
 
   const tournamentCode = (tournament as any)?.auctionCode ?? (tournament as any)?.code;
 
@@ -1042,91 +1034,9 @@ export default function AuctionOperatorV2() {
 
   // Manual Sell Dialog Helper
   function openManualSellDialog() {
-    manualSellMut.reset();
-    setManualAmount("");
-    setManualAnchorAmounts([]);
-    let initialTeamId = "";
-    if (state?.currentBidTeamId) {
-      initialTeamId = String(state.currentBidTeamId);
-    }
-    setManualTeamId(initialTeamId);
-    setManualSellReason("");
+    setDismissedManualRoundKey(null);
     setManualSellOpen(true);
   }
-
-  async function handleConfirmManualSell(confirmSelfDeal = false) {
-    if (!manualTeamId || !manualAmount || controlsLocked || isPaused) return;
-    const teamId = parseInt(manualTeamId, 10);
-    const amount = parseInt(manualAmount, 10) || 0;
-
-    // Check trial
-    if (!isTeamEligibleForTrialAuction(teamId, { licenseStatus, trialTeamIds })) {
-      toast({
-        title: "Trial locked",
-        description: "Only the first 2 teams can receive players during trial.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const result = await manualSellMut.mutateAsync({
-        tournamentId,
-        data: {
-          teamId,
-          amount,
-          ...(manualSellReason.trim() ? { reason: manualSellReason.trim() } : {}),
-          ...(confirmSelfDeal ? { confirmSelfDeal: true } : {}),
-        } as any,
-      });
-      setManualSellOpen(false);
-      setSelfDealConfirmOpen(false);
-      setManualTeamId("");
-      setManualAmount("");
-      setManualSellReason("");
-      applyMutationResult(result);
-      toast({ title: "Player Sold Manually! 🔨" });
-    } catch (err: any) {
-      const errorCode = err?.data?.error ?? "";
-      if (errorCode === "CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED") {
-        setSelfDealConflictType(err?.data?.conflictType ?? "self_purchase");
-        setSelfDealConfirmOpen(true);
-        return;
-      }
-      toast({
-        title: "Manual sell failed",
-        description: mutationErrorMessage(err, "Please check team purse and squad limit."),
-        variant: "destructive",
-      });
-    }
-  }
-
-  // Manual sell validation
-  const selectedManualTeam = useMemo(() => {
-    if (!manualTeamId) return null;
-    return teams?.find((t) => t.id === parseInt(manualTeamId, 10)) ?? null;
-  }, [manualTeamId, teams]);
-
-  const selectedManualTeamPurse = useMemo(() => {
-    if (!selectedManualTeam) return null;
-    const pData = teamPurses?.find((p) => p.teamId === selectedManualTeam.id);
-    const cap = pData?.effectiveCapacity ?? selectedManualTeam.purse ?? 0;
-    const pUsed = selectedManualTeam.purseUsed ?? 0;
-    const rem = Math.max(0, cap - pUsed);
-    const maxB = pData?.maxAllowedBid ?? rem;
-    return {
-      available: rem,
-      maxAllowedBid: maxB,
-      playersBought: pData?.playersBought ?? 0,
-      maximumSquadSize: pData?.maximumSquadSize ?? 0,
-    };
-  }, [selectedManualTeam, teamPurses]);
-
-  const manualAmountExceedsPurse = Boolean(
-    selectedManualTeamPurse &&
-    manualAmount &&
-    parseInt(manualAmount, 10) > selectedManualTeamPurse.maxAllowedBid
-  );
 
   return (
     <div className="lovable-theme dark flex flex-col h-[100dvh] w-full overflow-hidden bg-[#070c18] text-white font-sans select-none">
@@ -1832,7 +1742,13 @@ export default function AuctionOperatorV2() {
                       </span>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-white/40 italic mt-0.5">Waiting for opening bid...</span>
+                    <span className="text-[10px] text-white/40 italic mt-0.5">
+                      {manualBiddingActive
+                        ? manualBiddingStage === "closed"
+                          ? "Stage 2 · Bidding closed — select winning team"
+                          : "Live floor bidding · No team assigned"
+                        : "Waiting for opening bid..."}
+                    </span>
                   )}
                   {timerEndsAt && (
                     <div className="pt-1">
@@ -1916,20 +1832,44 @@ export default function AuctionOperatorV2() {
             )}
           </div>
 
+          {/* Manual Floor Bidding Active Banner */}
+          {manualBiddingActive && (
+            <div
+              data-testid="manual-bidding-active-banner"
+              className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-sky-400/40 bg-sky-500/10 text-xs"
+            >
+              <p className="font-bold text-sky-300 truncate">
+                {manualBiddingStage === "closed"
+                  ? `Stage 2 · Bidding Closed at ${formatAmount(currentBid)} — Select Team`
+                  : `Stage 1 · Live Manual Floor Bidding at ${formatAmount(currentBid)} · No team assigned`}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={openManualSellDialog}
+                className="h-7 px-3 text-xs font-black bg-sky-600 hover:bg-sky-500 text-white shrink-0"
+              >
+                {manualBiddingStage === "closed" ? "Select Team" : "Open Floor Bidding"}
+              </Button>
+            </div>
+          )}
+
           {/* Action Row: Hammer Buttons (Balanced Mid-Way Height: 40-42px / h-10 sm:h-10.5) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Button
-              disabled={controlsLocked || !hasPlayer || !hasBid || timerActive || sellPlayer.isPending}
+              disabled={controlsLocked || !hasPlayer || !hasBid || timerActive || manualBiddingActive || sellPlayer.isPending}
               onClick={handleSell}
               className="h-10 sm:h-10.5 px-2 font-bold text-[11px] sm:text-xs bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs border border-emerald-400/40 disabled:opacity-35 rounded-xl transition-all"
             >
               <CheckCircle className="w-3.5 h-3.5 mr-1 sm:mr-1.5 shrink-0" /> SOLD (Enter)
             </Button>
             <Button
-              disabled={controlsLocked || !hasPlayer || timerActive || hasBid || markUnsold.isPending}
+              disabled={controlsLocked || !hasPlayer || timerActive || hasBid || manualBiddingActive || markUnsold.isPending}
               onClick={handleUnsold}
               title={
-                hasBid
+                manualBiddingActive
+                  ? "Manual floor bidding is active for this player."
+                  : hasBid
                   ? "Cannot mark unsold while a bid is active. Conclude by marking SOLD or deferring."
                   : undefined
               }
@@ -1939,7 +1879,7 @@ export default function AuctionOperatorV2() {
               <XCircle className="w-3.5 h-3.5 mr-1 sm:mr-1.5 shrink-0" /> UNSOLD (U)
             </Button>
             <Button
-              disabled={controlsLocked || !hasPlayer || timerActive || deferPlayerMut.isPending}
+              disabled={controlsLocked || !hasPlayer || timerActive || manualBiddingActive || deferPlayerMut.isPending}
               onClick={handleDeferPlayer}
               variant="outline"
               className="h-10 sm:h-10.5 px-2 font-bold text-[11px] sm:text-xs border border-indigo-500/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-35 rounded-xl transition-all"
@@ -1950,9 +1890,18 @@ export default function AuctionOperatorV2() {
               disabled={controlsLocked || !hasPlayer || timerActive}
               onClick={openManualSellDialog}
               variant="outline"
-              className="h-10 sm:h-10.5 px-2 xl:px-3 font-bold text-[10.5px] sm:text-[11px] xl:text-xs border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 disabled:opacity-35 rounded-xl transition-all"
+              className={`h-10 sm:h-10.5 px-2 xl:px-3 font-bold text-[10.5px] sm:text-[11px] xl:text-xs border disabled:opacity-35 rounded-xl transition-all ${
+                manualBiddingActive
+                  ? "border-sky-400 bg-sky-500/20 text-white hover:bg-sky-500/30"
+                  : "border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+              }`}
             >
-              <User className="w-3.5 h-3.5 mr-1 shrink-0" /> MANUAL SELL (M)
+              <User className="w-3.5 h-3.5 mr-1 shrink-0" />{" "}
+              {manualBiddingActive
+                ? manualBiddingStage === "closed"
+                  ? "SELECT TEAM (M)"
+                  : "MANUAL BIDDING (M)"
+                : "MANUAL SELL (M)"}
             </Button>
           </div>
 
@@ -2028,10 +1977,12 @@ export default function AuctionOperatorV2() {
               <>
                 <button
                   onClick={handleStartBiddingClick}
-                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending || isPlayerRevealing}
+                  disabled={controlsLocked || !hasPlayer || !isActive || manualBiddingActive || startTimerMut.isPending || isPlayerRevealing}
                   title={
                     controlsLocked
                       ? (operatorReadOnly ? "Locked by another session - click Take Over above" : "Auction controls locked")
+                      : manualBiddingActive
+                      ? "Finish or settle manual floor bidding first"
                       : isPlayerRevealing
                       ? "Wait for the player reveal to finish"
                       : isPreAuction
@@ -2047,7 +1998,7 @@ export default function AuctionOperatorV2() {
                 </button>
                 <button
                   onClick={handleExtendTimer}
-                  disabled={controlsLocked || !hasPlayer || !isActive || startTimerMut.isPending || isPlayerRevealing}
+                  disabled={controlsLocked || !hasPlayer || !isActive || manualBiddingActive || startTimerMut.isPending || isPlayerRevealing}
                   title={isPlayerRevealing ? "Wait for the player reveal to finish" : "Start timer with +30 extra seconds"}
                   className="col-span-1 sm:col-span-1 h-11 sm:h-11.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 bg-white/10 hover:bg-white/15 border border-white/20 text-white transition-all cursor-pointer shadow-xs disabled:opacity-35 disabled:cursor-not-allowed"
                 >
@@ -2074,8 +2025,8 @@ export default function AuctionOperatorV2() {
               {(teams || []).map((team) => {
                 const pData = teamPurses?.find((p) => p.teamId === team.id);
                 const cap = pData?.effectiveCapacity ?? team.purse ?? 0;
-                const pUsed = team.purseUsed ?? 0;
-                const rem = Math.max(0, cap - pUsed);
+                const pUsed = pData?.purseUsed ?? team.purseUsed ?? 0;
+                const rem = pData?.purseRemaining ?? Math.max(0, cap - pUsed);
                 const maxB = pData?.maxAllowedBid ?? rem;
                 const playersBought = pData?.playersBought ?? 0;
                 const squad = resolveSquadMetrics(
@@ -2085,8 +2036,11 @@ export default function AuctionOperatorV2() {
                 );
                 const canAfford = maxB >= nextBidAmount;
                 const isCurrentBidder = state?.currentBidTeamId === team.id;
+                const catMax = state?.currentCategoryMaxPlayers ?? null;
+                const catCount = (state?.teamCategoryPlayerCounts as Record<string, number> | undefined)?.[String(team.id)] ?? 0;
+                const isCategoryFull = catMax != null && catMax > 0 && catCount >= catMax;
                 const isTrialRestricted = isTrialMode && trialTeamIds != null && !isTeamEligibleForTrialAuction(team.id, { licenseStatus, trialTeamIds });
-                const canBid = !controlsLocked && hasPlayer && canAfford && !isCurrentBidder && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false && !bidGateLocked;
+                const canBid = !controlsLocked && hasPlayer && !manualBiddingActive && canAfford && !isCurrentBidder && !squad.isSquadFull && !isCategoryFull && !isTrialRestricted && team.isBiddingEnabled !== false && !bidGateLocked;
 
                 return (
                   <button
@@ -2099,7 +2053,7 @@ export default function AuctionOperatorV2() {
                         ? "bg-white/[0.015] border-white/6 opacity-45 cursor-not-allowed"
                         : isCurrentBidder
                         ? "bg-amber-400/20 border-amber-400/60 shadow-[0_0_12px_rgba(251,191,36,0.25)] ring-1 ring-amber-400/40"
-                        : canAfford && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false
+                        : canAfford && !squad.isSquadFull && !isCategoryFull && !isTrialRestricted && team.isBiddingEnabled !== false
                         ? "bg-white/[0.03] border-white/8 hover:bg-white/8 hover:border-white/20 active:scale-[0.98]"
                         : "bg-white/[0.01] border-white/5 opacity-30 cursor-not-allowed"
                     }`}
@@ -2115,6 +2069,8 @@ export default function AuctionOperatorV2() {
                         ? "Holding highest bid"
                         : squad.isSquadFull
                         ? `Squad is full (${playersBought}/${squad.squadCap})`
+                        : isCategoryFull
+                        ? `Category limit reached (${catCount}/${catMax})`
                         : isTrialRestricted
                         ? "Team ineligible during trial mode"
                         : team.isBiddingEnabled === false
@@ -2141,7 +2097,7 @@ export default function AuctionOperatorV2() {
                       <span className="text-white/55 text-[9.5px] sm:text-[10px] truncate max-w-full">
                         Max <strong className="text-white/85">{formatShort(maxB)}</strong>
                       </span>
-                      {hasPlayer && !isCurrentBidder && canAfford && !squad.isSquadFull && !isTrialRestricted && team.isBiddingEnabled !== false && (
+                      {hasPlayer && !isCurrentBidder && canAfford && !squad.isSquadFull && !isCategoryFull && !isTrialRestricted && team.isBiddingEnabled !== false && (
                         <span className="font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-1 py-0.5 rounded text-[9.5px] sm:text-[11px] whitespace-nowrap shrink-0">
                           +{formatShort(state?.bidIncrement ?? 50000)}
                         </span>
@@ -2156,7 +2112,12 @@ export default function AuctionOperatorV2() {
                           FULL
                         </span>
                       )}
-                      {hasPlayer && !isCurrentBidder && !canAfford && !squad.isSquadFull && (
+                      {hasPlayer && !isCurrentBidder && !squad.isSquadFull && isCategoryFull && (
+                        <span className="text-[10px] text-amber-400 font-bold bg-amber-400/10 px-1.5 py-0.2 rounded">
+                          CAT FULL
+                        </span>
+                      )}
+                      {hasPlayer && !isCurrentBidder && !canAfford && !squad.isSquadFull && !isCategoryFull && (
                         <span className="text-[10px] text-rose-400/80 font-bold">
                           OUT
                         </span>
@@ -2191,8 +2152,8 @@ export default function AuctionOperatorV2() {
               {(teams || []).map((team) => {
                 const pData = teamPurses?.find((p) => p.teamId === team.id);
                 const cap = pData?.effectiveCapacity ?? team.purse ?? 0;
-                const pUsed = team.purseUsed ?? 0;
-                const rem = Math.max(0, cap - pUsed);
+                const pUsed = pData?.purseUsed ?? team.purseUsed ?? 0;
+                const rem = pData?.purseRemaining ?? Math.max(0, cap - pUsed);
                 const maxB = pData?.maxAllowedBid ?? rem;
                 const playersBought = pData?.playersBought ?? 0;
                 const squad = resolveSquadMetrics(
@@ -2505,219 +2466,27 @@ export default function AuctionOperatorV2() {
         </DialogContent>
       </Dialog>
 
-      {/* 2. Enhanced Manual Sell Dialog (Balanced Scale) */}
-      <Dialog open={manualSellOpen} onOpenChange={setManualSellOpen}>
-        <DialogContent className="max-w-lg sm:max-w-xl max-h-[90vh] overflow-y-auto bg-[#0D1527] border border-white/20 text-white rounded-2xl p-5 sm:p-6 shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-base sm:text-lg font-black flex items-center gap-2">
-              <User className="w-4 h-4 text-sky-400" /> Manual Sell Player
-            </DialogTitle>
-            <DialogDescription className="text-xs text-white/60">
-              Directly award the active player to a specific team at a designated price.
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Active Player Card Summary */}
-          {currentPlayer && (
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 mt-1">
-              <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-white/20 bg-white/5 flex items-center justify-center">
-                {currentPlayer.photoUrl ? (
-                  <img
-                    src={cldUrl(currentPlayer.photoUrl, "playerCard")}
-                    alt={currentPlayer.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-6 h-6 text-white/40" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-white text-sm sm:text-base truncate">
-                    {currentPlayer.name}
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 font-mono font-bold">
-                    #{currentPlayer.serialNo ?? currentPlayer.id}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/60 mt-0.5">
-                  <span>
-                    Base: <strong className="text-white/90 font-mono">{formatShort(currentPlayer.basePrice)}</strong>
-                  </span>
-                  {currentBid > 0 && (
-                    <span>
-                      Current Bid: <strong className="text-amber-400 font-mono">{formatShort(currentBid)}</strong>
-                    </span>
-                  )}
-                  <span>
-                    Step: <strong className="text-white/80 font-mono">+{formatShort(state?.bidIncrement ?? 50000)}</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-4 pt-2">
-            {/* Team Picker */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-white/80">
-                1. Select Winning Team <span className="text-rose-400">*</span>
-              </Label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
-                {(teams || []).map((t) => {
-                  const isSel = manualTeamId === String(t.id);
-                  const pData = teamPurses?.find((p) => p.teamId === t.id);
-                  const cap = pData?.effectiveCapacity ?? t.purse ?? 0;
-                  const pUsed = t.purseUsed ?? 0;
-                  const rem = Math.max(0, cap - pUsed);
-                  const maxB = pData?.maxAllowedBid ?? rem;
-
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setManualTeamId(String(t.id))}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
-                        isSel
-                          ? "bg-sky-500/20 border-sky-400 text-white shadow-xs ring-1 ring-sky-400/50"
-                          : "bg-white/[0.03] border-white/10 text-white/80 hover:bg-white/[0.07] hover:text-white"
-                      }`}
-                      style={{ borderLeft: `4px solid ${t.color || "#888"}` }}
-                    >
-                      <p className="font-bold text-xs truncate">{t.name}</p>
-                      <p className="text-[10px] font-mono text-white/50 mt-0.5">
-                        Max: {formatShort(maxB)}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Selling Amount */}
-            {(() => {
-              const activeCategory = currentPlayer?.categoryId
-                ? categoryMap[currentPlayer.categoryId]
-                : null;
-              const basePrice = currentPlayer?.basePrice || tournament?.minBid || 0;
-              const fallbackInc = state?.bidIncrement ?? 50000;
-              const activeBidTiers = resolveActiveBidTiers({
-                tournament,
-                category: activeCategory,
-                fallbackIncrement: fallbackInc,
-              });
-              const quickAmounts = computeManualSellSuggestions({
-                basePrice,
-                currentBid,
-                activeTiers: activeBidTiers,
-                fallbackIncrement: fallbackInc,
-                maxAllowedBid: selectedManualTeamPurse ? selectedManualTeamPurse.maxAllowedBid : null,
-                anchorAmounts: manualAnchorAmounts,
-                limit: 8,
-              });
-              const applyManualAmountInput = (nextRaw: string) => {
-                setManualAmount(nextRaw);
-                const nextNum = parseInt(nextRaw, 10) || 0;
-                if (
-                  nextNum > 0 &&
-                  isValidAuctionBidStep(nextNum, {
-                    basePrice,
-                    currentBid,
-                    activeTiers: activeBidTiers,
-                    fallbackIncrement: fallbackInc,
-                  })
-                ) {
-                  setManualAnchorAmounts((prev) =>
-                    prev.includes(nextNum) ? prev : [...prev, nextNum],
-                  );
-                }
-              };
-
-              return (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-white/80">
-                      2. Selling Amount <span className="text-rose-400">*</span>
-                    </Label>
-                    {selectedManualTeamPurse && (
-                      <span className="text-xs font-mono font-bold text-amber-300">
-                        Max: {formatShort(selectedManualTeamPurse.maxAllowedBid)}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Quick Preset Buttons */}
-                  {quickAmounts.length === 0 ? (
-                    selectedManualTeamPurse ? (
-                      <p className="text-[11px] text-amber-400/90 italic">
-                        No affordable bid steps available for this team (Max: {formatShort(selectedManualTeamPurse.maxAllowedBid)}).
-                      </p>
-                    ) : null
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
-                      {quickAmounts.map((amt) => {
-                        const isSelected = parseInt(manualAmount, 10) === amt;
-                        return (
-                          <Button
-                            key={amt}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => applyManualAmountInput(String(amt))}
-                            className={`h-7.5 px-2.5 text-xs font-mono font-bold rounded-lg ${
-                              isSelected
-                                ? "border-sky-400 bg-sky-500/25 text-white"
-                                : "bg-white/5 border-white/15 text-white hover:bg-white/10"
-                            }`}
-                          >
-                            {formatShort(amt)}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <Input
-                    type="number"
-                    placeholder="Enter selling amount..."
-                    value={manualAmount}
-                    onChange={(e) => applyManualAmountInput(e.target.value)}
-                    className="h-10 text-sm font-mono font-bold bg-black/60 border-white/20 rounded-xl px-3"
-                  />
-                  <IndianAmountHint value={manualAmount} />
-
-                  {/* Live Purse Over-Limit Alert */}
-                  {manualAmountExceedsPurse && (
-                    <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
-                      <span>Amount exceeds <strong>{selectedManualTeam?.name}</strong>'s max allowable purse!</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setManualSellOpen(false)}
-                className="h-9 px-4 text-xs text-white/60 hover:text-white rounded-lg"
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                disabled={!manualTeamId || !manualAmount || manualAmountExceedsPurse || manualSellMut.isPending}
-                onClick={() => handleConfirmManualSell()}
-                className="h-9 px-5 text-xs font-black bg-sky-600 hover:bg-sky-500 text-white shadow-xs rounded-lg"
-              >
-                Confirm Sell
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* 2. Live Two-Stage Manual Floor Bidding Dialog */}
+      <ManualBiddingDialog
+        open={manualSellOpen}
+        onOpenChange={setManualSellOpen}
+        onMinimizeRound={(key) => setDismissedManualRoundKey(key)}
+        variant="v2"
+        tournamentId={tournamentId}
+        tournament={tournament}
+        state={state}
+        teams={teams}
+        teamPurses={teamPurses}
+        categories={categories}
+        controlsLocked={controlsLocked}
+        isPaused={isPaused}
+        timerActive={timerActive}
+        licenseStatus={licenseStatus}
+        trialTeamIds={trialTeamIds}
+        formatAmount={formatAmount}
+        formatShort={formatShort}
+        applyMutationResult={applyMutationResult}
+      />
 
       {/* Self-Bid Proxy Confirmation Dialog */}
       <AlertDialog
@@ -2794,44 +2563,6 @@ export default function AuctionOperatorV2() {
               className="bg-amber-600 hover:bg-amber-500 text-white"
             >
               Place Proxy Bid
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Self-Deal Conflict-of-Interest Confirmation Dialog */}
-      <AlertDialog open={selfDealConfirmOpen} onOpenChange={setSelfDealConfirmOpen}>
-        <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
-              Conflict of Interest Warning
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <p>
-                  {selfDealConflictType === "organizer_team"
-                    ? "This team is associated with the organizer's own account."
-                    : "This player is tagged as the team owner or shares the same mobile number as the team owner."}
-                </p>
-                <p>As the organizer, you can override this restriction. This action will be recorded in the audit log.</p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                setSelfDealConfirmOpen(false);
-                setSelfDealConflictType(null);
-              }}
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => handleConfirmManualSell(true)}
-              className="bg-amber-600 hover:bg-amber-500 text-white"
-            >
-              Confirm Override &amp; Sell
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

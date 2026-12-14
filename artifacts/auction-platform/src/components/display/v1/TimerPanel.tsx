@@ -58,11 +58,14 @@ function useIntermittentAwaiting(suppressed: boolean) {
  * When idle, an awaiting eyes overlay occasionally fades in over the placeholder.
  */
 export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) {
-  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState } = view;
+  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState, manualBiddingStage } = view;
   const countdown = state.countdown;
   const hammerActive = state.isBidding;
-  const isWaiting = !hammerActive && derivedState === "awaitingNext";
-  const awaitingPeek = useIntermittentAwaiting(hammerActive || isWaiting);
+  const isManualBidding = manualBiddingStage === "bidding";
+  const isManualClosed = manualBiddingStage === "closed";
+  const isManualMode = isManualBidding || isManualClosed;
+  const isWaiting = !hammerActive && !isManualMode && derivedState === "awaitingNext";
+  const awaitingPeek = useIntermittentAwaiting(hammerActive || isWaiting || isManualMode);
   const urgent = hammerActive && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
   const pct = Math.max(0, Math.min(100, (countdown / ceiling) * 100));
@@ -100,10 +103,16 @@ export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) 
                   transition: hammerActive ? "none" : `opacity ${AWAITING_FADE_MS}ms ease-in-out`,
                 }}
               >
-                {hammerActive ? fmt(countdown) : "--:--"}
+                {hammerActive
+                  ? fmt(countdown)
+                  : isManualBidding
+                    ? "FLOOR"
+                    : isManualClosed
+                      ? "CLOSED"
+                      : "--:--"}
               </div>
 
-              {!hammerActive ? (
+              {!hammerActive && !isManualMode ? (
                 <div
                   className="absolute inset-0 flex items-center justify-end gap-2 pointer-events-none"
                   style={{

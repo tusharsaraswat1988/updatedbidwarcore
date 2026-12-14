@@ -135,6 +135,8 @@ export interface AuctionSnapshot {
   status?: string;
   auctionUnit?: string | null;
   revision?: number;
+  eventVersion?: number;
+  manualBiddingStage?: "bidding" | "closed" | null;
   currentPlayer?: AuctionPlayer | null;
   currentBid?: number | null;
   currentBidTeamId?: number | null;
@@ -609,8 +611,13 @@ export function AuctionFanRenderer({
   const [playersTeamFilterId, setPlayersTeamFilterId] = useState<number | null>(null);
   const [dismissedOutcomeKey, setDismissedOutcomeKey] = useState<string | null>(null);
   const [autoExpiredOutcomeKey, setAutoExpiredOutcomeKey] = useState<string | null>(null);
-  const [bidDelta, setBidDelta] = useState<{ key: number; amount: number } | null>(null);
+  const [bidDelta, setBidDelta] = useState<{
+    key: number;
+    amount: number;
+    direction: "up" | "down";
+  } | null>(null);
   const prevBidRef = useRef<{ playerId?: number | null; bid?: number | null }>({});
+  const sseVersionRef = useRef<number>(0);
   const prefersReduced = useReducedMotion();
 
   // 5. Squad sheet dialog state
@@ -624,6 +631,7 @@ export function AuctionFanRenderer({
     setDismissedOutcomeKey(null);
     setAutoExpiredOutcomeKey(null);
     prevBidRef.current = {};
+    sseVersionRef.current = 0;
   }, [tournamentId]);
 
   // Keep liveData synced with polled fallback when newer or when public visibility is gated
@@ -691,6 +699,9 @@ export function AuctionFanRenderer({
 
       es.onopen = () => {
         setIsSseConnected(true);
+        sseVersionRef.current = 0;
+        fetchAuctionState();
+        fetchPlayers();
       };
 
       es.onmessage = (event) => {
@@ -701,7 +712,12 @@ export function AuctionFanRenderer({
           const payload = JSON.parse(event.data);
           syncServerClock(payload?.serverTimeMs ?? payload?.state?.serverTimeMs);
 
+          const incomingVersion = typeof payload?.version === "number" ? payload.version : 0;
+
           if (payload?.type === "auction_state" && payload?.state) {
+            if (incomingVersion > 0) {
+              sseVersionRef.current = incomingVersion;
+            }
             if (payload.state.publicVisibilityGated) {
               setLiveData(payload.state);
               setBidDelta(null);
@@ -711,19 +727,56 @@ export function AuctionFanRenderer({
                 ...((prev && !(prev as any).publicVisibilityGated) ? prev : {}),
                 ...payload.state,
                 revision: payload.version ?? payload.state?.revision ?? prev?.revision,
+                eventVersion: incomingVersion || prev?.eventVersion,
               }));
             }
             fetchPlayers();
           } else if (payload?.type === "bid") {
+            if (incomingVersion > 0 && sseVersionRef.current > 0 && incomingVersion <= sseVersionRef.current) {
+              return;
+            }
+            if (incomingVersion > 0) {
+              sseVersionRef.current = incomingVersion;
+            }
             setLiveData((prev) => {
               if (!prev) return null;
               return {
                 ...prev,
-                currentBid: payload.currentBid ?? payload.amount ?? prev.currentBid,
-                currentBidTeamId: payload.currentBidTeamId ?? payload.teamId ?? prev.currentBidTeamId,
-                currentBidTeamName: payload.currentBidTeamName ?? payload.teamName ?? prev.currentBidTeamName,
-                currentBidTeamColor: payload.currentBidTeamColor ?? payload.teamColor ?? prev.currentBidTeamColor,
-                currentBidTeamLogoUrl: payload.currentBidTeamLogoUrl ?? payload.teamLogoUrl ?? prev.currentBidTeamLogoUrl,
+                eventVersion: incomingVersion || prev.eventVersion,
+                currentBid:
+                  payload.currentBid !== undefined
+                    ? payload.currentBid
+                    : payload.amount !== undefined
+                      ? payload.amount
+                      : prev.currentBid,
+                currentBidTeamId:
+                  payload.currentBidTeamId !== undefined
+                    ? payload.currentBidTeamId
+                    : payload.teamId !== undefined
+                      ? payload.teamId
+                      : prev.currentBidTeamId,
+                currentBidTeamName:
+                  payload.currentBidTeamName !== undefined
+                    ? payload.currentBidTeamName
+                    : payload.teamName !== undefined
+                      ? payload.teamName
+                      : prev.currentBidTeamName,
+                currentBidTeamColor:
+                  payload.currentBidTeamColor !== undefined
+                    ? payload.currentBidTeamColor
+                    : payload.teamColor !== undefined
+                      ? payload.teamColor
+                      : prev.currentBidTeamColor,
+                currentBidTeamLogoUrl:
+                  payload.currentBidTeamLogoUrl !== undefined
+                    ? payload.currentBidTeamLogoUrl
+                    : payload.teamLogoUrl !== undefined
+                      ? payload.teamLogoUrl
+                      : prev.currentBidTeamLogoUrl,
+                manualBiddingStage:
+                  payload.manualBiddingStage !== undefined
+                    ? payload.manualBiddingStage
+                    : prev.manualBiddingStage,
                 timerEndsAt: payload.timerEndsAt !== undefined ? payload.timerEndsAt : prev.timerEndsAt,
                 timerType: payload.timerType !== undefined ? payload.timerType : prev.timerType,
               };
@@ -771,6 +824,11 @@ export function AuctionFanRenderer({
   const inrFull = useCallback((v: number | null | undefined) => formatUnitAmountFull(v, auctionUnit), [auctionUnit]);
   const secondsLeft = useSecondsLeft(data?.timerEndsAt);
   const isCompleted = data?.status === "completed" || Boolean(nav.isCompleted);
+  const manualStage = data?.manualBiddingStage ?? null;
+  const isManualFloorMode = manualStage === "bidding" || manualStage === "closed";
+  const visibleTeamName = isManualFloorMode ? null : (data?.currentBidTeamName ?? null);
+  const visibleTeamColor = isManualFloorMode ? null : (data?.currentBidTeamColor ?? null);
+  const visibleTeamLogoUrl = isManualFloorMode ? null : (data?.currentBidTeamLogoUrl ?? null);
   const live = !isCompleted && data?.status === "active";
   const isPaused = !isCompleted && data?.status === "paused";
   const currentPlayer = data?.currentPlayer;
@@ -802,13 +860,17 @@ export function AuctionFanRenderer({
     };
   }, [activeView, isCompleted]);
 
-  // Track bid jump deltas for shockwave & floating +Bid animation
+  // Track bid increases and downward corrections for shockwave & floating +/- badge animation
   useEffect(() => {
     const pid = currentPlayer?.id ?? null;
     const bid = data?.currentBid ?? null;
     const prev = prevBidRef.current;
-    if (pid && bid != null && prev.playerId === pid && prev.bid != null && bid > prev.bid) {
-      setBidDelta({ key: Date.now(), amount: bid - prev.bid });
+    if (pid && bid != null && prev.playerId === pid && prev.bid != null && bid !== prev.bid) {
+      setBidDelta({
+        key: Date.now(),
+        amount: Math.abs(bid - prev.bid),
+        direction: bid > prev.bid ? "up" : "down",
+      });
     } else if (pid !== prev.playerId) {
       setBidDelta(null);
     }
@@ -1292,12 +1354,12 @@ export function AuctionFanRenderer({
                 style={
                   isFloorStarOrIcon
                     ? {
-                        boxShadow: data?.currentBidTeamColor
-                          ? `0 10px 38px -8px rgba(245, 158, 11, 0.32), 0 8px 34px ${data.currentBidTeamColor}20`
+                        boxShadow: visibleTeamColor
+                          ? `0 10px 38px -8px rgba(245, 158, 11, 0.32), 0 8px 34px ${visibleTeamColor}20`
                           : "0 10px 38px -8px rgba(245, 158, 11, 0.32)",
                       }
-                    : data?.currentBidTeamColor
-                      ? { boxShadow: `0 8px 40px ${data.currentBidTeamColor}20` }
+                    : visibleTeamColor
+                      ? { boxShadow: `0 8px 40px ${visibleTeamColor}20` }
                       : undefined
                 }
               >
@@ -1313,8 +1375,8 @@ export function AuctionFanRenderer({
                   <div
                     className="absolute inset-x-0 top-0 h-1 transition-colors duration-300"
                     style={{
-                      background: data?.currentBidTeamColor
-                        ? `linear-gradient(90deg, transparent, ${data.currentBidTeamColor}, transparent)`
+                      background: visibleTeamColor
+                        ? `linear-gradient(90deg, transparent, ${visibleTeamColor}, transparent)`
                         : "linear-gradient(90deg, transparent, #f59e0b, transparent)",
                     }}
                   />
@@ -1344,7 +1406,11 @@ export function AuctionFanRenderer({
                       />
                     ) : (
                       <span className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        {statusLabel(data?.status)}
+                        {manualStage === "bidding"
+                          ? "Floor Bidding"
+                          : manualStage === "closed"
+                            ? "Bidding Closed"
+                            : statusLabel(data?.status)}
                       </span>
                     )}
                   </div>
@@ -1357,13 +1423,13 @@ export function AuctionFanRenderer({
                     <div className="relative shrink-0">
                       <div
                         className="pointer-events-none absolute -inset-1.5 rounded-3xl opacity-35 blur-md transition-colors duration-500"
-                        style={{ backgroundColor: data?.currentBidTeamColor || "#f59e0b" }}
+                        style={{ backgroundColor: visibleTeamColor || "#f59e0b" }}
                       />
                       <PlayerAvatar
                         src={currentPlayer.photoUrl ? cldUrl(currentPlayer.photoUrl, "soldCard") : null}
                         name={currentPlayer.name}
                         jerseyNumber={currentPlayer.jerseyNumber}
-                        accentColor={data?.currentBidTeamColor}
+                        accentColor={visibleTeamColor}
                         size="lg"
                         className="relative z-10 h-20 w-20 sm:h-40 sm:w-40 rounded-2xl sm:rounded-3xl border-2 border-amber-500/50 shadow-lg"
                       />
@@ -1456,16 +1522,16 @@ export function AuctionFanRenderer({
                       bidDelta && "animate-bid-shockwave"
                     )}
                     style={{
-                      borderColor: data?.currentBidTeamColor
-                        ? `${data.currentBidTeamColor}70`
+                      borderColor: visibleTeamColor
+                        ? `${visibleTeamColor}70`
                         : undefined,
                     }}
                   >
-                    {data?.currentBidTeamColor && (
+                    {visibleTeamColor && (
                       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl sm:rounded-3xl">
                         <div
                           className="absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-20 blur-2xl transition-colors duration-500"
-                          style={{ backgroundColor: data.currentBidTeamColor }}
+                          style={{ backgroundColor: visibleTeamColor }}
                         />
                       </div>
                     )}
@@ -1474,7 +1540,7 @@ export function AuctionFanRenderer({
                       {/* Row 1: Label + Leading Status */}
                       <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
                         <span className="min-w-0">Current Bid</span>
-                        {data?.currentBidTeamName && (
+                        {visibleTeamName && (
                           <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Leading
                           </span>
@@ -1483,10 +1549,10 @@ export function AuctionFanRenderer({
 
                       {/* Row 2: Dominant Bid Amount */}
                       <div className="mt-1 sm:mt-2 font-display text-2xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tracking-tight leading-none tabular-nums break-words">
-                        <AnimatedNumberDisplay value={inrFull(data?.currentBid || currentPlayer.basePrice)} />
+                        <AnimatedNumberDisplay value={inrFull(data?.currentBid ?? currentPlayer.basePrice)} />
                       </div>
 
-                      {/* Row 3: Bid Increment Badge (never competes with label or wraps internally) */}
+                      {/* Row 3: Bid Increment / Correction Badge */}
                       <AnimatePresence>
                         {bidDelta && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1495,41 +1561,57 @@ export function AuctionFanRenderer({
                               initial={prefersReduced ? false : { opacity: 0, y: 6, scale: 0.92 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -6 }}
-                              className="inline-flex items-center whitespace-nowrap shrink-0 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow tabular-nums"
+                              className={cn(
+                                "inline-flex items-center whitespace-nowrap shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-black shadow tabular-nums",
+                                bidDelta.direction === "up"
+                                  ? "bg-amber-500 text-slate-950"
+                                  : "bg-slate-200 text-slate-900 dark:bg-white/15 dark:text-amber-200",
+                              )}
                             >
-                              +{inr(bidDelta.amount)}
+                              {bidDelta.direction === "up"
+                                ? `+${inr(bidDelta.amount)}`
+                                : `Corrected -${inr(bidDelta.amount)}`}
                             </motion.span>
                           </div>
                         )}
                       </AnimatePresence>
 
-                      {/* Leading Bidder Showcase */}
-                      {data?.currentBidTeamName ? (
+                      {/* Leading Bidder Showcase (Never exposed during manual floor bidding) */}
+                      {manualStage === "bidding" ? (
+                        <div className="mt-2 sm:mt-3 flex items-center gap-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                          <span>Live Floor Bidding</span>
+                        </div>
+                      ) : manualStage === "closed" ? (
+                        <div className="mt-2 sm:mt-3 flex items-center gap-2 rounded-2xl bg-amber-500/15 border border-amber-500/35 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                          <span>Bidding Closed · Awaiting Team Confirmation</span>
+                        </div>
+                      ) : visibleTeamName ? (
                         <motion.div
-                          key={data.currentBidTeamId || data.currentBidTeamName}
+                          key={data?.currentBidTeamId || visibleTeamName}
                           initial={prefersReduced ? false : { opacity: 0.6, scale: 0.98 }}
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ duration: 0.2 }}
                           className="mt-2 sm:mt-3 flex items-center gap-2.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 p-2 sm:p-2.5 shadow-xs"
                         >
-                          {data.currentBidTeamLogoUrl ? (
+                          {visibleTeamLogoUrl ? (
                             <img
-                              src={cldUrl(data.currentBidTeamLogoUrl, "teamLogo")}
-                              alt={data.currentBidTeamName}
+                              src={cldUrl(visibleTeamLogoUrl, "teamLogo")}
+                              alt={visibleTeamName}
                               className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover border border-slate-200 dark:border-white/20 shrink-0"
                             />
                           ) : (
                             <span
                               className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-xs font-black text-white"
-                              style={{ background: data.currentBidTeamColor || "#f59e0b" }}
+                              style={{ background: visibleTeamColor || "#f59e0b" }}
                             >
-                              {data.currentBidTeamName.slice(0, 2).toUpperCase()}
+                              {visibleTeamName.slice(0, 2).toUpperCase()}
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">High Bidder</p>
                             <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug break-words uppercase">
-                              {formatTeamDisplayName(data.currentBidTeamName)}
+                              {formatTeamDisplayName(visibleTeamName)}
                             </p>
                           </div>
                         </motion.div>

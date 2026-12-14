@@ -2906,6 +2906,12 @@ export const GetAuctionStateResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -3286,6 +3292,12 @@ export const UpdateAuctionSettingsResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -3664,6 +3676,12 @@ export const StartAuctionResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -4039,6 +4057,12 @@ export const PauseAuctionResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -4420,6 +4444,12 @@ export const NextPlayerResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -4806,6 +4836,12 @@ export const PlaceBidResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -5182,6 +5218,12 @@ export const SellPlayerResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -5416,6 +5458,1207 @@ export const SellPlayerResponse = zod.object({
 });
 
 /**
+ * @summary Start Stage 1 live manual floor bidding for the active player
+ */
+export const StartManualBiddingParams = zod.object({
+  tournamentId: zod.coerce.number(),
+});
+
+export const StartManualBiddingBody = zod.object({
+  expectedRevision: zod.number(),
+  clientRequestId: zod.string().optional(),
+  confirmOverridePreviousLeader: zod.boolean().optional(),
+  reason: zod.string().optional(),
+});
+
+export const startManualBiddingResponsePresentationContextContextDefault = `auction`;
+export const startManualBiddingResponsePresentationContextRevisionMin = 0;
+
+export const StartManualBiddingResponse = zod.object({
+  tournamentId: zod.number(),
+  status: zod.enum(["idle", "active", "paused", "completed"]),
+  revision: zod
+    .number()
+    .optional()
+    .describe(
+      "Monotonically increasing auction session revision for optimistic concurrency control",
+    ),
+  currentPlayer: zod
+    .object({
+      id: zod.number(),
+      serialNo: zod
+        .number()
+        .describe(
+          "Tournament-scoped display serial (1..N within the tournament). Use this for auction Serial",
+        ),
+      tournamentId: zod.number(),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+      name: zod.string(),
+      city: zod.string().nullish(),
+      role: zod.string().nullish(),
+      battingStyle: zod.string().nullish(),
+      bowlingStyle: zod.string().nullish(),
+      specialization: zod.string().nullish(),
+      specifications: zod
+        .array(
+          zod.object({
+            specGroupId: zod.number(),
+            groupName: zod.string(),
+            value: zod.string(),
+          }),
+        )
+        .optional()
+        .describe(
+          "Normalized sport-specific specification values (PLAYER_SPECS_V2_ENABLED)",
+        ),
+      age: zod.number().nullish(),
+      gender: zod
+        .union([zod.literal("M"), zod.literal("F"), zod.literal(null)])
+        .nullish()
+        .describe("Player gender — M (Male) or F (Female)"),
+      photoUrl: zod.string().nullish(),
+      basePrice: zod.number(),
+      selectedBidValue: zod
+        .number()
+        .nullish()
+        .describe(
+          "Player-selected base bid value when bidValueSource is player",
+        ),
+      bidValueSource: zod
+        .union([
+          zod.literal("system"),
+          zod.literal("player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Whether base price was system-assigned or player-selected"),
+      soldPrice: zod.number().nullish(),
+      retainedPrice: zod.number().nullish(),
+      status: zod.enum(["available", "sold", "unsold", "retained"]),
+      jerseyNumber: zod.string().nullish(),
+      jerseySize: zod
+        .union([
+          zod.literal("XXS"),
+          zod.literal("XS"),
+          zod.literal("S"),
+          zod.literal("M"),
+          zod.literal("L"),
+          zod.literal("XL"),
+          zod.literal("2XL"),
+          zod.literal("3XL"),
+          zod.literal("4XL"),
+          zod.literal("5XL"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      achievements: zod.string().nullish(),
+      mobileNumber: zod.string().nullish(),
+      email: zod.string().nullish(),
+      cricheroUrl: zod.string().nullish(),
+      availabilityDates: zod.string().nullish(),
+      playerTag: zod
+        .union([
+          zod.literal("captain"),
+          zod.literal("vice_captain"),
+          zod.literal("owner"),
+          zod.literal("co_owner"),
+          zod.literal("booster"),
+          zod.literal("icon"),
+          zod.literal("star_player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Cosmetic tag — no calculation impact"),
+      playerTagTeamId: zod
+        .number()
+        .nullish()
+        .describe("Team this tag applies to"),
+      isNonPlayingMember: zod
+        .boolean()
+        .optional()
+        .describe("Excluded from squad-slot counts but visible in team roster"),
+      registrationPaymentStatus: zod
+        .union([
+          zod.literal("pending"),
+          zod.literal("approved"),
+          zod.literal("rejected"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      utrNumber: zod.string().nullish(),
+      paymentScreenshotUrl: zod.string().nullish(),
+      paymentSubmittedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+    })
+    .nullish(),
+  currentBid: zod.number().nullish(),
+  currentBidTeamId: zod.number().nullish(),
+  currentBidTeamName: zod.string().nullish(),
+  currentBidTeamColor: zod.string().nullish(),
+  currentBidTeamLogoUrl: zod.string().nullish(),
+  bidIncrement: zod.number().optional(),
+  timerSeconds: zod.number().nullish(),
+  bidTimerSeconds: zod.number().nullish(),
+  timerEndsAt: zod.string().nullish(),
+  timerType: zod
+    .union([zod.literal("start"), zod.literal("bid"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
+  lastAction: zod.string().nullish(),
+  outcome: zod
+    .object({
+      type: zod.enum(["sold", "unsold"]),
+      playerId: zod.number().nullish(),
+      playerName: zod.string(),
+      photoUrl: zod.string().nullish(),
+      teamId: zod.number().nullish(),
+      teamName: zod.string().nullish(),
+      teamColor: zod.string().nullish(),
+      teamLogoUrl: zod.string().nullish(),
+      amount: zod.number().nullish(),
+      isManual: zod.boolean().optional(),
+    })
+    .describe(
+      "Structured sold\/unsold result between player transitions (from auction_sessions.lastOutcome).",
+    )
+    .nullish(),
+  soldPlayersCount: zod.number().optional(),
+  unsoldPlayersCount: zod.number().optional(),
+  remainingPlayersCount: zod.number().optional(),
+  mainRoundExhausted: zod
+    .boolean()
+    .optional()
+    .describe("True when no available players remain but unsold players exist"),
+  bidExtensionEnabled: zod.boolean().optional(),
+  bidExtensionThresholdSeconds: zod.number().optional(),
+  bidExtensionSeconds: zod.number().optional(),
+  ownerBiddingEnabled: zod.boolean().optional(),
+  fortuneWheelActive: zod.boolean().optional(),
+  wheelSpinning: zod.boolean().optional(),
+  wheelItems: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        color: zod.string(),
+      }),
+    )
+    .optional(),
+  wheelWinner: zod.string().nullish(),
+  teamPurseViewActive: zod.boolean().optional(),
+  displayOverlay: zod
+    .union([
+      zod.literal("team"),
+      zod.literal("player"),
+      zod.literal("top5"),
+      zod.literal("banner"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe("Active LED overlay mode. null\/absent means no overlay."),
+  displayPlayerFilter: zod
+    .object({
+      status: zod.enum(["all", "sold", "unsold", "available", "retained"]),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+    })
+    .optional(),
+  activeCategoryIds: zod.array(zod.number()).nullish(),
+  playerSelectionMode: zod.enum(["sequential", "random", "manual"]).optional(),
+  licenseStatus: zod.enum(["trial", "live", "completed"]).optional(),
+  trialTeamIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("First 2 team IDs eligible to bid in trial mode"),
+  deferredPlayerIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("Player IDs deferred to the back of the queue"),
+  currentCategoryMaxPlayers: zod
+    .number()
+    .nullish()
+    .describe(
+      "Max players per team allowed in the current player's category. Null if no limit is set.",
+    ),
+  currentCategoryName: zod
+    .string()
+    .nullish()
+    .describe(
+      "Name of the current player's category. Null if player has no category or category has no max.",
+    ),
+  teamCategoryPlayerCounts: zod
+    .record(zod.string(), zod.number())
+    .nullish()
+    .describe(
+      "Map of teamId (string key) to number of players already bought by that team in the current player's category. Only populated when currentCategoryMaxPlayers is set.",
+    ),
+  displayCountdown: zod
+    .object({
+      type: zod.enum(["break"]).optional(),
+      endsAt: zod
+        .string()
+        .optional()
+        .describe("ISO timestamp when the countdown ends"),
+      message: zod
+        .string()
+        .nullish()
+        .describe("Optional display message override"),
+      musicMuted: zod
+        .boolean()
+        .optional()
+        .describe(
+          "When true, break music is silenced on LED displays while the countdown continues",
+        ),
+    })
+    .nullish(),
+  lastPurseBooster: zod
+    .object({
+      id: zod.number(),
+      teamId: zod.number(),
+      teamName: zod.string(),
+      amount: zod.number(),
+      previousCapacity: zod.number(),
+      newCapacity: zod.number(),
+      appliedAt: zod.coerce.date(),
+    })
+    .nullish(),
+  ledPurseToast: zod
+    .object({
+      teamName: zod.string(),
+      expiresAt: zod.coerce.date().optional(),
+    })
+    .nullish(),
+  ledPurseBoosterOverlay: zod
+    .object({
+      batchId: zod.string(),
+      replayKey: zod.number(),
+      expiresAt: zod.coerce.date(),
+      durationMs: zod.number(),
+      target: zod.enum(["single", "all"]),
+      boosterAmount: zod.number(),
+      teams: zod.array(
+        zod.object({
+          teamId: zod.number(),
+          teamName: zod.string(),
+          shortCode: zod.string(),
+          color: zod.string(),
+          logoUrl: zod.string().nullish(),
+          previousCapacity: zod.number(),
+          boosterAmount: zod.number(),
+          newCapacity: zod.number(),
+        }),
+      ),
+    })
+    .nullish(),
+  teamPurses: zod
+    .array(
+      zod.object({
+        teamId: zod.number(),
+        teamName: zod.string(),
+        shortCode: zod.string(),
+        ownerName: zod.string(),
+        color: zod.string().nullable(),
+        logoUrl: zod.string().nullish(),
+        originalPurse: zod
+          .number()
+          .describe("Immutable baseline purse from team setup"),
+        boosterTotal: zod.number().describe("Sum of active purse boosters"),
+        effectiveCapacity: zod
+          .number()
+          .describe("originalPurse + boosterTotal"),
+        purse: zod
+          .number()
+          .describe("Alias for effectiveCapacity (backward compatible)"),
+        purseUsed: zod.number(),
+        purseRemaining: zod.number(),
+        playersBought: zod.number(),
+        reservePurse: zod.number(),
+        spendablePurse: zod
+          .number()
+          .describe(
+            "Current spendable after today's reserve (purseRemaining - reservePurse). Not the bidding limit — use maxAllowedBid.",
+          ),
+        slotsRequired: zod.number(),
+        futurePlayersBought: zod
+          .number()
+          .optional()
+          .describe(
+            "Squad count immediately after this bid succeeds (playersBought + 1)",
+          ),
+        futureSlotsRequired: zod
+          .number()
+          .optional()
+          .describe("Mandatory slots still open after this bid succeeds"),
+        futureReservePurse: zod
+          .number()
+          .optional()
+          .describe(
+            "Reserve held after this bid succeeds (futureSlotsRequired × minBid)",
+          ),
+        maxAllowedBid: zod
+          .number()
+          .optional()
+          .describe(
+            "Maximum single bid allowed (purseRemaining - futureReservePurse)",
+          ),
+        lowestBasePrice: zod.number(),
+        minimumSquadSize: zod.number(),
+        maximumSquadSize: zod.number(),
+        retainedCount: zod.number(),
+        topPlayerName: zod.string().nullish(),
+        topPlayerAmount: zod.number().nullish(),
+      }),
+    )
+    .optional()
+    .describe(
+      "Live team purse snapshot embedded for realtime sync without separate HTTP refetch",
+    ),
+  presentationContext: zod
+    .object({
+      context: zod
+        .enum(["auction", "top5", "team"])
+        .default(startManualBiddingResponsePresentationContextContextDefault),
+      selectedTeamId: zod
+        .number()
+        .nullish()
+        .describe(
+          "Team highlighted in team presentation. Null cycles all teams.",
+        ),
+      revision: zod
+        .number()
+        .min(startManualBiddingResponsePresentationContextRevisionMin)
+        .optional()
+        .describe(
+          "Presentation revision. Clients send this back as expectedRevision.",
+        ),
+    })
+    .optional()
+    .describe(
+      "Explicit on-air presentation context — independent of operator UI navigation",
+    ),
+});
+
+/**
+ * @summary Record a Stage 1 live manual floor bid or audited correction
+ */
+export const PlaceManualBidParams = zod.object({
+  tournamentId: zod.coerce.number(),
+});
+
+export const PlaceManualBidBody = zod.object({
+  amount: zod.number(),
+  action: zod.enum(["bid", "correction"]).optional(),
+  expectedRevision: zod.number(),
+  clientRequestId: zod.string(),
+  reason: zod.string().optional(),
+});
+
+export const placeManualBidResponsePresentationContextContextDefault = `auction`;
+export const placeManualBidResponsePresentationContextRevisionMin = 0;
+
+export const PlaceManualBidResponse = zod.object({
+  tournamentId: zod.number(),
+  status: zod.enum(["idle", "active", "paused", "completed"]),
+  revision: zod
+    .number()
+    .optional()
+    .describe(
+      "Monotonically increasing auction session revision for optimistic concurrency control",
+    ),
+  currentPlayer: zod
+    .object({
+      id: zod.number(),
+      serialNo: zod
+        .number()
+        .describe(
+          "Tournament-scoped display serial (1..N within the tournament). Use this for auction Serial",
+        ),
+      tournamentId: zod.number(),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+      name: zod.string(),
+      city: zod.string().nullish(),
+      role: zod.string().nullish(),
+      battingStyle: zod.string().nullish(),
+      bowlingStyle: zod.string().nullish(),
+      specialization: zod.string().nullish(),
+      specifications: zod
+        .array(
+          zod.object({
+            specGroupId: zod.number(),
+            groupName: zod.string(),
+            value: zod.string(),
+          }),
+        )
+        .optional()
+        .describe(
+          "Normalized sport-specific specification values (PLAYER_SPECS_V2_ENABLED)",
+        ),
+      age: zod.number().nullish(),
+      gender: zod
+        .union([zod.literal("M"), zod.literal("F"), zod.literal(null)])
+        .nullish()
+        .describe("Player gender — M (Male) or F (Female)"),
+      photoUrl: zod.string().nullish(),
+      basePrice: zod.number(),
+      selectedBidValue: zod
+        .number()
+        .nullish()
+        .describe(
+          "Player-selected base bid value when bidValueSource is player",
+        ),
+      bidValueSource: zod
+        .union([
+          zod.literal("system"),
+          zod.literal("player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Whether base price was system-assigned or player-selected"),
+      soldPrice: zod.number().nullish(),
+      retainedPrice: zod.number().nullish(),
+      status: zod.enum(["available", "sold", "unsold", "retained"]),
+      jerseyNumber: zod.string().nullish(),
+      jerseySize: zod
+        .union([
+          zod.literal("XXS"),
+          zod.literal("XS"),
+          zod.literal("S"),
+          zod.literal("M"),
+          zod.literal("L"),
+          zod.literal("XL"),
+          zod.literal("2XL"),
+          zod.literal("3XL"),
+          zod.literal("4XL"),
+          zod.literal("5XL"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      achievements: zod.string().nullish(),
+      mobileNumber: zod.string().nullish(),
+      email: zod.string().nullish(),
+      cricheroUrl: zod.string().nullish(),
+      availabilityDates: zod.string().nullish(),
+      playerTag: zod
+        .union([
+          zod.literal("captain"),
+          zod.literal("vice_captain"),
+          zod.literal("owner"),
+          zod.literal("co_owner"),
+          zod.literal("booster"),
+          zod.literal("icon"),
+          zod.literal("star_player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Cosmetic tag — no calculation impact"),
+      playerTagTeamId: zod
+        .number()
+        .nullish()
+        .describe("Team this tag applies to"),
+      isNonPlayingMember: zod
+        .boolean()
+        .optional()
+        .describe("Excluded from squad-slot counts but visible in team roster"),
+      registrationPaymentStatus: zod
+        .union([
+          zod.literal("pending"),
+          zod.literal("approved"),
+          zod.literal("rejected"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      utrNumber: zod.string().nullish(),
+      paymentScreenshotUrl: zod.string().nullish(),
+      paymentSubmittedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+    })
+    .nullish(),
+  currentBid: zod.number().nullish(),
+  currentBidTeamId: zod.number().nullish(),
+  currentBidTeamName: zod.string().nullish(),
+  currentBidTeamColor: zod.string().nullish(),
+  currentBidTeamLogoUrl: zod.string().nullish(),
+  bidIncrement: zod.number().optional(),
+  timerSeconds: zod.number().nullish(),
+  bidTimerSeconds: zod.number().nullish(),
+  timerEndsAt: zod.string().nullish(),
+  timerType: zod
+    .union([zod.literal("start"), zod.literal("bid"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
+  lastAction: zod.string().nullish(),
+  outcome: zod
+    .object({
+      type: zod.enum(["sold", "unsold"]),
+      playerId: zod.number().nullish(),
+      playerName: zod.string(),
+      photoUrl: zod.string().nullish(),
+      teamId: zod.number().nullish(),
+      teamName: zod.string().nullish(),
+      teamColor: zod.string().nullish(),
+      teamLogoUrl: zod.string().nullish(),
+      amount: zod.number().nullish(),
+      isManual: zod.boolean().optional(),
+    })
+    .describe(
+      "Structured sold\/unsold result between player transitions (from auction_sessions.lastOutcome).",
+    )
+    .nullish(),
+  soldPlayersCount: zod.number().optional(),
+  unsoldPlayersCount: zod.number().optional(),
+  remainingPlayersCount: zod.number().optional(),
+  mainRoundExhausted: zod
+    .boolean()
+    .optional()
+    .describe("True when no available players remain but unsold players exist"),
+  bidExtensionEnabled: zod.boolean().optional(),
+  bidExtensionThresholdSeconds: zod.number().optional(),
+  bidExtensionSeconds: zod.number().optional(),
+  ownerBiddingEnabled: zod.boolean().optional(),
+  fortuneWheelActive: zod.boolean().optional(),
+  wheelSpinning: zod.boolean().optional(),
+  wheelItems: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        color: zod.string(),
+      }),
+    )
+    .optional(),
+  wheelWinner: zod.string().nullish(),
+  teamPurseViewActive: zod.boolean().optional(),
+  displayOverlay: zod
+    .union([
+      zod.literal("team"),
+      zod.literal("player"),
+      zod.literal("top5"),
+      zod.literal("banner"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe("Active LED overlay mode. null\/absent means no overlay."),
+  displayPlayerFilter: zod
+    .object({
+      status: zod.enum(["all", "sold", "unsold", "available", "retained"]),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+    })
+    .optional(),
+  activeCategoryIds: zod.array(zod.number()).nullish(),
+  playerSelectionMode: zod.enum(["sequential", "random", "manual"]).optional(),
+  licenseStatus: zod.enum(["trial", "live", "completed"]).optional(),
+  trialTeamIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("First 2 team IDs eligible to bid in trial mode"),
+  deferredPlayerIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("Player IDs deferred to the back of the queue"),
+  currentCategoryMaxPlayers: zod
+    .number()
+    .nullish()
+    .describe(
+      "Max players per team allowed in the current player's category. Null if no limit is set.",
+    ),
+  currentCategoryName: zod
+    .string()
+    .nullish()
+    .describe(
+      "Name of the current player's category. Null if player has no category or category has no max.",
+    ),
+  teamCategoryPlayerCounts: zod
+    .record(zod.string(), zod.number())
+    .nullish()
+    .describe(
+      "Map of teamId (string key) to number of players already bought by that team in the current player's category. Only populated when currentCategoryMaxPlayers is set.",
+    ),
+  displayCountdown: zod
+    .object({
+      type: zod.enum(["break"]).optional(),
+      endsAt: zod
+        .string()
+        .optional()
+        .describe("ISO timestamp when the countdown ends"),
+      message: zod
+        .string()
+        .nullish()
+        .describe("Optional display message override"),
+      musicMuted: zod
+        .boolean()
+        .optional()
+        .describe(
+          "When true, break music is silenced on LED displays while the countdown continues",
+        ),
+    })
+    .nullish(),
+  lastPurseBooster: zod
+    .object({
+      id: zod.number(),
+      teamId: zod.number(),
+      teamName: zod.string(),
+      amount: zod.number(),
+      previousCapacity: zod.number(),
+      newCapacity: zod.number(),
+      appliedAt: zod.coerce.date(),
+    })
+    .nullish(),
+  ledPurseToast: zod
+    .object({
+      teamName: zod.string(),
+      expiresAt: zod.coerce.date().optional(),
+    })
+    .nullish(),
+  ledPurseBoosterOverlay: zod
+    .object({
+      batchId: zod.string(),
+      replayKey: zod.number(),
+      expiresAt: zod.coerce.date(),
+      durationMs: zod.number(),
+      target: zod.enum(["single", "all"]),
+      boosterAmount: zod.number(),
+      teams: zod.array(
+        zod.object({
+          teamId: zod.number(),
+          teamName: zod.string(),
+          shortCode: zod.string(),
+          color: zod.string(),
+          logoUrl: zod.string().nullish(),
+          previousCapacity: zod.number(),
+          boosterAmount: zod.number(),
+          newCapacity: zod.number(),
+        }),
+      ),
+    })
+    .nullish(),
+  teamPurses: zod
+    .array(
+      zod.object({
+        teamId: zod.number(),
+        teamName: zod.string(),
+        shortCode: zod.string(),
+        ownerName: zod.string(),
+        color: zod.string().nullable(),
+        logoUrl: zod.string().nullish(),
+        originalPurse: zod
+          .number()
+          .describe("Immutable baseline purse from team setup"),
+        boosterTotal: zod.number().describe("Sum of active purse boosters"),
+        effectiveCapacity: zod
+          .number()
+          .describe("originalPurse + boosterTotal"),
+        purse: zod
+          .number()
+          .describe("Alias for effectiveCapacity (backward compatible)"),
+        purseUsed: zod.number(),
+        purseRemaining: zod.number(),
+        playersBought: zod.number(),
+        reservePurse: zod.number(),
+        spendablePurse: zod
+          .number()
+          .describe(
+            "Current spendable after today's reserve (purseRemaining - reservePurse). Not the bidding limit — use maxAllowedBid.",
+          ),
+        slotsRequired: zod.number(),
+        futurePlayersBought: zod
+          .number()
+          .optional()
+          .describe(
+            "Squad count immediately after this bid succeeds (playersBought + 1)",
+          ),
+        futureSlotsRequired: zod
+          .number()
+          .optional()
+          .describe("Mandatory slots still open after this bid succeeds"),
+        futureReservePurse: zod
+          .number()
+          .optional()
+          .describe(
+            "Reserve held after this bid succeeds (futureSlotsRequired × minBid)",
+          ),
+        maxAllowedBid: zod
+          .number()
+          .optional()
+          .describe(
+            "Maximum single bid allowed (purseRemaining - futureReservePurse)",
+          ),
+        lowestBasePrice: zod.number(),
+        minimumSquadSize: zod.number(),
+        maximumSquadSize: zod.number(),
+        retainedCount: zod.number(),
+        topPlayerName: zod.string().nullish(),
+        topPlayerAmount: zod.number().nullish(),
+      }),
+    )
+    .optional()
+    .describe(
+      "Live team purse snapshot embedded for realtime sync without separate HTTP refetch",
+    ),
+  presentationContext: zod
+    .object({
+      context: zod
+        .enum(["auction", "top5", "team"])
+        .default(placeManualBidResponsePresentationContextContextDefault),
+      selectedTeamId: zod
+        .number()
+        .nullish()
+        .describe(
+          "Team highlighted in team presentation. Null cycles all teams.",
+        ),
+      revision: zod
+        .number()
+        .min(placeManualBidResponsePresentationContextRevisionMin)
+        .optional()
+        .describe(
+          "Presentation revision. Clients send this back as expectedRevision.",
+        ),
+    })
+    .optional()
+    .describe(
+      "Explicit on-air presentation context — independent of operator UI navigation",
+    ),
+});
+
+/**
+ * @summary Close Stage 1 manual bidding (advance to Stage 2) or reopen Stage 1
+ */
+export const SetManualBiddingStageParams = zod.object({
+  tournamentId: zod.coerce.number(),
+});
+
+export const SetManualBiddingStageBody = zod.object({
+  stage: zod.enum(["closed", "bidding"]),
+  expectedRevision: zod.number(),
+  clientRequestId: zod.string().optional(),
+  reason: zod.string().optional(),
+});
+
+export const setManualBiddingStageResponsePresentationContextContextDefault = `auction`;
+export const setManualBiddingStageResponsePresentationContextRevisionMin = 0;
+
+export const SetManualBiddingStageResponse = zod.object({
+  tournamentId: zod.number(),
+  status: zod.enum(["idle", "active", "paused", "completed"]),
+  revision: zod
+    .number()
+    .optional()
+    .describe(
+      "Monotonically increasing auction session revision for optimistic concurrency control",
+    ),
+  currentPlayer: zod
+    .object({
+      id: zod.number(),
+      serialNo: zod
+        .number()
+        .describe(
+          "Tournament-scoped display serial (1..N within the tournament). Use this for auction Serial",
+        ),
+      tournamentId: zod.number(),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+      name: zod.string(),
+      city: zod.string().nullish(),
+      role: zod.string().nullish(),
+      battingStyle: zod.string().nullish(),
+      bowlingStyle: zod.string().nullish(),
+      specialization: zod.string().nullish(),
+      specifications: zod
+        .array(
+          zod.object({
+            specGroupId: zod.number(),
+            groupName: zod.string(),
+            value: zod.string(),
+          }),
+        )
+        .optional()
+        .describe(
+          "Normalized sport-specific specification values (PLAYER_SPECS_V2_ENABLED)",
+        ),
+      age: zod.number().nullish(),
+      gender: zod
+        .union([zod.literal("M"), zod.literal("F"), zod.literal(null)])
+        .nullish()
+        .describe("Player gender — M (Male) or F (Female)"),
+      photoUrl: zod.string().nullish(),
+      basePrice: zod.number(),
+      selectedBidValue: zod
+        .number()
+        .nullish()
+        .describe(
+          "Player-selected base bid value when bidValueSource is player",
+        ),
+      bidValueSource: zod
+        .union([
+          zod.literal("system"),
+          zod.literal("player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Whether base price was system-assigned or player-selected"),
+      soldPrice: zod.number().nullish(),
+      retainedPrice: zod.number().nullish(),
+      status: zod.enum(["available", "sold", "unsold", "retained"]),
+      jerseyNumber: zod.string().nullish(),
+      jerseySize: zod
+        .union([
+          zod.literal("XXS"),
+          zod.literal("XS"),
+          zod.literal("S"),
+          zod.literal("M"),
+          zod.literal("L"),
+          zod.literal("XL"),
+          zod.literal("2XL"),
+          zod.literal("3XL"),
+          zod.literal("4XL"),
+          zod.literal("5XL"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      achievements: zod.string().nullish(),
+      mobileNumber: zod.string().nullish(),
+      email: zod.string().nullish(),
+      cricheroUrl: zod.string().nullish(),
+      availabilityDates: zod.string().nullish(),
+      playerTag: zod
+        .union([
+          zod.literal("captain"),
+          zod.literal("vice_captain"),
+          zod.literal("owner"),
+          zod.literal("co_owner"),
+          zod.literal("booster"),
+          zod.literal("icon"),
+          zod.literal("star_player"),
+          zod.literal(null),
+        ])
+        .nullish()
+        .describe("Cosmetic tag — no calculation impact"),
+      playerTagTeamId: zod
+        .number()
+        .nullish()
+        .describe("Team this tag applies to"),
+      isNonPlayingMember: zod
+        .boolean()
+        .optional()
+        .describe("Excluded from squad-slot counts but visible in team roster"),
+      registrationPaymentStatus: zod
+        .union([
+          zod.literal("pending"),
+          zod.literal("approved"),
+          zod.literal("rejected"),
+          zod.literal(null),
+        ])
+        .nullish(),
+      utrNumber: zod.string().nullish(),
+      paymentScreenshotUrl: zod.string().nullish(),
+      paymentSubmittedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+    })
+    .nullish(),
+  currentBid: zod.number().nullish(),
+  currentBidTeamId: zod.number().nullish(),
+  currentBidTeamName: zod.string().nullish(),
+  currentBidTeamColor: zod.string().nullish(),
+  currentBidTeamLogoUrl: zod.string().nullish(),
+  bidIncrement: zod.number().optional(),
+  timerSeconds: zod.number().nullish(),
+  bidTimerSeconds: zod.number().nullish(),
+  timerEndsAt: zod.string().nullish(),
+  timerType: zod
+    .union([zod.literal("start"), zod.literal("bid"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
+  lastAction: zod.string().nullish(),
+  outcome: zod
+    .object({
+      type: zod.enum(["sold", "unsold"]),
+      playerId: zod.number().nullish(),
+      playerName: zod.string(),
+      photoUrl: zod.string().nullish(),
+      teamId: zod.number().nullish(),
+      teamName: zod.string().nullish(),
+      teamColor: zod.string().nullish(),
+      teamLogoUrl: zod.string().nullish(),
+      amount: zod.number().nullish(),
+      isManual: zod.boolean().optional(),
+    })
+    .describe(
+      "Structured sold\/unsold result between player transitions (from auction_sessions.lastOutcome).",
+    )
+    .nullish(),
+  soldPlayersCount: zod.number().optional(),
+  unsoldPlayersCount: zod.number().optional(),
+  remainingPlayersCount: zod.number().optional(),
+  mainRoundExhausted: zod
+    .boolean()
+    .optional()
+    .describe("True when no available players remain but unsold players exist"),
+  bidExtensionEnabled: zod.boolean().optional(),
+  bidExtensionThresholdSeconds: zod.number().optional(),
+  bidExtensionSeconds: zod.number().optional(),
+  ownerBiddingEnabled: zod.boolean().optional(),
+  fortuneWheelActive: zod.boolean().optional(),
+  wheelSpinning: zod.boolean().optional(),
+  wheelItems: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        color: zod.string(),
+      }),
+    )
+    .optional(),
+  wheelWinner: zod.string().nullish(),
+  teamPurseViewActive: zod.boolean().optional(),
+  displayOverlay: zod
+    .union([
+      zod.literal("team"),
+      zod.literal("player"),
+      zod.literal("top5"),
+      zod.literal("banner"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe("Active LED overlay mode. null\/absent means no overlay."),
+  displayPlayerFilter: zod
+    .object({
+      status: zod.enum(["all", "sold", "unsold", "available", "retained"]),
+      categoryId: zod.number().nullish(),
+      teamId: zod.number().nullish(),
+    })
+    .optional(),
+  activeCategoryIds: zod.array(zod.number()).nullish(),
+  playerSelectionMode: zod.enum(["sequential", "random", "manual"]).optional(),
+  licenseStatus: zod.enum(["trial", "live", "completed"]).optional(),
+  trialTeamIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("First 2 team IDs eligible to bid in trial mode"),
+  deferredPlayerIds: zod
+    .array(zod.number())
+    .nullish()
+    .describe("Player IDs deferred to the back of the queue"),
+  currentCategoryMaxPlayers: zod
+    .number()
+    .nullish()
+    .describe(
+      "Max players per team allowed in the current player's category. Null if no limit is set.",
+    ),
+  currentCategoryName: zod
+    .string()
+    .nullish()
+    .describe(
+      "Name of the current player's category. Null if player has no category or category has no max.",
+    ),
+  teamCategoryPlayerCounts: zod
+    .record(zod.string(), zod.number())
+    .nullish()
+    .describe(
+      "Map of teamId (string key) to number of players already bought by that team in the current player's category. Only populated when currentCategoryMaxPlayers is set.",
+    ),
+  displayCountdown: zod
+    .object({
+      type: zod.enum(["break"]).optional(),
+      endsAt: zod
+        .string()
+        .optional()
+        .describe("ISO timestamp when the countdown ends"),
+      message: zod
+        .string()
+        .nullish()
+        .describe("Optional display message override"),
+      musicMuted: zod
+        .boolean()
+        .optional()
+        .describe(
+          "When true, break music is silenced on LED displays while the countdown continues",
+        ),
+    })
+    .nullish(),
+  lastPurseBooster: zod
+    .object({
+      id: zod.number(),
+      teamId: zod.number(),
+      teamName: zod.string(),
+      amount: zod.number(),
+      previousCapacity: zod.number(),
+      newCapacity: zod.number(),
+      appliedAt: zod.coerce.date(),
+    })
+    .nullish(),
+  ledPurseToast: zod
+    .object({
+      teamName: zod.string(),
+      expiresAt: zod.coerce.date().optional(),
+    })
+    .nullish(),
+  ledPurseBoosterOverlay: zod
+    .object({
+      batchId: zod.string(),
+      replayKey: zod.number(),
+      expiresAt: zod.coerce.date(),
+      durationMs: zod.number(),
+      target: zod.enum(["single", "all"]),
+      boosterAmount: zod.number(),
+      teams: zod.array(
+        zod.object({
+          teamId: zod.number(),
+          teamName: zod.string(),
+          shortCode: zod.string(),
+          color: zod.string(),
+          logoUrl: zod.string().nullish(),
+          previousCapacity: zod.number(),
+          boosterAmount: zod.number(),
+          newCapacity: zod.number(),
+        }),
+      ),
+    })
+    .nullish(),
+  teamPurses: zod
+    .array(
+      zod.object({
+        teamId: zod.number(),
+        teamName: zod.string(),
+        shortCode: zod.string(),
+        ownerName: zod.string(),
+        color: zod.string().nullable(),
+        logoUrl: zod.string().nullish(),
+        originalPurse: zod
+          .number()
+          .describe("Immutable baseline purse from team setup"),
+        boosterTotal: zod.number().describe("Sum of active purse boosters"),
+        effectiveCapacity: zod
+          .number()
+          .describe("originalPurse + boosterTotal"),
+        purse: zod
+          .number()
+          .describe("Alias for effectiveCapacity (backward compatible)"),
+        purseUsed: zod.number(),
+        purseRemaining: zod.number(),
+        playersBought: zod.number(),
+        reservePurse: zod.number(),
+        spendablePurse: zod
+          .number()
+          .describe(
+            "Current spendable after today's reserve (purseRemaining - reservePurse). Not the bidding limit — use maxAllowedBid.",
+          ),
+        slotsRequired: zod.number(),
+        futurePlayersBought: zod
+          .number()
+          .optional()
+          .describe(
+            "Squad count immediately after this bid succeeds (playersBought + 1)",
+          ),
+        futureSlotsRequired: zod
+          .number()
+          .optional()
+          .describe("Mandatory slots still open after this bid succeeds"),
+        futureReservePurse: zod
+          .number()
+          .optional()
+          .describe(
+            "Reserve held after this bid succeeds (futureSlotsRequired × minBid)",
+          ),
+        maxAllowedBid: zod
+          .number()
+          .optional()
+          .describe(
+            "Maximum single bid allowed (purseRemaining - futureReservePurse)",
+          ),
+        lowestBasePrice: zod.number(),
+        minimumSquadSize: zod.number(),
+        maximumSquadSize: zod.number(),
+        retainedCount: zod.number(),
+        topPlayerName: zod.string().nullish(),
+        topPlayerAmount: zod.number().nullish(),
+      }),
+    )
+    .optional()
+    .describe(
+      "Live team purse snapshot embedded for realtime sync without separate HTTP refetch",
+    ),
+  presentationContext: zod
+    .object({
+      context: zod
+        .enum(["auction", "top5", "team"])
+        .default(
+          setManualBiddingStageResponsePresentationContextContextDefault,
+        ),
+      selectedTeamId: zod
+        .number()
+        .nullish()
+        .describe(
+          "Team highlighted in team presentation. Null cycles all teams.",
+        ),
+      revision: zod
+        .number()
+        .min(setManualBiddingStageResponsePresentationContextRevisionMin)
+        .optional()
+        .describe(
+          "Presentation revision. Clients send this back as expectedRevision.",
+        ),
+    })
+    .optional()
+    .describe(
+      "Explicit on-air presentation context — independent of operator UI navigation",
+    ),
+});
+
+/**
+ * @summary Get private organizer-only manual bid and correction history for the active lot
+ */
+export const GetManualBidHistoryParams = zod.object({
+  tournamentId: zod.coerce.number(),
+});
+
+export const GetManualBidHistoryResponse = zod.object({
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullable(),
+  roundId: zod.string().nullable(),
+  playerId: zod.number().nullable(),
+  currentBid: zod.number().nullable(),
+  hasRecordedBid: zod.boolean(),
+  entries: zod.array(
+    zod.object({
+      id: zod.number(),
+      sequenceNo: zod.number(),
+      action: zod.enum(["start", "bid", "correction", "close", "reopen"]),
+      amount: zod.number(),
+      previousAmount: zod.number().nullish(),
+      reason: zod.string().nullish(),
+      operatorActorId: zod.string().nullish(),
+      operatorActorLabel: zod.string().nullish(),
+      resultingRevision: zod.number(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
  * @summary Manually sell current player to a specific team at a set price
  */
 export const ManualSellParams = zod.object({
@@ -5424,11 +6667,28 @@ export const ManualSellParams = zod.object({
 
 export const ManualSellBody = zod.object({
   teamId: zod.number(),
-  amount: zod.number(),
+  amount: zod
+    .number()
+    .optional()
+    .describe(
+      "Selling amount (required for direct manual sell; when manualBiddingStage is closed, inherited exclusively from server locked currentBid)",
+    ),
+  expectedRevision: zod
+    .number()
+    .optional()
+    .describe(
+      "Expected auction session revision for optimistic concurrency control",
+    ),
   reason: zod
     .string()
     .optional()
     .describe("Optional audit reason for manual sell"),
+  confirmSelfDeal: zod
+    .boolean()
+    .optional()
+    .describe(
+      "Explicit organizer confirmation required when the player or target team is identified as a conflict-of-interest (owner tag, co_owner tag, or matching mobile number). Must be true to proceed when the server responds with CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED.\n",
+    ),
 });
 
 export const manualSellResponsePresentationContextContextDefault = `auction`;
@@ -5566,6 +6826,12 @@ export const ManualSellResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -5950,6 +7216,12 @@ export const MarkUnsoldResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -6339,6 +7611,12 @@ export const ReAuctionPlayerResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -6733,6 +8011,12 @@ export const ReAuctionAllUnsoldResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -7116,6 +8400,12 @@ export const ConcludeAuctionResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -7491,6 +8781,12 @@ export const UndoLastActionResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -7886,6 +9182,12 @@ export const ResetTrialAuctionResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -8274,6 +9576,12 @@ export const SetDisplayOverlayResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -8664,6 +9972,12 @@ export const SetPresentationContextResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -9047,6 +10361,12 @@ export const SetDisplayPlayerFilterResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -9488,6 +10808,12 @@ export const SyncFortuneWheelResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -9867,6 +11193,12 @@ export const SetCategoryFilterResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod
@@ -10260,6 +11592,12 @@ export const SetBreakTimerResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -10646,6 +11984,12 @@ export const StartTimerResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -11022,6 +12366,12 @@ export const StopTimerResponse = zod.object({
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
     ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
+    ),
   lastAction: zod.string().nullish(),
   outcome: zod
     .object({
@@ -11397,6 +12747,12 @@ export const DeferPlayerResponse = zod.object({
     .nullish()
     .describe(
       "Identifies whether the active timer was started by the operator (start) or triggered by a bid (bid). Null when no timer is running.",
+    ),
+  manualBiddingStage: zod
+    .union([zod.literal("bidding"), zod.literal("closed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      "Live two-stage manual bidding state for the active player (null when not in manual floor bidding).",
     ),
   lastAction: zod.string().nullish(),
   outcome: zod

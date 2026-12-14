@@ -429,6 +429,8 @@ async function applyPlan(tx: Tx, tournamentId: number, plan: DemoCleanupPlan): P
         currentBid: plan.auctionSession.currentBid,
         currentBidTeamId: plan.auctionSession.currentBidTeamId,
         timerEndsAt: plan.auctionSession.timerEndsAt,
+        manualBiddingStage: null,
+        manualBidRoundId: null,
         deferredPlayerIds: plan.auctionSession.deferredPlayerIds,
         randomDrawQueue: plan.auctionSession.randomDrawQueue,
         soldPlayersCount: plan.auctionSession.soldPlayersCount,

@@ -219,6 +219,12 @@ function resolveStageEyebrow(view: LedView): {
   if (view.derivedState === "paused") {
     return { label: "AUCTION PAUSED", accentColor: "#FBBF24" };
   }
+  if (view.manualBiddingStage === "bidding") {
+    return { label: "LIVE FLOOR BIDDING", accentColor: "#A3E635", pulse: true };
+  }
+  if (view.manualBiddingStage === "closed") {
+    return { label: "BIDDING CLOSED", accentColor: "#F59E0B" };
+  }
   if (view.state.isBidding && view.derivedState === "bidding") {
     return { label: "LIVE BIDDING", accentColor: "#F87171", pulse: true };
   }
@@ -589,6 +595,7 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
     tournament,
     derivedState,
     hasTeamBid,
+    manualBiddingStage,
   } = view;
 
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -712,6 +719,34 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
                 className={`font-['Barlow_Condensed'] ${valueSize} font-black text-[#A3E635] tabular-nums leading-none mt-1.5 whitespace-nowrap`}
               >
                 {soldAmountLabel}
+              </div>
+            </>
+          ) : manualBiddingStage === "bidding" ? (
+            <>
+              <div
+                className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] text-[#A3E635] truncate`}
+              >
+                Current Bid · Live Floor Bidding
+              </div>
+              <div
+                key={state.currentBid}
+                className={`font-['Barlow_Condensed'] ${valueSize} font-black text-[#A3E635] tabular-nums leading-none mt-1.5 whitespace-nowrap`}
+              >
+                {currentBidLabel}
+              </div>
+            </>
+          ) : manualBiddingStage === "closed" ? (
+            <>
+              <div
+                className={`font-['Space_Grotesk'] ${labelSize} font-extrabold uppercase tracking-[0.12em] text-amber-300 truncate`}
+              >
+                Current Bid · Bidding Closed
+              </div>
+              <div
+                key={state.currentBid}
+                className={`font-['Barlow_Condensed'] ${valueSize} font-black text-amber-300 tabular-nums leading-none mt-1.5 whitespace-nowrap`}
+              >
+                {currentBidLabel}
               </div>
             </>
           ) : hasTeamBid && leadingTeam && state.currentBid > 0 ? (

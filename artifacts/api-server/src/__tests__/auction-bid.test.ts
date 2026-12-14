@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeLiveManualBidLadder,
   computeManualSellSuggestions,
   computeNextBidAmount,
   computeTieredBidIncrement,
   isValidAuctionBidStep,
   resolveActiveBidTiers,
   validateBidAmount,
+  validateManualFloorBid,
 } from "@workspace/api-base/auction-bid";
 
 const BASE = 10_000;
@@ -312,5 +314,272 @@ describe("resolveActiveBidTiers & computeManualSellSuggestions", () => {
         anchorAmounts: [180_000],
       }),
     ).toEqual([100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 175_000, 200_000]);
+  });
+});
+
+describe("computeLiveManualBidLadder", () => {
+  const multiTier = resolveActiveBidTiers({
+    tournament: {
+      bidTiers: JSON.stringify([
+        { upTo: 50_000, increment: 10_000 },
+        { upTo: 150_000, increment: 25_000 },
+        { increment: 50_000 },
+      ]),
+    },
+  });
+
+  it("opens at player basePrice before any manual bid is recorded", () => {
+    const ladder = computeLiveManualBidLadder({
+      basePrice: 20_000,
+      currentBid: 20_000,
+      hasRecordedBid: false,
+      activeTiers: multiTier,
+      stepCount: 6,
+    });
+
+    expect(ladder.openingBid).toBe(20_000);
+    expect(ladder.nextSuggestedBid).toBe(20_000);
+    expect(ladder.currentIncrement).toBe(10_000);
+    // Crosses bracket at 50,000 (+25k) and 150,000 (+50k)
+    expect(ladder.ladderAmounts).toEqual([
+      20_000, 30_000, 40_000, 50_000, 75_000, 100_000,
+    ]);
+    expect(ladder.incrementChoices).toEqual([]);
+  });
+
+  it("starts at first tier increment when basePrice is 0 and no bid is recorded", () => {
+    const ladder = computeLiveManualBidLadder({
+      basePrice: 0,
+      currentBid: 0,
+      hasRecordedBid: false,
+      activeTiers: multiTier,
+      stepCount: 4,
+    });
+
+    expect(ladder.openingBid).toBe(0);
+    expect(ladder.nextSuggestedBid).toBe(10_000);
+    expect(ladder.ladderAmounts).toEqual([10_000, 20_000, 30_000, 40_000]);
+  });
+
+  it("recalculates nextSuggestedBid, tiered ladder, and quick-raise choices after a recorded bid", () => {
+    const ladder = computeLiveManualBidLadder({
+      basePrice: 20_000,
+      currentBid: 40_000,
+      hasRecordedBid: true,
+      activeTiers: multiTier,
+      stepCount: 6,
+    });
+
+    expect(ladder.currentAmount).toBe(40_000);
+    expect(ladder.currentIncrement).toBe(10_000);
+    expect(ladder.nextSuggestedBid).toBe(50_000);
+    expect(ladder.ladderAmounts).toEqual([
+      50_000, 75_000, 100_000, 125_000, 150_000, 200_000,
+    ]);
+    expect(ladder.incrementChoices).toEqual([
+      { multiplier: 1, delta: 10_000, targetAmount: 50_000 },
+      { multiplier: 2, delta: 20_000, targetAmount: 60_000 },
+      { multiplier: 5, delta: 50_000, targetAmount: 90_000 },
+    ]);
+  });
+
+  it("adapts seamlessly after non-linear custom jumps across tier boundaries", () => {
+    // Auctioneer jumped directly from 20,000 to custom 135,000
+    const ladder = computeLiveManualBidLadder({
+      basePrice: 20_000,
+      currentBid: 135_000,
+      hasRecordedBid: true,
+      activeTiers: multiTier,
+      stepCount: 4,
+    });
+
+    // At 135,000 (< 150,000), increment is 25,000 -> nextSuggestedBid = 160,000;
+    // at 160,000 (>= 150,000), increment switches to 50,000 -> 210,000, 260,000, 310,000
+    expect(ladder.currentIncrement).toBe(25_000);
+    expect(ladder.nextSuggestedBid).toBe(160_000);
+    expect(ladder.ladderAmounts).toEqual([160_000, 210_000, 260_000, 310_000]);
+  });
+
+  it("respects optional maxAllowedBid cap on ladderAmounts and incrementChoices", () => {
+    const ladder = computeLiveManualBidLadder({
+      basePrice: 20_000,
+      currentBid: 40_000,
+      hasRecordedBid: true,
+      activeTiers: multiTier,
+      stepCount: 6,
+      maxAllowedBid: 80_000,
+    });
+
+    expect(ladder.ladderAmounts).toEqual([50_000, 75_000]);
+    expect(ladder.incrementChoices).toEqual([
+      { multiplier: 1, delta: 10_000, targetAmount: 50_000 },
+      { multiplier: 2, delta: 20_000, targetAmount: 60_000 },
+    ]);
+  });
+});
+
+describe("validateManualFloorBid", () => {
+  it("enforces base price on the first bid while allowing higher opening calls", () => {
+    expect(
+      validateManualFloorBid({
+        amount: 5_000,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateManualFloorBid({
+        amount: 10_000,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateManualFloorBid({
+        amount: 25_000,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("requires > 0 on first bid when basePrice is 0", () => {
+    expect(
+      validateManualFloorBid({
+        amount: 0,
+        action: "bid",
+        basePrice: 0,
+        currentBid: 0,
+        hasRecordedBid: false,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateManualFloorBid({
+        amount: 5_000,
+        action: "bid",
+        basePrice: 0,
+        currentBid: 0,
+        hasRecordedBid: false,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects equal or lower amounts on normal subsequent bids and permits non-linear raises", () => {
+    expect(
+      validateManualFloorBid({
+        amount: 50_000,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateManualFloorBid({
+        amount: 40_000,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateManualFloorBid({
+        amount: 73_500,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("permits downward/upward adjustments via explicit correction action while respecting basePrice and differing amount", () => {
+    // Cannot correct before any bid is recorded
+    expect(
+      validateManualFloorBid({
+        amount: 10_000,
+        action: "correction",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }).ok,
+    ).toBe(false);
+
+    // Cannot correct below base price
+    expect(
+      validateManualFloorBid({
+        amount: 5_000,
+        action: "correction",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }).ok,
+    ).toBe(false);
+
+    // Must differ from currentBid
+    expect(
+      validateManualFloorBid({
+        amount: 50_000,
+        action: "correction",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }).ok,
+    ).toBe(false);
+
+    // Valid downward correction
+    expect(
+      validateManualFloorBid({
+        amount: 35_000,
+        action: "correction",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }),
+    ).toEqual({ ok: true });
+
+    // Valid correction back down to base price
+    expect(
+      validateManualFloorBid({
+        amount: 10_000,
+        action: "correction",
+        basePrice: 10_000,
+        currentBid: 50_000,
+        hasRecordedBid: true,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects negative or non-integer amounts", () => {
+    expect(
+      validateManualFloorBid({
+        amount: -100,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateManualFloorBid({
+        amount: 10_000.5,
+        action: "bid",
+        basePrice: 10_000,
+        currentBid: 10_000,
+        hasRecordedBid: false,
+      }).ok,
+    ).toBe(false);
   });
 });

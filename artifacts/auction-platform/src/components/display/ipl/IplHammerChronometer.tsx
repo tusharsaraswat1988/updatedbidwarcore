@@ -15,16 +15,24 @@ function fmt(secs: number): string {
  * paired with stacked NEXT MIN and INCREMENT telemetry tiles.
  */
 export const IplHammerChronometer = memo(function IplHammerChronometer({ view }: { view: LedView }) {
-  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState } = view;
+  const { state, nextMinLabel, incrementLabel, timerCeiling, derivedState, manualBiddingStage } = view;
   const countdown = state.countdown;
   const hammerActive = state.isBidding;
-  const isWaiting = !hammerActive && derivedState === "awaitingNext";
+  const isManualBidding = manualBiddingStage === "bidding";
+  const isManualClosed = manualBiddingStage === "closed";
+  const isWaiting = !hammerActive && !isManualBidding && !isManualClosed && derivedState === "awaitingNext";
   const urgent = hammerActive && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
-  const pct = hammerActive ? Math.max(0, Math.min(100, (countdown / ceiling) * 100)) : 0;
+  const pct = hammerActive ? Math.max(0, Math.min(100, (countdown / ceiling) * 100)) : isManualBidding || isManualClosed ? 100 : 0;
   const deg = Math.round((pct / 100) * 360);
 
-  const ringColor = urgent ? "#EF4444" : hammerActive ? "#A3E635" : "rgba(148, 163, 184, 0.35)";
+  const ringColor = urgent
+    ? "#EF4444"
+    : hammerActive || isManualBidding
+      ? "#A3E635"
+      : isManualClosed
+        ? "#F59E0B"
+        : "rgba(148, 163, 184, 0.35)";
 
   return (
     <div className="grid h-full w-full grid-rows-[1fr_auto] gap-[0.9cqh] min-h-0">
@@ -74,6 +82,14 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
                       style={{ color: urgent ? "#FCA5A5" : "#F8FAFC" }}
                     >
                       {fmt(countdown)}
+                    </span>
+                  ) : isManualBidding ? (
+                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-[#A3E635] tracking-[0.12em]">
+                      FLOOR
+                    </span>
+                  ) : isManualClosed ? (
+                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-amber-300 tracking-[0.12em]">
+                      CLOSED
                     </span>
                   ) : (
                     <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-slate-300 tracking-[0.12em]">

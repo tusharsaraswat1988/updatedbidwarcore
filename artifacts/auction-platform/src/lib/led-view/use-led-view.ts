@@ -209,6 +209,7 @@ const EMPTY_VIEW: LedView = {
   currentPlayer: null,
   leadingTeam: null,
   hasTeamBid: false,
+  manualBiddingStage: null,
   remaining: 0,
   totalPlayers: 0,
   derivedState: "idle",
@@ -549,8 +550,13 @@ export function useLedView(
       isBidding && state?.timerType === "bid" ? bidTimerSecs : startTimerSecs,
     );
 
+    const manualBiddingStage =
+      ((state as { manualBiddingStage?: "bidding" | "closed" | null } | undefined)?.manualBiddingStage) ?? null;
+    const isManualFloorActive =
+      manualBiddingStage === "bidding" || manualBiddingStage === "closed";
+
     const currentBid = state?.currentBid ?? 0;
-    const leadingTeam = resolveLeadingTeam(teams, state);
+    const leadingTeam = isManualFloorActive ? null : resolveLeadingTeam(teams, state);
 
     const compareBidsRecentFirst = (
       a: { timestamp: string; id: number },
@@ -561,14 +567,17 @@ export function useLedView(
       return b.id - a.id;
     };
 
-    const playerBids = (allBids ?? [])
-      .filter((b) => currentPlayerIdResolved != null && b.playerId === currentPlayerIdResolved)
-      .sort(compareBidsRecentFirst);
+    const playerBids = isManualFloorActive
+      ? []
+      : (allBids ?? [])
+          .filter((b) => currentPlayerIdResolved != null && b.playerId === currentPlayerIdResolved)
+          .sort(compareBidsRecentFirst);
 
     const hasTeamBid =
-      state?.currentBidTeamId != null ||
-      state?.timerType === "bid" ||
-      playerBids.length > 0;
+      !isManualFloorActive &&
+      (state?.currentBidTeamId != null ||
+        state?.timerType === "bid" ||
+        playerBids.length > 0);
 
     // Ladder shows the 3 most recent bids (not the 3 highest amounts).
     const recentBids = playerBids.slice(0, 3);
@@ -638,29 +647,33 @@ export function useLedView(
     const basePrice = currentPlayer?.basePrice ?? 0;
     const bidBase = currentBid > 0 ? currentBid : basePrice;
 
-    const sortedBids = [...playerBids].sort((a, b) => b.amount - a.amount);
-    let observedStep = 0;
-    if (sortedBids.length >= 2) {
-      const delta = sortedBids[0].amount - sortedBids[1].amount;
-      if (delta > 0) observedStep = delta;
-    } else if (sortedBids.length === 1 && basePrice > 0) {
-      const delta = sortedBids[0].amount - basePrice;
-      if (delta > 0) observedStep = delta;
-    }
-
     const bidTiers = parseBidTiers(tournament);
     const inc = nextIncrement(
       bidBase,
       bidTiers,
       tournament.bidIncrement ?? 0,
-      observedStep || (state?.bidIncrement ?? 0),
+      state?.bidIncrement ?? 0,
     );
     const openingPrice = currentBid > 0 ? currentBid : basePrice;
-    const nextMin = computeNextBidAmount({
-      currentBid: openingPrice,
-      bidIncrement: inc,
-      currentBidTeamId: state?.currentBidTeamId,
-    });
+    const manualHasBid =
+      isManualFloorActive &&
+      (currentBid > basePrice ||
+        (typeof state?.lastAction === "string" &&
+          /Manual (floor bid|bid corrected|bidding reopened)/i.test(state.lastAction)));
+    const nextMin =
+      manualBiddingStage === "closed"
+        ? openingPrice
+        : manualBiddingStage === "bidding"
+          ? manualHasBid
+            ? openingPrice + inc
+            : openingPrice > 0
+              ? openingPrice
+              : inc
+          : computeNextBidAmount({
+              currentBid: openingPrice,
+              bidIncrement: inc,
+              currentBidTeamId: state?.currentBidTeamId,
+            });
 
     const soldOrRetained = players.filter(
       (p) => (p.status === "sold" || p.status === "retained") && p.soldToTeamId,
@@ -780,13 +793,14 @@ export function useLedView(
       currentPlayer,
       leadingTeam,
       hasTeamBid,
+      manualBiddingStage,
       remaining: state?.remainingPlayersCount ?? 0,
       totalPlayers: players.length || (state?.soldPlayersCount ?? 0) + (state?.remainingPlayersCount ?? 0),
       derivedState,
       currentBidLabel: formatINRFull(bidBase, auctionUnit),
       basePriceLabel: formatINR(currentPlayer?.basePrice ?? 0, auctionUnit),
-      nextMinLabel: formatINR(nextMin, auctionUnit),
-      incrementLabel: `+${formatINR(inc, auctionUnit)}`,
+      nextMinLabel: manualBiddingStage === "closed" ? "LOCKED" : formatINR(nextMin, auctionUnit),
+      incrementLabel: manualBiddingStage === "closed" ? "LOCKED" : `+${formatINR(inc, auctionUnit)}`,
       ladder,
       uniqueBidders,
       tournament: {

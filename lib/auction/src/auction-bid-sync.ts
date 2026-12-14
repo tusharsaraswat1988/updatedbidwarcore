@@ -134,15 +134,17 @@ export function mergeBidFields<T extends Record<string, unknown>>(
   const base = (prev ?? {}) as T;
   const next: Record<string, unknown> = {
     ...base,
-    currentBid: incoming.currentBid ?? base.currentBid,
-    currentBidTeamId: incoming.currentBidTeamId ?? base.currentBidTeamId,
-    currentBidTeamName: incoming.currentBidTeamName ?? base.currentBidTeamName,
-    currentBidTeamColor: incoming.currentBidTeamColor ?? base.currentBidTeamColor,
-    currentBidTeamLogoUrl: incoming.currentBidTeamLogoUrl ?? base.currentBidTeamLogoUrl,
-    timerEndsAt: incoming.timerEndsAt ?? base.timerEndsAt,
-    timerType: incoming.timerType ?? base.timerType,
-    lastAction: incoming.lastAction ?? base.lastAction,
-    bidIncrement: incoming.bidIncrement ?? base.bidIncrement,
+    currentBid: incoming.currentBid !== undefined ? incoming.currentBid : base.currentBid,
+    currentBidTeamId: incoming.currentBidTeamId !== undefined ? incoming.currentBidTeamId : base.currentBidTeamId,
+    currentBidTeamName: incoming.currentBidTeamName !== undefined ? incoming.currentBidTeamName : base.currentBidTeamName,
+    currentBidTeamColor: incoming.currentBidTeamColor !== undefined ? incoming.currentBidTeamColor : base.currentBidTeamColor,
+    currentBidTeamLogoUrl: incoming.currentBidTeamLogoUrl !== undefined ? incoming.currentBidTeamLogoUrl : base.currentBidTeamLogoUrl,
+    timerEndsAt: incoming.timerEndsAt !== undefined ? incoming.timerEndsAt : base.timerEndsAt,
+    timerType: incoming.timerType !== undefined ? incoming.timerType : base.timerType,
+    lastAction: incoming.lastAction !== undefined ? incoming.lastAction : base.lastAction,
+    bidIncrement: incoming.bidIncrement !== undefined ? incoming.bidIncrement : base.bidIncrement,
+    manualBiddingStage:
+      incoming.manualBiddingStage !== undefined ? incoming.manualBiddingStage : base.manualBiddingStage,
   };
   if (version != null) next.eventVersion = version;
   return next as T;

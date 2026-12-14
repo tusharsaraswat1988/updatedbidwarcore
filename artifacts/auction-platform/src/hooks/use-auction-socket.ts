@@ -146,6 +146,10 @@ export function useAuctionSocket(
 
     function connect() {
       if (destroyed) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        markReconnecting();
+        return;
+      }
       clearTimeout(retryTimer);
       current?.close();
 
@@ -180,6 +184,7 @@ export function useAuctionSocket(
         clearTimeout(watchdogTimer);
         es.close();
         markReconnecting();
+        resetAuctionEventVersion(tournamentId);
         if (!destroyed) {
           const delay = nextSseReconnectDelayMs(reconnectAttempt);
           reconnectAttempt += 1;
@@ -190,18 +195,31 @@ export function useAuctionSocket(
 
     function handleVisibilityChange() {
       if (document.visibilityState === "visible") {
-        resetAuctionEventVersion(tournamentId);
-        qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
-        reconnectAttempt = 0;
-        connect();
+        if (!current || current.readyState === EventSource.CLOSED) {
+          resetAuctionEventVersion(tournamentId);
+          qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+          reconnectAttempt = 0;
+          connect();
+        }
       }
+    }
+
+    function handleOffline() {
+      clearTimeout(retryTimer);
+      clearTimeout(watchdogTimer);
+      current?.close();
+      current = null;
+      markReconnecting();
     }
 
     function handleOnline() {
       resetAuctionEventVersion(tournamentId);
       qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+      qc.invalidateQueries({ queryKey: getGetTeamPursesQueryKey(tournamentId) });
       reconnectAttempt = 0;
-      connect();
+      if (!current || current.readyState === EventSource.CLOSED) {
+        connect();
+      }
     }
 
     const auctionStateKey = getGetAuctionStateQueryKey(tournamentId);
@@ -227,6 +245,7 @@ export function useAuctionSocket(
     });
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("offline", handleOffline);
     window.addEventListener("online", handleOnline);
     connect();
 
@@ -239,6 +258,7 @@ export function useAuctionSocket(
       current = null;
       unsubscribeCache();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
     };
   }, [tournamentId, enabled, qc]);

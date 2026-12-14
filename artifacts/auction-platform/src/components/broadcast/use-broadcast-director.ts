@@ -136,6 +136,9 @@ function buildDirectorContext(
     currentBidTeamName: state?.currentBidTeamName ?? null,
     currentBidTeamColor: state?.currentBidTeamColor ?? null,
     currentBidTeamLogoUrl: state?.currentBidTeamLogoUrl ?? null,
+    manualBiddingStage:
+      (state as { manualBiddingStage?: "bidding" | "closed" | null } | undefined)
+        ?.manualBiddingStage ?? null,
     timerEndsAt: state?.timerEndsAt ?? null,
     remainingPlayersCount: state?.remainingPlayersCount ?? null,
     currentCategoryName: state?.currentCategoryName ?? null,

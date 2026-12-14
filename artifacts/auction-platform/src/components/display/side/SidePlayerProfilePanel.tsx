@@ -66,6 +66,7 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
     branding,
     derivedState,
     timerCeiling,
+    manualBiddingStage,
   } = view;
 
   const compensateX = useAspectCompensation();
@@ -75,12 +76,15 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
     setPhotoFailed(false);
   }, [currentPlayer?.id, currentPlayer?.portrait]);
 
+  const isManualBidding = manualBiddingStage === "bidding";
+  const isManualClosed = manualBiddingStage === "closed";
+  const isManualMode = isManualBidding || isManualClosed;
   const sold = derivedState === "sold";
   const soldTeamColor = lastOutcome?.teamColor ?? leadingTeam?.color ?? "#22C55E";
   const soldTeamName = lastOutcome?.teamName ?? leadingTeam?.name ?? null;
   const soldTeamLogo = lastOutcome?.teamLogoUrl ?? leadingTeam?.logoUrl ?? null;
-  const live = state.isBidding && derivedState === "bidding";
-  const teamBidGlow = leadingTeam && state.currentBid > 0 ? leadingTeam.color : null;
+  const live = state.isBidding && derivedState === "bidding" && !isManualMode;
+  const teamBidGlow = !isManualMode && leadingTeam && state.currentBid > 0 ? leadingTeam.color : null;
   const countdown = state.countdown;
   const urgent = live && countdown <= 5 && countdown > 0;
   const ceiling = Math.max(1, timerCeiling);
@@ -576,7 +580,7 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
                     color: accentColor,
                   }}
                 >
-                  {state.currentBid > 0 ? "Current Bid" : "Bid Starts At"}
+                  {isManualMode || state.currentBid > 0 ? "Current Bid" : "Bid Starts At"}
                 </p>
                 <p
                   className="led-hero broadcast-bid-amount side-player-bid-amount"
@@ -599,7 +603,21 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
                   {currentBidLabel}
                 </p>
 
-                {leadingTeam && state.currentBid > 0 ? (
+                {isManualBidding ? (
+                  <p
+                    className="led-status mt-2 font-['Space_Grotesk'] text-[30px] font-black uppercase tracking-[0.12em] text-emerald-300"
+                    style={{ margin: "8px 0 0" }}
+                  >
+                    LIVE FLOOR BIDDING
+                  </p>
+                ) : isManualClosed ? (
+                  <p
+                    className="led-status mt-2 font-['Space_Grotesk'] text-[30px] font-black uppercase tracking-[0.12em] text-amber-300"
+                    style={{ margin: "8px 0 0" }}
+                  >
+                    BIDDING CLOSED
+                  </p>
+                ) : leadingTeam && state.currentBid > 0 ? (
                   <div
                     className={`mt-2.5 flex items-center gap-3.5 ${
                       live ? "justify-start" : "justify-center"

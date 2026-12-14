@@ -14,9 +14,11 @@ import { formatLedDateDDMMYYYY } from "@/lib/led-view/format-led-date";
  * centered BidWar brand mark, high-contrast status beacon, and pool counter.
  */
 export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) {
-  const { tournament, state, remaining, totalPlayers, sponsors } = view;
+  const { tournament, state, remaining, totalPlayers, sponsors, manualBiddingStage } = view;
   const paused = view.derivedState === "paused";
   const awaitingNext = view.derivedState === "awaitingNext";
+  const isManualBidding = manualBiddingStage === "bidding" && !paused;
+  const isManualClosed = manualBiddingStage === "closed" && !paused;
   const live = state.isBidding && !paused;
   const stageLiveStandby =
     view.auctionStatus === "active" &&
@@ -31,6 +33,8 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
   const showHeaderSponsor = Boolean(view.currentPlayer) && view.derivedState !== "banner";
   const showStatusPill =
     live ||
+    isManualBidding ||
+    isManualClosed ||
     paused ||
     awaitingNext ||
     stageLiveStandby ||
@@ -128,7 +132,17 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
                 live ? "bg-white animate-pulse" : paused ? "bg-[#07061F]" : "bg-[#07061F]"
               }`}
             />
-            <span>{live ? "LIVE" : paused ? "PAUSED" : standbyLabel}</span>
+            <span>
+              {live
+                ? "LIVE"
+                : isManualBidding
+                  ? "LIVE FLOOR BIDDING"
+                  : isManualClosed
+                    ? "BIDDING CLOSED"
+                    : paused
+                      ? "PAUSED"
+                      : standbyLabel}
+            </span>
           </div>
         )}
 

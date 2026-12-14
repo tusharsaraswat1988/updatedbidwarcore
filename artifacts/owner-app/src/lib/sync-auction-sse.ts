@@ -174,6 +174,7 @@ function mergeSoldDelta(
       currentBidTeamId: msg.currentBidTeamId !== undefined ? msg.currentBidTeamId : base.currentBidTeamId,
       timerEndsAt: msg.timerEndsAt !== undefined ? msg.timerEndsAt : base.timerEndsAt,
       timerType: msg.timerType !== undefined ? msg.timerType : base.timerType,
+      manualBiddingStage: msg.manualBiddingStage !== undefined ? msg.manualBiddingStage : null,
       lastSoldPlayer: msg.lastSoldPlayer ?? base.lastSoldPlayer,
     },
     msg.version,
@@ -192,6 +193,7 @@ export function applyAuctionSseMessage(
 
   // Authoritative full state snapshots always apply and advance/reset the version cursor
   if (msg.type === "auction_state" && msg.state) {
+    void qc.cancelQueries({ queryKey: key });
     if (msg.version != null && msg.version > 0) {
       resetCachedVersion(tournamentId, msg.version);
     }
@@ -256,6 +258,7 @@ export function applyAuctionSseMessage(
             currentBidTeamId: msg.currentBidTeamId !== undefined ? msg.currentBidTeamId : prev?.currentBidTeamId,
             timerEndsAt: msg.timerEndsAt !== undefined ? msg.timerEndsAt : prev?.timerEndsAt,
             timerType: msg.timerType !== undefined ? msg.timerType : prev?.timerType,
+            manualBiddingStage: msg.manualBiddingStage !== undefined ? msg.manualBiddingStage : null,
           },
           msg.version,
         ),

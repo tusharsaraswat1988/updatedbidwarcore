@@ -9,9 +9,21 @@ import { WaitingBroadcastCenter } from "../waiting-stage-visuals";
  * unique bidder pulse indicators, and full-width angled Leading Franchise Banner.
  */
 export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { view: LedView }) {
-  const { state, leadingTeam, currentBidLabel, uniqueBidders, derivedState, hasTeamBid, currentPlayer } = view;
-  const showLeading = state.isBidding || derivedState === "sold";
-  const bidAmountLabel = hasTeamBid ? "Current Bid" : "Bid Starts At";
+  const {
+    state,
+    leadingTeam,
+    currentBidLabel,
+    uniqueBidders,
+    derivedState,
+    hasTeamBid,
+    manualBiddingStage,
+    currentPlayer,
+  } = view;
+  const isManualBidding = manualBiddingStage === "bidding";
+  const isManualClosed = manualBiddingStage === "closed";
+  const isManualMode = isManualBidding || isManualClosed;
+  const showLeading = !isManualMode && (state.isBidding || derivedState === "sold");
+  const bidAmountLabel = isManualMode || hasTeamBid ? "Current Bid" : "Bid Starts At";
 
   if (derivedState === "awaitingNext" || !currentPlayer) {
     return (
@@ -118,6 +130,31 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
             >
               Highest Bidder
             </div>
+          </div>
+        ) : isManualBidding && derivedState !== "sold" ? (
+          <div
+            className="flex items-center justify-between px-[1.1cqw] py-[0.9cqh] border border-emerald-400/50 bg-[#071F17]/85"
+            style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
+          >
+            <span className="inline-flex items-center gap-[0.65cqw] led-label text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.12em] text-[#A3E635]">
+              <span className="size-[0.95cqh] rounded-full bg-[#A3E635] animate-pulse shrink-0" />
+              LIVE FLOOR BIDDING
+            </span>
+            <span className="led-caption text-[clamp(0.7rem,0.9cqw,1rem)] font-bold uppercase tracking-[0.08em] text-slate-300">
+              Floor Auction Active
+            </span>
+          </div>
+        ) : isManualClosed && derivedState !== "sold" ? (
+          <div
+            className="flex items-center justify-between px-[1.1cqw] py-[0.9cqh] border border-amber-400/55 bg-[#2A1905]/85"
+            style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
+          >
+            <span className="inline-flex items-center gap-[0.65cqw] led-label text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.12em] text-amber-300">
+              BIDDING CLOSED
+            </span>
+            <span className="led-caption text-[clamp(0.7rem,0.9cqw,1rem)] font-bold uppercase tracking-[0.08em] text-amber-100/80">
+              Confirming Winning Team
+            </span>
           </div>
         ) : (
           <div
