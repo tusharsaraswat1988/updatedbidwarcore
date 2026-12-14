@@ -696,6 +696,18 @@ export function ManualBiddingDialog({
       pendingReqRef.current = null;
       setErrorBanner(null);
       applyMutationResult(result);
+      // Optimistically update players cache so sidebar/header counts reflect SOLD immediately
+      qc.setQueryData<Array<{ id: number; status: string; teamId?: number | null; soldPrice?: number | null }>>(
+        getListPlayersQueryKey(tournamentId),
+        (prev) =>
+          Array.isArray(prev)
+            ? prev.map((p) =>
+                p.id === currentPlayer?.id
+                  ? { ...p, status: "sold", teamId: selectedTeamEntry.team.id, soldPrice: lockedAmount }
+                  : p,
+              )
+            : prev,
+      );
       qc.invalidateQueries({
         queryKey: getGetManualBidHistoryQueryKey(tournamentId),
       });
@@ -1265,7 +1277,17 @@ export function ManualBiddingDialog({
 
                               {!eligibility.eligible ? (
                                 <span className="text-[9px] px-1 py-0.5 rounded bg-rose-500/20 border border-rose-500/35 text-rose-300 font-black shrink-0 leading-none">
-                                  {eligibility.badgeLabel}
+                                  {isDenseTeams
+                                    ? eligibility.reasonCode === "bidding_disabled"
+                                      ? "OFF"
+                                      : eligibility.reasonCode === "insufficient_purse"
+                                        ? "LOW ₹"
+                                        : eligibility.reasonCode === "squad_full"
+                                          ? "FULL"
+                                          : eligibility.reasonCode === "category_limit"
+                                            ? "CAT"
+                                            : "TRIAL"
+                                    : eligibility.badgeLabel}
                                 </span>
                               ) : isSelected ? (
                                 <CheckCircle className={`w-4 h-4 shrink-0 ${accentText}`} />
@@ -1273,18 +1295,20 @@ export function ManualBiddingDialog({
                             </div>
 
                             <div
-                              className={`grid grid-cols-2 gap-x-1.5 tabular-nums text-white/65 ${
-                                isDenseTeams ? "text-[10px]" : "text-[11px]"
-                              }`}
+                              className={
+                                isDenseTeams
+                                  ? "flex flex-col gap-0.5 tabular-nums text-white/70 text-[10px] leading-tight"
+                                  : "grid grid-cols-2 gap-x-1 tabular-nums text-white/65 leading-tight text-[11px]"
+                              }
                             >
-                              <span className="truncate">
-                                Purse:{" "}
-                                <strong className="font-mono text-white/90">
+                              <div className="flex items-center justify-between gap-1 whitespace-nowrap">
+                                <span>{isDenseTeams ? "P" : "Purse:"}</span>
+                                <strong className="font-mono text-white/95">
                                   {formatShort(eligibility.remainingPurse)}
                                 </strong>
-                              </span>
-                              <span className="truncate">
-                                Max:{" "}
+                              </div>
+                              <div className="flex items-center justify-between gap-1 whitespace-nowrap">
+                                <span>{isDenseTeams ? "M" : "Max:"}</span>
                                 <strong
                                   className={`font-mono ${
                                     eligibility.maxAllowedBid >= effectiveBidForEligibility
@@ -1294,20 +1318,20 @@ export function ManualBiddingDialog({
                                 >
                                   {formatShort(eligibility.maxAllowedBid)}
                                 </strong>
-                              </span>
-                              <span className="truncate">
-                                Sq:{" "}
+                              </div>
+                              <div className="flex items-center justify-between gap-1 whitespace-nowrap">
+                                <span>Sq</span>
                                 <strong className="font-mono text-white/85">
                                   {eligibility.playersBought}/{eligibility.maximumSquadSize || "∞"}
                                 </strong>
-                              </span>
+                              </div>
                               {eligibility.categoryMaxPlayers != null && (
-                                <span className="truncate">
-                                  Cat:{" "}
+                                <div className="flex items-center justify-between gap-1 whitespace-nowrap">
+                                  <span>Cat</span>
                                   <strong className="font-mono text-white/85">
                                     {eligibility.categoryCount ?? 0}/{eligibility.categoryMaxPlayers}
                                   </strong>
-                                </span>
+                                </div>
                               )}
                             </div>
                           </button>

@@ -918,6 +918,18 @@ export default function AuctionOperatorV2() {
       });
       setCurrentBidPaused(false);
       applyMutationResult(result);
+      // Immediately reflect re-auctioned player as available in sidebar counts and drop stale bids
+      qc.setQueryData<Array<{ id: number; status: string; teamId?: number | null; soldPrice?: number | null }>>(
+        getListPlayersQueryKey(tournamentId),
+        (prev) =>
+          Array.isArray(prev)
+            ? prev.map((p) =>
+                p.id === playerId ? { ...p, status: "available", teamId: null, soldPrice: null } : p,
+              )
+            : prev,
+      );
+      void qc.invalidateQueries({ queryKey: getListBidsQueryKey(tournamentId) });
+      void qc.invalidateQueries({ queryKey: getListPlayersQueryKey(tournamentId) });
       toast({ title: "Player placed back on block" });
       return true;
     } catch (err) {

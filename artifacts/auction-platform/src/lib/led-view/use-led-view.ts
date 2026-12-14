@@ -567,10 +567,24 @@ export function useLedView(
       return b.id - a.id;
     };
 
+    const startedAtRaw = (state as { currentPlayerStartedAt?: string | null } | undefined)?.currentPlayerStartedAt;
+    const startedAtMs = startedAtRaw ? new Date(startedAtRaw).getTime() : null;
+
     const playerBids = isManualFloorActive
       ? []
       : (allBids ?? [])
-          .filter((b) => currentPlayerIdResolved != null && b.playerId === currentPlayerIdResolved)
+          .filter((b) => {
+            if (currentPlayerIdResolved == null || b.playerId !== currentPlayerIdResolved) {
+              return false;
+            }
+            if (startedAtMs != null && Number.isFinite(startedAtMs)) {
+              const bidMs = new Date(b.timestamp).getTime();
+              if (Number.isFinite(bidMs) && bidMs < startedAtMs - 1000) {
+                return false;
+              }
+            }
+            return true;
+          })
           .sort(compareBidsRecentFirst);
 
     const hasTeamBid =

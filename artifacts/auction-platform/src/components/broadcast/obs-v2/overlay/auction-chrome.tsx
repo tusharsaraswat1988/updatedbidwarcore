@@ -93,12 +93,45 @@ export function HeaderSponsorSlot({ sponsors }: { sponsors: SponsorLogo[] }) {
   );
 }
 
-/** Small LIVE mark, centered under the BidWar logo in the camera space. */
-export function AuctionLiveBug({ feed = "live" }: { feed?: FeedStatus }) {
-  const label = feed === "disconnected" ? "OFFLINE" : feed === "stale" ? "DELAYED" : "LIVE";
+/** Small LIVE/CLOSED mark, centered under the BidWar logo in the camera space. */
+export function AuctionLiveBug({
+  feed = "live",
+  manualBiddingStage = null,
+}: {
+  feed?: FeedStatus;
+  manualBiddingStage?: "bidding" | "closed" | null;
+}) {
+  const isManualClosed = feed === "live" && manualBiddingStage === "closed";
+  const label =
+    feed === "disconnected"
+      ? "OFFLINE"
+      : feed === "stale"
+        ? "DELAYED"
+        : isManualClosed
+          ? "CLOSED"
+          : "LIVE";
   return (
-    <div className="bw-auction-live" data-feed={feed} data-auction-live-bug="">
-      <i />
+    <div
+      className="bw-auction-live"
+      data-feed={isManualClosed ? "closed" : feed}
+      data-auction-live-bug=""
+      style={
+        isManualClosed
+          ? {
+              color: "#FDE68A",
+              background: "rgba(120, 53, 15, 0.92)",
+              borderColor: "rgba(245, 158, 11, 0.65)",
+            }
+          : undefined
+      }
+    >
+      <i
+        style={
+          isManualClosed
+            ? { background: "#F59E0B", animation: "none", boxShadow: "none" }
+            : undefined
+        }
+      />
       <span>{label}</span>
     </div>
   );

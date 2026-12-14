@@ -986,6 +986,9 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
     timerEndsAt: session.timerEndsAt,
     timerType: session.timerType ?? null,
     manualBiddingStage: (session.manualBiddingStage as "bidding" | "closed" | null) ?? null,
+    currentPlayerStartedAt: session.currentPlayerStartedAt
+      ? new Date(session.currentPlayerStartedAt).toISOString()
+      : null,
     bidExtensionEnabled: tournamentRow.bidExtensionEnabled ?? false,
     bidExtensionThresholdSeconds: tournamentRow.bidExtensionThresholdSeconds ?? 3,
     bidExtensionSeconds: tournamentRow.bidExtensionSeconds ?? 5,

@@ -138,7 +138,12 @@ function BroadcastStageInner({
 
       {auction ? (
         <>
-          <AuctionLiveBug feed={frame.feed.status} />
+          <AuctionLiveBug
+            feed={frame.feed.status}
+            manualBiddingStage={
+              frame.scene === "AUCTION" ? (frame.model.manualBiddingStage ?? null) : null
+            }
+          />
           <AuctionSponsorFade sponsors={frame.sponsors} />
         </>
       ) : (
