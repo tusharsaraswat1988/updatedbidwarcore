@@ -146,7 +146,7 @@ export interface SponsorVisibilitySettings {
 
 const LEGACY_TYPE_PATTERNS: Array<{ pattern: RegExp; tier: SponsorPriorityType }> = [
   { pattern: /title\s*sponsor/i, tier: SponsorPriorityType.TITLE },
-  { pattern: /live\s*streaming\s*partner/i, tier: SponsorPriorityType.LIVE_STREAMING_PARTNER },
+  { pattern: /live\s*stream(?:ing)?\s*(?:partner|sponsor)/i, tier: SponsorPriorityType.LIVE_STREAMING_PARTNER },
   { pattern: /co[\s-]*sponsor/i, tier: SponsorPriorityType.CO_SPONSOR },
   { pattern: /platinum/i, tier: SponsorPriorityType.PLATINUM },
   { pattern: /\bgold\b/i, tier: SponsorPriorityType.GOLD },

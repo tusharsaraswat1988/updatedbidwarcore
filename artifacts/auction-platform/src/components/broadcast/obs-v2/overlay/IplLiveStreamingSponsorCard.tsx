@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LIVE_STREAMING_PARTNER_LABEL } from "@/lib/sponsor-logo";
 import type { SponsorLogo } from "../contracts";
 
-export const LIVE_SPONSOR_HOLD_MS = 5_500;
-export const LIVE_SPONSOR_INTERVAL_MS = 28_000;
+export const LIVE_SPONSOR_HOLD_MS = 7_500;
+export const LIVE_SPONSOR_INTERVAL_MS = 12_000;
 
 export interface IplLiveStreamingSponsorCardProps {
   /** Only `tier === "live_streaming"` sponsors are eligible for Zone D. */
