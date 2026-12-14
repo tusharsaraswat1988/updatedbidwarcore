@@ -29,19 +29,51 @@ export function HeaderAccents() {
   );
 }
 
+export type TournamentNameSizeTier = "md" | "lg" | "xl" | "xxl";
+
+export function computeTournamentNameTier(fullName: string): {
+  tier: TournamentNameSizeTier;
+  marquee: boolean;
+} {
+  const len = fullName.trim().length;
+  if (len > 44) return { tier: "xxl", marquee: true };
+  if (len > 32) return { tier: "xl", marquee: false };
+  if (len > 20) return { tier: "lg", marquee: false };
+  return { tier: "md", marquee: false };
+}
+
 export function TournamentBrand({ branding }: { branding: BroadcastBranding }) {
   const fullName = `${branding.tournamentName || ""} ${branding.tournamentAccent || ""}`.trim();
-  const isVeryLong = fullName.length > 30;
-  const isMedium = fullName.length > 20;
+  const { tier, marquee } = computeTournamentNameTier(fullName);
+
+  const titleContent = (
+    <>
+      <span className="bw-tn-main">{branding.tournamentName}</span>
+      {branding.tournamentAccent && (
+        <span className="bw-tn-accent">{branding.tournamentAccent}</span>
+      )}
+    </>
+  );
 
   return (
     <div className="bw-tournament">
       <Crest text={branding.tournamentShort} logoUrl={branding.tournamentLogoUrl} size={58} />
-      <div className="bw-tournament-name" data-long={isVeryLong ? "xl" : isMedium ? "lg" : "md"}>
+      <div
+        className="bw-tournament-name"
+        data-long={tier}
+        data-marquee={marquee ? "true" : "false"}
+        title={fullName}
+      >
         <div className="bw-tournament-title-row">
-          <span className="bw-tn-main">{branding.tournamentName}</span>
-          {branding.tournamentAccent && (
-            <span className="bw-tn-accent">{branding.tournamentAccent}</span>
+          {marquee ? (
+            <div className="bw-tournament-marquee-track">
+              <span className="bw-tournament-marquee-seg">{titleContent}</span>
+              <span className="bw-tournament-marquee-seg" aria-hidden="true">
+                {titleContent}
+              </span>
+            </div>
+          ) : (
+            titleContent
           )}
         </div>
         {branding.venue && (

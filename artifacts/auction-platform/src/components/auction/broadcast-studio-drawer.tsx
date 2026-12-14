@@ -29,7 +29,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuctionObsBroadcastTools } from "./auction-obs-broadcast-tools";
-import type { PresentationContextKind, PrizePlate } from "@/lib/presentation-context";
+import type {
+  PresentationContextKind,
+  PrizePlate,
+  SponsorPresentationMode,
+} from "@/lib/presentation-context";
 import type { PrizePlatePreset } from "@workspace/platform-core";
 import type { AuctionState } from "@workspace/api-client-react";
 
@@ -67,6 +71,7 @@ export type BroadcastStudioDrawerProps = {
   presentationContext: {
     context?: PresentationContextKind;
     prize?: PrizePlate | null;
+    sponsorMode?: SponsorPresentationMode | null;
     revision?: number;
   };
   prizePlates?: PrizePlatePreset[];
@@ -550,6 +555,7 @@ export function BroadcastStudioDrawer({
                   tournamentId={tournamentId}
                   revision={presentationContext.revision ?? 0}
                   prize={presentationContext.prize ?? null}
+                  sponsorMode={presentationContext.sponsorMode ?? null}
                   prizePlates={prizePlates}
                   disabled={operatorReadOnly}
                   layout="panel"

@@ -151,7 +151,10 @@ function buildDirectorContext(
     displayIsBreak: displayMode.isBreak,
     breakEndsAt: displayMode.breakEndsAt,
     breakMessage: displayMode.breakMessage,
-    outcomeType: displayMode.outcome?.type ?? null,
+    outcomeType:
+      displayMode.outcome?.type === "sold" || displayMode.outcome?.type === "unsold"
+        ? displayMode.outcome.type
+        : null,
     outcomeKey,
     outcomeIsManual: displayMode.outcome?.isManual ?? false,
     soldPlayerName: sold?.playerName ?? displayMode.outcome?.record?.playerName ?? null,

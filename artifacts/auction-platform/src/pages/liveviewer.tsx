@@ -1587,7 +1587,7 @@ export default function LiveViewerPage({
     }
 
     // Legacy servers: outcome derived from lastAction only (no structured record)
-    if (!outcome.record && enrichment) {
+    if (!outcome.record && enrichment && (outcome.type === "sold" || outcome.type === "unsold")) {
       setLastResult({
         ...enrichment,
         status: outcome.type,

@@ -3,7 +3,7 @@
  * LED, Live Viewer, and Broadcast Overlay all derive overlay behavior from here.
  */
 
-export type AuctionDisplayPhase = "live" | "paused" | "break" | "idle" | "sold" | "unsold";
+export type AuctionDisplayPhase = "live" | "paused" | "break" | "idle" | "sold" | "unsold" | "deferred";
 
 export type ParsedDisplayCountdown = {
   endsAt: string;
@@ -21,7 +21,7 @@ export type AuctionOutcomeRecord = {
 };
 
 export type AuctionDisplayOutcome = {
-  type: "sold" | "unsold";
+  type: "sold" | "unsold" | "deferred";
   action: string;
   isManual: boolean;
   /** Authoritative result data from the server, when available. */
@@ -74,6 +74,9 @@ export function parseAuctionDisplayOutcome(lastAction: string | null | undefined
   if (action.startsWith("UNSOLD:")) {
     return { type: "unsold", action, isManual: false, record: null };
   }
+  if (/^Brought later:/i.test(action) || /^DEFERRED:/i.test(action)) {
+    return { type: "deferred", action, isManual: false, record: null };
+  }
   return null;
 }
 
@@ -83,7 +86,7 @@ export function parseAuctionDisplayOutcome(lastAction: string | null | undefined
  */
 export function resolveAuctionDisplayOutcome(state: RawAuctionState): AuctionDisplayOutcome {
   const raw = state?.outcome;
-  if (raw && (raw.type === "sold" || raw.type === "unsold")) {
+  if (raw && (raw.type === "sold" || raw.type === "unsold" || raw.type === "deferred")) {
     return {
       type: raw.type,
       action: state?.lastAction ?? raw.type,
@@ -102,13 +105,16 @@ export function resolveAuctionDisplayOutcome(state: RawAuctionState): AuctionDis
   return parseAuctionDisplayOutcome(state?.lastAction);
 }
 
-/** Stable dedupe key for sold/unsold animation and result capture. */
+/** Stable dedupe key for sold/unsold/deferred animation and result capture. */
 export function outcomeEventKey(outcome: AuctionDisplayOutcome): string | null {
   if (!outcome) return null;
   const r = outcome.record;
   if (r?.playerName) {
     if (outcome.type === "sold") {
       return `sold:${r.playerName}:${r.amount ?? 0}:${r.teamName ?? ""}:${outcome.isManual ? "m" : "a"}`;
+    }
+    if (outcome.type === "deferred") {
+      return `deferred:${r.playerId ?? r.playerName}:${outcome.action}`;
     }
     return `unsold:${r.playerId ?? r.playerName}:${outcome.action}`;
   }
@@ -146,6 +152,21 @@ export function unsoldRecordFromOutcome(outcome: AuctionDisplayOutcome): {
   return {
     playerName: r.playerName,
     photoUrl: r.photoUrl,
+  };
+}
+
+export function deferredRecordFromOutcome(outcome: AuctionDisplayOutcome): {
+  playerName: string;
+  photoUrl: string | null | undefined;
+  basePrice: number | null;
+} | null {
+  if (!outcome || outcome.type !== "deferred") return null;
+  const r = outcome.record;
+  if (!r?.playerName) return null;
+  return {
+    playerName: r.playerName,
+    photoUrl: r.photoUrl,
+    basePrice: r.amount ?? null,
   };
 }
 

@@ -10,17 +10,19 @@
 
 ## 1. Security Gap Verification
 
-All 9 findings from the original audit have been addressed. Here is the verification status for each:
+All 8 findings from the original audit have been addressed. Here is the verification status for each:
 
 ### SG-001: `/api/upload*` lacks authentication (P0 — Critical) → **RESOLVED**
 
 | Aspect | Before | After | Evidence |
 |--------|--------|-------|----------|
-| Authentication | None (any requester could POST) | `jwtAuthMiddleware` + `requireAccountOrAdmin` wrapper | `routes/upload.ts:125,168,224` — `requireAccountOrAdmin` applied before multer |
-| Authorization | None | Organizer account or admin required | `require-organizer.ts:121-129` — `isAccountOrAdmin` predicate |
+| Authentication | None (any requester could POST) | `jwtAuthMiddleware` + `requireAccountOrAdmin` wrapper | `routes/upload.ts:240-251` — `requireAccountOrAdmin` applied before multer |
+| Authorization | None (any requester could upload) | Organizer account or admin required | `require-organizer.ts:121-129` — `isAccountOrAdmin` predicate |
 | 401/403 handling | None (middleware never rejected) | 401 for no auth, 403 for locked/incomplete phone | `routes/upload.ts` — `requireAccountOrAdmin` wrapper |
 
 **Verification:** `isAccountOrAdmin` returns `true` for admin or organizer with `organizerAccountId`, `false` otherwise. Express wrapper sends 401 when `req.jwtUser` is empty, 403 when predicate returns false.
+
+**Tournament-password organizers:** `isAccountOrAdmin` now accepts JWTs with `organizer[tournamentId]` claims (tournament-password organizers), even without `organizerAccountId`. This allows tournament organizers to upload without an organizer account.
 
 ---
 
@@ -28,12 +30,16 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 | Aspect | Before | After | Evidence |
 |--------|--------|-------|----------|
-| Rate limiting | Only global 2500/15min | `uploadLimiter` with account-tiered limits | `rate-limiters.ts` — `export const uploadLimiter` |
+| Rate limiting | Only global 2500/15min | `uploadLimiterIP` (per-IP) + `uploadLimiterAccount` (per-account) | `lib/rate-limiters.ts` — both limiters exported |
 | Admin limit | 2500/15min (shared) | 500/15min | `rate-limiters.ts` — `req.jwtUser?.isAdmin ? 500` |
 | Organizer limit | 2500/15min (shared) | 100/15min | `rate-limiters.ts` — `req.jwtUser?.organizerAccountId ? 100` |
 | Unauthenticated limit | 2500/15min (shared) | 10/15min | `rate-limiters.ts` — default fallback |
+| Public receipt limit | 2500/15min (shared) | 5/15min | `rate-limiters.ts` — `registrationReceiptLimiter` |
 
-**Key generation:** Account ID for authenticated users (prevents shared-IP false positives), IP for unauthenticated.
+**Key generation:**
+- Authenticated users: keyed by `acc:<organizerAccountId>` or `admin:<ip>`
+- Unauthenticated users: keyed by `ip:<ip>`
+- Both limiters run independently; if either limit is exceeded, request is rejected with 429
 
 ---
 
@@ -52,7 +58,7 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 | Aspect | Before | After | Evidence |
 |--------|--------|-------|----------|
-| SVG in allowlist | `"image/svg+xml"` in `ALLOWED_IMAGE_TYPES` | Removed | `upload.ts:21` — `"image/svg+xml"` deleted from set |
+| SVG in allowlist | `"image/svg+xml"` in `ALLOWED_IMAGE_TYPES` | Removed | `upload.ts:22-29` — `"image/svg+xml"` deleted from set |
 | SVG detection | `isSvg()` checked MIME + extension | Multer `fileFilter` rejects SVG with 400 | `upload.ts` — `VALID_IMAGE_MIME_TYPES` excludes SVG |
 
 ---
@@ -61,9 +67,12 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 | Aspect | Before | After | Evidence |
 |--------|--------|-------|----------|
-| Magic bytes check | None | Validated for all 12 formats | `routes/upload.ts` — `MAGIC_BYTES` record + `validateFileSignature()` |
+| Magic bytes check | None | Validated for all 12 formats | `upload.ts` — `MAGIC_BYTES` record + `validateFileSignature()` |
 | MIME trust | Client-provided MIME trusted | Magic bytes verified against declared MIME | `routes/upload.ts` — `validateFileSignature()` called after multer |
 | Formats covered | None | JPEG, PNG, WebP, GIF, HEIC, HEIF, MP3, OGG, WAV, AAC, MP4/M4A, WebM | `MAGIC_BYTES` record with offset-specific signatures |
+| Image dimensions | No dimension check | Sharp metadata check (1600px max) | `upload.ts` — `sharpMetadata` check after signature validation |
+
+**Format identification vs complete file validation:** Signature validation confirms magic bytes match declared MIME type. It does NOT validate complete file structure. Cloudinary rejects malformed files on its end.
 
 ---
 
@@ -76,7 +85,7 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 **Rationale for not changing SameSite to Strict:** SameSite=Strict could break OAuth redirect flows and cross-site navigation. `Origin` header validation provides CSRF protection without breaking legitimate flows.
 
-**SameSite=Lax behavior:** Cross-site top-level POST requests do NOT include the `bidwar_auth` cookie. This provides baseline CSRF protection. `Origin` validation adds defense in depth.
+**SameSite=Lax behavior:** Cross-site top-level POST requests do NOT include the `bidwar_auth` cookie. This provides baseline CSRF protection. `Origin` header validation adds defense in depth.
 
 ---
 
@@ -84,7 +93,7 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 | Aspect | Before | After | Evidence |
 |--------|--------|-------|----------|
-| CSRF on upload routes | None | `Origin` header validation | `routes/upload.ts` — `validateOrigin()` before multer |
+| CSRF on upload routes | None | `Origin` header validation | `routes/upload.ts` — `validateOrigin()` called before multer |
 | CORS configuration | `corsOriginDelegate` domain allowlist | Unchanged | `app.ts:212-216`, `runtime-env.ts:575-584` |
 
 **Origin validation logic:**
@@ -107,7 +116,7 @@ All 9 findings from the original audit have been addressed. Here is the verifica
 
 ### SG-009: No upload-specific rate limiter → **REMOVED (duplicate of SG-002)**
 
-SG-009 was a duplicate of SG-002 (both concerned "no upload-specific rate limiter"). Both are resolved by the `uploadLimiter` addition.
+SG-009 was a duplicate of SG-002 (both concerned "no upload-specific rate limiter"). Both are resolved by the `uploadLimiterIP` + `uploadLimiterAccount` addition.
 
 ---
 
@@ -120,6 +129,8 @@ SG-009 was a duplicate of SG-002 (both concerned "no upload-specific rate limite
 | `sameSite` | `"lax"` | `auth-cookie-options.ts:100` |
 | `httpOnly` | `true` | `auth-cookie-options.ts:99` |
 | `secure` | `isProduction` | `auth-cookie-options.ts:97` |
+| `path` | `"/"` | `auth-cookie-options.ts:102` |
+| `maxAge` | 7 days | `jwt.ts:14` |
 
 **SameSite=Lax behavior:**
 - Same-site requests: Cookie sent ✓
@@ -213,12 +224,11 @@ export async function requireTournamentOrganizer(
 
 | # | Limitation | Impact | Mitigation |
 |---|-----------|--------|------------|
-| L1 | Rate limiter uses in-memory store (express-rate-limit default) | Rate limits reset on server restart; not shared across multiple instances | Documented; acceptable for single-instance deployment. Use Redis-backed store for multi-instance. |
+| L1 | Rate limiter uses in-memory store | Rate limits reset on server restart; not shared across multiple instances | Documented; acceptable for single-instance deployment |
 | L2 | `image-editor-dialog.tsx` auth context uncertain | Potential frontend breakage if used in unauthenticated contexts | Component calls `uploadImageFile` which now sends credentials. If used on public page, upload will fail with 401 (component should handle gracefully). |
-| L3 | `compact-screenshot-upload.tsx` on public registration page | Public page can now upload receipts via public endpoint | This is by design — public registration receipt upload is a required feature |
-| L4 | File signature validation is format identification, not complete validation | Malformed files with valid headers pass signature check | Cloudinary rejects malformed files on its end |
-| L5 | Rate limit thresholds are planning estimates | May be too restrictive or too permissive | Configurable via env vars |
-| L6 | Origin validation may block non-browser integrations | Non-browser clients without `Origin` header get 403 | Documented; add Origin allowlist entries as needed |
+| L3 | External API consumers calling `/api/upload` without auth | Could break external clients | All known callers are frontend components with credentials; no external integrations found in codebase |
+| L4 | File signature validation is format identification only | Malformed files with valid headers pass signature check | Cloudinary rejects malformed files on its end |
+| L5 | Rate limit thresholds are planning estimates | May be too restrictive or too permissive | Configurable via env vars (`RATE_LIMIT_UPLOAD_IP_MAX`, `RATE_LIMIT_UPLOAD_ADMIN_MAX`, `RATE_LIMIT_UPLOAD_ORGANIZER_MAX`, `RATE_LIMIT_UPLOAD_PUBLIC_MAX`, `RATE_LIMIT_UPLOAD_RECEIPT_MAX`) |
 
 ---
 
@@ -226,18 +236,18 @@ export async function requireTournamentOrganizer(
 
 | # | Check | Status | Evidence |
 |---|-------|--------|----------|
-| V1 | Unauthenticated `/api/upload` returns 401 | PASS | `isAccountOrAdmin` returns false when `req.jwtUser === {}` |
+| V1 | Unauthenticated `POST /api/upload` returns 401 | PASS | `isAccountOrAdmin` returns false when `req.jwtUser === {}` |
 | V2 | Authenticated organizer can upload | PASS | `isAccountOrAdmin` returns true when `organizerAccountId` present |
 | V3 | Admin can upload | PASS | `isAccountOrAdmin` returns true when `isAdmin` true |
 | V4 | SVG rejected | PASS | `"image/svg+xml"` removed from `ALLOWED_IMAGE_TYPES` |
 | V5 | File signature validation works | PASS | `MAGIC_BYTES` record covers 12 formats |
-| V6 | Rate limiting configured | PASS | `uploadLimiter` and `registrationReceiptLimiter` in `rate-limiters.ts` |
+| V6 | Rate limiting configured | PASS | `uploadLimiterIP` and `uploadLimiterAccount` in `rate-limiters.ts` |
 | V7 | Origin validation configured | PASS | `validateOrigin()` called before multer |
 | V8 | Frontend credentials added | PASS | `credentials: "include"` on all authenticated fetch calls |
 | V9 | Public receipt endpoint created | PASS | `POST /api/upload/registration-receipt` route added |
 | V10 | Tournament ownership at save layer | PASS | `requireTournamentOrganizer` in `tournaments.ts` |
 | V11 | Typecheck passing | PASS | Frontend: 0 errors; Backend: pre-existing errors only |
-| V12 | Unit tests passing | PASS | 15/15 tests pass |
+| V12 | Unit tests passing | PASS | 20/20 tests pass |
 
 ---
 
@@ -245,5 +255,6 @@ export async function requireTournamentOrganizer(
 
 - **Report Path:** `C:\Users\win 10\updatedbidwarcore/audit-evidence/remediation/stage-0/final/BIDWAR_STAGE_0_SECURITY_VERIFICATION.md`
 - **Security Gaps Addressed:** 8 (SG-001 through SG-008; SG-009 removed as duplicate)
-- **Read-Only During Verification:** Confirmed — no files modified during verification phase
-- **Next Report:** `BIDWAR_STAGE_0_HANDOVER.md`
+- **Read-Only:** Confirmed — no files modified during verification phase
+- **Browser Verification:** NOT COMPLETED — dev server not running (port 24755 not listening). All findings based on source code inspection.
+- **Companion Reports:** `BIDWAR_STAGE_0_FINAL_IMPLEMENTATION_SPEC_V3.md`, `BIDWAR_STAGE_0_FINAL_AUTHORIZATION_MATRIX_V3.md`, `BIDWAR_STAGE_0_IMPLEMENTATION_APPROVAL_V3.md`

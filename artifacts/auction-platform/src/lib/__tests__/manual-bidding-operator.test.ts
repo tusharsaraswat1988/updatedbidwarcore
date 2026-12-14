@@ -242,7 +242,7 @@ describe("Operator V1 & V2 ManualBiddingDialog integration", () => {
     expect(dialogSrc).toContain("useManualSell");
     expect(dialogSrc).toContain("useDeferPlayer");
     expect(dialogSrc).toContain("useMarkUnsold");
-    expect(dialogSrc).toContain("No team shown live");
+    expect(dialogSrc).toContain("Highest bid recorded");
     expect(dialogSrc).toContain("inFlightRef");
     expect(dialogSrc).toContain("onInteractOutside");
     expect(dialogSrc).toContain("CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED");

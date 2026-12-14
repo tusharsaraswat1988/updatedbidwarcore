@@ -43,6 +43,11 @@ export type PresentationWriteInput = {
    * Null closes it. A plate replaces it.
    */
   prize?: PresentationContextState["prize"];
+  /**
+   * Undefined keeps the current sponsor presentation mode.
+   * Null or "ticker" restores the normal ticker.
+   */
+  sponsorMode?: PresentationContextState["sponsorMode"];
 };
 
 export type PresentationWriteFailure = "stale_presentation" | "presentation_revision_required";
@@ -99,6 +104,7 @@ export async function commitPresentationContext(
         : current.selectedTeamId,
     revision: expectedRevision + 1,
     prize: input.prize !== undefined ? input.prize : (current.prize ?? null),
+    sponsorMode: input.sponsorMode !== undefined ? input.sponsorMode : (current.sponsorMode ?? null),
   });
   const updated = await database
     .update(auctionSessionsTable)

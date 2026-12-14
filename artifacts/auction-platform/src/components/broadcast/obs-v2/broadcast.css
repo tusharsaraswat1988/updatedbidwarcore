@@ -1517,12 +1517,524 @@ body:has(.bw-stage) {
   filter: none;
 }
 
+/* ==========================================================================
+   IPL Style OBS V2 — PHASE 4: Live Broadcast Motion, Event Graphics,
+   Sponsor Showcase/Parade & Header Tournament Name Fix
+   STRICTLY scoped to .bw-stage[data-obs-theme="ipl-style"]
+   ========================================================================== */
+
+@keyframes bw-ipl-tex-drift {
+  0%, 100% { opacity: 0.34; }
+  50% { opacity: 0.44; }
+}
+
+@keyframes bw-ipl-edge-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  12% { opacity: 0.85; }
+  50% { opacity: 0.95; }
+  88% { opacity: 0.85; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes bw-ipl-stripe-glint {
+  0% { transform: translateY(-120%); opacity: 0; }
+  25% { opacity: 0.9; }
+  75% { opacity: 0.85; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+
+@keyframes bw-ipl-live-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.65; }
+}
+
+@keyframes bw-ipl-num-pop {
+  0% { transform: scale(0.95); opacity: 0.82; }
+  65% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bw-ipl-header-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Subtle Texture C lighting variation (opacity only — GPU safe, no layout shift) */
+.bw-stage[data-obs-theme="ipl-style"] .bw-header::before {
+  animation: bw-ipl-tex-drift 10s ease-in-out infinite;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid::after {
+  animation: bw-ipl-tex-drift 12s ease-in-out infinite;
+}
+
+/* Diagonal orange & electric-blue header stripe light sweep (strips remain stationary) */
+.bw-stage[data-obs-theme="ipl-style"] .bw-slash {
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-slash::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 55%;
+  pointer-events: none;
+  animation: bw-ipl-stripe-glint 4.8s ease-in-out infinite;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-slash-a::after {
+  background: linear-gradient(180deg, transparent, rgba(255, 237, 213, 0.9), transparent);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-slash-b::after {
+  background: linear-gradient(180deg, transparent, rgba(224, 242, 254, 0.9), transparent);
+  animation-delay: 2.1s;
+}
+
+/* Subtle lower-third metallic top-edge highlight sweep */
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-row {
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.0) 35%,
+    rgba(190, 242, 100, 0.85) 50%,
+    rgba(56, 189, 248, 0.7) 58%,
+    rgba(255, 255, 255, 0.0) 70%,
+    transparent 100%
+  );
+  z-index: 3;
+  pointer-events: none;
+  animation: bw-ipl-edge-sweep 7.5s ease-in-out infinite;
+}
+
+/* Gentle LIVE indicator pulse */
+.bw-stage[data-obs-theme="ipl-style"] .bw-auction-live i,
+.bw-stage[data-obs-theme="ipl-style"] .bw-live i {
+  animation: bw-ipl-live-pulse 1.9s ease-in-out infinite;
+}
+
+/* Subtle numeric emphasis when bid / sold values update */
+.bw-stage[data-obs-theme="ipl-style"] .bw-bid {
+  animation: bw-ipl-num-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Header Tournament Name Fix — controlled scaling + slow marquee fallback */
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-name[data-long="lg"] .bw-tournament-title-row {
+  font-size: 32px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-name[data-long="xl"] .bw-tournament-title-row {
+  font-size: 25px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-name[data-long="xxl"] .bw-tournament-title-row {
+  font-size: 22px;
+  text-overflow: clip;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-name[data-marquee="true"] .bw-tournament-title-row {
+  overflow: hidden;
+  display: block;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 94%, transparent);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-marquee-track {
+  display: inline-flex;
+  align-items: baseline;
+  width: max-content;
+  animation: bw-ipl-header-marquee 18s linear infinite;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-marquee-seg {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-right: 64px;
+  white-space: nowrap;
+}
+
+/* -------- IPL Auction Event Graphics (SOLD / UNSOLD / DEFERRED) -------- */
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 540px minmax(0, 1fr) 440px;
+  align-items: center;
+  gap: 24px;
+  padding: 0 40px;
+  background: linear-gradient(135deg, #07061F 0%, #131247 46%, #0B0A2B 100%);
+  border-top: 3px solid #CBD5E1;
+  box-shadow: inset 0 -3px 0 rgba(37, 99, 235, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event[data-event-kind="SOLD"] .bw-ipl-event-frame {
+  background: linear-gradient(135deg, #07061F 0%, #132147 42%, #0B192B 100%);
+  border-top-color: #A3E635;
+  box-shadow: inset 0 -3px 0 #2563EB, inset 0 0 38px rgba(163, 230, 53, 0.16);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event[data-event-kind="UNSOLD"] .bw-ipl-event-frame {
+  background: linear-gradient(135deg, #0B0F1A 0%, #171E33 50%, #0D1120 100%);
+  border-top-color: #94A3B8;
+  box-shadow: inset 0 -3px 0 rgba(239, 68, 68, 0.72);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event[data-event-kind="DEFERRED"] .bw-ipl-event-frame {
+  background: linear-gradient(135deg, #0C0A24 0%, #1E1945 50%, #16102A 100%);
+  border-top-color: #F97316;
+  box-shadow: inset 0 -3px 0 rgba(249, 115, 22, 0.82);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-player {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-player-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-role {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #38BDF8;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-name {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-badge {
+  font-size: 56px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 0.96;
+  letter-spacing: 0.14em;
+  padding: 2px 26px;
+  border-radius: 4px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-badge[data-kind="SOLD"] {
+  color: #07061F;
+  background: linear-gradient(135deg, #BEF264 0%, #A3E635 100%);
+  border: 2px solid #E2E8F0;
+  box-shadow: 0 0 22px rgba(163, 230, 53, 0.45);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-badge[data-kind="UNSOLD"] {
+  color: #F8FAFC;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(239, 68, 68, 0.78);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-badge[data-kind="DEFERRED"] {
+  color: #07061F;
+  background: linear-gradient(135deg, #FDBA74 0%, #F97316 100%);
+  border: 2px solid #FED7AA;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-amount {
+  font-family: var(--bw-font-mono);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  color: #A3E635;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px rgba(163, 230, 53, 0.35);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-meta {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #CBD5E1;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-right {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-team {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-team-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-team-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #38BDF8;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-team-copy strong {
+  font-size: 28px;
+  font-weight: 800;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-status-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-status-note span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #94A3B8;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-event-status-note strong {
+  font-size: 28px;
+  font-weight: 800;
+  color: #E2E8F0;
+}
+
+/* ----------- IPL Sponsor Presentation Modes (Showcase & Parade) ---------- */
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-sponsor-showcase {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 880px;
+  height: 160px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 44px;
+  background: linear-gradient(180deg, rgba(11, 10, 43, 0.97) 0%, rgba(6, 8, 31, 0.98) 100%);
+  border-top: 3px solid #38BDF8;
+  box-shadow: inset 0 -2px 0 rgba(163, 230, 53, 0.45);
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-kicker {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #A3E635;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-counter {
+  font-family: var(--bw-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #CBD5E1;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+  height: 106px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, rgba(30, 27, 110, 0.78) 0%, rgba(11, 10, 43, 0.92) 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  min-width: 0;
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-card[data-tier-rank="title"] {
+  border: 2px solid #A3E635;
+  background: linear-gradient(160deg, rgba(30, 58, 42, 0.65) 0%, rgba(11, 10, 43, 0.95) 100%);
+  box-shadow: 0 0 18px rgba(163, 230, 53, 0.28);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-card[data-tier-rank="co"] {
+  border: 1.5px solid #38BDF8;
+  background: linear-gradient(160deg, rgba(37, 99, 235, 0.28) 0%, rgba(11, 10, 43, 0.95) 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-logo {
+  width: 68px;
+  height: 68px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(6, 8, 31, 0.85);
+  border: 1px solid rgba(203, 213, 225, 0.35);
+  padding: 6px;
+  overflow: hidden;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-logo-fallback {
+  font-size: 22px;
+  font-weight: 800;
+  color: #A3E635;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-category {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #38BDF8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-card[data-tier-rank="title"] .bw-sp-category {
+  color: #A3E635;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-sp-name {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Parade mode — designated center-left presentation band above footer */
+.bw-stage[data-obs-theme="ipl-style"] .bw-ipl-sponsor-parade {
+  position: absolute;
+  left: 48px;
+  top: 760px;
+  height: 108px;
+  max-width: 680px;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 24px 12px 14px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(19, 18, 71, 0.96) 0%, rgba(7, 6, 31, 0.96) 100%);
+  border: 2px solid #CBD5E1;
+  box-shadow: 0 8px 26px rgba(2, 1, 16, 0.65);
+  min-width: 360px;
+  max-width: 660px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-card[data-tier-rank="title"] {
+  border-color: #A3E635;
+  box-shadow: 0 0 22px rgba(163, 230, 53, 0.32), 0 8px 26px rgba(2, 1, 16, 0.65);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-card[data-tier-rank="co"] {
+  border-color: #38BDF8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.28), 0 8px 26px rgba(2, 1, 16, 0.65);
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-category {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #38BDF8;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-card[data-tier-rank="title"] .bw-parade-category {
+  color: #A3E635;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-name {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-parade-step {
+  margin-left: auto;
+  font-family: var(--bw-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #94A3B8;
+  padding-left: 12px;
+}
+
+/* ---------- Performance Mode Overrides for IPL Phase 4 ---------- */
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-header::before,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-lt-solid::after,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-slash::after,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-lt-row::after,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-bid,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-tournament-marquee-track,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-auction-live i,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-live i {
+  animation: none !important;
+}
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-slash::after,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-lt-row::after {
+  display: none;
+}
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-ipl-event-badge,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-ipl-event-frame,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-sp-card,
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-parade-card {
+  box-shadow: none !important;
+}
+.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-ipl-event-amount {
+  text-shadow: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bw-stage .bw-header-energy,
   .bw-stage .bw-marquee,
   .bw-stage .bw-live i,
   .bw-stage .bw-pulse-dot,
-  .bw-stage .bw-conn i {
+  .bw-stage .bw-conn i,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-header::before,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid::after,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-slash::after,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-lt-row::after,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-bid,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-tournament-marquee-track,
+  .bw-stage[data-obs-theme="ipl-style"] .bw-auction-live i {
     animation: none !important;
   }
   .bw-stage * {

@@ -1259,6 +1259,28 @@ export default function AuctionOperatorV2() {
                     : (presentationContext.context || "Live Auction")}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => openStudioToTab("obs")}
+            className={`hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
+              presentationContext.sponsorMode === "showcase" ||
+              presentationContext.sponsorMode === "parade"
+                ? "bg-lime-400/20 text-lime-200 border-lime-400/60 hover:bg-lime-400/30"
+                : "bg-sky-500/15 text-sky-200 border-sky-400/35 hover:bg-sky-500/25"
+            }`}
+            title="Activate OBS V2 Sponsor Showcase or Parade — Opens OBS Studio Tab"
+            data-operator-sponsors-trigger=""
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="font-bold uppercase tracking-wide text-[11px]">
+              {presentationContext.sponsorMode === "showcase"
+                ? "Sponsors: Showcase"
+                : presentationContext.sponsorMode === "parade"
+                  ? "Sponsors: Parade"
+                  : "Sponsors"}
+            </span>
+          </button>
         </div>
 
         {/* Right: Controls & Studio Drawer Trigger */}

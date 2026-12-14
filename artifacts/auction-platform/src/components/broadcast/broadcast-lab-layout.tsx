@@ -1,9 +1,10 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { AuctionState, Player, TeamPurse } from "@workspace/api-client-react";
 import type { SponsorLogo } from "@/lib/sponsor-logo";
 import { BROADCAST_OVERLAY_HEIGHT, BROADCAST_OVERLAY_WIDTH } from "@/lib/broadcast-overlay";
 import type { AuctionFeedState } from "@/hooks/use-auction-connection-state";
-import { parsePresentationContext } from "@/lib/presentation-context";
+import { parsePresentationContext, type SponsorPresentationMode } from "@/lib/presentation-context";
+import { outcomeEventKey, resolveAuctionDisplayOutcome } from "@/lib/auction-display-status";
 import { SponsorMediaLayer } from "@/components/scoring/sponsor-media-layer";
 import { useBroadcastDirector } from "./use-broadcast-director";
 import type { BroadcastOutputTarget, BroadcastSettings } from "./types";
@@ -11,6 +12,13 @@ import "./obs-v2/broadcast.css";
 import { BroadcastStage } from "./obs-v2/BroadcastStage";
 import { adaptAuctionToBroadcastFrame } from "./obs-v2/auction-v2-adapter";
 import type { ObsV2BroadcastEvent } from "./obs-v2/obs-v2-events";
+import {
+  advanceIplEventQueue,
+  createIplEventQueueState,
+  enqueueIplAuctionEvent,
+  mapOutcomeToIplEvent,
+  type IplEventQueueState,
+} from "./obs-v2/ipl-event-queue";
 
 export type BroadcastLabLayoutProps = {
   tournamentId: number;
@@ -59,12 +67,85 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
   });
 
   // Adapt authoritative director frame and live state to Lovable BroadcastFrame presentation model
-  const prizePlate = useMemo(() => {
-    const parsed = parsePresentationContext(
-      (props.state as { presentationContext?: unknown } | undefined)?.presentationContext,
-    );
-    return parsed.prize ?? null;
-  }, [props.state]);
+  const parsedPresentation = useMemo(
+    () =>
+      parsePresentationContext(
+        (props.state as { presentationContext?: unknown } | undefined)?.presentationContext,
+      ),
+    [props.state],
+  );
+  const prizePlate = parsedPresentation.prize ?? null;
+  const sponsorMode: SponsorPresentationMode = parsedPresentation.sponsorMode ?? "ticker";
+
+  // IPL Style event graphic lifecycle — driven exclusively by real auction outcome events.
+  const isIplTheme = props.settings.theme === "ipl-style";
+  const [iplEventState, setIplEventState] = useState<IplEventQueueState>(createIplEventQueueState);
+  const hasHydratedOutcomeRef = useRef(false);
+  const iplEventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const resolved = resolveAuctionDisplayOutcome(props.state);
+    const key = outcomeEventKey(resolved);
+
+    // Avoid firing a stale outcome that was already persisted before the overlay mounted.
+    if (!hasHydratedOutcomeRef.current) {
+      hasHydratedOutcomeRef.current = true;
+      if (key) {
+        setIplEventState((prev) =>
+          prev.seenKeys.includes(key) ? prev : { ...prev, seenKeys: [...prev.seenKeys, key] },
+        );
+      }
+      return;
+    }
+
+    if (!isIplTheme || !resolved || !key) return;
+    const record = resolved.record;
+    const matchedTeam = record?.teamName
+      ? props.teamPurses?.find((t) => t.teamName === record.teamName)
+      : undefined;
+    const matchedPlayer =
+      record?.playerId != null
+        ? props.soldPlayers?.find((p) => p.id === record.playerId)
+        : undefined;
+
+    const payload = mapOutcomeToIplEvent({
+      eventKey: key,
+      outcomeType: resolved.type,
+      playerName: record?.playerName ?? props.state?.currentPlayer?.name ?? "Player",
+      playerRole: matchedPlayer?.role ?? props.state?.currentPlayer?.role ?? undefined,
+      playerPhotoUrl: record?.photoUrl ?? props.state?.currentPlayer?.photoUrl ?? undefined,
+      amount: record?.amount ?? props.state?.currentBid ?? null,
+      teamName: record?.teamName ?? undefined,
+      teamShort: matchedTeam?.shortCode ?? undefined,
+      teamLogoUrl: record?.teamLogoUrl ?? matchedTeam?.logoUrl ?? undefined,
+      holdMs: props.settings.soldAnimationDurationMs,
+      timestamp: Date.now(),
+    });
+    if (!payload) return;
+
+    setIplEventState((prev) => {
+      const next = enqueueIplAuctionEvent(prev, payload, Date.now());
+      return next.state;
+    });
+  }, [isIplTheme, props.state, props.teamPurses, props.soldPlayers, props.settings.soldAnimationDurationMs]);
+
+  useEffect(() => {
+    if (iplEventTimerRef.current) {
+      clearTimeout(iplEventTimerRef.current);
+      iplEventTimerRef.current = null;
+    }
+    if (!iplEventState.active) return;
+    const delay = Math.max(0, iplEventState.activeExpiresAt - Date.now());
+    iplEventTimerRef.current = setTimeout(() => {
+      setIplEventState((prev) => advanceIplEventQueue(prev, Date.now()).state);
+    }, delay);
+    return () => {
+      if (iplEventTimerRef.current) {
+        clearTimeout(iplEventTimerRef.current);
+        iplEventTimerRef.current = null;
+      }
+    };
+  }, [iplEventState.active, iplEventState.activeExpiresAt]);
 
   const lovableFrame = useMemo(() => {
     return adaptAuctionToBroadcastFrame({
@@ -123,6 +204,8 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
         activeEvent={props.activeEvent}
         prizePlate={prizePlate}
         obsTheme={props.settings.theme}
+        sponsorMode={sponsorMode}
+        iplEvent={isIplTheme ? iplEventState.active : null}
       />
       {props.tournamentId > 0 ? (
         <SponsorMediaLayer tournamentId={props.tournamentId} surface="obs" cover="absolute" />

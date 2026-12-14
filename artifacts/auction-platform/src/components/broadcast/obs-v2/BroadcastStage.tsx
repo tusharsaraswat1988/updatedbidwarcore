@@ -40,6 +40,10 @@ import {
 } from "./footer/Footer";
 import { splitBroadcastSponsors } from "./branding";
 import { LiveStreamingPartnerBug } from "@/components/broadcast/obs/live-streaming-partner-bug";
+import type { SponsorPresentationMode } from "@/lib/presentation-context";
+import type { IplAuctionEventPayload } from "./ipl-event-queue";
+import { IplEventGraphic } from "./overlay/IplEventGraphic";
+import { IplSponsorPresentationOverlay } from "./overlay/IplSponsorPresentation";
 
 export interface BroadcastStageProps {
   frame?: BroadcastFrame;
@@ -51,6 +55,10 @@ export interface BroadcastStageProps {
   prizePlate?: { line1: string; line2: string } | null;
   /** Independent OBS broadcast theme (`premium-dark` | `gold` | `crimson` | `ipl-style`). */
   obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
+  /** Explicit IPL sponsor presentation mode ("ticker" | "showcase" | "parade"). */
+  sponsorMode?: SponsorPresentationMode;
+  /** Real-event-driven IPL auction outcome graphic (SOLD / UNSOLD / DEFERRED). */
+  iplEvent?: IplAuctionEventPayload | null;
 }
 
 /**
@@ -67,6 +75,8 @@ export function BroadcastStage({
   hideFooter = false,
   prizePlate = null,
   obsTheme,
+  sponsorMode = "ticker",
+  iplEvent = null,
 }: BroadcastStageProps = {}) {
   if (frame) {
     return (
@@ -78,6 +88,8 @@ export function BroadcastStage({
           hideFooter={hideFooter}
           prizePlate={prizePlate}
           obsTheme={obsTheme}
+          sponsorMode={sponsorMode}
+          iplEvent={iplEvent}
         />
       </BroadcastFrameProvider>
     );
@@ -90,6 +102,8 @@ export function BroadcastStage({
       hideFooter={hideFooter}
       prizePlate={prizePlate}
       obsTheme={obsTheme}
+      sponsorMode={sponsorMode}
+      iplEvent={iplEvent}
     />
   );
 }
@@ -101,6 +115,8 @@ function BroadcastStageInner({
   hideFooter = false,
   prizePlate = null,
   obsTheme = "premium-dark",
+  sponsorMode = "ticker",
+  iplEvent = null,
 }: {
   activeEvent?: ObsV2BroadcastEvent | null;
   className?: string;
@@ -108,10 +124,17 @@ function BroadcastStageInner({
   hideFooter?: boolean;
   prizePlate?: { line1: string; line2: string } | null;
   obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
+  sponsorMode?: SponsorPresentationMode;
+  iplEvent?: IplAuctionEventPayload | null;
 }) {
   const frame = useBroadcastDirector();
   const auction = frame.scene !== "CRICKET";
   const showPrize = auction && Boolean(prizePlate?.line1 && prizePlate?.line2);
+  const isIpl = obsTheme === "ipl-style";
+  const showIplSponsorPresentation =
+    isIpl && auction && (sponsorMode === "showcase" || sponsorMode === "parade");
+  const showIplEvent = isIpl && auction && !showPrize && Boolean(iplEvent);
+  const hideTickerForSponsorMode = showIplSponsorPresentation;
   const { liveStreamingPartners, title, associates } = splitBroadcastSponsors(frame.sponsors);
 
   return (
@@ -120,6 +143,7 @@ function BroadcastStageInner({
       data-perf={frame.settings.performanceMode ? "on" : "off"}
       data-broadcast-scene={frame.scene}
       data-obs-theme={obsTheme}
+      data-sponsor-mode={isIpl ? sponsorMode : undefined}
     >
       <HeaderFrame className={auction ? "bw-header-zones" : undefined}>
         <HeaderEnergy />
@@ -173,13 +197,24 @@ function BroadcastStageInner({
               )}
             </motion.div>
           </AnimatePresence>
+          {showIplEvent ? (
+            <IplEventGraphic event={iplEvent} performanceMode={frame.settings.performanceMode} />
+          ) : null}
         </section>
       )}
+
+      {showIplSponsorPresentation ? (
+        <IplSponsorPresentationOverlay
+          mode={sponsorMode}
+          sponsors={frame.sponsors}
+          performanceMode={frame.settings.performanceMode}
+        />
+      ) : null}
 
       {!hideFooter &&
         (auction ? (
           <FooterBar
-            center={<AuctionOutcomePatti frame={frame} />}
+            center={hideTickerForSponsorMode ? null : <AuctionOutcomePatti frame={frame} />}
             right={<FooterRight frame={frame} />}
           />
         ) : (

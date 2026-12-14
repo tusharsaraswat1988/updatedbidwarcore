@@ -44,6 +44,9 @@ export type PrizePlate = {
   line2: string;
 };
 
+/** Explicit OBS V2 sponsor presentation mode. Default/idle is "ticker". */
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade";
+
 export type PresentationContextState = {
   context: "auction" | "top5" | "team";
   selectedTeamId: number | null;
@@ -51,7 +54,14 @@ export type PresentationContextState = {
   revision: number;
   /** Present only while a prize plate is on air. Omitted when idle so older snapshots stay unchanged. */
   prize?: PrizePlate | null;
+  /** Present only when operator activates showcase/parade. Omitted when "ticker" so older snapshots stay unchanged. */
+  sponsorMode?: SponsorPresentationMode | null;
 };
+
+export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
+  if (value === "showcase" || value === "parade") return value;
+  return null;
+}
 
 export function readPrizePlate(value: unknown): PrizePlate | null {
   if (!value || typeof value !== "object") return null;
@@ -62,14 +72,16 @@ export function readPrizePlate(value: unknown): PrizePlate | null {
   return { line1, line2 };
 }
 
-/** Drop an idle prize so persisted JSON keeps the original three fields. */
+/** Drop an idle prize or ticker sponsorMode so persisted JSON keeps the original fields. */
 export function presentationRecord(state: PresentationContextState): PresentationContextState {
   const base: PresentationContextState = {
     context: state.context,
     selectedTeamId: state.selectedTeamId,
     revision: state.revision,
   };
-  return state.prize ? { ...base, prize: state.prize } : base;
+  const withPrize = state.prize ? { ...base, prize: state.prize } : base;
+  const activeSponsorMode = readSponsorPresentationMode(state.sponsorMode);
+  return activeSponsorMode ? { ...withPrize, sponsorMode: activeSponsorMode } : withPrize;
 }
 
 export const DEFAULT_PRESENTATION_CONTEXT_STATE: PresentationContextState = {
@@ -99,12 +111,14 @@ export function parsePersistedPresentationContext(raw: unknown): PresentationCon
   const selectedTeamId = typeof parsed.selectedTeamId === "number" ? parsed.selectedTeamId : null;
   const revision = readPresentationRevision(parsed.revision);
   const prize = readPrizePlate(parsed.prize);
+  const sponsorMode = readSponsorPresentationMode(parsed.sponsorMode);
   if (typeof parsed.context === "string") {
     return presentationRecord({
       context: parsed.context === "top5" || parsed.context === "team" ? parsed.context : "auction",
       selectedTeamId,
       revision,
       prize,
+      sponsorMode,
     });
   }
   const screen = typeof parsed.screen === "string" ? parsed.screen : undefined;
@@ -113,6 +127,7 @@ export function parsePersistedPresentationContext(raw: unknown): PresentationCon
     selectedTeamId,
     revision,
     prize,
+    sponsorMode,
   });
 }
 
@@ -130,6 +145,7 @@ export function presentationContextAfterLedOverlay(
       selectedTeamId: current.selectedTeamId,
       revision: current.revision + 1,
       prize: current.prize ?? null,
+      sponsorMode: current.sponsorMode ?? null,
     });
   }
   return current;

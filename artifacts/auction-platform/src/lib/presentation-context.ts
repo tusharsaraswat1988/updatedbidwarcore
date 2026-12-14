@@ -10,6 +10,9 @@ export type BroadcastCurrentContext =
   | "WAITING"
   | "SUMMARY";
 
+/** Explicit OBS V2 sponsor presentation mode. Normal/default state is "ticker". */
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade";
+
 /** Two-line prize plate. Present only while it is on the auction lower third. */
 export type PrizePlate = {
   line1: string;
@@ -22,7 +25,14 @@ export type PresentationContext = {
   /** Revision the operator must send back. Missing snapshots are revision 0. */
   revision?: number;
   prize?: PrizePlate | null;
+  /** Active sponsor presentation mode when activated by operator ("showcase" | "parade"). */
+  sponsorMode?: SponsorPresentationMode | null;
 };
+
+export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
+  if (value === "showcase" || value === "parade") return value;
+  return null;
+}
 
 function readPrizePlate(value: unknown): PrizePlate | null {
   if (!value || typeof value !== "object") return null;
@@ -57,12 +67,14 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
 
   const revision = readRevision(value.revision);
   const prize = readPrizePlate(value.prize);
+  const sponsorMode = readSponsorPresentationMode(value.sponsorMode);
   if (typeof value.context === "string" && PRESENTATION_KINDS.has(value.context as PresentationContextKind)) {
     return {
       context: value.context as PresentationContextKind,
       selectedTeamId: typeof value.selectedTeamId === "number" ? value.selectedTeamId : null,
       revision,
       ...(prize ? { prize } : {}),
+      ...(sponsorMode ? { sponsorMode } : {}),
     };
   }
 
@@ -75,6 +87,7 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
     context: legacyKind,
     selectedTeamId: typeof value.selectedTeamId === "number" ? value.selectedTeamId : null,
     revision,
+    ...(sponsorMode ? { sponsorMode } : {}),
   };
 }
 

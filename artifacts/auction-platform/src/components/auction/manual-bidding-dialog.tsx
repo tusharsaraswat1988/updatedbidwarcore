@@ -43,6 +43,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { IndianAmountHint } from "@/components/ui/indian-amount-hint";
 import {
   Tooltip,
   TooltipContent,
@@ -188,6 +189,7 @@ export function ManualBiddingDialog({
 
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [confirmOverrideLeader, setConfirmOverrideLeader] = useState(false);
+  const [customBidInput, setCustomBidInput] = useState("");
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionInput, setCorrectionInput] = useState("");
   const [correctionNote, setCorrectionNote] = useState("");
@@ -208,6 +210,7 @@ export function ManualBiddingDialog({
       pendingReqRef.current = null;
       setErrorBanner(null);
       setConfirmOverrideLeader(false);
+      setCustomBidInput("");
       setCorrectionOpen(false);
       setCorrectionInput("");
       setCorrectionNote("");
@@ -461,6 +464,27 @@ export function ManualBiddingDialog({
     } finally {
       inFlightRef.current = false;
     }
+  }
+
+  async function handleSubmitCustomBid() {
+    const parsed = parseInt(customBidInput.trim(), 10);
+    if (!Number.isFinite(parsed) || Number.isNaN(parsed)) {
+      setErrorBanner("Enter a valid whole-number amount.");
+      return;
+    }
+    const validation = validateManualFloorBid({
+      amount: parsed,
+      action: "bid",
+      basePrice,
+      currentBid: hasRecordedBid ? serverCurrentBid : 0,
+      hasRecordedBid,
+    });
+    if (!validation.ok) {
+      setErrorBanner(validation.error);
+      return;
+    }
+    await handleRecordManualBid(parsed);
+    setCustomBidInput("");
   }
 
   async function handleSubmitCorrection() {
@@ -731,6 +755,20 @@ export function ManualBiddingDialog({
     }
     onOpenChange(true);
   };
+
+  const customBidParsed = customBidInput.trim()
+    ? parseInt(customBidInput.trim(), 10)
+    : null;
+  const customBidPreview =
+    customBidParsed != null && !Number.isNaN(customBidParsed)
+      ? validateManualFloorBid({
+          amount: customBidParsed,
+          action: "bid",
+          basePrice,
+          currentBid: hasRecordedBid ? serverCurrentBid : 0,
+          hasRecordedBid,
+        })
+      : null;
 
   const correctionParsed = correctionInput.trim()
     ? parseInt(correctionInput.trim(), 10)
@@ -1026,8 +1064,72 @@ export function ManualBiddingDialog({
                       </div>
                     </div>
 
+                    {/* Always-visible Custom / Direct Amount Entry */}
+                    <div className="space-y-1.5 pt-2 border-t border-blue-200/80">
+                      <label
+                        htmlFor="manual-custom-bid-input"
+                        className="block text-[10px] font-bold uppercase tracking-wider text-blue-900"
+                      >
+                        Enter Custom Amount
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          id="manual-custom-bid-input"
+                          data-testid="manual-custom-bid-input"
+                          type="number"
+                          min={basePrice}
+                          disabled={
+                            isMutating ||
+                            controlsLocked ||
+                            isPaused ||
+                            manualStage !== "bidding"
+                          }
+                          placeholder={
+                            hasRecordedBid
+                              ? `e.g. ${Math.max(serverCurrentBid + ladder.currentIncrement, 200000)}`
+                              : `e.g. ${Math.max(basePrice, 200000)}`
+                          }
+                          value={customBidInput}
+                          onChange={(e) => setCustomBidInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void handleSubmitCustomBid();
+                            }
+                          }}
+                          className="h-9 flex-1 bg-white border-blue-300 font-mono text-sm font-bold text-slate-900"
+                        />
+                        <Button
+                          type="button"
+                          data-testid="record-custom-bid-btn"
+                          disabled={
+                            isMutating ||
+                            controlsLocked ||
+                            isPaused ||
+                            manualStage !== "bidding" ||
+                            !customBidInput.trim() ||
+                            (customBidPreview != null && !customBidPreview.ok)
+                          }
+                          onClick={() => void handleSubmitCustomBid()}
+                          className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shrink-0"
+                        >
+                          Set Bid
+                        </Button>
+                      </div>
+                      {customBidInput.trim() && (
+                        <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
+                          <IndianAmountHint value={customBidInput} />
+                          {customBidPreview && !customBidPreview.ok && (
+                            <span className="text-rose-600 font-medium truncate">
+                              {customBidPreview.error}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Fast Adjust + History */}
-                    <div className="space-y-2 pt-2.5 border-t border-blue-200/80">
+                    <div className="space-y-2 pt-2 border-t border-blue-200/80">
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
