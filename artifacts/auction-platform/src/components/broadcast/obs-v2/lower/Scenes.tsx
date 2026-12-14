@@ -647,6 +647,15 @@ export function Top5Scene({
 
 const TEAM_ROTATE_INTERVAL_MS = 4000;
 
+function getTeamNameFontSize(name: string): string {
+  const len = (name || "").trim().length;
+  if (len <= 14) return "40px";
+  if (len <= 18) return "34px";
+  if (len <= 22) return "29px";
+  if (len <= 26) return "25px";
+  return "22px";
+}
+
 export function TeamScene({
   model,
   teams = [],
@@ -691,23 +700,41 @@ export function TeamScene({
   const current = rotationList[activeIndex % rotationList.length] ?? { team: model.team, squad: model.squad };
   const { team, squad } = current;
 
+  const purseText = formatObsAmount(team.purseRemaining, auctionUnit, { compact: true });
+  const purseFontSize = purseText.length >= 10 ? "32px" : purseText.length >= 8 ? "36px" : "42px";
+
   return (
     <div key={team.teamId} className="bw-lt-row bw-lt-solid bw-team-row bw-scene-fade-in" data-scene="team">
-      <div className="bw-seg bw-seg-player bw-team-hero">
+      <div className="bw-seg bw-seg-player bw-team-hero" style={{ overflow: "hidden", paddingRight: "36px" }}>
         <div className="bw-team-crest">
           <Crest text={team.short} logoUrl={team.logoUrl} size={104} />
         </div>
-        <div className="bw-stack">
+        <div className="bw-stack" style={{ minWidth: 0, flex: 1, gap: "4px" }}>
           <span className="bw-kicker bw-cyan">
             SQUAD{rotationList.length > 1 ? ` · ${(activeIndex % rotationList.length) + 1}/${rotationList.length}` : ""}
           </span>
-          <strong className="bw-headline">{team.name}</strong>
+          <strong
+            className="bw-headline bw-team-name"
+            style={{
+              fontSize: getTeamNameFontSize(team.name),
+              whiteSpace: "normal",
+              lineHeight: 1.05,
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+            title={team.name}
+          >
+            {team.name}
+          </strong>
           <small className="bw-sub">
             {team.playersBought} bought · {team.slotsRemaining} slots left
           </small>
         </div>
       </div>
-      <div className="bw-seg bw-seg-grow bw-squad-row">
+      <div className="bw-seg bw-seg-grow bw-squad-row" style={{ paddingLeft: "36px" }}>
         {squad.slice(0, 6).map((p, i) => (
           <span key={`${p.name}-${i}`} className="bw-squad-chip bw-stagger" style={{ animationDelay: `${i * 40}ms` }}>
             <b>{p.name}</b>
@@ -717,9 +744,9 @@ export function TeamScene({
           </span>
         ))}
       </div>
-      <div className="bw-seg bw-stat bw-seg-purse">
+      <div className="bw-seg bw-stat bw-seg-purse" style={{ width: "300px", paddingLeft: "34px", paddingRight: "28px" }}>
         <span className="bw-kicker bw-gold">PURSE LEFT</span>
-        <strong>{formatObsAmount(team.purseRemaining, auctionUnit, { compact: true })}</strong>
+        <strong style={{ fontSize: purseFontSize, whiteSpace: "nowrap" }}>{purseText}</strong>
       </div>
     </div>
   );

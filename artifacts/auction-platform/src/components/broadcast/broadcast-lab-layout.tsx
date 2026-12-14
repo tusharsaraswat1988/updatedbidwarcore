@@ -163,7 +163,10 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
       isStaleFeed: props.isStaleFeed,
       feedState: props.feedState,
       secondsSinceLastActivity: props.secondsSinceLastActivity,
-      performanceMode: props.isObsMode || props.settings.obsPerformanceMode,
+      performanceMode:
+        props.settings.theme === "ipl-style"
+          ? false
+          : props.isObsMode || props.settings.obsPerformanceMode,
       showTicker: props.sponsorLogos.length > 0,
       tournamentId: props.tournamentId,
       features: props.features,
@@ -184,6 +187,7 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
     props.secondsSinceLastActivity,
     props.isObsMode,
     props.settings.obsPerformanceMode,
+    props.settings.theme,
   ]);
 
   return (

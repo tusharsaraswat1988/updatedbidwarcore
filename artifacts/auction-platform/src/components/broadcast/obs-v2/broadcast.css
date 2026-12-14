@@ -1453,10 +1453,48 @@ body:has(.bw-stage) {
   box-shadow: var(--bw-glow-gold);
 }
 
-/* Scene: AUCTION */
+/* Scene: AUCTION — slanted parallelogram center panel matching -16deg divider lines */
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid .bw-seg-player {
+  padding-right: 44px;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid .bw-seg-lead {
+  padding-left: 44px;
+}
 .bw-stage[data-obs-theme="ipl-style"] .bw-seg-bid {
   background: rgba(7, 6, 31, 0.72);
   box-shadow: inset 0 2px 12px rgba(2, 1, 16, 0.65);
+  clip-path: polygon(46px 0, 100% 0, calc(100% - 46px) 100%, 0 100%);
+  margin: 0 -22px;
+  padding: 0 56px;
+  z-index: 2;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid .bw-seg-bid::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, transparent 4%, var(--bw-orange) 22%, var(--bw-cyan) 78%, transparent 96%);
+  transform: skewX(-16deg);
+  pointer-events: none;
+  z-index: 3;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid .bw-seg-bid::after {
+  content: "";
+  position: absolute;
+  left: auto;
+  right: 22px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, transparent 4%, var(--bw-orange) 22%, var(--bw-cyan) 78%, transparent 96%);
+  transform: skewX(-16deg);
+  pointer-events: none;
+  z-index: 3;
+}
+.bw-stage[data-obs-theme="ipl-style"] .bw-lt-solid .bw-seg-bid + .bw-seg::before {
+  display: none;
 }
 .bw-stage[data-obs-theme="ipl-style"] .bw-bid,
 .bw-stage[data-obs-theme="ipl-style"] .bw-stat strong,
