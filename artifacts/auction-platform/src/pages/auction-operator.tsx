@@ -734,6 +734,9 @@ export default function AuctionOperator() {
                     selectedTeamId: currentPresentation.selectedTeamId,
                     revision: (currentPresentation.revision ?? 0) + 1,
                     ...(currentPresentation.prize ? { prize: currentPresentation.prize } : {}),
+                    ...(currentPresentation.sponsorMode
+                      ? { sponsorMode: currentPresentation.sponsorMode }
+                      : {}),
                   },
                 }
               : {}),
@@ -2782,6 +2785,7 @@ export default function AuctionOperator() {
             tournamentId={tournamentId}
             revision={presentationContext.revision ?? 0}
             prize={presentationContext.prize ?? null}
+            sponsorMode={presentationContext.sponsorMode ?? null}
             prizePlates={prizePlates}
             disabled={operatorReadOnly}
             layout="bar"
@@ -3264,6 +3268,7 @@ export default function AuctionOperator() {
                 tournamentId={tournamentId}
                 revision={presentationContext.revision ?? 0}
                 prize={presentationContext.prize ?? null}
+                sponsorMode={presentationContext.sponsorMode ?? null}
                 prizePlates={prizePlates}
                 disabled={operatorReadOnly}
                 layout="panel"
