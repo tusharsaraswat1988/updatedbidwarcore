@@ -503,7 +503,7 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
           .nullable()
           .optional(),
         obsTheme: z
-          .enum(["premium-dark", "gold", "crimson"])
+          .enum(["premium-dark", "gold", "crimson", "ipl-style"])
           .nullable()
           .optional(),
     }).optional(),

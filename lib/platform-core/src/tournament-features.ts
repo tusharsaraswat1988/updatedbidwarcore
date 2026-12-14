@@ -75,7 +75,7 @@ export interface TournamentFeatures {
    * Independent OBS Broadcast Theme (applies only to OBS outputs).
    * Independent from `ledTheme`.
    */
-  obsTheme?: "premium-dark" | "gold" | "crimson" | null;
+  obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style" | null;
 }
 
 export type LedDesignSystemId = NonNullable<TournamentFeatures["ledDesignSystem"]>;
@@ -99,6 +99,7 @@ const VALID_OBS_THEMES = new Set<ObsThemeFeatureId>([
   "premium-dark",
   "gold",
   "crimson",
+  "ipl-style",
 ]);
 
 /** Canonical defaults when a tournament has no features_json row yet. */
