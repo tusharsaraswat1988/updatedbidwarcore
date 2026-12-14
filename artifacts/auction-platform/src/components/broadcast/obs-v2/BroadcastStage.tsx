@@ -144,6 +144,25 @@ function BroadcastStageInner({
   const hideTickerForSponsorMode = isIpl ? !sponsorZones.footerTicker : false;
   const showFloatingRightSponsor = isIpl ? sponsorZones.floatingRightCard : true;
   const showLeftLiveSponsor = isIpl && auction && sponsorZones.leftLiveSponsorCard;
+  const lastOutcomeRef = React.useRef<{
+    kind: "SOLD" | "UNSOLD" | "DEFERRED";
+    playerName: string;
+    photoUrl?: string;
+    amount?: number | null;
+    teamName?: string;
+  } | null>(null);
+
+  if (iplEvent) {
+    lastOutcomeRef.current = {
+      kind: iplEvent.kind,
+      playerName: iplEvent.playerName,
+      photoUrl: iplEvent.playerPhotoUrl,
+      amount: iplEvent.amount,
+      teamName: iplEvent.teamName,
+    };
+  } else if (frame.scene === "AUCTION") {
+    lastOutcomeRef.current = null;
+  }
 
   return (
     <div
@@ -209,7 +228,11 @@ function BroadcastStageInner({
               {showPrize && prizePlate ? (
                 <PrizePlate line1={prizePlate.line1} line2={prizePlate.line2} />
               ) : (
-                <SceneSwitch frame={frame} skipSoldBanner={isIpl} />
+                <SceneSwitch
+                  frame={frame}
+                  skipSoldBanner={isIpl}
+                  lastOutcome={lastOutcomeRef.current}
+                />
               )}
             </motion.div>
           </AnimatePresence>
@@ -252,15 +275,29 @@ function BroadcastStageInner({
 function SceneSwitch({
   frame,
   skipSoldBanner = false,
+  lastOutcome = null,
 }: {
   frame: BroadcastFrame;
   skipSoldBanner?: boolean;
+  lastOutcome?: {
+    kind: "SOLD" | "UNSOLD" | "DEFERRED";
+    playerName: string;
+    photoUrl?: string;
+    amount?: number | null;
+    teamName?: string;
+  } | null;
 }) {
   switch (frame.scene) {
     case "CRICKET":
       return <CricketScorebar model={frame.model} />;
     case "WAITING":
-      return <WaitingScene model={frame.model} />;
+      return (
+        <WaitingScene
+          model={frame.model}
+          lastOutcome={lastOutcome}
+          auctionUnit={frame.settings?.auctionUnit ?? "rupee"}
+        />
+      );
     case "AUCTION":
       return (
         <AuctionScene

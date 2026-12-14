@@ -16,7 +16,128 @@ import type {
 import { formatObsAmount, formatObsFullAmount, type ObsAuctionUnit } from "../format";
 import { Avatar, Crest } from "../primitives";
 
-export function WaitingScene({ model }: { model: WaitingSceneModel }) {
+export interface SubtleOutcomeInfo {
+  kind: "SOLD" | "UNSOLD" | "DEFERRED";
+  playerName: string;
+  photoUrl?: string;
+  amount?: number | null;
+  teamName?: string;
+}
+
+function SubtleLastOutcome({
+  outcome,
+  auctionUnit = "rupee",
+}: {
+  outcome: SubtleOutcomeInfo;
+  auctionUnit?: ObsAuctionUnit;
+}) {
+  const accentColor =
+    outcome.kind === "SOLD"
+      ? "var(--bw-gold)"
+      : outcome.kind === "DEFERRED"
+        ? "#fb923c"
+        : "rgba(203, 213, 225, 0.72)";
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "14px",
+        minWidth: 0,
+        maxWidth: "560px",
+        paddingLeft: "28px",
+        paddingRight: "20px",
+        opacity: 0.88,
+      }}
+      data-subtle-last-outcome={outcome.kind}
+    >
+      <div style={{ flexShrink: 0, opacity: 0.9 }}>
+        <Avatar name={outcome.playerName} photoUrl={outcome.photoUrl} size={52} />
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          minWidth: 0,
+          gap: "2px",
+          lineHeight: 1.15,
+        }}
+      >
+        <span
+          style={{
+            fontSize: "20px",
+            fontWeight: 700,
+            color: "rgba(248, 250, 252, 0.92)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            letterSpacing: "0.02em",
+          }}
+          title={outcome.playerName}
+        >
+          {outcome.playerName}
+        </span>
+        <span
+          style={{
+            fontSize: "15px",
+            fontWeight: 600,
+            color: "rgba(203, 213, 225, 0.8)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            textTransform: "none",
+            letterSpacing: "0.01em",
+          }}
+        >
+          {outcome.kind === "SOLD" ? (
+            <>
+              <span style={{ color: accentColor, fontWeight: 700 }}>Sold</span>
+              {outcome.amount != null && outcome.amount > 0
+                ? ` at ${formatObsFullAmount(outcome.amount, auctionUnit)}`
+                : ""}
+              {outcome.teamName ? ` to ${outcome.teamName}` : ""}
+            </>
+          ) : outcome.kind === "DEFERRED" ? (
+            <span style={{ color: accentColor, fontWeight: 700 }}>was deferred</span>
+          ) : (
+            <span style={{ color: accentColor, fontWeight: 700 }}>was unsold</span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function WaitingScene({
+  model,
+  lastOutcome,
+  auctionUnit = "rupee",
+}: {
+  model: WaitingSceneModel;
+  lastOutcome?: SubtleOutcomeInfo | null;
+  auctionUnit?: ObsAuctionUnit;
+}) {
+  if (lastOutcome) {
+    return (
+      <div className="bw-lt-row bw-lt-solid bw-scene-fade-in">
+        <div
+          className="bw-seg bw-seg-grow"
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px" }}
+        >
+          <SubtleLastOutcome outcome={lastOutcome} auctionUnit={auctionUnit} />
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", marginRight: "auto", marginLeft: "auto" }}>
+            <span className="bw-pulse-dot" />
+            <div className="bw-stack">
+              <span className="bw-kicker">STANDBY</span>
+              <strong className="bw-headline">{model.headline}</strong>
+              {model.subline && <small className="bw-sub">{model.subline}</small>}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bw-lt-row bw-lt-solid">
       <div className="bw-seg bw-seg-grow bw-center">
@@ -390,14 +511,38 @@ export function SoldScene({
   return (
     <div className="bw-lt-row bw-lt-solid">
       {showWaiting ? (
-        <div key="waiting-after-sold" className="bw-seg bw-seg-grow bw-center bw-scene-fade-in">
-          <span className="bw-pulse-dot" />
-          <div className="bw-stack" style={{ gap: "2px" }}>
-            <span className="bw-kicker bw-cyan">UP NEXT</span>
-            <strong className="bw-headline" style={{ fontSize: "40px", letterSpacing: "0.04em" }}>
-              WAITING FOR THE NEXT PLAYER
-            </strong>
+        <div
+          key="waiting-after-sold"
+          className="bw-seg bw-seg-grow bw-scene-fade-in"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+            alignItems: "center",
+            gap: "18px",
+            paddingLeft: "0",
+            paddingRight: "28px",
+          }}
+        >
+          <SubtleLastOutcome
+            outcome={{
+              kind: "SOLD",
+              playerName: model.player.name,
+              photoUrl: model.player.photoUrl,
+              amount: model.soldPrice,
+              teamName: model.team.name,
+            }}
+            auctionUnit={auctionUnit}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", whiteSpace: "nowrap" }}>
+            <span className="bw-pulse-dot" />
+            <div className="bw-stack" style={{ gap: "2px" }}>
+              <span className="bw-kicker bw-cyan">UP NEXT</span>
+              <strong className="bw-headline" style={{ fontSize: "38px", letterSpacing: "0.04em" }}>
+                WAITING FOR THE NEXT PLAYER
+              </strong>
+            </div>
           </div>
+          <div />
         </div>
       ) : (
         <>
@@ -520,14 +665,35 @@ export function UnsoldScene({
   if (showWaiting) {
     return (
       <div key="waiting-after-unsold" className="bw-lt-row bw-lt-solid bw-scene-fade-in">
-        <div className="bw-seg bw-seg-grow bw-center">
-          <span className="bw-pulse-dot" />
-          <div className="bw-stack" style={{ gap: "2px" }}>
-            <span className="bw-kicker bw-cyan">UP NEXT</span>
-            <strong className="bw-headline" style={{ fontSize: "40px", letterSpacing: "0.04em" }}>
-              WAITING FOR THE NEXT PLAYER
-            </strong>
+        <div
+          className="bw-seg bw-seg-grow"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+            alignItems: "center",
+            gap: "18px",
+            paddingLeft: "0",
+            paddingRight: "28px",
+          }}
+        >
+          <SubtleLastOutcome
+            outcome={{
+              kind: "UNSOLD",
+              playerName: model.player.name,
+              photoUrl: model.player.photoUrl,
+            }}
+            auctionUnit={auctionUnit}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", whiteSpace: "nowrap" }}>
+            <span className="bw-pulse-dot" />
+            <div className="bw-stack" style={{ gap: "2px" }}>
+              <span className="bw-kicker bw-cyan">UP NEXT</span>
+              <strong className="bw-headline" style={{ fontSize: "38px", letterSpacing: "0.04em" }}>
+                WAITING FOR THE NEXT PLAYER
+              </strong>
+            </div>
           </div>
+          <div />
         </div>
         {teams.length > 0 && (
           <div className="bw-seg bw-seg-lead">
