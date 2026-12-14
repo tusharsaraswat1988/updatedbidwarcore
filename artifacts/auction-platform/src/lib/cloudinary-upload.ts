@@ -37,3 +37,13 @@ export async function uploadMediaFile(
   const res = await fetch("/api/upload/media", { method: "POST", credentials: "include", body: formData });
   return parseUploadResponse(res);
 }
+
+export async function uploadRegistrationPhotoFile(
+  file: File | Blob,
+  filename = "photo.png",
+): Promise<CloudinaryImageUpload> {
+  const formData = new FormData();
+  formData.append("file", file, filename);
+  const res = await fetch("/api/upload/registration-photo", { method: "POST", body: formData });
+  return parseUploadResponse(res);
+}

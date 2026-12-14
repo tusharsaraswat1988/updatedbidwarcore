@@ -13,8 +13,14 @@ export function configureSharpMemory(): void {
 export async function sharpToBuffer(
   input: sharp.SharpInput,
   transform: (pipeline: Sharp) => Sharp,
+  options?: { limitInputPixels?: number | boolean },
 ): Promise<Buffer> {
-  const pipeline = sharp(input, { failOn: "none" });
+  const pipeline = sharp(input, {
+    failOn: "none",
+    ...(options?.limitInputPixels !== undefined
+      ? { limitInputPixels: options.limitInputPixels }
+      : {}),
+  });
   try {
     return await transform(pipeline).toBuffer();
   } finally {
@@ -22,8 +28,16 @@ export async function sharpToBuffer(
   }
 }
 
-export async function sharpMetadata(input: sharp.SharpInput): Promise<sharp.Metadata> {
-  const pipeline = sharp(input, { failOn: "none" });
+export async function sharpMetadata(
+  input: sharp.SharpInput,
+  options?: { limitInputPixels?: number | boolean },
+): Promise<sharp.Metadata> {
+  const pipeline = sharp(input, {
+    failOn: "none",
+    ...(options?.limitInputPixels !== undefined
+      ? { limitInputPixels: options.limitInputPixels }
+      : {}),
+  });
   try {
     return await pipeline.metadata();
   } finally {

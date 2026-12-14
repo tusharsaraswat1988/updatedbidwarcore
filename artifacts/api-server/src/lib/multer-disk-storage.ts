@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { readFile, unlink } from "node:fs/promises";
+import { open, readFile, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import multer from "multer";
@@ -28,6 +28,26 @@ export function createDiskMulter(options: {
     limits: options.limits,
     fileFilter: options.fileFilter,
   });
+}
+
+export async function readUploadedHeader(
+  file: Express.Multer.File,
+  maxBytes = 64,
+): Promise<Buffer> {
+  if (file.path) {
+    const fh = await open(file.path, "r");
+    try {
+      const buf = Buffer.allocUnsafe(maxBytes);
+      const { bytesRead } = await fh.read(buf, 0, maxBytes, 0);
+      return buf.subarray(0, bytesRead);
+    } finally {
+      await fh.close();
+    }
+  }
+  if (file.buffer?.length) {
+    return file.buffer.subarray(0, maxBytes);
+  }
+  return Buffer.alloc(0);
 }
 
 export async function readUploadedFile(file: Express.Multer.File): Promise<Buffer> {

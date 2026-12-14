@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import type { Request, Response } from "express";
 import { logger } from "./logger";
 
@@ -327,19 +327,54 @@ export const identityReportLimiter = rateLimit({
   },
 });
 
+function normalizedIpKey(req: Request): string {
+  return ipKeyGenerator(req.ip ?? "unknown");
+}
+
+function uploadOrganizerIds(req: Request): string[] {
+  const org = req.jwtUser?.organizer;
+  if (!org || typeof org !== "object" || Array.isArray(org)) return [];
+  return Object.entries(org)
+    .filter(([k, v]) => /^\d+$/.test(k) && v === true)
+    .map(([k]) => k)
+    .sort();
+}
+
+function hasStandaloneTournamentOrganizer(req: Request): boolean {
+  return !req.jwtUser?.organizerAccountId && uploadOrganizerIds(req).length > 0;
+}
+
 /**
  * Tier 3 — Upload endpoints: two-layer rate limiting.
  *
- * Layer 1: Per-IP limit applied to EVERY upload request (authenticated or not).
- * Layer 2: Per-account limit applied only to authenticated requests.
+ * Layer 1: Per-IP safety cap applied to EVERY upload request.
+ *   Dynamic ceiling so admins (500), organizer accounts (150), and standalone
+ *   tournament-password organizers (50) are not inadvertently capped by the
+ *   anonymous/unscoped IP threshold (20).
+ * Layer 2: Per-account / per-principal limit applied to authenticated callers
+ *   (admin, organizer account, and standalone tournament-password organizer).
  *
  * Both limiters run independently; if either limit is exceeded, the request
  * is rejected with 429.
+ *
+ * Note: Uses express-rate-limit's default in-memory store. In multi-instance
+ * production deployments, limits are enforced per process rather than globally.
  */
 export const uploadLimiterIP = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: Number(process.env.RATE_LIMIT_UPLOAD_IP_MAX ?? 20),
-  keyGenerator: (req) => `ip:${req.ip ?? "unknown"}`,
+  limit: (req) => {
+    if (req.jwtUser?.isAdmin) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_ADMIN_MAX ?? 500);
+    }
+    if (req.jwtUser?.organizerAccountId) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_ORGANIZER_IP_MAX ?? 150);
+    }
+    if (hasStandaloneTournamentOrganizer(req)) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_TOURNEY_IP_MAX ?? 50);
+    }
+    return Number(process.env.RATE_LIMIT_UPLOAD_IP_MAX ?? 20);
+  },
+  keyGenerator: (req) => `ip:${normalizedIpKey(req)}`,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   skip: () => disabled,
@@ -353,21 +388,52 @@ export const uploadLimiterIP = rateLimit({
 export const uploadLimiterAccount = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: (req) => {
-    if (req.jwtUser?.isAdmin) return Number(process.env.RATE_LIMIT_UPLOAD_ADMIN_MAX ?? 500);
-    if (req.jwtUser?.organizerAccountId) return Number(process.env.RATE_LIMIT_UPLOAD_ORGANIZER_MAX ?? 100);
-    return Number(process.env.RATE_LIMIT_UPLOAD_PUBLIC_MAX ?? 10);
+    if (req.jwtUser?.isAdmin) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_ADMIN_MAX ?? 500);
+    }
+    if (req.jwtUser?.organizerAccountId) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_ORGANIZER_MAX ?? 100);
+    }
+    if (hasStandaloneTournamentOrganizer(req)) {
+      return Number(process.env.RATE_LIMIT_UPLOAD_TOURNEY_MAX ?? 50);
+    }
+    return Number(process.env.RATE_LIMIT_UPLOAD_IP_MAX ?? 20);
   },
   keyGenerator: (req) => {
     if (req.jwtUser?.organizerAccountId) return `acc:${req.jwtUser.organizerAccountId}`;
-    if (req.jwtUser?.isAdmin) return `admin:${req.ip}`;
-    return `ip:${req.ip ?? "unknown"}`;
+    if (req.jwtUser?.isAdmin) return `admin:${normalizedIpKey(req)}`;
+    const tourneyIds = uploadOrganizerIds(req);
+    if (tourneyIds.length > 0) return `tourney:${tourneyIds.join(",")}`;
+    return `ip:${normalizedIpKey(req)}`;
   },
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  skip: (req) => disabled || (!req.jwtUser?.organizerAccountId && !req.jwtUser?.isAdmin),
+  skip: (req) =>
+    disabled ||
+    (!req.jwtUser?.organizerAccountId &&
+      !req.jwtUser?.isAdmin &&
+      !hasStandaloneTournamentOrganizer(req)),
   message: { error: "Too many upload requests from this account, please try again later." },
   handler(req, res, next, options) {
     onLimitReached(req, res, "upload-account");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+/**
+ * Tier 3 — Public registration photo uploads: IP-based limiting only.
+ * Public endpoint (no auth), so IP-based limiting is the primary rate control.
+ */
+export const registrationPhotoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: () => Number(process.env.RATE_LIMIT_UPLOAD_PLAYER_PHOTO_MAX ?? 10),
+  keyGenerator: (req) => `ip:${normalizedIpKey(req)}`,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many photo upload requests, please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "registration-photo");
     res.status(options.statusCode).json(options.message);
   },
 });
@@ -378,8 +444,8 @@ export const uploadLimiterAccount = rateLimit({
  */
 export const registrationReceiptLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: Number(process.env.RATE_LIMIT_UPLOAD_RECEIPT_MAX ?? 5),
-  keyGenerator: (req) => `ip:${req.ip ?? "unknown"}`,
+  limit: () => Number(process.env.RATE_LIMIT_UPLOAD_RECEIPT_MAX ?? 5),
+  keyGenerator: (req) => `ip:${normalizedIpKey(req)}`,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   skip: () => disabled,

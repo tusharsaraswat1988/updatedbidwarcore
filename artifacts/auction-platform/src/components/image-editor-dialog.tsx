@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import type { CloudinaryImageUpload } from "@/lib/cloudinary-upload";
-import { uploadImageFile } from "@/lib/cloudinary-upload";
+import { uploadImageFile, uploadRegistrationPhotoFile } from "@/lib/cloudinary-upload";
 import Cropper, { type Area } from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";
 import imageCompression from "browser-image-compression";
@@ -27,6 +27,8 @@ type Props = {
   /** Max upload size in MB after compression (default 0.4). */
   exportMaxSizeMB?: number;
   exportHint?: string;
+  /** Upload endpoint mode. Public registration pages must opt into "registration-photo". */
+  uploadMode?: "authenticated" | "registration-photo";
 };
 
 // Crop a source image (URL or data URL) to the given pixel area, optionally
@@ -108,6 +110,7 @@ export function ImageEditorDialog({
   exportMaxWidthOrHeight = 800,
   exportMaxSizeMB = 0.4,
   exportHint,
+  uploadMode = "authenticated",
 }: Props) {
   // Image source loaded into the cropper. Either an object URL from a chosen
   // file, the original initialUrl, or a data URL produced by an effect.
@@ -262,7 +265,10 @@ export function ImageEditorDialog({
       );
       // 3. Upload via API → Cloudinary. The server returns a secure HTTPS URL.
       setProcessing("Uploading to cloud storage...");
-      const uploaded = await uploadImageFile(compressed, "image.png");
+      const uploaded =
+        uploadMode === "registration-photo"
+          ? await uploadRegistrationPhotoFile(compressed, "image.png")
+          : await uploadImageFile(compressed, "image.png");
       onSave(uploaded);
       onClose();
     } catch (e) {

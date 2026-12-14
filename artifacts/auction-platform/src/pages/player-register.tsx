@@ -2254,6 +2254,7 @@ export default function PlayerRegister() {
                     exportMaxWidthOrHeight={PLAYER_PHOTO_WIDTH}
                     exportMaxSizeMB={PLAYER_PHOTO_EXPORT_MAX_MB}
                     exportHint="Higher resolution for sharp LED display — use a clear, well-lit photo."
+                    uploadMode="registration-photo"
                     onSave={upload => {
                       f("photoUrl", upload.url);
                       f("photoPublicId", upload.publicId);
