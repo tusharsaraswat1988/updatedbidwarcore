@@ -10,10 +10,31 @@ const TIER_ORDER: Record<SponsorLogo["tier"], number> = {
   live_streaming: 3,
 };
 
+/**
+ * Remove duplicate sponsor entries so Showcase/Parade never show the same
+ * sponsor twice on the same page unless they represent genuinely distinct records.
+ */
+export function deduplicateSponsors(sponsors: SponsorLogo[]): SponsorLogo[] {
+  const seen = new Set<string>();
+  const result: SponsorLogo[] = [];
+  for (const s of sponsors) {
+    if (!s?.name?.trim() && !s?.logoUrl?.trim()) continue;
+    const key = [
+      s.id?.trim().toLowerCase() || "",
+      s.tier,
+      (s.name || "").trim().toLowerCase(),
+      (s.logoUrl || "").trim().toLowerCase(),
+    ].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(s);
+  }
+  return result;
+}
+
 export function orderSponsorsForPresentation(sponsors: SponsorLogo[]): SponsorLogo[] {
   if (!sponsors || sponsors.length === 0) return [];
-  return sponsors
-    .filter((s) => Boolean(s?.name?.trim() || s?.logoUrl?.trim()))
+  return deduplicateSponsors(sponsors)
     .map((sponsor, originalIndex) => ({ sponsor, originalIndex }))
     .sort((a, b) => {
       const rankDiff = (TIER_ORDER[a.sponsor.tier] ?? 9) - (TIER_ORDER[b.sponsor.tier] ?? 9);

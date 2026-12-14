@@ -44,6 +44,8 @@ import type { SponsorPresentationMode } from "@/lib/presentation-context";
 import type { IplAuctionEventPayload } from "./ipl-event-queue";
 import { IplEventGraphic } from "./overlay/IplEventGraphic";
 import { IplSponsorPresentationOverlay } from "./overlay/IplSponsorPresentation";
+import { IplLiveStreamingSponsorCard } from "./overlay/IplLiveStreamingSponsorCard";
+import { resolveSponsorZoneVisibility } from "./overlay/sponsor-zone-controller";
 
 export interface BroadcastStageProps {
   frame?: BroadcastFrame;
@@ -131,11 +133,17 @@ function BroadcastStageInner({
   const auction = frame.scene !== "CRICKET";
   const showPrize = auction && Boolean(prizePlate?.line1 && prizePlate?.line2);
   const isIpl = obsTheme === "ipl-style";
-  const showIplSponsorPresentation =
-    isIpl && auction && (sponsorMode === "showcase" || sponsorMode === "parade");
-  const showIplEvent = isIpl && auction && !showPrize && Boolean(iplEvent);
-  const hideTickerForSponsorMode = showIplSponsorPresentation;
   const { liveStreamingPartners, title, associates } = splitBroadcastSponsors(frame.sponsors);
+  const sponsorZones = resolveSponsorZoneVisibility(sponsorMode, {
+    showTicker: true,
+    hasLiveStreamingSponsors: liveStreamingPartners.length > 0,
+  });
+  const showIplSponsorPresentation =
+    isIpl && auction && (sponsorZones.expandedShowcase || sponsorZones.expandedParade);
+  const showIplEvent = isIpl && auction && !showPrize && Boolean(iplEvent);
+  const hideTickerForSponsorMode = isIpl ? !sponsorZones.footerTicker : false;
+  const showFloatingRightSponsor = isIpl ? sponsorZones.floatingRightCard : true;
+  const showLeftLiveSponsor = isIpl && auction && sponsorZones.leftLiveSponsorCard;
 
   return (
     <div
@@ -144,6 +152,7 @@ function BroadcastStageInner({
       data-broadcast-scene={frame.scene}
       data-obs-theme={obsTheme}
       data-sponsor-mode={isIpl ? sponsorMode : undefined}
+      data-sponsor-state={isIpl ? sponsorZones.state : undefined}
     >
       <HeaderFrame className={auction ? "bw-header-zones" : undefined}>
         <HeaderEnergy />
@@ -168,7 +177,14 @@ function BroadcastStageInner({
               frame.scene === "AUCTION" ? (frame.model.manualBiddingStage ?? null) : null
             }
           />
-          <AuctionSponsorFade sponsors={frame.sponsors} />
+          {showFloatingRightSponsor ? <AuctionSponsorFade sponsors={frame.sponsors} /> : null}
+          {showLeftLiveSponsor ? (
+            <IplLiveStreamingSponsorCard
+              sponsors={liveStreamingPartners}
+              active={sponsorZones.leftLiveSponsorCard}
+              performanceMode={frame.settings.performanceMode}
+            />
+          ) : null}
         </>
       ) : (
         <LiveStreamingPartnerBug

@@ -36,7 +36,7 @@ export function computeTournamentNameTier(fullName: string): {
   marquee: boolean;
 } {
   const len = fullName.trim().length;
-  if (len > 44) return { tier: "xxl", marquee: true };
+  if (len > 44) return { tier: "xxl", marquee: false };
   if (len > 32) return { tier: "xl", marquee: false };
   if (len > 20) return { tier: "lg", marquee: false };
   return { tier: "md", marquee: false };
@@ -44,16 +44,7 @@ export function computeTournamentNameTier(fullName: string): {
 
 export function TournamentBrand({ branding }: { branding: BroadcastBranding }) {
   const fullName = `${branding.tournamentName || ""} ${branding.tournamentAccent || ""}`.trim();
-  const { tier, marquee } = computeTournamentNameTier(fullName);
-
-  const titleContent = (
-    <>
-      <span className="bw-tn-main">{branding.tournamentName}</span>
-      {branding.tournamentAccent && (
-        <span className="bw-tn-accent">{branding.tournamentAccent}</span>
-      )}
-    </>
-  );
+  const { tier } = computeTournamentNameTier(fullName);
 
   return (
     <div className="bw-tournament">
@@ -61,19 +52,13 @@ export function TournamentBrand({ branding }: { branding: BroadcastBranding }) {
       <div
         className="bw-tournament-name"
         data-long={tier}
-        data-marquee={marquee ? "true" : "false"}
+        data-marquee="false"
         title={fullName}
       >
         <div className="bw-tournament-title-row">
-          {marquee ? (
-            <div className="bw-tournament-marquee-track">
-              <span className="bw-tournament-marquee-seg">{titleContent}</span>
-              <span className="bw-tournament-marquee-seg" aria-hidden="true">
-                {titleContent}
-              </span>
-            </div>
-          ) : (
-            titleContent
+          <span className="bw-tn-main">{branding.tournamentName}</span>
+          {branding.tournamentAccent && (
+            <span className="bw-tn-accent">{branding.tournamentAccent}</span>
           )}
         </div>
         {branding.venue && (

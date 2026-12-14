@@ -319,21 +319,24 @@ describe("IPL Style OBS V2 — Phase 4", () => {
         ),
       );
 
-    it("hides bottom patti ticker during IPL showcase/parade and restores it in ticker mode", () => {
+    it("hides bottom patti ticker AND floating sponsor fade pill during IPL showcase/parade and restores both in ticker mode", () => {
       const frame = makeFrame("AUCTION");
 
       const tickerHtml = renderStage({ frame, obsTheme: "ipl-style", sponsorMode: "ticker" });
       expect(tickerHtml).toContain('data-sponsor-mode="ticker"');
       expect(tickerHtml).toContain("data-auction-patti");
+      expect(tickerHtml).toContain("data-sponsor-fade");
 
       const showcaseHtml = renderStage({ frame, obsTheme: "ipl-style", sponsorMode: "showcase" });
       expect(showcaseHtml).toContain('data-sponsor-mode="showcase"');
       expect(showcaseHtml).not.toContain("data-auction-patti");
+      expect(showcaseHtml).not.toContain("data-sponsor-fade");
       expect(showcaseHtml).toContain("bw-ipl-sponsor-showcase");
 
       const paradeHtml = renderStage({ frame, obsTheme: "ipl-style", sponsorMode: "parade" });
       expect(paradeHtml).toContain('data-sponsor-mode="parade"');
       expect(paradeHtml).not.toContain("data-auction-patti");
+      expect(paradeHtml).not.toContain("data-sponsor-fade");
       expect(paradeHtml).toContain("bw-ipl-sponsor-parade");
     });
 
@@ -356,12 +359,13 @@ describe("IPL Style OBS V2 — Phase 4", () => {
         expect(html).not.toContain("bw-ipl-sponsor-showcase");
         expect(html).not.toContain("bw-ipl-event");
         expect(html).toContain("data-auction-patti");
+        expect(html).toContain("data-sponsor-fade");
       }
     });
   });
 
-  describe("Header long tournament name handling", () => {
-    it("scales short, medium, long, and enables marquee only for very long names", () => {
+  describe("Header long tournament name handling & deduplication", () => {
+    it("scales short, medium, long, and xxl names without duplicating tournament branding", () => {
       expect(computeTournamentNameTier("BPL 2026")).toEqual({ tier: "md", marquee: false });
       expect(computeTournamentNameTier("Delhi Premier Cricket League")).toEqual({
         tier: "lg",
@@ -372,36 +376,74 @@ describe("IPL Style OBS V2 — Phase 4", () => {
         marquee: false,
       });
       expect(
-        computeTournamentNameTier("International All India Super Corporate Cricket Championship League 2026"),
+        computeTournamentNameTier("RAJEEV STORES PRESENTS VYAPARI NETWORK CRICKET LEAGUE 4.0"),
       ).toEqual({
         tier: "xxl",
-        marquee: true,
+        marquee: false,
       });
 
-      const marqueeHtml = renderToStaticMarkup(
+      const longHtml = renderToStaticMarkup(
         createElement(TournamentBrand, {
           branding: {
-            tournamentName: "INTERNATIONAL",
-            tournamentAccent: "ALL INDIA SUPER CORPORATE CRICKET CHAMPIONSHIP LEAGUE 2026",
-            tournamentShort: "IAIC",
+            tournamentName: "RAJEEV",
+            tournamentAccent: "STORES PRESENTS VYAPARI NETWORK CRICKET LEAGUE 4.0",
+            tournamentShort: "RSVN",
           },
         }),
       );
-      expect(marqueeHtml).toContain('data-marquee="true"');
-      expect(marqueeHtml).toContain("bw-tournament-marquee-track");
+      expect(longHtml).toContain('data-long="xxl"');
+      expect(longHtml).toContain('data-marquee="false"');
+      expect(longHtml).not.toContain("bw-tournament-marquee-track");
+      // Strictly one visible occurrence of "RAJEEV" inside the title row (title attribute excluded)
+      const titleRowMatch = longHtml.match(/class="bw-tournament-title-row"[^>]*>([\s\S]*?)<\/div>/);
+      expect(titleRowMatch?.[1].match(/RAJEEV/g)?.length).toBe(1);
+    });
+  });
+
+  describe("TEAM large crest & TOP5 player/team images", () => {
+    const renderStage = (props: Parameters<typeof BroadcastStage>[0]) =>
+      renderToStaticMarkup(
+        createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          createElement(BroadcastStage, props),
+        ),
+      );
+
+    it("renders TEAM scene with large crest container and TOP5 with avatar + team crest fallbacks", () => {
+      const teamFrame = makeFrame("TEAM");
+      const teamHtml = renderStage({ frame: teamFrame, obsTheme: "ipl-style" });
+      expect(teamHtml).toContain('data-scene="team"');
+      expect(teamHtml).toContain("bw-team-crest");
+      expect(teamHtml).toContain("bw-crest");
+
+      const top5Frame = makeFrame("TOP5");
+      if (top5Frame.scene === "TOP5") {
+        top5Frame.model.entries[0] = {
+          ...top5Frame.model.entries[0]!,
+          photoUrl: "https://example.com/rohan.png",
+          teamLogoUrl: "https://example.com/sun.png",
+        };
+      }
+      const top5Html = renderStage({ frame: top5Frame, obsTheme: "ipl-style" });
+      expect(top5Html).toContain("bw-top5-media");
+      expect(top5Html).toContain("https://example.com/rohan.png");
+      expect(top5Html).toContain("https://example.com/sun.png");
+      expect(top5Html).toContain("bw-top5-avatar-wrap");
+      expect(top5Html).toContain("bw-top5-crest-wrap");
     });
   });
 
   describe("CSS scoping, performance mode & reduced-motion safety", () => {
-    it("keeps all Phase 4 rules scoped to ipl-style and disables motion in perf/reduced-motion", () => {
+    it("keeps all Phase 4.1 rules scoped to ipl-style and disables motion in perf/reduced-motion", () => {
       const css = readFileSync(resolve(__dirname, "../broadcast.css"), "utf-8");
       expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"] .bw-slash::after');
       expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"] .bw-lt-row::after');
+      expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"] .bw-footer::before');
       expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-slash::after');
       expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-lt-row::after');
-      expect(css).toContain(
-        '.bw-stage[data-obs-theme="ipl-style"] .bw-tournament-marquee-track',
-      );
+      expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"][data-perf="on"] .bw-footer::before');
+      expect(css).toContain('.bw-stage[data-obs-theme="ipl-style"] .bw-sold-amount');
       expect(css).toContain("prefers-reduced-motion: reduce");
       expect(css).not.toMatch(/backdrop-filter\s*:/);
     });

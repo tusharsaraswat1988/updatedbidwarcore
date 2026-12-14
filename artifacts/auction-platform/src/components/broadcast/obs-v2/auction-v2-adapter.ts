@@ -198,12 +198,17 @@ export function adaptAuctionToBroadcastFrame(
             (sp) => sp.name.trim().toLowerCase() === p.name.trim().toLowerCase(),
           );
           const teamName = (p.teamName || matchedTeam?.name || "").trim();
+          const rawPhotoUrl = record?.photoUrl || (p as { photoUrl?: string }).photoUrl || undefined;
+          const photoUrl = rawPhotoUrl && !rawPhotoUrl.startsWith("data:") ? rawPhotoUrl : undefined;
+          const teamLogoUrl = matchedTeam?.logoUrl || undefined;
           return {
             rank: p.rank,
             playerName: p.name,
             role: record?.role?.trim() || record?.specialization?.trim() || "Player",
             teamShort: matchedTeam?.short || (teamName ? teamName.slice(0, 3).toUpperCase() : ""),
             ...(teamName ? { teamName } : {}),
+            ...(photoUrl ? { photoUrl } : {}),
+            ...(teamLogoUrl ? { teamLogoUrl } : {}),
             price: p.price,
           };
         })
@@ -217,12 +222,17 @@ export function adaptAuctionToBroadcastFrame(
           .map(({ player, price }, idx) => {
             const matchedTeam = teams.find((t) => t.teamId === String(player.teamId));
             const teamName = matchedTeam?.name?.trim() || "";
+            const rawPhotoUrl = player.photoUrl || undefined;
+            const photoUrl = rawPhotoUrl && !rawPhotoUrl.startsWith("data:") ? rawPhotoUrl : undefined;
+            const teamLogoUrl = matchedTeam?.logoUrl || undefined;
             return {
               rank: idx + 1,
               playerName: player.name,
               role: player.role?.trim() || player.specialization?.trim() || "Player",
               teamShort: matchedTeam?.short || "",
               ...(teamName ? { teamName } : {}),
+              ...(photoUrl ? { photoUrl } : {}),
+              ...(teamLogoUrl ? { teamLogoUrl } : {}),
               price,
             };
           });
@@ -240,15 +250,30 @@ export function adaptAuctionToBroadcastFrame(
 
   if (presentation === "TEAM" || sceneId === "TEAM") {
     const overview = directorFrame.team;
+    const overviewLogo =
+      overview && "logoUrl" in overview && typeof overview.logoUrl === "string"
+        ? (overview.logoUrl || undefined)
+        : undefined;
+    const matchedTeam = overview
+      ? teams.find((t) => t.teamId === String(overview.teamId) || t.name === overview.name) || teams[0]
+      : undefined;
     const teamObj = overview
-      ? teams.find((t) => t.teamId === String(overview.teamId) || t.name === overview.name) || teams[0] || {
-          teamId: String(overview.teamId),
-          name: overview.name || "Team",
-          short: overview.shortCode || "TEA",
-          purseRemaining: 0,
-          playersBought: 0,
-          slotsRemaining: 0,
-        }
+      ? matchedTeam
+        ? {
+            ...matchedTeam,
+            logoUrl:
+              matchedTeam.logoUrl ||
+              (overviewLogo && !overviewLogo.startsWith("data:") ? overviewLogo : undefined),
+          }
+        : {
+            teamId: String(overview.teamId),
+            name: overview.name || "Team",
+            short: overview.shortCode || "TEA",
+            logoUrl: overviewLogo && !overviewLogo.startsWith("data:") ? overviewLogo : undefined,
+            purseRemaining: 0,
+            playersBought: 0,
+            slotsRemaining: 0,
+          }
       : {
           teamId: "none",
           name: "No teams yet",

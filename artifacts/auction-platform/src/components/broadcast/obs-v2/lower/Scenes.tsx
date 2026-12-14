@@ -334,7 +334,9 @@ export function SoldScene({ model, teams = [] }: { model: SoldSceneModel; teams?
       <div className="bw-seg bw-seg-grow bw-sold-block">
         <div className="bw-sold-line">
           <span className="bw-sold-kicker">SOLD AT</span>
-          <strong className="bw-sold-amount">{formatAmount(model.soldPrice)}</strong>
+          <strong key={`${model.player.id}-${model.soldPrice}`} className="bw-sold-amount">
+            {formatAmount(model.soldPrice)}
+          </strong>
         </div>
         <span className="bw-sold-team">{model.team.name}</span>
       </div>
@@ -496,11 +498,23 @@ export function Top5Scene({ model }: { model: Top5Model }) {
               style={{ animationDelay: `${i * 70}ms` }}
             >
               <span className="bw-top5-medal">{e.rank}</span>
+              <div className="bw-top5-media">
+                <div className="bw-top5-avatar-wrap">
+                  <Avatar name={e.playerName} photoUrl={e.photoUrl} size={62} />
+                </div>
+                <div className="bw-top5-crest-wrap">
+                  <Crest
+                    text={e.teamShort || (e.teamName ? e.teamName.slice(0, 3).toUpperCase() : "TM")}
+                    logoUrl={e.teamLogoUrl}
+                    size={28}
+                  />
+                </div>
+              </div>
               <div className="bw-top5-copy">
                 <strong title={e.playerName}>{e.playerName}</strong>
                 <small>{top5Subtitle(e, entries.length)}</small>
+                <span className="bw-top5-price">{formatAmount(e.price)}</span>
               </div>
-              <span className="bw-top5-price">{formatAmount(e.price)}</span>
             </article>
           ))}
         </div>
@@ -512,9 +526,11 @@ export function Top5Scene({ model }: { model: Top5Model }) {
 export function TeamScene({ model }: { model: TeamModel }) {
   const { team } = model;
   return (
-    <div className="bw-lt-row bw-lt-solid">
-      <div className="bw-seg bw-seg-player">
-        <Crest text={team.short} logoUrl={team.logoUrl} size={78} />
+    <div className="bw-lt-row bw-lt-solid bw-team-row" data-scene="team">
+      <div className="bw-seg bw-seg-player bw-team-hero">
+        <div className="bw-team-crest">
+          <Crest text={team.short} logoUrl={team.logoUrl} size={104} />
+        </div>
         <div className="bw-stack">
           <span className="bw-kicker bw-cyan">SQUAD</span>
           <strong className="bw-headline">{team.name}</strong>

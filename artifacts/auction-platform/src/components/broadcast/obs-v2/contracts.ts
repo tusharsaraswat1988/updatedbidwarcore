@@ -123,6 +123,10 @@ export interface Top5Model {
     teamShort: string;
     /** Buying team, when the purse record has a name. */
     teamName?: string;
+    /** Player portrait URL when available from player records. */
+    photoUrl?: string;
+    /** Buying team crest URL when available from team purse records. */
+    teamLogoUrl?: string;
     price: number;
   }[];
 }
