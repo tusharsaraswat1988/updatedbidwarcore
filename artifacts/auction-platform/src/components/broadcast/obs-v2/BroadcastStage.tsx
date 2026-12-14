@@ -209,7 +209,7 @@ function BroadcastStageInner({
               {showPrize && prizePlate ? (
                 <PrizePlate line1={prizePlate.line1} line2={prizePlate.line2} />
               ) : (
-                <SceneSwitch frame={frame} />
+                <SceneSwitch frame={frame} skipSoldBanner={isIpl} />
               )}
             </motion.div>
           </AnimatePresence>
@@ -249,7 +249,13 @@ function BroadcastStageInner({
 }
 
 /** Scene selection is purely a render of frame.scene — BidWar controls transitions. */
-function SceneSwitch({ frame }: { frame: BroadcastFrame }) {
+function SceneSwitch({
+  frame,
+  skipSoldBanner = false,
+}: {
+  frame: BroadcastFrame;
+  skipSoldBanner?: boolean;
+}) {
   switch (frame.scene) {
     case "CRICKET":
       return <CricketScorebar model={frame.model} />;
@@ -271,6 +277,7 @@ function SceneSwitch({ frame }: { frame: BroadcastFrame }) {
           model={frame.model}
           teams={frame.teams}
           auctionUnit={frame.settings?.auctionUnit ?? "rupee"}
+          skipSoldBanner={skipSoldBanner}
         />
       );
     case "UNSOLD":

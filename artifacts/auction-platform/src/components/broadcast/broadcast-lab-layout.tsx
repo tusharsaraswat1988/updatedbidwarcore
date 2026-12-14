@@ -119,7 +119,7 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
       teamName: record?.teamName ?? undefined,
       teamShort: matchedTeam?.shortCode ?? undefined,
       teamLogoUrl: record?.teamLogoUrl ?? matchedTeam?.logoUrl ?? undefined,
-      holdMs: props.settings.soldAnimationDurationMs,
+      holdMs: Math.max(7000, props.settings.soldAnimationDurationMs ?? 0),
       timestamp: Date.now(),
     });
     if (!payload) return;

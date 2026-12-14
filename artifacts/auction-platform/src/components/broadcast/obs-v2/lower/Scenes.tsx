@@ -363,22 +363,29 @@ export function SoldScene({
   model,
   teams = [],
   auctionUnit = "rupee",
+  skipSoldBanner = false,
 }: {
   model: SoldSceneModel;
   teams?: TeamPurse[];
   auctionUnit?: ObsAuctionUnit;
+  /** When true (e.g. IPL style where IplEventGraphic owns SOLD), show WAITING directly so SOLD never plays twice. */
+  skipSoldBanner?: boolean;
 }) {
   const roster = teams.length ? teams : [model.team];
   const saleKey = `${model.player.id}-${model.soldPrice}-${model.team.teamId}`;
-  const [showWaiting, setShowWaiting] = useState(false);
+  const [showWaiting, setShowWaiting] = useState(skipSoldBanner);
 
   useEffect(() => {
+    if (skipSoldBanner) {
+      setShowWaiting(true);
+      return;
+    }
     setShowWaiting(false);
     const timer = window.setTimeout(() => {
       setShowWaiting(true);
     }, SOLD_DISPLAY_HOLD_MS);
     return () => window.clearTimeout(timer);
-  }, [saleKey]);
+  }, [saleKey, skipSoldBanner]);
 
   return (
     <div className="bw-lt-row bw-lt-solid">
