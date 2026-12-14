@@ -577,8 +577,28 @@ export default function AuctionOperator() {
     (tournament as { ownerBiddingEnabled?: boolean } | undefined)?.ownerBiddingEnabled ??
     true;
 
+  const isBiddingRoundActive = () => {
+    if (!state?.currentPlayer) return false;
+    const manualStage = state.manualBiddingStage ?? null;
+    if (manualStage === "bidding" || manualStage === "closed") return true;
+    const timerRunning = Boolean(
+      state.timerEndsAt && new Date(state.timerEndsAt).getTime() > Date.now(),
+    );
+    if (timerRunning) return true;
+    return (state.currentBid ?? 0) > 0 && state.currentBidTeamId != null;
+  };
+
   const handleToggleOwnerBidding = () => {
     if (ownerBiddingEnabled) {
+      if (isBiddingRoundActive()) {
+        toast({
+          title: "Cannot disable bidding right now",
+          description:
+            "Bidding is active for the current player. Conclude the player (Sold, Unsold, or Defer) before disabling online bidding.",
+          variant: "destructive",
+        });
+        return;
+      }
       setConfirmDisableOwnerBiddingOpen(true);
     } else {
       setConfirmEnableOwnerBiddingOpen(true);
@@ -586,6 +606,16 @@ export default function AuctionOperator() {
   };
 
   const handleConfirmDisableOwnerBidding = async () => {
+    if (isBiddingRoundActive()) {
+      setConfirmDisableOwnerBiddingOpen(false);
+      toast({
+        title: "Cannot disable bidding right now",
+        description:
+          "Bidding is active for the current player. Conclude the player (Sold, Unsold, or Defer) before disabling online bidding.",
+        variant: "destructive",
+      });
+      return;
+    }
     setConfirmDisableOwnerBiddingOpen(false);
     try {
       const res = await updateAuctionSettingsMut.mutateAsync({
@@ -1281,6 +1311,11 @@ export default function AuctionOperator() {
   const manualBiddingStage = state?.manualBiddingStage ?? null;
   const manualBiddingActive = manualBiddingStage === "bidding" || manualBiddingStage === "closed";
   const timerActive = !!state?.timerEndsAt && !timerExpired;
+  const hasActiveBidOnPlayer =
+    hasPlayer && (state?.currentBid ?? 0) > 0 && state?.currentBidTeamId != null;
+  const isBiddingLockedForToggle =
+    hasPlayer && (timerActive || manualBiddingActive || hasActiveBidOnPlayer);
+  const disableBiddingBlocked = ownerBiddingEnabled && isBiddingLockedForToggle;
   const inBidPhase = !!state?.currentBidTeamId || state?.timerType === "bid";
   const openingTimerSecsNum = parseOperatorTimerSeconds(openingTimerSecs, state?.timerSeconds ?? 30);
   const bidTimerSecsNum = parseOperatorTimerSeconds(bidTimerSecs, state?.bidTimerSeconds ?? 15);
@@ -1652,7 +1687,9 @@ export default function AuctionOperator() {
             </span>
           </div>
           <p className="text-[11px] sm:text-[10px] text-white/60 sm:text-white/50 sm:truncate leading-snug mt-0.5 sm:mt-0">
-            {ownerBiddingEnabled
+            {disableBiddingBlocked
+              ? "Locked while bidding is active. Conclude the current player first."
+              : ownerBiddingEnabled
               ? "Team owners can submit bids from mobile devices."
               : "Online bids blocked. Conduct physically & use Manual Sell."}
           </p>
@@ -1660,9 +1697,14 @@ export default function AuctionOperator() {
       </div>
       <Button
         size="sm"
-        disabled={controlsLocked || updateAuctionSettingsMut.isPending}
+        disabled={controlsLocked || updateAuctionSettingsMut.isPending || disableBiddingBlocked}
+        title={
+          disableBiddingBlocked
+            ? "Cannot disable online bidding while bidding is active on the current player"
+            : undefined
+        }
         onClick={handleToggleOwnerBidding}
-        className={`w-full sm:w-auto shrink-0 font-bold text-[11px] h-8 sm:h-7 px-2.5 rounded border transition-all ${
+        className={`w-full sm:w-auto shrink-0 font-bold text-[11px] h-8 sm:h-7 px-2.5 rounded border transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
           ownerBiddingEnabled
             ? "bg-red-600/20 hover:bg-red-600/30 text-red-300 border-red-500/40"
             : "bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40"
@@ -1670,6 +1712,8 @@ export default function AuctionOperator() {
       >
         {updateAuctionSettingsMut.isPending
           ? "Updating…"
+          : disableBiddingBlocked
+          ? "Bidding Active"
           : ownerBiddingEnabled
           ? "Disable Bidding"
           : "Enable Bidding"}
@@ -4009,10 +4053,14 @@ export default function AuctionOperator() {
               </Button>
               <Button
                 className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold"
-                disabled={updateAuctionSettingsMut.isPending}
+                disabled={updateAuctionSettingsMut.isPending || disableBiddingBlocked}
                 onClick={() => void handleConfirmDisableOwnerBidding()}
               >
-                {updateAuctionSettingsMut.isPending ? "Disabling…" : "Disable Bidding"}
+                {updateAuctionSettingsMut.isPending
+                  ? "Disabling…"
+                  : disableBiddingBlocked
+                  ? "Bidding Active"
+                  : "Disable Bidding"}
               </Button>
             </div>
           </DialogContent>
