@@ -326,3 +326,66 @@ export const identityReportLimiter = rateLimit({
     res.status(options.statusCode).json(options.message);
   },
 });
+
+/**
+ * Tier 3 — Upload endpoints: two-layer rate limiting.
+ *
+ * Layer 1: Per-IP limit applied to EVERY upload request (authenticated or not).
+ * Layer 2: Per-account limit applied only to authenticated requests.
+ *
+ * Both limiters run independently; if either limit is exceeded, the request
+ * is rejected with 429.
+ */
+export const uploadLimiterIP = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_UPLOAD_IP_MAX ?? 20),
+  keyGenerator: (req) => `ip:${req.ip ?? "unknown"}`,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many upload requests from this IP, please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "upload-ip");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+export const uploadLimiterAccount = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: (req) => {
+    if (req.jwtUser?.isAdmin) return Number(process.env.RATE_LIMIT_UPLOAD_ADMIN_MAX ?? 500);
+    if (req.jwtUser?.organizerAccountId) return Number(process.env.RATE_LIMIT_UPLOAD_ORGANIZER_MAX ?? 100);
+    return Number(process.env.RATE_LIMIT_UPLOAD_PUBLIC_MAX ?? 10);
+  },
+  keyGenerator: (req) => {
+    if (req.jwtUser?.organizerAccountId) return `acc:${req.jwtUser.organizerAccountId}`;
+    if (req.jwtUser?.isAdmin) return `admin:${req.ip}`;
+    return `ip:${req.ip ?? "unknown"}`;
+  },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: (req) => disabled || (!req.jwtUser?.organizerAccountId && !req.jwtUser?.isAdmin),
+  message: { error: "Too many upload requests from this account, please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "upload-account");
+    res.status(options.statusCode).json(options.message);
+  },
+});
+
+/**
+ * Tier 3 — Public registration receipt uploads: IP-based limiting only.
+ * Public endpoint (no auth), so IP-based limiting is the only available signal.
+ */
+export const registrationReceiptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_UPLOAD_RECEIPT_MAX ?? 5),
+  keyGenerator: (req) => `ip:${req.ip ?? "unknown"}`,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => disabled,
+  message: { error: "Too many receipt upload requests, please try again later." },
+  handler(req, res, next, options) {
+    onLimitReached(req, res, "registration-receipt");
+    res.status(options.statusCode).json(options.message);
+  },
+});

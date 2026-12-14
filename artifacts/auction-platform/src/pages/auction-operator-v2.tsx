@@ -1010,7 +1010,7 @@ export default function AuctionOperatorV2() {
           if (!timerActive && hasPlayer && !hasBid && isActive && !manualBiddingActive && !markUnsold.isPending) handleUnsold();
           break;
         case "d":
-          if (!timerActive && hasPlayer && isActive && !manualBiddingActive && !deferPlayerMut.isPending) handleDeferPlayer();
+          if (!timerActive && hasPlayer && isActive && !deferPlayerMut.isPending) handleDeferPlayer();
           break;
         case "m":
           if (!timerActive && hasPlayer && !isPaused) openManualSellDialog();
@@ -1844,24 +1844,22 @@ export default function AuctionOperatorV2() {
             )}
           </div>
 
-          {/* Manual Floor Bidding Active Banner */}
+          {/* Compact Manual Bidding Resume Strip (no stage jargon) */}
           {manualBiddingActive && (
             <div
               data-testid="manual-bidding-active-banner"
-              className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-sky-400/40 bg-sky-500/10 text-xs"
+              className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-sky-400/35 bg-sky-500/10 text-xs"
             >
-              <p className="font-bold text-sky-300 truncate">
-                {manualBiddingStage === "closed"
-                  ? `Stage 2 · Bidding Closed at ${formatAmount(currentBid)} — Select Team`
-                  : `Stage 1 · Live Manual Floor Bidding at ${formatAmount(currentBid)} · No team assigned`}
+              <p className="font-semibold text-sky-200 truncate">
+                Manual bidding live · {formatAmount(currentBid)}
               </p>
               <Button
                 type="button"
                 size="sm"
                 onClick={openManualSellDialog}
-                className="h-7 px-3 text-xs font-black bg-sky-600 hover:bg-sky-500 text-white shrink-0"
+                className="h-7 px-3 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shrink-0"
               >
-                {manualBiddingStage === "closed" ? "Select Team" : "Open Floor Bidding"}
+                Open
               </Button>
             </div>
           )}
@@ -1891,14 +1889,14 @@ export default function AuctionOperatorV2() {
               <XCircle className="w-3.5 h-3.5 mr-1 sm:mr-1.5 shrink-0" /> UNSOLD (U)
             </Button>
             <Button
-              disabled={controlsLocked || !hasPlayer || timerActive || manualBiddingActive || deferPlayerMut.isPending}
+              disabled={controlsLocked || !hasPlayer || timerActive || deferPlayerMut.isPending}
               onClick={handleDeferPlayer}
               variant="outline"
               className="h-10 sm:h-10.5 px-2 font-bold text-[11px] sm:text-xs border border-indigo-500/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-35 rounded-xl transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1 sm:mr-1.5 shrink-0" /> DEFER (D)
             </Button>
-              <Button
+            <Button
               disabled={controlsLocked || !hasPlayer || timerActive}
               onClick={openManualSellDialog}
               variant="outline"
@@ -1909,11 +1907,7 @@ export default function AuctionOperatorV2() {
               }`}
             >
               <User className="w-3.5 h-3.5 mr-1 shrink-0" />{" "}
-              {manualBiddingActive
-                ? manualBiddingStage === "closed"
-                  ? "SELECT TEAM (M)"
-                  : "MANUAL BIDDING (M)"
-                : "MANUAL SELL (M)"}
+              MANUAL BIDDING (M)
             </Button>
           </div>
 

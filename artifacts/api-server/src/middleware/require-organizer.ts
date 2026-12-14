@@ -117,13 +117,22 @@ export async function canAccessPrivateTournamentData(
  * Returns true when the caller is an admin or holds an organizer account.
  * Use for resource creation endpoints where no tournamentId exists yet
  * (e.g. POST /tournaments).
+ *
+ * Also accepts tournament-password organizer JWTs, which carry
+ * organizer[tournamentId] claims but no organizerAccountId.
  */
 export function isAccountOrAdmin(req: Request): boolean {
   const u = req.jwtUser;
   if (!u) return false;
   if (u.isAdmin) return true;
-  if (!u.organizerAccountId) return false;
-  if (isLockedOrganizerAccount(req)) return false;
-  if (isPhoneIncompleteOrganizer(req)) return false;
-  return true;
+  if (u.organizerAccountId) {
+    if (isLockedOrganizerAccount(req)) return false;
+    if (isPhoneIncompleteOrganizer(req)) return false;
+    return true;
+  }
+  // Tournament-password organizer JWT: organizer[tournamentId] claim present
+  if (u.organizer && Object.keys(u.organizer).length > 0) {
+    return true;
+  }
+  return false;
 }

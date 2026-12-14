@@ -1369,7 +1369,7 @@ export default function AuctionOperator() {
           break;
         case "s": if (!timerActive && hasBid && isActive && !manualBiddingActive && !sellPlayer.isPending) handleSell(); break;
         case "u": if (!timerActive && hasPlayer && !hasBid && isActive && !manualBiddingActive && !markUnsold.isPending) handleUnsold(); break;
-        case "d": if (!timerActive && hasPlayer && isActive && !manualBiddingActive && !deferPlayerMut.isPending) handleDeferPlayer(); break;
+        case "d": if (!timerActive && hasPlayer && isActive && !deferPlayerMut.isPending) handleDeferPlayer(); break;
         case "m": if (!timerActive && hasPlayer && !isPaused) openManualSellDialog(); break;
         case "n": if (!timerActive && !hasPlayer && isActive && !nextPlayer.isPending && selectionMode !== "manual") handleNextPlayer(selectionMode === "random" ? "random" : "sequential"); break;
         case "z": if (canReauctionLastSale && !reAuction.isPending) void handleInstantReauction(); break;
@@ -1905,7 +1905,7 @@ export default function AuctionOperator() {
           icon: Hourglass,
           sub: isPaused ? "Resume first [D]" : manualBiddingActive ? "Manual active [D]" : timerActive ? "Pause bid first [D]" : "Return back to Available Pool(D)",
           title: isPaused ? "Resume auction before deferring a player" : manualBiddingActive ? "Manual floor bidding is active for this player" : timerActive ? "Pause current bid first" : !hasPlayer ? "Load a player with Next Player first" : undefined,
-          disabled: controlsLocked || isPaused || !hasPlayer || timerActive || manualBiddingActive || deferPlayerMut.isPending,
+          disabled: controlsLocked || isPaused || !hasPlayer || timerActive || deferPlayerMut.isPending,
           onClick: handleDeferPlayer,
           bg: "bg-yellow-500/10", border: "border-yellow-500/40", text: "text-yellow-400",
         },

@@ -2956,7 +2956,10 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
   const { amount, action, expectedRevision, clientRequestId } = parsed.data;
-  const reasonResult = parseAuditReason(req.body, action === "correction");
+  const reasonResult =
+    action === "correction"
+      ? resolveAuditReasonWithDefault(req.body, "Floor bid adjusted by operator")
+      : parseAuditReason(req.body, false);
   if (!reasonResult.ok) {
     res.status(400).json({ error: reasonResult.error });
     return;
@@ -3580,20 +3583,13 @@ router.post("/tournaments/:tournamentId/auction/manual-sell", async (req, res) =
 
   if (!session.currentPlayerId) { res.status(400).json({ error: "No current player" }); return; }
 
-  if (session.manualBiddingStage === "bidding") {
-    res.status(409).json({
-      error: "Close manual bidding before selecting a winning team and confirming sale.",
-      hint: "manual_bidding_open",
-    });
-    return;
-  }
-
-  const isLockedManualStage = session.manualBiddingStage === "closed";
+  const isLockedManualStage =
+    session.manualBiddingStage === "bidding" || session.manualBiddingStage === "closed";
   if (isLockedManualStage) {
     const lockedAmount = session.currentBid ?? 0;
     if (requestedAmount !== undefined && requestedAmount !== lockedAmount) {
       res.status(409).json({
-        error: "Selling amount is locked to the closed floor bid. Reopen bidding or record an audited correction to change the amount.",
+        error: "Selling amount is locked to the current floor bid. Adjust the bid before confirming sale.",
         currentBid: lockedAmount,
         hint: "locked_amount_mismatch",
       });
@@ -3742,7 +3738,11 @@ router.post("/tournaments/:tournamentId/auction/manual-sell", async (req, res) =
         if (expectedRevision !== undefined && (txSession.revision ?? 0) !== expectedRevision) {
           throw new ManualSellTransactionAbortError("stale_sell");
         }
-        if (isLockedManualStage && (txSession.manualBiddingStage !== "closed" || (txSession.currentBid ?? 0) !== amount)) {
+        if (
+          isLockedManualStage &&
+          ((txSession.manualBiddingStage !== "bidding" && txSession.manualBiddingStage !== "closed") ||
+            (txSession.currentBid ?? 0) !== amount)
+        ) {
           throw new ManualSellTransactionAbortError("stale_sell");
         }
       }

@@ -233,16 +233,16 @@ describe("Operator V1 & V2 ManualBiddingDialog integration", () => {
     }
   });
 
-  it("implements Stage 1 dynamic ladder, custom amount, audited correction, Stage 2 locked price, and safety guards", () => {
+  it("implements simplified 3-zone manual bidding with dynamic ladder, custom amount, instant adjust, direct SOLD/DEFER/UNSOLD, and safety guards", () => {
     expect(dialogSrc).toContain("computeLiveManualBidLadder");
     expect(dialogSrc).toContain("validateManualFloorBid");
     expect(dialogSrc).toContain("useStartManualBidding");
     expect(dialogSrc).toContain("usePlaceManualBid");
-    expect(dialogSrc).toContain("useSetManualBiddingStage");
     expect(dialogSrc).toContain("useGetManualBidHistory");
     expect(dialogSrc).toContain("useManualSell");
-    expect(dialogSrc).toContain("No team assigned yet");
-    expect(dialogSrc).toContain("Locked Final Price");
+    expect(dialogSrc).toContain("useDeferPlayer");
+    expect(dialogSrc).toContain("useMarkUnsold");
+    expect(dialogSrc).toContain("No team shown live");
     expect(dialogSrc).toContain("inFlightRef");
     expect(dialogSrc).toContain("onInteractOutside");
     expect(dialogSrc).toContain("CONFLICT_OF_INTEREST_CONFIRMATION_REQUIRED");

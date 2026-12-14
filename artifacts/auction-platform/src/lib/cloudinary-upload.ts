@@ -24,7 +24,7 @@ export async function uploadImageFile(
 ): Promise<CloudinaryImageUpload> {
   const formData = new FormData();
   formData.append("file", file, filename);
-  const res = await fetch("/api/upload", { method: "POST", body: formData });
+  const res = await fetch("/api/upload", { method: "POST", credentials: "include", body: formData });
   return parseUploadResponse(res);
 }
 
@@ -34,6 +34,6 @@ export async function uploadMediaFile(
 ): Promise<CloudinaryImageUpload> {
   const formData = new FormData();
   formData.append("file", file, filename);
-  const res = await fetch("/api/upload/media", { method: "POST", body: formData });
+  const res = await fetch("/api/upload/media", { method: "POST", credentials: "include", body: formData });
   return parseUploadResponse(res);
 }

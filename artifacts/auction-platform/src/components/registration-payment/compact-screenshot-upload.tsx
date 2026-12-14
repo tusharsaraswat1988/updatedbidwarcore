@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Upload, X, Loader2, Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { uploadImageFile } from "@/lib/cloudinary-upload";
 import { RegLabel } from "@/components/registration/registration-chrome";
 
 interface CompactScreenshotUploadProps {
@@ -12,6 +11,27 @@ interface CompactScreenshotUploadProps {
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 const MAX_BYTES = 8 * 1024 * 1024;
+
+async function uploadRegistrationReceipt(file: File): Promise<{ url: string; publicId: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch("/api/upload/registration-receipt", {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { error?: string };
+    throw new Error(body.error || `Upload failed (${res.status})`);
+  }
+  const data = await res.json() as { url?: string; publicId?: string };
+  if (!data.url?.trim()) {
+    throw new Error("Upload failed: missing image URL.");
+  }
+  return {
+    url: data.url,
+    publicId: data.publicId?.trim() || "",
+  };
+}
 
 export function CompactScreenshotUpload({ value, onChange, disabled }: CompactScreenshotUploadProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -32,7 +52,7 @@ export function CompactScreenshotUpload({ value, onChange, disabled }: CompactSc
     setError(null);
     setUploading(true);
     try {
-      const result = await uploadImageFile(file, file.name || "screenshot.png");
+      const result = await uploadRegistrationReceipt(file);
       onChange(result.url, result.publicId);
     } catch {
       setError("Upload failed. Please try again. Your other details are still here.");
