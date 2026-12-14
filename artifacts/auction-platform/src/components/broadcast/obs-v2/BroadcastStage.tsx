@@ -281,7 +281,14 @@ function SceneSwitch({
         />
       );
     case "UNSOLD":
-      return <UnsoldScene model={frame.model} auctionUnit={frame.settings?.auctionUnit ?? "rupee"} />;
+      return (
+        <UnsoldScene
+          model={frame.model}
+          teams={frame.teams}
+          auctionUnit={frame.settings?.auctionUnit ?? "rupee"}
+          skipUnsoldBanner={skipSoldBanner}
+        />
+      );
     case "BREAK":
       return <BreakScene model={frame.model} sponsor={frame.sponsors.find((s) => s.tier === "title")} />;
     case "SUMMARY":

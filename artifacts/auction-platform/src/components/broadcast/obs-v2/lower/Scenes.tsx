@@ -492,11 +492,52 @@ function TeamPurseLoop({
 
 export function UnsoldScene({
   model,
+  teams = [],
   auctionUnit = "rupee",
+  skipUnsoldBanner = false,
 }: {
   model: UnsoldSceneModel;
+  teams?: TeamPurse[];
   auctionUnit?: ObsAuctionUnit;
+  /** When true (e.g. IPL style where IplEventGraphic owns UNSOLD), show WAITING directly so UNSOLD never plays twice. */
+  skipUnsoldBanner?: boolean;
 }) {
+  const outcomeKey = `${model.player.id}-${model.player.name}`;
+  const [showWaiting, setShowWaiting] = useState(skipUnsoldBanner);
+
+  useEffect(() => {
+    if (skipUnsoldBanner) {
+      setShowWaiting(true);
+      return;
+    }
+    setShowWaiting(false);
+    const timer = window.setTimeout(() => {
+      setShowWaiting(true);
+    }, SOLD_DISPLAY_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [outcomeKey, skipUnsoldBanner]);
+
+  if (showWaiting) {
+    return (
+      <div key="waiting-after-unsold" className="bw-lt-row bw-lt-solid bw-scene-fade-in">
+        <div className="bw-seg bw-seg-grow bw-center">
+          <span className="bw-pulse-dot" />
+          <div className="bw-stack" style={{ gap: "2px" }}>
+            <span className="bw-kicker bw-cyan">UP NEXT</span>
+            <strong className="bw-headline" style={{ fontSize: "40px", letterSpacing: "0.04em" }}>
+              WAITING FOR THE NEXT PLAYER
+            </strong>
+          </div>
+        </div>
+        {teams.length > 0 && (
+          <div className="bw-seg bw-seg-lead">
+            <TeamPurseLoop teams={teams} auctionUnit={auctionUnit} showMaxBid />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="bw-lt-row bw-lt-solid" data-muted>
       <div className="bw-seg bw-seg-player">
