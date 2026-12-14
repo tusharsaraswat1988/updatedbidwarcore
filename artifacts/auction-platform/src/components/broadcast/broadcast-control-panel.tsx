@@ -119,6 +119,7 @@ export function BroadcastControlPanel({ tournamentId }: BroadcastControlPanelPro
               <SelectItem value="premium-dark">Premium Dark</SelectItem>
               <SelectItem value="gold">Gold</SelectItem>
               <SelectItem value="crimson">Crimson</SelectItem>
+              <SelectItem value="ipl-style">IPL Style</SelectItem>
             </SelectContent>
           </Select>
         </div>

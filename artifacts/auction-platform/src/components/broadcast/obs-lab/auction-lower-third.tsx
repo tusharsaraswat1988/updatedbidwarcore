@@ -115,9 +115,9 @@ export const AuctionLowerThird = memo(function AuctionLowerThird({
                   }}
                 >
                   {isManualBidding
-                    ? "FLOOR BIDDING"
+                    ? "LIVE"
                     : isManualClosed
-                      ? "BIDDING CLOSED"
+                      ? "CLOSED"
                       : "LIVE AUCTION"}
                 </span>
               </>

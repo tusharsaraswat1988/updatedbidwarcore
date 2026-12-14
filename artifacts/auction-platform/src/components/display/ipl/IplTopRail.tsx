@@ -136,9 +136,9 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
               {live
                 ? "LIVE"
                 : isManualBidding
-                  ? "LIVE FLOOR BIDDING"
+                  ? "LIVE"
                   : isManualClosed
-                    ? "BIDDING CLOSED"
+                    ? "CLOSED"
                     : paused
                       ? "PAUSED"
                       : standbyLabel}

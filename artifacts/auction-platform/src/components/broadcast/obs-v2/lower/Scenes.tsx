@@ -124,7 +124,7 @@ export function ObsPlayerHistoryChip({
       style={{
         marginTop: "4px",
         paddingTop: "3px",
-        borderTop: "1px solid rgba(212, 175, 55, 0.25)",
+        borderTop: "1px solid var(--bw-line, rgba(212, 175, 55, 0.25))",
         display: "flex",
         flexDirection: "column",
         gap: "2px",
@@ -155,7 +155,7 @@ export function ObsPlayerHistoryChip({
             style={{
               fontSize: "10px",
               fontWeight: 700,
-              color: "rgba(255, 255, 255, 0.85)",
+              color: "var(--bw-ink-dim, rgba(255, 255, 255, 0.85))",
               textTransform: "uppercase",
               letterSpacing: "0.02em",
               whiteSpace: "nowrap",
@@ -191,7 +191,7 @@ export function ObsPlayerHistoryChip({
               style={{
                 fontSize: "10px",
                 fontWeight: 700,
-                color: "rgba(255, 255, 255, 0.85)",
+                color: "var(--bw-ink-dim, rgba(255, 255, 255, 0.85))",
                 textTransform: "uppercase",
                 letterSpacing: "0.02em",
                 whiteSpace: "nowrap",
@@ -246,7 +246,7 @@ export function AuctionScene({
             <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--bw-cyan)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
               {roleText}
             </span>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: "rgba(255, 255, 255, 0.75)", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--bw-ink-dim, rgba(255, 255, 255, 0.75))", textTransform: "uppercase" }}>
               BASE PRICE: {formatAmount(player.basePrice || 0)}
             </span>
           </div>
@@ -258,37 +258,31 @@ export function AuctionScene({
         </div>
       </div>
       <div className="bw-seg bw-stat bw-stat-hero bw-seg-bid">
-        <span className="bw-kicker bw-gold">CURRENT BID</span>
+        {!model.manualBiddingStage && <span className="bw-kicker bw-gold">CURRENT BID</span>}
         <strong key={`${player.id}-${model.currentBid}`} className="bw-bid">
           {formatAmount(model.currentBid)}
         </strong>
-        <small className="bw-sub">
-          {model.manualBiddingStage === "bidding"
-            ? "Live floor"
-            : model.manualBiddingStage === "closed"
-              ? "Bidding locked"
-              : `${model.bidCount} bids`}
-        </small>
+        {!model.manualBiddingStage && (
+          <small className="bw-sub">{model.bidCount} bids</small>
+        )}
       </div>
       <div className="bw-seg bw-seg-lead">
         {model.manualBiddingStage === "bidding" ? (
           <div className="bw-stack">
-            <span className="bw-kicker bw-gold">MANUAL BIDDING</span>
             <strong
               className="bw-sub"
-              style={{ color: "#ffffff", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}
+              style={{ color: "#22c55e", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em" }}
             >
-              FLOOR BIDDING
+              ● LIVE
             </strong>
           </div>
         ) : model.manualBiddingStage === "closed" ? (
           <div className="bw-stack">
-            <span className="bw-kicker bw-gold">MANUAL BIDDING</span>
             <strong
               className="bw-sub"
-              style={{ color: "var(--bw-gold)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}
+              style={{ color: "var(--bw-gold)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em" }}
             >
-              BIDDING CLOSED
+              CLOSED
             </strong>
           </div>
         ) : model.leadingTeam ? (

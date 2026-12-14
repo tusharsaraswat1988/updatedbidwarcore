@@ -10,7 +10,7 @@ export type BroadcastSceneId =
   | "BREAK"
   | "SUMMARY";
 
-export type BroadcastTheme = "premium-dark" | "gold" | "crimson";
+export type BroadcastTheme = "premium-dark" | "gold" | "crimson" | "ipl-style";
 
 export type BroadcastSettings = {
   enableSoldAnimation: boolean;

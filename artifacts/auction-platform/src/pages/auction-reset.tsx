@@ -380,10 +380,13 @@ export default function AuctionReset() {
                   <Zap className="w-5 h-5 text-primary shrink-0" />
                   <div>
                     <h2 className="font-semibold text-base text-foreground">
-                      Activate Live (Official Production)
+                      Switch to Live
                     </h2>
                     <p className="text-xs text-muted-foreground">
                       One-time transition to official live mode. Automatically cleans trial activity and seals records.
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Click only when you are ready to host live auction
                     </p>
                   </div>
                 </div>

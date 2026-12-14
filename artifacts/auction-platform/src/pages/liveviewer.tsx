@@ -1673,8 +1673,8 @@ export default function LiveViewerPage({
 
   const statusLabel = isSold ? "SOLD"
     : isUnsold ? "UNSOLD"
-    : manualBiddingStage === "bidding" && isActive ? "FLOOR BIDDING"
-    : manualBiddingStage === "closed" && isActive ? "BIDDING CLOSED"
+    : manualBiddingStage === "bidding" && isActive ? "LIVE"
+    : manualBiddingStage === "closed" && isActive ? "CLOSED"
     : isActive ? "LIVE"
     : isPaused ? "PAUSED"
     : "IDLE";
@@ -2121,16 +2121,16 @@ export default function LiveViewerPage({
                   {/* Leading / sold-to team chip */}
                   {manualBiddingStage === "bidding" && !isSold && !isUnsold ? (
                     <div className="flex justify-center sm:justify-start">
-                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold border-emerald-500/40 bg-emerald-500/15 text-emerald-300 shadow-sm">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold border-emerald-500/40 bg-emerald-500/15 text-emerald-300 tracking-wider">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-                        LIVE FLOOR BIDDING
+                        LIVE
                       </span>
                     </div>
                   ) : manualBiddingStage === "closed" && !isSold && !isUnsold ? (
                     <div className="flex justify-center sm:justify-start">
-                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold border-amber-500/40 bg-amber-500/15 text-amber-300 shadow-sm">
-                        <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-                        BIDDING CLOSED · Confirming Winning Team
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold border-amber-500/40 bg-amber-500/15 text-amber-300 tracking-wider">
+                        <Lock className="w-3 h-3 flex-shrink-0" />
+                        CLOSED
                       </span>
                     </div>
                   ) : visibleLeadingTeamName ? (

@@ -83,6 +83,10 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
   const soldTeamColor = lastOutcome?.teamColor ?? leadingTeam?.color ?? "#22C55E";
   const soldTeamName = lastOutcome?.teamName ?? leadingTeam?.name ?? null;
   const soldTeamLogo = lastOutcome?.teamLogoUrl ?? leadingTeam?.logoUrl ?? null;
+  const soldAmountLabel =
+    lastOutcome?.amount != null && lastOutcome.amount > 0
+      ? formatAuctionAmount(lastOutcome.amount, normalizeAuctionUnit(tournament.auctionUnit))
+      : currentBidLabel;
   const live = state.isBidding && derivedState === "bidding" && !isManualMode;
   const teamBidGlow = !isManualMode && leadingTeam && state.currentBid > 0 ? leadingTeam.color : null;
   const countdown = state.countdown;
@@ -538,7 +542,7 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
                       "auction-sold-slam 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both",
                   }}
                 >
-                  {currentBidLabel}
+                  {soldAmountLabel}
                 </p>
               </div>
               {soldTeamName ? (
@@ -605,17 +609,17 @@ export const SidePlayerProfilePanel = memo(function SidePlayerProfilePanel({
 
                 {isManualBidding ? (
                   <p
-                    className="led-status mt-2 font-['Space_Grotesk'] text-[30px] font-black uppercase tracking-[0.12em] text-emerald-300"
+                    className="led-status mt-2 font-['Space_Grotesk'] text-[22px] font-black uppercase tracking-[0.16em] text-emerald-300"
                     style={{ margin: "8px 0 0" }}
                   >
-                    LIVE FLOOR BIDDING
+                    ● LIVE
                   </p>
                 ) : isManualClosed ? (
                   <p
-                    className="led-status mt-2 font-['Space_Grotesk'] text-[30px] font-black uppercase tracking-[0.12em] text-amber-300"
+                    className="led-status mt-2 font-['Space_Grotesk'] text-[22px] font-black uppercase tracking-[0.16em] text-amber-300"
                     style={{ margin: "8px 0 0" }}
                   >
-                    BIDDING CLOSED
+                    CLOSED
                   </p>
                 ) : leadingTeam && state.currentBid > 0 ? (
                   <div

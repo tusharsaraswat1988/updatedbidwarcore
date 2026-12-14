@@ -85,7 +85,7 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
                     </span>
                   ) : isManualBidding ? (
                     <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-[#A3E635] tracking-[0.12em]">
-                      FLOOR
+                      LIVE
                     </span>
                   ) : isManualClosed ? (
                     <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-amber-300 tracking-[0.12em]">

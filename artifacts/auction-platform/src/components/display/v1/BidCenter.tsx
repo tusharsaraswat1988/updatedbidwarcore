@@ -78,16 +78,16 @@ export const BidCenter = memo(function BidCenter({ view }: { view: LedView }) {
           </div>
         </div>
       ) : isManualBidding && derivedState !== "sold" ? (
-        <div className="mt-4 inline-flex items-center gap-2.5 px-5 py-1.5 rounded border border-emerald-400/50 bg-emerald-500/15 shadow-md">
-          <span className="size-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.95rem,1.35cqw,1.5rem)] font-black uppercase tracking-[0.08em] text-emerald-300">
-            Live Floor Bidding
+        <div className="mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/15">
+          <span className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.85rem,1.1cqw,1.25rem)] font-black uppercase tracking-[0.14em] text-emerald-300">
+            LIVE
           </span>
         </div>
       ) : isManualClosed && derivedState !== "sold" ? (
-        <div className="mt-4 inline-flex items-center gap-2.5 px-5 py-1.5 rounded border border-amber-400/50 bg-amber-500/15 shadow-md">
-          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.95rem,1.35cqw,1.5rem)] font-black uppercase tracking-[0.08em] text-amber-300">
-            Bidding Closed
+        <div className="mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full border border-amber-400/40 bg-amber-500/15">
+          <span className="led-status font-['Space_Grotesk'] text-[clamp(0.85rem,1.1cqw,1.25rem)] font-black uppercase tracking-[0.14em] text-amber-300">
+            CLOSED
           </span>
         </div>
       ) : showLeading && state.isBidding ? (

@@ -177,9 +177,9 @@ export const TopStrip = memo(function TopStrip({ view }: { view: LedView }) {
                   }`}
                 >
                   {isManualBidding
-                    ? "Live · Floor Bidding"
+                    ? "LIVE"
                     : isManualClosed
-                      ? "Bidding Closed"
+                      ? "CLOSED"
                       : standbyLabel}
                 </span>
               </>

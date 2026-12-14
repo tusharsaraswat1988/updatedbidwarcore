@@ -88,12 +88,22 @@ export default function ObsV2Overlay() {
       typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("theme")
         : null;
-    if (searchTheme === "premium-dark" || searchTheme === "gold" || searchTheme === "crimson") {
+    if (
+      searchTheme === "premium-dark" ||
+      searchTheme === "gold" ||
+      searchTheme === "crimson" ||
+      searchTheme === "ipl-style"
+    ) {
       return { ...settings, theme: searchTheme };
     }
     const tFeatures = (tournament as any)?.features ?? (tournament as any)?.featuresJson;
     const savedObsTheme = tFeatures?.obsTheme;
-    if (savedObsTheme === "premium-dark" || savedObsTheme === "gold" || savedObsTheme === "crimson") {
+    if (
+      savedObsTheme === "premium-dark" ||
+      savedObsTheme === "gold" ||
+      savedObsTheme === "crimson" ||
+      savedObsTheme === "ipl-style"
+    ) {
       return { ...settings, theme: savedObsTheme };
     }
     return settings;

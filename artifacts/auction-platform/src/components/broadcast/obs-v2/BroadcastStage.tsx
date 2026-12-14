@@ -49,8 +49,8 @@ export interface BroadcastStageProps {
   hideFooter?: boolean;
   /** Replaces the thick lower third until the operator closes it. The scene underneath is kept. */
   prizePlate?: { line1: string; line2: string } | null;
-  /** Independent OBS broadcast theme (`premium-dark` | `gold` | `crimson`). */
-  obsTheme?: "premium-dark" | "gold" | "crimson";
+  /** Independent OBS broadcast theme (`premium-dark` | `gold` | `crimson` | `ipl-style`). */
+  obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
 }
 
 /**
@@ -107,7 +107,7 @@ function BroadcastStageInner({
   hideLower?: boolean;
   hideFooter?: boolean;
   prizePlate?: { line1: string; line2: string } | null;
-  obsTheme?: "premium-dark" | "gold" | "crimson";
+  obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
 }) {
   const frame = useBroadcastDirector();
   const auction = frame.scene !== "CRICKET";

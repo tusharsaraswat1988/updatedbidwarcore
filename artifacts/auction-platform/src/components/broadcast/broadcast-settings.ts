@@ -18,7 +18,7 @@ function parseBool(v: string | null, fallback: boolean): boolean {
 }
 
 function parseTheme(v: string | null): BroadcastTheme {
-  if (v === "gold" || v === "crimson" || v === "premium-dark") return v;
+  if (v === "gold" || v === "crimson" || v === "premium-dark" || v === "ipl-style") return v;
   return DEFAULT_BROADCAST_SETTINGS.theme;
 }
 

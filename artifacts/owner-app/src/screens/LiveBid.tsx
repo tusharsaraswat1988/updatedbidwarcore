@@ -1745,12 +1745,12 @@ function BidButton({
             closed ? "text-amber-300" : "text-slate-100"
           } ${dock ? (tier === "mobile" ? "text-sm" : "text-base") : "text-lg sm:text-xl"}`}
         >
-          {closed ? "BIDDING CLOSED" : "LIVE FLOOR BIDDING"}
+          {closed ? "CLOSED" : "LIVE"}
         </p>
         <p className={`text-slate-400 font-medium ${dock ? "text-[10px]" : "text-xs"}`}>
           {closed
-            ? "Awaiting operator team confirmation"
-            : "Manual floor auction in progress — online bidding disabled"}
+            ? "Awaiting team confirmation"
+            : "Floor bidding active · Online bidding paused"}
         </p>
       </motion.div>
     );
@@ -2787,7 +2787,7 @@ export function LiveBid({
     isTrialRestricted ? "TRIAL" :
     isOnBreak ? "BREAK" :
     isPreAuction ? "PRE-AUCTION" :
-    manualBiddingStage === "bidding" && state?.status === "active" ? "FLOOR BID" :
+    manualBiddingStage === "bidding" && state?.status === "active" ? "LIVE" :
     manualBiddingStage === "closed" && state?.status === "active" ? "CLOSED" :
     state?.status === "active"  ? "LIVE" :
     state?.status === "paused"  ? "PAUSED" :

@@ -220,10 +220,10 @@ function resolveStageEyebrow(view: LedView): {
     return { label: "AUCTION PAUSED", accentColor: "#FBBF24" };
   }
   if (view.manualBiddingStage === "bidding") {
-    return { label: "LIVE FLOOR BIDDING", accentColor: "#A3E635", pulse: true };
+    return { label: "LIVE", accentColor: "#A3E635", pulse: true };
   }
   if (view.manualBiddingStage === "closed") {
-    return { label: "BIDDING CLOSED", accentColor: "#F59E0B" };
+    return { label: "CLOSED", accentColor: "#F59E0B" };
   }
   if (view.state.isBidding && view.derivedState === "bidding") {
     return { label: "LIVE BIDDING", accentColor: "#F87171", pulse: true };

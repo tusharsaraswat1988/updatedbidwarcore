@@ -49,7 +49,7 @@ export function TournamentBrand({ branding }: { branding: BroadcastBranding }) {
             className="bw-tn-venue"
             style={{
               fontSize: 13,
-              color: "rgba(248, 250, 252, 0.65)",
+              color: "var(--bw-ink-dim, rgba(248, 250, 252, 0.65))",
               letterSpacing: "0.14em",
               textTransform: "uppercase",
               display: "block",
@@ -89,7 +89,7 @@ export function BidWarLiveBrand({
           maxWidth: "200px",
           objectFit: "contain",
           display: "block",
-          filter: "drop-shadow(0 0 12px rgba(255, 215, 0, 0.35))",
+          filter: "var(--bw-logo-shadow, drop-shadow(0 0 12px rgba(255, 215, 0, 0.35)))",
         }}
         onError={(e) => {
           const target = e.currentTarget;

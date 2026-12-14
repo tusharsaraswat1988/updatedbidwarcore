@@ -106,7 +106,7 @@ export const TimerPanel = memo(function TimerPanel({ view }: { view: LedView }) 
                 {hammerActive
                   ? fmt(countdown)
                   : isManualBidding
-                    ? "FLOOR"
+                    ? "LIVE"
                     : isManualClosed
                       ? "CLOSED"
                       : "--:--"}

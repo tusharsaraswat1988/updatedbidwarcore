@@ -133,27 +133,21 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
           </div>
         ) : isManualBidding && derivedState !== "sold" ? (
           <div
-            className="flex items-center justify-between px-[1.1cqw] py-[0.9cqh] border border-emerald-400/50 bg-[#071F17]/85"
+            className="flex items-center justify-center px-[1cqw] py-[0.6cqh] border border-emerald-400/35 bg-[#071F17]/75"
             style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
           >
-            <span className="inline-flex items-center gap-[0.65cqw] led-label text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.12em] text-[#A3E635]">
-              <span className="size-[0.95cqh] rounded-full bg-[#A3E635] animate-pulse shrink-0" />
-              LIVE FLOOR BIDDING
-            </span>
-            <span className="led-caption text-[clamp(0.7rem,0.9cqw,1rem)] font-bold uppercase tracking-[0.08em] text-slate-300">
-              Floor Auction Active
+            <span className="inline-flex items-center gap-[0.5cqw] led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.16em] text-[#A3E635]">
+              <span className="size-[0.75cqh] rounded-full bg-[#A3E635] animate-pulse shrink-0" />
+              LIVE
             </span>
           </div>
         ) : isManualClosed && derivedState !== "sold" ? (
           <div
-            className="flex items-center justify-between px-[1.1cqw] py-[0.9cqh] border border-amber-400/55 bg-[#2A1905]/85"
+            className="flex items-center justify-center px-[1cqw] py-[0.6cqh] border border-amber-400/40 bg-[#2A1905]/75"
             style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
           >
-            <span className="inline-flex items-center gap-[0.65cqw] led-label text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.12em] text-amber-300">
-              BIDDING CLOSED
-            </span>
-            <span className="led-caption text-[clamp(0.7rem,0.9cqw,1rem)] font-bold uppercase tracking-[0.08em] text-amber-100/80">
-              Confirming Winning Team
+            <span className="inline-flex items-center gap-[0.5cqw] led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.16em] text-amber-300">
+              CLOSED
             </span>
           </div>
         ) : (

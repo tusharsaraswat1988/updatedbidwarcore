@@ -70,8 +70,6 @@ import {
   History,
   Lock,
   Play,
-  RotateCcw,
-  ShieldAlert,
   Sparkles,
   User,
 } from "lucide-react";
@@ -211,8 +209,7 @@ export function ManualBiddingDialog({
   const [correctionInput, setCorrectionInput] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
   const [selectedTeamId, setSelectedTeamId] = useState<string>("");
-  const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false);
-  const [reopenReason, setReopenReason] = useState("");
+  const [activityOpen, setActivityOpen] = useState(false);
   const [minimizeConfirmOpen, setMinimizeConfirmOpen] = useState(false);
   const [selfDealConfirmOpen, setSelfDealConfirmOpen] = useState(false);
   const [selfDealConflictType, setSelfDealConflictType] = useState<
@@ -234,17 +231,17 @@ export function ManualBiddingDialog({
       setCorrectionInput("");
       setCorrectionReason("");
       setSelectedTeamId("");
-      setReopenConfirmOpen(false);
-      setReopenReason("");
+      setActivityOpen(false);
       setSelfDealConfirmOpen(false);
       setSelfDealConflictType(null);
     }
   }, [currentPlayer?.id]);
 
-  // Reset selected team & correction form when entering Stage 2
+  // Reset correction/activity overlays when entering Stage 2
   useEffect(() => {
     if (isStage2) {
       setCorrectionOpen(false);
+      setActivityOpen(false);
       setErrorBanner(null);
     }
   }, [isStage2]);
@@ -309,10 +306,18 @@ export function ManualBiddingDialog({
         hasRecordedBid,
         activeTiers: activeBidTiers,
         fallbackIncrement,
-        stepCount: 8,
-        quickRaiseMultipliers: [1, 2, 5],
+        stepCount: 9,
       }),
     [basePrice, serverCurrentBid, hasRecordedBid, activeBidTiers, fallbackIncrement],
+  );
+
+  // Alternative quick-ladder amounts excluding the primary Next Suggested Bid to avoid duplicate controls
+  const alternativeLadderAmounts = useMemo(
+    () =>
+      ladder.ladderAmounts
+        .filter((amt) => amt !== ladder.nextSuggestedBid)
+        .slice(0, 8),
+    [ladder.ladderAmounts, ladder.nextSuggestedBid],
   );
 
   const previousLeaderExists =
@@ -572,7 +577,7 @@ export function ManualBiddingDialog({
     }
   }
 
-  async function handleConfirmReopenBidding() {
+  async function handleReopenBidding() {
     if (
       inFlightRef.current ||
       isMutating ||
@@ -581,10 +586,6 @@ export function ManualBiddingDialog({
       !isStage2 ||
       !currentPlayer
     ) {
-      return;
-    }
-    if (reopenReason.trim() && !isOptionalAuditReasonValid(reopenReason)) {
-      setErrorBanner("Reason must be at least 10 characters when provided.");
       return;
     }
 
@@ -599,11 +600,8 @@ export function ManualBiddingDialog({
           stage: "bidding",
           expectedRevision: currentRevision,
           clientRequestId: reqId,
-          ...(reopenReason.trim() ? { reason: reopenReason.trim() } : {}),
         },
       });
-      setReopenConfirmOpen(false);
-      setReopenReason("");
       setSelectedTeamId("");
       syncAfterMutation(result);
     } catch (err) {
@@ -614,6 +612,12 @@ export function ManualBiddingDialog({
   }
 
   const lockedAmount = isStage2 ? serverCurrentBid : 0;
+  // Live eligibility updates on every recorded bid/correction in Stage 1 as well as locked Stage 2
+  const effectiveBidForEligibility = isStage2
+    ? lockedAmount
+    : hasRecordedBid
+      ? serverCurrentBid
+      : basePrice;
 
   const teamEligibilityList = useMemo(() => {
     const categoryMax =
@@ -634,7 +638,7 @@ export function ManualBiddingDialog({
       const eligibility = evaluateManualSellTeamEligibility({
         team,
         purseData,
-        lockedAmount,
+        lockedAmount: effectiveBidForEligibility,
         licenseStatus,
         trialTeamIds,
         currentCategoryMaxPlayers: categoryMax,
@@ -647,7 +651,7 @@ export function ManualBiddingDialog({
   }, [
     teams,
     teamPurses,
-    lockedAmount,
+    effectiveBidForEligibility,
     licenseStatus,
     trialTeamIds,
     state,
@@ -759,13 +763,25 @@ export function ManualBiddingDialog({
         })
       : null;
 
-  const activeStepNumber = isStage2 ? 2 : 1;
+  const eligibleCount = teamEligibilityList.filter((t) => t.eligibility.eligible).length;
+  const teamCount = teamEligibilityList.length;
+  const isDenseTeams = teamCount > 12;
+  const teamGridColsClass =
+    teamCount <= 6
+      ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+      : teamCount <= 12
+        ? "grid-cols-2 lg:grid-cols-3"
+        : teamCount <= 20
+          ? "grid-cols-2 lg:grid-cols-4"
+          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5";
+
+  const latestActivity = historyEntries[0] ?? null;
 
   return (
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
-          className={dialogSurface}
+          className="fixed inset-0 left-0 top-0 translate-x-0 translate-y-0 w-screen h-screen max-w-none max-h-none rounded-none border-0 p-0 m-0 overflow-hidden flex flex-col bg-[#080E1C] text-white [&>button.absolute]:hidden"
           data-testid="manual-bidding-dialog"
           onInteractOutside={(e) => {
             if (isRoundActive) {
@@ -773,596 +789,757 @@ export function ManualBiddingDialog({
             }
           }}
           onEscapeKeyDown={(e) => {
+            if (correctionOpen || activityOpen) {
+              e.preventDefault();
+              setCorrectionOpen(false);
+              setActivityOpen(false);
+              return;
+            }
             if (isRoundActive) {
               e.preventDefault();
               setMinimizeConfirmOpen(true);
             }
           }}
         >
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-2 pr-6">
-              <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-black">
-                <Gavel className={`w-5 h-5 ${accentText}`} />
-                <span>Manual Floor Bidding</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 border border-white/15 font-mono uppercase tracking-wider text-white/80">
-                  {isStage2
-                    ? "Stage 2 · Team Selection"
-                    : isStage1
-                      ? "Stage 1 · Live Bidding"
-                      : "Ready to Start"}
-                </span>
-              </DialogTitle>
-            </div>
-            <DialogDescription className="text-xs text-white/60">
-              {isStage2
-                ? "Bidding is closed at the locked final amount. Select the winning team to settle the sale."
-                : isStage1
-                  ? "Record announced floor bids in real time. Displays show the current amount without exposing a winning team."
-                  : "Start live manual floor bidding for the active player, then select the winning team after closing."}
+          <DialogHeader className="sr-only">
+            <DialogTitle>Manual Floor Bidding Cockpit</DialogTitle>
+            <DialogDescription>
+              Single-screen manual floor bidding and team selection workspace.
             </DialogDescription>
           </DialogHeader>
 
-          {/* 2-Stage Stepper */}
-          <div
-            className="grid grid-cols-2 gap-2"
-            aria-label="Manual bidding workflow stages"
-          >
-            <div
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-bold ${
-                activeStepNumber === 1
-                  ? `${accentRing} text-white`
-                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-              }`}
-            >
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-white/10 font-mono text-[11px]">
-                {isStage2 ? "✓" : "1"}
-              </span>
-              <span className="truncate">Stage 1 · Live Manual Bidding</span>
-            </div>
-            <div
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-bold ${
-                activeStepNumber === 2
-                  ? `${accentRing} text-white`
-                  : "bg-white/[0.03] border-white/10 text-white/50"
-              }`}
-            >
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-white/10 font-mono text-[11px]">
-                2
-              </span>
-              <span className="truncate">Stage 2 · Team Selection & SOLD</span>
-            </div>
-          </div>
-
-          {/* Active Player Summary */}
-          {currentPlayer ? (
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10">
-              <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/15 bg-white/5 flex items-center justify-center">
-                {currentPlayer.photoUrl ? (
-                  <img
-                    src={cldUrl(currentPlayer.photoUrl, "playerCard")}
-                    alt={currentPlayer.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-6 h-6 text-white/40" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-white text-sm sm:text-base truncate">
+          {/* ═══════════════ A. COMPACT PLAYER HEADER (56px fixed) ═══════════════ */}
+          <header className="h-14 shrink-0 px-4 border-b border-white/10 bg-[#0B1224] flex items-center justify-between gap-3">
+            {currentPlayer ? (
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-white/15 bg-white/5 flex items-center justify-center">
+                  {currentPlayer.photoUrl ? (
+                    <img
+                      src={cldUrl(currentPlayer.photoUrl, "playerCard")}
+                      alt={currentPlayer.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-5 h-5 text-white/40" />
+                  )}
+                </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Gavel className={`w-4 h-4 shrink-0 ${accentText}`} />
+                  <h2 className="font-black text-sm sm:text-base text-white truncate">
                     {currentPlayer.name}
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-mono font-bold">
+                  </h2>
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-white/85 font-mono font-bold shrink-0">
                     #{currentPlayer.serialNo ?? currentPlayer.jerseyNumber ?? currentPlayer.id}
                   </span>
                   {activeCategory?.name && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/70 font-semibold">
+                    <span className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded bg-white/10 text-white/75 font-semibold shrink-0">
                       {activeCategory.name}
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/60 mt-1 tabular-nums">
+                <div className="hidden md:flex items-center gap-4 text-xs text-white/65 tabular-nums ml-3 pl-3 border-l border-white/10 shrink-0">
                   <span>
-                    Base Price:{" "}
-                    <strong className="text-white font-mono">
-                      {formatAmount(basePrice)}
-                    </strong>
+                    Base: <strong className="text-white font-mono">{formatAmount(basePrice)}</strong>
                   </span>
                   <span>
-                    Current Tier Step:{" "}
-                    <strong className="text-white/90 font-mono">
-                      +{formatShort(ladder.currentIncrement)}
-                    </strong>
+                    Step: <strong className="text-white font-mono">+{formatShort(ladder.currentIncrement)}</strong>
                   </span>
                   {currentPlayer.role && (
                     <span className="text-white/50">{currentPlayer.role}</span>
                   )}
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>No active player loaded on stage. Load a player first.</span>
-            </div>
-          )}
+            ) : (
+              <div className="flex items-center gap-2 text-amber-300 text-xs font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>No active player loaded on stage</span>
+              </div>
+            )}
 
-          {/* Error Banner */}
-          {errorBanner && (
-            <div
-              role="alert"
-              data-testid="manual-bidding-error"
-              className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs flex items-start gap-2"
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-              <span className="flex-1 leading-relaxed">{errorBanner}</span>
-            </div>
-          )}
-
-          {/* Paused / Controls Locked Notice */}
-          {(isPaused || controlsLocked) && (
-            <div className="p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-200 text-xs flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
-              <span>
-                {isPaused
-                  ? "Auction is paused. Resume the auction to record manual bids or settle a sale."
-                  : "Operator controls are currently locked in read-only mode."}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border font-mono font-bold uppercase tracking-wider ${
+                  isStage2
+                    ? "bg-amber-500/15 border-amber-400/40 text-amber-300"
+                    : isStage1
+                      ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                      : "bg-white/10 border-white/15 text-white/75"
+                }`}
+              >
+                {isStage1 && (
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                )}
+                {isStage2 ? "Closed · Select Team" : isStage1 ? "Live Floor" : "Ready"}
               </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  isRoundActive ? setMinimizeConfirmOpen(true) : onOpenChange(false)
+                }
+                className="h-8 px-3 text-xs border-white/15 bg-white/5 hover:bg-white/10 text-white/80"
+              >
+                {isRoundActive ? "Minimize" : "Close"}
+              </Button>
+            </div>
+          </header>
+
+          {/* Slim Floating Error / Lock Strip (does not shift layout) */}
+          {(errorBanner || isPaused || controlsLocked) && (
+            <div className="shrink-0 px-4 py-1.5 bg-rose-950/80 border-b border-rose-500/35 flex items-center gap-2 text-xs text-rose-200">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+              <span className="truncate flex-1" role="alert" data-testid="manual-bidding-error">
+                {errorBanner ||
+                  (isPaused
+                    ? "Auction is paused. Resume the auction to record bids or settle a sale."
+                    : "Operator controls are currently locked in read-only mode.")}
+              </span>
+              {errorBanner && (
+                <button
+                  type="button"
+                  onClick={() => setErrorBanner(null)}
+                  className="text-[11px] underline text-rose-300 hover:text-white shrink-0"
+                >
+                  Dismiss
+                </button>
+              )}
             </div>
           )}
 
-          {/* ═══════════════ PRE-START VIEW ═══════════════ */}
-          {currentPlayer && manualStage == null && (
-            <div className="space-y-4">
-              {timerActive && (
-                <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-200 text-xs flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                  <span>
-                    An automatic bidding timer is currently running. Pause or stop the automatic timer before starting manual floor bidding.
-                  </span>
+          {/* ═══════════════ TWO-COLUMN COCKPIT BODY ═══════════════ */}
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 overflow-y-auto lg:overflow-hidden">
+            {/* LEFT PANE: BIDDING ENGINE */}
+            <section className="lg:col-span-5 flex flex-col gap-2.5 min-h-0">
+              {!currentPlayer ? (
+                <div className="flex-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 flex items-center justify-center text-amber-200 text-sm">
+                  Load a player onto the stage to start manual floor bidding.
                 </div>
-              )}
+              ) : manualStage == null ? (
+                <div className="flex-1 rounded-xl border border-white/12 bg-white/[0.03] p-5 flex flex-col justify-center gap-4">
+                  {timerActive && (
+                    <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-200 text-xs flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                      <span>
+                        Automatic bidding timer is running. Pause or stop it before starting manual floor bidding.
+                      </span>
+                    </div>
+                  )}
 
-              {previousLeaderExists && (
-                <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2.5">
-                  <div className="flex items-start gap-2 text-xs text-amber-200">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                    <div className="space-y-1">
-                      <p className="font-bold text-amber-300">
-                        Previous Automatic Leader Active: {state?.currentBidTeamName} ({formatAmount(state?.currentBid ?? 0)})
+                  {previousLeaderExists && (
+                    <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2.5">
+                      <p className="text-xs font-bold text-amber-300">
+                        Previous Automatic Leader: {state?.currentBidTeamName} ({formatAmount(state?.currentBid ?? 0)})
                       </p>
-                      <p className="text-amber-100/80 leading-relaxed">
-                        Starting manual floor bidding clears the automatic leader, resets the floor opening price to base price ({formatAmount(basePrice)}), and logs this override in the audit trail.
+                      <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                        <Checkbox
+                          checked={confirmOverrideLeader}
+                          onCheckedChange={(v) => setConfirmOverrideLeader(Boolean(v))}
+                          data-testid="confirm-override-leader-checkbox"
+                        />
+                        <span>Clear automatic leader and start at base price ({formatAmount(basePrice)})</span>
+                      </label>
+                      <AuditReasonField
+                        optional
+                        value={startReason}
+                        onChange={setStartReason}
+                        label="Override audit reason (optional)"
+                        placeholder="Optional note (min 10 chars if entered)…"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <div>
+                      <p className="text-sm font-bold text-white">Ready to Start Floor Bidding</p>
+                      <p className="text-xs text-white/60">
+                        Opens at {formatAmount(basePrice)} with no team assigned.
                       </p>
                     </div>
-                  </div>
-                  <label className="flex items-center gap-2.5 text-xs text-white cursor-pointer pt-1">
-                    <Checkbox
-                      checked={confirmOverrideLeader}
-                      onCheckedChange={(v) => setConfirmOverrideLeader(Boolean(v))}
-                      data-testid="confirm-override-leader-checkbox"
-                    />
-                    <span>
-                      I confirm clearing the automatic leader and starting manual bidding at base price
-                    </span>
-                  </label>
-                  <AuditReasonField
-                    optional
-                    value={startReason}
-                    onChange={setStartReason}
-                    label="Override audit reason (optional)"
-                    placeholder="Optional note explaining why online bidding was switched to manual floor bidding (min 10 chars if entered)…"
-                  />
-                </div>
-              )}
-
-              <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] space-y-2 text-xs text-white/75">
-                <p className="font-bold text-white text-sm">
-                  Two-Stage Manual Floor Bidding
-                </p>
-                <p>
-                  1. Click <strong className="text-white">Start Manual Bidding</strong> to switch all live LED, OBS, Fan &amp; Owner screens to Floor Bidding mode without assigning a team.
-                </p>
-                <p>
-                  2. Tap each announced floor bid on the dynamic ladder, close bidding when finished, then choose the winning team in Stage 2.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  data-testid="start-manual-bidding-btn"
-                  disabled={
-                    isMutating ||
-                    controlsLocked ||
-                    isPaused ||
-                    timerActive ||
-                    (previousLeaderExists && !confirmOverrideLeader)
-                  }
-                  onClick={handleStartManualBidding}
-                  className={accentPrimaryBtn}
-                >
-                  <Play className="w-4 h-4 mr-1.5" />
-                  {startManualMut.isPending
-                    ? "Starting…"
-                    : "Start Manual Bidding"}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* ═══════════════ STAGE 1: LIVE MANUAL BIDDING ═══════════════ */}
-          {currentPlayer && isStage1 && (
-            <div className="space-y-4">
-              {/* Dominant Current Announced Bid + Next Suggested Bid */}
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                {/* Current Announced Bid (3 cols) */}
-                <div className="md:col-span-3 p-4 rounded-xl border border-white/15 bg-black/35 flex flex-col justify-between gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-                      {hasRecordedBid
-                        ? "Current Announced Bid"
-                        : "Awaiting Opening Floor Bid"}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-white/85">
-                      <ShieldAlert className="w-3 h-3 text-amber-300" />
-                      No team assigned yet
-                    </span>
-                  </div>
-
-                  <div
-                    data-testid="manual-current-bid-amount"
-                    className={`text-3xl sm:text-4xl font-black font-mono tabular-nums tracking-tight ${
-                      hasRecordedBid ? accentText : "text-white/75"
-                    }`}
-                  >
-                    {hasRecordedBid
-                      ? formatAmount(serverCurrentBid)
-                      : formatAmount(basePrice)}
-                  </div>
-
-                  <div className="text-[11px] text-white/55">
-                    {hasRecordedBid
-                      ? "Synchronized across Operator, LED, OBS, Fan & Owner screens."
-                      : `Floor bidding is live. Click ${formatAmount(ladder.nextSuggestedBid)} or enter any valid opening bid >= base price.`}
+                    <Button
+                      type="button"
+                      data-testid="start-manual-bidding-btn"
+                      disabled={
+                        isMutating ||
+                        controlsLocked ||
+                        isPaused ||
+                        timerActive ||
+                        (previousLeaderExists && !confirmOverrideLeader)
+                      }
+                      onClick={handleStartManualBidding}
+                      className={`h-11 px-5 ${accentPrimaryBtn}`}
+                    >
+                      <Play className="w-4 h-4 mr-1.5" />
+                      {startManualMut.isPending ? "Starting…" : "Start Manual Bidding"}
+                    </Button>
                   </div>
                 </div>
+              ) : (
+                <>
+                  {/* B. LIVE BID PANEL + C. NEXT SUGGESTED BID */}
+                  <div className="grid grid-cols-12 gap-2.5 shrink-0">
+                    {/* B. Live Bid Panel (7 cols) */}
+                    <div
+                      className={`col-span-7 p-3.5 rounded-xl border flex flex-col justify-between min-h-[116px] ${
+                        isStage2
+                          ? "border-amber-400/50 bg-amber-500/10"
+                          : "border-white/15 bg-black/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-white/65 flex items-center gap-1.5">
+                          {isStage2 && <Lock className="w-3 h-3 text-amber-300" />}
+                          {isStage2
+                            ? "Locked Final Price"
+                            : hasRecordedBid
+                              ? "Live Bid"
+                              : "Opening Floor"}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-white/85">
+                          No team assigned yet
+                        </span>
+                      </div>
 
-                {/* Next Suggested Bid Callout (2 cols — Never Auto-Submitted) */}
-                <div className="md:col-span-2 p-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 flex flex-col justify-between gap-2">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Next Suggested Bid
-                    </span>
-                    <span className="text-[10px] font-mono text-emerald-200/80">
-                      {hasRecordedBid
-                        ? `+${formatShort(ladder.currentIncrement)}`
-                        : "Opening"}
-                    </span>
-                  </div>
-
-                  <div
-                    data-testid="manual-next-suggested-amount"
-                    className="text-2xl font-black font-mono tabular-nums text-emerald-300"
-                  >
-                    {formatAmount(ladder.nextSuggestedBid)}
-                  </div>
-
-                  <Button
-                    type="button"
-                    data-testid="record-next-suggested-btn"
-                    disabled={isMutating || controlsLocked || isPaused || historyFetching && !manualHistory}
-                    onClick={() => handleRecordManualBid(ladder.nextSuggestedBid)}
-                    className="w-full h-9 text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg"
-                  >
-                    {placeManualBidMut.isPending
-                      ? "Recording…"
-                      : `Record ${formatAmount(ladder.nextSuggestedBid)}`}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Dynamic Quick Bid Ladder */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-white/75">
-                    Quick Bid Ladder
-                  </Label>
-                  <span className="text-[11px] text-white/50">
-                    Click exact announced amount (jumps permitted)
-                  </span>
-                </div>
-                <div
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-2"
-                  data-testid="manual-bid-ladder"
-                >
-                  {ladder.ladderAmounts.map((amt, index) => {
-                    const isSuggested = amt === ladder.nextSuggestedBid;
-                    const delta = hasRecordedBid
-                      ? amt - serverCurrentBid
-                      : amt - basePrice;
-                    return (
-                      <Button
-                        key={amt}
-                        type="button"
-                        variant="outline"
-                        data-testid={`ladder-bid-${amt}`}
-                        disabled={isMutating || controlsLocked || isPaused}
-                        onClick={() => handleRecordManualBid(amt)}
-                        className={`h-auto py-2 px-2.5 flex flex-col items-start justify-center rounded-xl border text-left transition-all ${
-                          isSuggested
-                            ? "border-emerald-400/60 bg-emerald-500/15 hover:bg-emerald-500/25 text-white"
-                            : "border-white/15 bg-white/[0.04] hover:bg-white/[0.1] text-white"
+                      <div
+                        data-testid={isStage2 ? "stage2-locked-amount" : "manual-current-bid-amount"}
+                        className={`text-3xl xl:text-4xl font-black font-mono tabular-nums tracking-tight my-auto ${
+                          isStage2
+                            ? "text-amber-300"
+                            : hasRecordedBid
+                              ? accentText
+                              : "text-white/75"
                         }`}
                       >
-                        <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
-                          {formatAmount(amt)}
+                        {isStage2
+                          ? formatAmount(lockedAmount)
+                          : hasRecordedBid
+                            ? formatAmount(serverCurrentBid)
+                            : formatAmount(basePrice)}
+                      </div>
+
+                      <div className="text-[11px] text-white/55">
+                        {isStage2
+                          ? "Bidding closed · Select winning team →"
+                          : hasRecordedBid
+                            ? "Authoritative floor price"
+                            : "Awaiting first recorded bid"}
+                      </div>
+                    </div>
+
+                    {/* C. Next Suggested Bid (5 cols — Never Auto-Submitted) */}
+                    <div
+                      className={`col-span-5 p-3.5 rounded-xl border border-dashed flex flex-col justify-between min-h-[116px] transition-opacity ${
+                        isStage2
+                          ? "border-white/10 bg-white/[0.02] opacity-45"
+                          : "border-emerald-400/60 bg-emerald-500/10"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" />
+                          Suggested
                         </span>
-                        <span className="text-[10px] font-mono text-white/55">
-                          {!hasRecordedBid && index === 0
-                            ? "Opening Base"
-                            : `+${formatShort(delta)}`}
+                        <span className="text-[10px] font-mono text-emerald-200/80">
+                          {hasRecordedBid ? `+${formatShort(ladder.currentIncrement)}` : "Open"}
                         </span>
+                      </div>
+
+                      <div
+                        data-testid="manual-next-suggested-amount"
+                        className="text-xl xl:text-2xl font-black font-mono tabular-nums text-emerald-300"
+                      >
+                        {formatAmount(ladder.nextSuggestedBid)}
+                      </div>
+
+                      <Button
+                        type="button"
+                        data-testid="record-next-suggested-btn"
+                        disabled={
+                          !isStage1 ||
+                          isMutating ||
+                          controlsLocked ||
+                          isPaused ||
+                          (historyFetching && !manualHistory)
+                        }
+                        onClick={() => handleRecordManualBid(ladder.nextSuggestedBid)}
+                        className="w-full h-10 text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg"
+                      >
+                        {placeManualBidMut.isPending
+                          ? "Recording…"
+                          : `Record ${formatAmount(ladder.nextSuggestedBid)}`}
                       </Button>
+                    </div>
+                  </div>
+
+                  {/* D. QUICK BID LADDER (Alternative jumps only — no duplicate of Next Suggested) */}
+                  <div
+                    className={`flex-1 min-h-0 flex flex-col justify-between gap-2.5 p-3 rounded-xl border border-white/10 bg-white/[0.02] transition-opacity ${
+                      isStage2 ? "opacity-45 pointer-events-none" : ""
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[11px] font-bold uppercase tracking-wider text-white/75">
+                          Quick Bid Ladder (Alternative Jumps)
+                        </Label>
+                        <span className="text-[10px] text-white/50 font-mono">
+                          Step +{formatShort(ladder.currentIncrement)}
+                        </span>
+                      </div>
+
+                      <div
+                        className="grid grid-cols-4 gap-2"
+                        data-testid="manual-bid-ladder"
+                      >
+                        {alternativeLadderAmounts.map((amt) => {
+                          const delta = hasRecordedBid
+                            ? amt - serverCurrentBid
+                            : amt - basePrice;
+                          return (
+                            <Button
+                              key={amt}
+                              type="button"
+                              variant="outline"
+                              data-testid={`ladder-bid-${amt}`}
+                              disabled={!isStage1 || isMutating || controlsLocked || isPaused}
+                              onClick={() => handleRecordManualBid(amt)}
+                              className="min-h-[48px] h-auto py-1.5 px-2 flex flex-col items-start justify-center rounded-xl border-white/15 bg-white/[0.04] hover:bg-white/[0.12] hover:border-white/30 text-white text-left"
+                            >
+                              <span className="text-xs font-black font-mono tabular-nums leading-tight">
+                                {formatAmount(amt)}
+                              </span>
+                              <span className="text-[10px] font-mono text-white/55">
+                                {delta === 0 ? "Base" : `+${formatShort(delta)}`}
+                              </span>
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Custom Announced Amount */}
+                    <div className="pt-2 border-t border-white/10 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="manual-custom-bid-input"
+                          data-testid="manual-custom-bid-input"
+                          type="number"
+                          min={0}
+                          disabled={!isStage1 || isMutating || controlsLocked || isPaused}
+                          placeholder={
+                            hasRecordedBid
+                              ? `Custom > ${serverCurrentBid}`
+                              : `Custom >= ${basePrice}`
+                          }
+                          value={customBidInput}
+                          onChange={(e) => setCustomBidInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSubmitCustomBid();
+                            }
+                          }}
+                          className="h-10 flex-1 font-mono text-sm font-bold bg-black/50 border-white/20"
+                        />
+                        <Button
+                          type="button"
+                          data-testid="record-custom-bid-btn"
+                          disabled={
+                            !isStage1 ||
+                            isMutating ||
+                            controlsLocked ||
+                            isPaused ||
+                            !customBidInput.trim() ||
+                            (customBidPreview != null && !customBidPreview.ok)
+                          }
+                          onClick={handleSubmitCustomBid}
+                          className={`h-10 px-4 shrink-0 rounded-xl ${accentPrimaryBtn}`}
+                        >
+                          Record Custom
+                        </Button>
+                      </div>
+                      <div className="min-h-[16px] flex items-center justify-between gap-2 text-[11px]">
+                        <IndianAmountHint value={customBidInput} />
+                        {customBidPreview && !customBidPreview.ok && (
+                          <span className="text-amber-300 font-medium truncate">
+                            {customBidPreview.error}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* RIGHT PANE: E. PERSISTENT TEAM SELECTION PANEL (Zero-scroll adaptive grid) */}
+            <section className="lg:col-span-7 flex flex-col min-h-0 rounded-xl border border-white/12 bg-white/[0.025] p-3">
+              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10 shrink-0">
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs font-black uppercase tracking-wider text-white/90">
+                    Teams ({teamCount})
+                  </Label>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono font-bold">
+                    {eligibleCount} eligible
+                  </span>
+                </div>
+                <span className="text-[11px] font-semibold text-white/60">
+                  {isStage2
+                    ? "Select winning team to Confirm SOLD"
+                    : isStage1
+                      ? "Live eligibility · Unlocks on Close Bidding"
+                      : "Team readiness preview"}
+                </span>
+              </div>
+
+              <TooltipProvider delayDuration={120}>
+                <div
+                  className={`flex-1 min-h-0 grid ${teamGridColsClass} gap-1.5 content-start`}
+                  data-testid="stage2-team-grid"
+                >
+                  {teamEligibilityList.map(({ team, eligibility }) => {
+                    const isSelected = selectedTeamId === String(team.id);
+                    const isDisabled = isStage2
+                      ? !eligibility.eligible || isMutating
+                      : true;
+                    const shortCode = (team.shortCode || team.name)
+                      .slice(0, 5)
+                      .toUpperCase();
+
+                    return (
+                      <Tooltip key={team.id}>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            data-testid={`stage2-team-card-${team.id}`}
+                            disabled={isDisabled}
+                            aria-disabled={isDisabled}
+                            aria-label={`${team.name}: ${eligibility.eligible ? "Eligible" : eligibility.badgeLabel}`}
+                            onClick={() => {
+                              if (!isStage2 || !eligibility.eligible) return;
+                              setSelectedTeamId(String(team.id));
+                              setErrorBanner(null);
+                            }}
+                            style={{
+                              borderLeftWidth: "4px",
+                              borderLeftColor: team.color || "#64748b",
+                            }}
+                            className={`${isDenseTeams ? "p-2" : "p-2.5"} rounded-lg border text-left transition-all flex flex-col justify-between gap-1 ${
+                              isSelected
+                                ? `${accentRing} text-white shadow-sm`
+                                : !eligibility.eligible
+                                  ? "border-white/10 bg-white/[0.015] opacity-45 cursor-not-allowed"
+                                  : isStage1
+                                    ? "border-white/12 bg-white/[0.035] opacity-85 cursor-default"
+                                    : "border-white/15 bg-white/[0.05] hover:border-white/35 hover:bg-white/[0.1] cursor-pointer"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                {team.logoUrl ? (
+                                  <img
+                                    src={team.logoUrl}
+                                    alt={team.name}
+                                    className={`${isDenseTeams ? "w-4 h-4" : "w-5 h-5"} rounded object-contain shrink-0`}
+                                  />
+                                ) : (
+                                  <span
+                                    className={`${isDenseTeams ? "w-4 h-4 text-[9px]" : "w-5 h-5 text-[10px]"} rounded flex items-center justify-center font-mono font-bold shrink-0`}
+                                    style={{
+                                      backgroundColor: `${team.color || "#64748b"}33`,
+                                      color: team.color || "#e2e8f0",
+                                    }}
+                                  >
+                                    {shortCode.slice(0, 2)}
+                                  </span>
+                                )}
+                                <span
+                                  className={`font-bold text-white truncate ${
+                                    isDenseTeams ? "text-[11px]" : "text-xs"
+                                  }`}
+                                >
+                                  {isDenseTeams ? shortCode : team.name}
+                                </span>
+                              </div>
+
+                              {!eligibility.eligible ? (
+                                <span className="text-[9px] px-1 py-0.5 rounded bg-rose-500/20 border border-rose-500/35 text-rose-300 font-black shrink-0 leading-none">
+                                  {eligibility.badgeLabel}
+                                </span>
+                              ) : isSelected ? (
+                                <CheckCircle className={`w-4 h-4 shrink-0 ${accentText}`} />
+                              ) : null}
+                            </div>
+
+                            <div
+                              className={`grid grid-cols-2 gap-x-1.5 tabular-nums text-white/65 ${
+                                isDenseTeams ? "text-[10px]" : "text-[11px]"
+                              }`}
+                            >
+                              <span className="truncate">
+                                Purse:{" "}
+                                <strong className="font-mono text-white/90">
+                                  {formatShort(eligibility.remainingPurse)}
+                                </strong>
+                              </span>
+                              <span className="truncate">
+                                Max:{" "}
+                                <strong
+                                  className={`font-mono ${
+                                    eligibility.maxAllowedBid >= effectiveBidForEligibility
+                                      ? "text-emerald-300"
+                                      : "text-rose-300"
+                                  }`}
+                                >
+                                  {formatShort(eligibility.maxAllowedBid)}
+                                </strong>
+                              </span>
+                              <span className="truncate">
+                                Sq:{" "}
+                                <strong className="font-mono text-white/85">
+                                  {eligibility.playersBought}/{eligibility.maximumSquadSize || "∞"}
+                                </strong>
+                              </span>
+                              {eligibility.categoryMaxPlayers != null && (
+                                <span className="truncate">
+                                  Cat:{" "}
+                                  <strong className="font-mono text-white/85">
+                                    {eligibility.categoryCount ?? 0}/{eligibility.categoryMaxPlayers}
+                                  </strong>
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="top"
+                          className="bg-slate-900 border border-slate-700 text-white p-2.5 text-[11px] space-y-1 max-w-xs z-[9999]"
+                        >
+                          <p className="font-bold">{team.name}</p>
+                          <p>
+                            Purse: {formatAmount(eligibility.remainingPurse)} · Max Bid:{" "}
+                            {formatAmount(eligibility.maxAllowedBid)}
+                          </p>
+                          {eligibility.reasonText && (
+                            <p className="text-rose-300 font-medium">{eligibility.reasonText}</p>
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
                     );
                   })}
                 </div>
-              </div>
+              </TooltipProvider>
+            </section>
+          </div>
 
-              {/* Quick Increment Options (+1x, +2x, +5x) */}
-              {hasRecordedBid && ladder.incrementChoices.length > 0 && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-white/75">
-                    Quick Raise Increments
-                  </Label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {ladder.incrementChoices.map((choice) => (
-                      <Button
-                        key={choice.multiplier}
-                        type="button"
-                        variant="outline"
-                        data-testid={`quick-inc-${choice.multiplier}x`}
-                        disabled={isMutating || controlsLocked || isPaused}
-                        onClick={() => handleRecordManualBid(choice.targetAmount)}
-                        className="h-auto py-2 px-2.5 flex flex-col items-start rounded-xl border-white/15 bg-white/[0.04] hover:bg-white/[0.1] text-white"
-                      >
-                        <span className="text-xs font-black font-mono text-sky-300">
-                          +{formatShort(choice.delta)} ({choice.multiplier}x)
-                        </span>
-                        <span className="text-[11px] font-mono tabular-nums text-white/75">
-                          → {formatAmount(choice.targetAmount)}
-                        </span>
-                      </Button>
-                    ))}
+          {/* ═══════════════ F. FIXED ACTION BAR (64px fixed) ═══════════════ */}
+          {currentPlayer && isRoundActive && (
+            <footer className="h-16 shrink-0 px-4 border-t border-white/10 bg-[#0B1224] flex items-center justify-between gap-3 relative">
+              {/* Anchored Correction Popover (Zero Layout Shift) */}
+              {correctionOpen && isStage1 && hasRecordedBid && (
+                <div className="absolute bottom-[calc(100%+8px)] left-3 w-[380px] max-w-[calc(100vw-24px)] rounded-xl border border-amber-500/45 bg-[#0D1527] p-3.5 shadow-2xl z-40 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Audited Bid Correction (Floor: {formatAmount(basePrice)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCorrectionOpen(false)}
+                      className="text-[11px] text-white/60 hover:text-white"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <Input
+                    id="manual-correction-amount-input"
+                    data-testid="manual-correction-amount-input"
+                    type="number"
+                    min={basePrice}
+                    placeholder={`New amount (current: ${serverCurrentBid})`}
+                    value={correctionInput}
+                    onChange={(e) => setCorrectionInput(e.target.value)}
+                    className="h-9 font-mono text-sm font-bold bg-black/50 border-amber-500/35"
+                  />
+                  <IndianAmountHint value={correctionInput} />
+                  {correctionPreview && !correctionPreview.ok && (
+                    <p className="text-[11px] text-rose-300">{correctionPreview.error}</p>
+                  )}
+                  <div data-testid="manual-correction-reason-field">
+                    <AuditReasonField
+                      value={correctionReason}
+                      onChange={setCorrectionReason}
+                      label="Audit Reason (private, min 10 chars)"
+                      placeholder="Explain why the floor bid is being corrected…"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      data-testid="apply-correction-btn"
+                      disabled={
+                        isMutating ||
+                        controlsLocked ||
+                        isPaused ||
+                        !correctionInput.trim() ||
+                        !isAuditReasonValid(correctionReason) ||
+                        (correctionPreview != null && !correctionPreview.ok)
+                      }
+                      onClick={handleSubmitCorrection}
+                      className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
+                    >
+                      Apply Correction
+                    </Button>
                   </div>
                 </div>
               )}
 
-              {/* Custom Manual Amount Entry */}
-              <div className="p-3.5 rounded-xl border border-white/12 bg-white/[0.03] space-y-2">
-                <Label
-                  htmlFor="manual-custom-bid-input"
-                  className="text-xs font-bold text-white/85"
-                >
-                  Custom Announced Bid Amount
-                </Label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="flex-1 space-y-1">
-                    <Input
-                      id="manual-custom-bid-input"
-                      data-testid="manual-custom-bid-input"
-                      type="number"
-                      min={0}
-                      placeholder={
-                        hasRecordedBid
-                          ? `Enter > ${serverCurrentBid}`
-                          : `Enter >= ${basePrice}`
-                      }
-                      value={customBidInput}
-                      onChange={(e) => setCustomBidInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleSubmitCustomBid();
-                        }
-                      }}
-                      className="h-10 font-mono text-sm font-bold bg-black/50 border-white/20"
-                    />
-                    <IndianAmountHint value={customBidInput} />
-                  </div>
-                  <Button
-                    type="button"
-                    data-testid="record-custom-bid-btn"
-                    disabled={
-                      isMutating ||
-                      controlsLocked ||
-                      isPaused ||
-                      !customBidInput.trim() ||
-                      (customBidPreview != null && !customBidPreview.ok)
-                    }
-                    onClick={handleSubmitCustomBid}
-                    className={`h-10 px-4 shrink-0 rounded-xl ${accentPrimaryBtn}`}
-                  >
-                    Record Custom Bid
-                  </Button>
-                </div>
-                {customBidPreview && !customBidPreview.ok && (
-                  <p className="text-[11px] text-amber-300 font-medium">
-                    {customBidPreview.error}
-                  </p>
-                )}
-              </div>
-
-              {/* Audited Amount Correction (Expandable) */}
-              <div className="rounded-xl border border-white/12 bg-white/[0.02] overflow-hidden">
-                <div className="flex items-center justify-between px-3.5 py-2.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-white/80">
-                    <Edit3 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Audited Bid Correction</span>
-                    <span className="text-[10px] font-normal text-white/50">
-                      (lower or adjust misheard bid)
+              {/* Anchored Recent Activity Popover (Zero Layout Shift) */}
+              {activityOpen && (
+                <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-[420px] max-w-[calc(100vw-24px)] rounded-xl border border-white/20 bg-[#0D1527] p-3 shadow-2xl z-40 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-white/90 flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-white/60" />
+                      Recent Floor Activity (Organizer Only)
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setActivityOpen(false)}
+                      className="text-[11px] text-white/60 hover:text-white"
+                    >
+                      Close
+                    </button>
                   </div>
+                  <div
+                    className="max-h-56 overflow-y-auto space-y-1.5 pr-1"
+                    data-testid="manual-bid-history-list"
+                  >
+                    {historyEntries.length === 0 ? (
+                      <p className="text-[11px] text-white/45 italic">No activity yet.</p>
+                    ) : (
+                      historyEntries.map((entry) => {
+                        const badge = actionBadgeProps(entry.action);
+                        return (
+                          <div
+                            key={entry.id}
+                            className="flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-mono text-white/40">
+                                  #{entry.sequenceNo}
+                                </span>
+                                <span
+                                  className={`text-[9px] px-1.5 py-0.5 rounded border font-bold uppercase ${badge.className}`}
+                                >
+                                  {badge.label}
+                                </span>
+                                <span className="font-mono font-bold text-white tabular-nums">
+                                  {entry.action === "correction" && entry.previousAmount != null
+                                    ? `${formatAmount(entry.previousAmount)} → ${formatAmount(entry.amount)}`
+                                    : formatAmount(entry.amount)}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-white/45 font-mono shrink-0">
+                                {new Date(entry.createdAt).toLocaleTimeString("en-IN", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  second: "2-digit",
+                                })}
+                              </span>
+                            </div>
+                            {entry.reason && (
+                              <p className="text-[10px] text-amber-200/80 pl-6 truncate">
+                                Reason: {entry.reason}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Left Action */}
+              <div className="flex items-center gap-2 shrink-0">
+                {isStage1 ? (
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
                     data-testid="toggle-correction-btn"
                     disabled={!hasRecordedBid || isMutating || controlsLocked || isPaused}
                     onClick={() => {
+                      setActivityOpen(false);
                       setCorrectionOpen((prev) => !prev);
                       setErrorBanner(null);
                     }}
-                    className="h-7 text-[11px]"
+                    className="h-10 px-3.5 text-xs border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200"
                   >
-                    {correctionOpen ? "Hide" : "Correct Bid"}
+                    <Edit3 className="w-3.5 h-3.5 mr-1.5" />
+                    {correctionOpen ? "Hide Correction" : "Correct Bid"}
                   </Button>
-                </div>
-
-                {correctionOpen && hasRecordedBid && (
-                  <div className="px-3.5 pb-3.5 pt-2 border-t border-white/10 space-y-3 bg-black/25">
-                    <div className="space-y-1">
-                      <Label
-                        htmlFor="manual-correction-amount-input"
-                        className="text-xs font-bold text-amber-300"
-                      >
-                        Corrected Amount (floor: {formatAmount(basePrice)})
-                      </Label>
-                      <Input
-                        id="manual-correction-amount-input"
-                        data-testid="manual-correction-amount-input"
-                        type="number"
-                        min={basePrice}
-                        placeholder={`New amount (current: ${serverCurrentBid})`}
-                        value={correctionInput}
-                        onChange={(e) => setCorrectionInput(e.target.value)}
-                        className="h-9 font-mono text-sm font-bold bg-black/50 border-amber-500/35"
-                      />
-                      <IndianAmountHint value={correctionInput} />
-                      {correctionPreview && !correctionPreview.ok && (
-                        <p className="text-[11px] text-rose-300">
-                          {correctionPreview.error}
-                        </p>
-                      )}
-                    </div>
-
-                    <div data-testid="manual-correction-reason-field">
-                      <AuditReasonField
-                        value={correctionReason}
-                        onChange={setCorrectionReason}
-                        label="Audit Reason (required, private to organizers)"
-                        placeholder="Explain why the floor bid is being corrected (min 10 characters)…"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-white/50">
-                        Reason stays private — never sent to LED, OBS, Fan, or Owner screens.
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        data-testid="apply-correction-btn"
-                        disabled={
-                          isMutating ||
-                          controlsLocked ||
-                          isPaused ||
-                          !correctionInput.trim() ||
-                          !isAuditReasonValid(correctionReason) ||
-                          (correctionPreview != null && !correctionPreview.ok)
-                        }
-                        onClick={handleSubmitCorrection}
-                        className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
-                      >
-                        Apply Correction
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Organizer-Only Recent Bid Activity History */}
-              <div className="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white/80 flex items-center gap-1.5">
-                    <History className="w-3.5 h-3.5 text-white/60" />
-                    Recent Floor Activity (Organizer Only)
-                  </span>
-                  <span className="text-[10px] font-mono text-white/45">
-                    {historyEntries.length} event{historyEntries.length === 1 ? "" : "s"}
-                  </span>
-                </div>
-                {historyEntries.length === 0 ? (
-                  <p className="text-[11px] text-white/45 italic">
-                    Loading round history…
-                  </p>
                 ) : (
-                  <div
-                    className="max-h-36 overflow-y-auto space-y-1.5 pr-1"
-                    data-testid="manual-bid-history-list"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-testid="back-to-bidding-btn"
+                    disabled={isMutating || controlsLocked || isPaused}
+                    onClick={handleReopenBidding}
+                    className="h-10 px-4 text-xs border-white/20 bg-white/5 hover:bg-white/10 text-white"
                   >
-                    {historyEntries.map((entry) => {
-                      const badge = actionBadgeProps(entry.action);
-                      return (
-                        <div
-                          key={entry.id}
-                          className="flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[10px] font-mono text-white/40">
-                                #{entry.sequenceNo}
-                              </span>
-                              <span
-                                className={`text-[9px] px-1.5 py-0.5 rounded border font-bold uppercase ${badge.className}`}
-                              >
-                                {badge.label}
-                              </span>
-                              <span className="font-mono font-bold text-white tabular-nums">
-                                {entry.action === "correction" && entry.previousAmount != null
-                                  ? `${formatAmount(entry.previousAmount)} → ${formatAmount(entry.amount)}`
-                                  : formatAmount(entry.amount)}
-                              </span>
-                            </div>
-                            <span className="text-[10px] text-white/45 font-mono shrink-0">
-                              {new Date(entry.createdAt).toLocaleTimeString("en-IN", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                second: "2-digit",
-                              })}
-                            </span>
-                          </div>
-                          {entry.reason && (
-                            <p className="text-[10px] text-amber-200/80 pl-6 truncate">
-                              Reason: {entry.reason}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                    <ArrowLeft className="w-4 h-4 mr-1.5" />
+                    {setStageMut.isPending ? "Reopening…" : "Back to Bidding"}
+                  </Button>
                 )}
               </div>
 
-              {/* Stage 1 Footer Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/10">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setMinimizeConfirmOpen(true)}
-                  className="text-xs text-white/60 hover:text-white justify-start sm:justify-center"
-                >
-                  Minimize (Keep Floor Live)
-                </Button>
-                <div className="flex flex-col sm:items-end gap-1">
+              {/* Center Status / Compact Activity */}
+              <div className="hidden sm:flex items-center justify-center min-w-0 flex-1">
+                {isStage1 ? (
+                  <button
+                    type="button"
+                    data-testid="toggle-activity-btn"
+                    onClick={() => {
+                      setCorrectionOpen(false);
+                      setActivityOpen((prev) => !prev);
+                    }}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-xs text-white/80 max-w-full"
+                  >
+                    <History className="w-3.5 h-3.5 text-white/55 shrink-0" />
+                    <span className="truncate font-mono">
+                      {latestActivity
+                        ? `#${latestActivity.sequenceNo} ${latestActivity.action.toUpperCase()} ${formatAmount(latestActivity.amount)}`
+                        : "Activity"}
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 font-mono text-white/70 shrink-0">
+                      {historyEntries.length}
+                    </span>
+                  </button>
+                ) : selectedTeamEntry ? (
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs text-emerald-200 truncate">
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate">
+                      <strong>{selectedTeamEntry.team.name}</strong> · Purse left:{" "}
+                      <strong className="font-mono">
+                        {formatAmount(
+                          selectedTeamEntry.eligibility.remainingPurse - lockedAmount,
+                        )}
+                      </strong>
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-white/55">
+                    Select an eligible team on the right, then Confirm SOLD
+                  </span>
+                )}
+              </div>
+
+              {/* Right Primary CTA */}
+              <div className="flex items-center gap-2 shrink-0">
+                {isStage1 ? (
                   <Button
                     type="button"
                     data-testid="close-manual-bidding-btn"
@@ -1373,306 +1550,37 @@ export function ManualBiddingDialog({
                       !hasRecordedBid
                     }
                     onClick={handleCloseBidding}
-                    className={`px-5 ${accentPrimaryBtn}`}
+                    className={`h-11 px-5 ${accentPrimaryBtn}`}
                   >
-                    {setStageMut.isPending
-                      ? "Closing…"
-                      : "Close Bidding & Select Team"}
+                    {setStageMut.isPending ? "Closing…" : "Close Bidding"}
                     <ArrowRight className="w-4 h-4 ml-1.5" />
                   </Button>
-                  {!hasRecordedBid && (
-                    <span className="text-[10px] text-white/50">
-                      Record at least 1 floor bid to proceed to team selection
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ═══════════════ STAGE 2: TEAM SELECTION & CONFIRM SOLD ═══════════════ */}
-          {currentPlayer && isStage2 && (
-            <div className="space-y-4">
-              {/* Locked Final Amount (Read-only, No Override) */}
-              <div className="p-4 rounded-xl border border-sky-500/40 bg-sky-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200">
-                      <Lock className="w-3 h-3" />
-                      Locked Final Price
-                    </span>
-                    <span className="text-xs font-bold text-white/75">
-                      Stage 1 Bidding Closed
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-white/65">
-                    Derived exclusively from the server floor bid. Reopen bidding to modify this amount.
-                  </p>
-                </div>
-                <div
-                  data-testid="stage2-locked-amount"
-                  className="text-3xl font-black font-mono tabular-nums text-white shrink-0"
-                >
-                  {formatAmount(lockedAmount)}
-                </div>
-              </div>
-
-              {/* Team Selection Grid */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-white/85">
-                    Select Winning Team <span className="text-rose-400">*</span>
-                  </Label>
-                  <span className="text-[11px] text-white/50">
-                    Showing purse, max permissible bid &amp; squad/category eligibility
-                  </span>
-                </div>
-
-                <TooltipProvider delayDuration={120}>
-                  <div
-                    className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1"
-                    data-testid="stage2-team-grid"
-                  >
-                    {teamEligibilityList.map(({ team, eligibility }) => {
-                      const isSelected = selectedTeamId === String(team.id);
-                      const shortCode = (team.shortCode || team.name)
-                        .slice(0, 5)
-                        .toUpperCase();
-
-                      return (
-                        <Tooltip key={team.id}>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              data-testid={`stage2-team-card-${team.id}`}
-                              disabled={!eligibility.eligible || isMutating}
-                              onClick={() => {
-                                if (!eligibility.eligible) return;
-                                setSelectedTeamId(String(team.id));
-                                setErrorBanner(null);
-                              }}
-                              style={{
-                                borderLeftWidth: "4px",
-                                borderLeftColor: team.color || "#64748b",
-                              }}
-                              className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${
-                                isSelected
-                                  ? `${accentRing} text-white shadow-sm`
-                                  : !eligibility.eligible
-                                    ? "border-white/10 bg-white/[0.02] opacity-45 cursor-not-allowed"
-                                    : "border-white/12 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.08] cursor-pointer"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  {team.logoUrl ? (
-                                    <img
-                                      src={team.logoUrl}
-                                      alt={team.name}
-                                      className="w-6 h-6 rounded object-contain shrink-0"
-                                    />
-                                  ) : (
-                                    <span
-                                      className="w-6 h-6 rounded flex items-center justify-center text-[10px] font-mono font-bold shrink-0"
-                                      style={{
-                                        backgroundColor: `${team.color || "#64748b"}33`,
-                                        color: team.color || "#e2e8f0",
-                                      }}
-                                    >
-                                      {shortCode.slice(0, 2)}
-                                    </span>
-                                  )}
-                                  <span className="font-bold text-xs text-white truncate">
-                                    {team.name}
-                                  </span>
-                                </div>
-                                {!eligibility.eligible ? (
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/35 text-rose-300 font-black shrink-0">
-                                    {eligibility.badgeLabel}
-                                  </span>
-                                ) : isSelected ? (
-                                  <CheckCircle className={`w-4 h-4 shrink-0 ${accentText}`} />
-                                ) : null}
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-x-2 text-[10px] tabular-nums text-white/65">
-                                <span>
-                                  Purse:{" "}
-                                  <strong className="font-mono text-white/90">
-                                    {formatShort(eligibility.remainingPurse)}
-                                  </strong>
-                                </span>
-                                <span>
-                                  Max Bid:{" "}
-                                  <strong
-                                    className={`font-mono ${
-                                      eligibility.maxAllowedBid >= lockedAmount
-                                        ? "text-emerald-300"
-                                        : "text-rose-300"
-                                    }`}
-                                  >
-                                    {formatShort(eligibility.maxAllowedBid)}
-                                  </strong>
-                                </span>
-                                <span>
-                                  Squad:{" "}
-                                  <strong className="font-mono text-white/85">
-                                    {eligibility.playersBought}/
-                                    {eligibility.maximumSquadSize || "∞"}
-                                  </strong>
-                                </span>
-                                {eligibility.categoryMaxPlayers != null && (
-                                  <span>
-                                    Cat:{" "}
-                                    <strong className="font-mono text-white/85">
-                                      {eligibility.categoryCount ?? 0}/
-                                      {eligibility.categoryMaxPlayers}
-                                    </strong>
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent
-                            side="top"
-                            className="bg-slate-900 border border-slate-700 text-white p-2.5 text-[11px] space-y-1 max-w-xs z-[9999]"
-                          >
-                            <p className="font-bold">{team.name}</p>
-                            <p>
-                              Available Purse: {formatAmount(eligibility.remainingPurse)} · Max Bid:{" "}
-                              {formatAmount(eligibility.maxAllowedBid)}
-                            </p>
-                            {eligibility.reasonText && (
-                              <p className="text-rose-300 font-medium">
-                                {eligibility.reasonText}
-                              </p>
-                            )}
-                          </TooltipContent>
-                        </Tooltip>
-                      );
-                    })}
-                  </div>
-                </TooltipProvider>
-              </div>
-
-              {/* Selected Team Summary */}
-              {selectedTeamEntry && (
-                <div className="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 font-medium text-emerald-200">
-                    <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
-                    <span>
-                      Assigning <strong>{currentPlayer.name}</strong> to{" "}
-                      <strong>{selectedTeamEntry.team.name}</strong> for{" "}
-                      <strong className="font-mono">{formatAmount(lockedAmount)}</strong>
-                    </span>
-                  </div>
-                  <div className="font-mono text-[11px] text-emerald-100/85 tabular-nums">
-                    Purse left after sale:{" "}
-                    <strong>
-                      {formatAmount(
-                        selectedTeamEntry.eligibility.remainingPurse -
-                          lockedAmount,
-                      )}
-                    </strong>
-                  </div>
-                </div>
-              )}
-
-              {/* Stage 2 Footer Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/10">
-                <div className="flex items-center gap-2">
+                ) : (
                   <Button
                     type="button"
-                    variant="outline"
-                    data-testid="back-to-bidding-btn"
-                    disabled={isMutating || controlsLocked || isPaused}
-                    onClick={() => setReopenConfirmOpen(true)}
+                    data-testid="confirm-manual-sold-btn"
+                    disabled={
+                      isMutating ||
+                      controlsLocked ||
+                      isPaused ||
+                      !selectedTeamEntry ||
+                      !selectedTeamEntry.eligibility.eligible ||
+                      lockedAmount <= 0
+                    }
+                    onClick={() => handleConfirmSold(false)}
+                    className="h-11 bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5"
                   >
-                    <ArrowLeft className="w-4 h-4 mr-1.5" />
-                    Back to Bidding
+                    <CheckCircle className="w-4 h-4 mr-1.5" />
+                    {manualSellMut.isPending
+                      ? "Confirming…"
+                      : `Confirm SOLD · ${formatAmount(lockedAmount)}`}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setMinimizeConfirmOpen(true)}
-                    className="text-xs text-white/60 hover:text-white"
-                  >
-                    Minimize
-                  </Button>
-                </div>
-
-                <Button
-                  type="button"
-                  data-testid="confirm-manual-sold-btn"
-                  disabled={
-                    isMutating ||
-                    controlsLocked ||
-                    isPaused ||
-                    !selectedTeamEntry ||
-                    !selectedTeamEntry.eligibility.eligible ||
-                    lockedAmount <= 0
-                  }
-                  onClick={() => handleConfirmSold(false)}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5"
-                >
-                  <CheckCircle className="w-4 h-4 mr-1.5" />
-                  {manualSellMut.isPending
-                    ? "Confirming Sale…"
-                    : `Confirm SOLD · ${formatAmount(lockedAmount)}`}
-                </Button>
+                )}
               </div>
-            </div>
+            </footer>
           )}
         </DialogContent>
       </Dialog>
-
-      {/* Reopen Bidding Confirmation */}
-      <AlertDialog open={reopenConfirmOpen} onOpenChange={setReopenConfirmOpen}>
-        <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <RotateCcw className="w-5 h-5 text-amber-400" />
-              Reopen Live Manual Bidding?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3 text-sm text-muted-foreground">
-                <p>
-                  This unlocks the current price ({formatAmount(lockedAmount)}) and returns all displays to Stage 1 Live Floor Bidding without selling the player yet.
-                </p>
-                <AuditReasonField
-                  optional
-                  value={reopenReason}
-                  onChange={setReopenReason}
-                  label="Reopen reason (optional)"
-                  placeholder="Optional note for reopening bidding (min 10 chars if provided)…"
-                />
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={isMutating}
-              onClick={() => {
-                setReopenConfirmOpen(false);
-                setReopenReason("");
-              }}
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              data-testid="confirm-reopen-bidding-btn"
-              disabled={isMutating || !isOptionalAuditReasonValid(reopenReason)}
-              onClick={(e) => {
-                e.preventDefault();
-                handleConfirmReopenBidding();
-              }}
-              className="bg-amber-600 hover:bg-amber-500 text-white"
-            >
-              {setStageMut.isPending ? "Reopening…" : "Yes, Back to Bidding"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Minimize Accidental-Close Guard */}
       <AlertDialog
@@ -1686,8 +1594,8 @@ export function ManualBiddingDialog({
               Minimize Manual Floor Bidding?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Live manual bidding remains active ({isStage2 ? "Stage 2 · Closed" : "Stage 1 · Bidding"} at{" "}
-              {formatAmount(hasRecordedBid ? serverCurrentBid : basePrice)}). You can reopen this dialog anytime from the operator bar.
+              Live manual bidding remains active ({isStage2 ? "Closed" : "Live"} at{" "}
+              {formatAmount(hasRecordedBid ? serverCurrentBid : basePrice)}). You can reopen this cockpit anytime from the operator bar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1696,7 +1604,7 @@ export function ManualBiddingDialog({
               data-testid="confirm-minimize-manual-dialog-btn"
               onClick={confirmMinimizeDialog}
             >
-              Minimize Dialog
+              Minimize
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

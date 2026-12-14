@@ -2567,6 +2567,12 @@ export default function TournamentSettings() {
                         { id: "premium-dark", label: "Obsidian Dark (Default)", swatch: "#050507", accent: "#FFD700" },
                         { id: "gold", label: "Championship Gold", swatch: "#181308", accent: "#FFD700" },
                         { id: "crimson", label: "Crimson Final", swatch: "#1a090f", accent: "#ff4d6d" },
+                        {
+                          id: "ipl-style",
+                          label: "IPL Style (OBS)",
+                          swatch: "linear-gradient(135deg, #0B0A2B 0%, #2563EB 52%, #A3E635 80%, #F97316 100%)",
+                          accent: "#CBD5E1",
+                        },
                       ].map((opt) => {
                         const selected = (editForm.obsTheme || "premium-dark") === opt.id;
                         return (
@@ -2583,7 +2589,7 @@ export default function TournamentSettings() {
                             <span className="flex items-center gap-2 min-w-0">
                               <span
                                 className="h-3.5 w-3.5 rounded-full shrink-0 border"
-                                style={{ backgroundColor: opt.swatch, borderColor: opt.accent }}
+                                style={{ background: opt.swatch, borderColor: opt.accent }}
                               />
                               <span className="truncate">{opt.label}</span>
                             </span>

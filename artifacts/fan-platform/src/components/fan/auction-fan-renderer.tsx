@@ -1407,9 +1407,9 @@ export function AuctionFanRenderer({
                     ) : (
                       <span className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {manualStage === "bidding"
-                          ? "Floor Bidding"
+                          ? "LIVE"
                           : manualStage === "closed"
-                            ? "Bidding Closed"
+                            ? "CLOSED"
                             : statusLabel(data?.status)}
                       </span>
                     )}
@@ -1578,13 +1578,13 @@ export function AuctionFanRenderer({
 
                       {/* Leading Bidder Showcase (Never exposed during manual floor bidding) */}
                       {manualStage === "bidding" ? (
-                        <div className="mt-2 sm:mt-3 flex items-center gap-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                        <div className="mt-2 sm:mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                          <span>Live Floor Bidding</span>
+                          <span>LIVE</span>
                         </div>
                       ) : manualStage === "closed" ? (
-                        <div className="mt-2 sm:mt-3 flex items-center gap-2 rounded-2xl bg-amber-500/15 border border-amber-500/35 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">
-                          <span>Bidding Closed · Awaiting Team Confirmation</span>
+                        <div className="mt-2 sm:mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                          <span>CLOSED</span>
                         </div>
                       ) : visibleTeamName ? (
                         <motion.div

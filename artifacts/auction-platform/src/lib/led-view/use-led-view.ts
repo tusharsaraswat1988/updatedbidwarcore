@@ -645,7 +645,12 @@ export function useLedView(
         : null;
 
     const basePrice = currentPlayer?.basePrice ?? 0;
-    const bidBase = currentBid > 0 ? currentBid : basePrice;
+    const bidBase =
+      derivedState === "sold" && lastOutcome?.amount != null && lastOutcome.amount > 0
+        ? lastOutcome.amount
+        : currentBid > 0
+          ? currentBid
+          : basePrice;
 
     const bidTiers = parseBidTiers(tournament);
     const inc = nextIncrement(
