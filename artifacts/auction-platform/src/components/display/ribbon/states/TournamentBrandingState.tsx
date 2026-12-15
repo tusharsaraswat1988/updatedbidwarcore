@@ -66,6 +66,7 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
         <RibbonImage
           src={logoUrl ? cldUrl(logoUrl, "teamLogo") : null}
           alt={displayName}
+          removeWhiteBg
           className="h-[88cqh] w-auto max-w-[12cqw] shrink-0 object-contain"
           style={{
             filter: "drop-shadow(0 0 14px rgba(245,197,66,0.5)) drop-shadow(0 2px 6px rgba(0,0,0,0.65))",

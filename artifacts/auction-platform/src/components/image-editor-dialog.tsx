@@ -253,16 +253,18 @@ export function ImageEditorDialog({
         };
         blob = await getCroppedBlob(src, fallbackArea, rotation, "image/png");
       }
-      // 2. Compress + cap dimensions for broadcast use.
-      const compressed = await imageCompression(
-        new File([blob], "image.png", { type: blob.type || "image/png" }),
-        {
-          maxSizeMB: exportMaxSizeMB,
-          maxWidthOrHeight: exportMaxWidthOrHeight,
-          useWebWorker: true,
-          fileType: blob.type || "image/png",
-        },
-      );
+      // 2. Compress + cap dimensions for broadcast use (preserve PNG alpha without re-encoding if already within budget).
+      const maxBytes = exportMaxSizeMB * 1024 * 1024;
+      const croppedFile = new File([blob], "image.png", { type: blob.type || "image/png" });
+      const compressed =
+        blob.type === "image/png" && blob.size <= maxBytes
+          ? croppedFile
+          : await imageCompression(croppedFile, {
+              maxSizeMB: exportMaxSizeMB,
+              maxWidthOrHeight: exportMaxWidthOrHeight,
+              useWebWorker: true,
+              fileType: blob.type || "image/png",
+            });
       // 3. Upload via API → Cloudinary. The server returns a secure HTTPS URL.
       setProcessing("Uploading to cloud storage...");
       const uploaded =
