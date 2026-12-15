@@ -5,10 +5,11 @@ import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 
 /**
- * STATE 1 — TOURNAMENT BRANDING (V2)
- * Strictly ONE horizontal line, ZERO truncation, ZERO borders/boxes around logos or text.
- * Full-height tournament crest + full adaptive gold-illuminated tournament name
- * spanning the entire 13:1 ribbon + glowing LIVE beacon.
+ * STATE 1 — TOURNAMENT BRANDING V2 (Premium Championship Broadcast Identity)
+ * - Strictly ONE horizontal line, full use of 13:1 canvas, zero clipping/ellipsis.
+ * - Dominant condensed metallic/champagne gold tournament typography with subtle reflection.
+ * - Maximum practical height borderless tournament crest preserving aspect ratio.
+ * - Oversized transparent background wordmark + illuminated LIVE beacon.
  */
 export const TournamentBrandingState = memo(function TournamentBrandingState({
   tournamentName,
@@ -25,24 +26,24 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
     .slice(0, 3)
     .map((w) => w[0])
     .join("");
-  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 70 : 74, {
-    maxCqH: 74,
-    minCqH: 12,
-    charWidthEm: 0.7,
+  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 76 : 82, {
+    maxCqH: 82,
+    minCqH: 14,
+    charWidthEm: 0.56,
   });
 
   return (
-    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden">
-      {/* Continuous scrolling ghost wordmark for stadium depth */}
+    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.6cqw] overflow-hidden">
+      {/* Continuous scrolling oversized metallic ghost wordmark for stadium depth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center opacity-[0.07] overflow-hidden"
+        className="pointer-events-none absolute inset-0 flex items-center opacity-[0.11] overflow-hidden"
       >
         <div className="bw-ribbon-bg-marquee items-center whitespace-nowrap">
           {[0, 1, 2, 3].map((i) => (
             <span
               key={i}
-              className="mx-[3.5cqw] font-black uppercase tracking-[0.08em] text-white"
+              className="bw-ribbon-bg-name-echo mx-[3.5cqw] font-black uppercase tracking-[0.08em]"
               style={{ fontSize: "96cqh", lineHeight: 1 }}
             >
               {displayName}
@@ -51,29 +52,29 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
         </div>
       </div>
 
-      {/* Left Glowing Chevron Accent (borderless) */}
+      {/* Left Glowing Championship Accent (borderless) */}
       <div
         aria-hidden="true"
-        className="bw-ribbon-chamfer relative z-10 h-[82cqh] w-[0.95cqw] shrink-0"
+        className="bw-ribbon-chamfer relative z-10 h-[86cqh] w-[0.9cqw] shrink-0"
         style={{
           background: "linear-gradient(180deg, #FFE28A 0%, #F5C542 55%, #F97316 100%)",
-          boxShadow: "0 0 18px rgba(245,197,66,0.75)",
+          boxShadow: "0 0 22px rgba(245,197,66,0.85)",
         }}
       />
 
-      {/* Full-Height Borderless Crest + Complete Single-Line Tournament Name */}
-      <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.5cqw] overflow-hidden">
+      {/* Full-Height Borderless Crest + Dominant Complete Single-Line Tournament Name */}
+      <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.8cqw] overflow-hidden">
         <RibbonImage
           src={logoUrl ? cldUrl(logoUrl, "teamLogo") : null}
           alt={displayName}
-          adaptiveLogoPlate
-          className="h-[88cqh] w-auto max-w-[12cqw] shrink-0 object-contain"
+          className="h-[94cqh] w-auto max-w-[13cqw] shrink-0 object-contain"
           style={{
-            filter: "drop-shadow(0 0 14px rgba(245,197,66,0.5)) drop-shadow(0 2px 6px rgba(0,0,0,0.65))",
+            filter:
+              "drop-shadow(0 0 18px rgba(245,197,66,0.55)) drop-shadow(0 0 28px rgba(56,189,248,0.35)) drop-shadow(0 2px 8px rgba(0,0,0,0.7))",
           }}
           fallback={
             <div
-              className="bw-ribbon-chamfer flex h-[84cqh] w-[8.5cqw] shrink-0 items-center justify-center font-black uppercase tracking-wider"
+              className="bw-ribbon-chamfer flex h-[86cqh] w-[8.5cqw] shrink-0 items-center justify-center font-black uppercase tracking-wider"
               style={{
                 background: "linear-gradient(135deg, #FFE28A 0%, #F5C542 100%)",
                 color: "#07091E",
@@ -89,42 +90,43 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
         <RibbonFitText
           text={displayName}
           initialFontSize={fontSize}
-          className="bw-ribbon-text-gold font-black uppercase tracking-[0.025em]"
+          className="bw-ribbon-text-championship-gold font-black uppercase tracking-[0.02em]"
         />
       </div>
 
-      {/* Right Single-Line LIVE Beacon (borderless glowing pill) */}
+      {/* Right Illuminated LIVE Indicator */}
       <div
-        className="relative z-10 flex shrink-0 flex-nowrap items-center gap-[0.5cqw] whitespace-nowrap"
+        className="relative z-10 flex shrink-0 flex-nowrap items-center gap-[0.6cqw] whitespace-nowrap"
         style={{ paddingRight: "0.4cqw" }}
       >
         <span
-          className="bw-ribbon-beacon inline-block h-[18cqh] w-[18cqh] rounded-full shrink-0"
+          className="bw-ribbon-beacon inline-block h-[22cqh] w-[22cqh] rounded-full shrink-0"
           style={{
             backgroundColor: "#A3E635",
-            boxShadow: "0 0 14px rgba(163,230,53,0.95)",
+            boxShadow:
+              "0 0 16px rgba(163,230,53,0.95), 0 0 28px rgba(34,197,94,0.65)",
           }}
         />
         <span
           className="font-black uppercase tracking-[0.14em] text-[#ECFCCB] whitespace-nowrap"
           style={{
             fontFamily: "var(--rb-font-label)",
-            fontSize: "20cqh",
+            fontSize: "22cqh",
             lineHeight: 1,
-            textShadow: "0 0 12px rgba(163,230,53,0.55)",
+            textShadow: "0 0 14px rgba(163,230,53,0.65)",
           }}
         >
           LIVE
         </span>
       </div>
 
-      {/* Right Glowing Slash Accent */}
+      {/* Right Glowing Electric-Blue Accent */}
       <div
         aria-hidden="true"
-        className="bw-ribbon-chamfer relative z-10 h-[82cqh] w-[0.8cqw] shrink-0"
+        className="bw-ribbon-chamfer relative z-10 h-[86cqh] w-[0.8cqw] shrink-0"
         style={{
-          background: "linear-gradient(180deg, #38BDF8 0%, #2563EB 100%)",
-          boxShadow: "0 0 18px rgba(56,189,248,0.8)",
+          background: "linear-gradient(180deg, #7DD3FC 0%, #2563EB 100%)",
+          boxShadow: "0 0 20px rgba(56,189,248,0.85)",
         }}
       />
     </div>

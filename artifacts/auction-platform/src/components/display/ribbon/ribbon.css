@@ -317,6 +317,66 @@
   filter: drop-shadow(0 2px 10px rgba(245, 197, 66, 0.45));
 }
 
+/* Championship metallic gold with subtle animated reflection sweep */
+@keyframes rb-gold-reflection {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.bw-ribbon-text-championship-gold {
+  color: #ffe28a;
+  background: linear-gradient(
+    112deg,
+    #f5b727 0%,
+    #ffe699 22%,
+    #ffffff 36%,
+    #ffe28a 50%,
+    #d99b18 72%,
+    #ffe699 88%,
+    #f5b727 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(245, 197, 66, 0.55))
+    drop-shadow(0 0 24px rgba(56, 189, 248, 0.25));
+  animation: rb-gold-reflection 5.5s linear infinite;
+  will-change: background-position;
+}
+
+/* Subtle stadium light particle drift */
+@keyframes rb-particle-drift {
+  0% {
+    transform: translate3d(-6%, 0, 0);
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(6%, 0, 0);
+    opacity: 0.45;
+  }
+}
+
+.bw-ribbon-particles {
+  background-image:
+    radial-gradient(circle at 12% 28%, rgba(255, 226, 138, 0.55) 0, transparent 2px),
+    radial-gradient(circle at 26% 72%, rgba(56, 189, 248, 0.5) 0, transparent 1.8px),
+    radial-gradient(circle at 41% 22%, rgba(255, 255, 255, 0.55) 0, transparent 1.5px),
+    radial-gradient(circle at 58% 78%, rgba(245, 197, 66, 0.5) 0, transparent 2px),
+    radial-gradient(circle at 73% 34%, rgba(56, 189, 248, 0.45) 0, transparent 1.8px),
+    radial-gradient(circle at 89% 66%, rgba(255, 226, 138, 0.55) 0, transparent 2px);
+  background-size: 48% 100%;
+  animation: rb-particle-drift 10s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
 .bw-ribbon-text-white {
   color: #ffffff;
   text-shadow:
@@ -438,7 +498,9 @@
   .bw-ribbon-onstage-text,
   .bw-ribbon-onstage-bar,
   .bw-ribbon-arrow-stream,
-  .bw-ribbon-arrow-stream-slow {
+  .bw-ribbon-arrow-stream-slow,
+  .bw-ribbon-text-championship-gold,
+  .bw-ribbon-particles {
     animation: none !important;
   }
 

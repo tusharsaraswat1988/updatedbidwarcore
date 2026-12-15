@@ -178,6 +178,14 @@ export function RibbonCanvasViewport({
           className="bw-ribbon-texture pointer-events-none absolute inset-0"
         />
 
+        {/* Plane 3.5: Subtle Stadium Particles (Tournament Branding V2) */}
+        {activeState === "TOURNAMENT_BRANDING" || !activeState ? (
+          <div
+            aria-hidden="true"
+            className="bw-ribbon-particles pointer-events-none absolute inset-0"
+          />
+        ) : null}
+
         {/* Outer LED Physical Boundary Rails (edge-to-edge) */}
         <div
           aria-hidden="true"
