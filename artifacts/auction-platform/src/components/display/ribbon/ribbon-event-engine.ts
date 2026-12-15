@@ -56,7 +56,10 @@ export function getEventDurationMs(
 ): number {
   switch (type) {
     case "PLAYER_INTRO":
-      return timing.playerIntroDurationMs;
+      return (
+        Math.max(0, timing.playerIntroAnnouncementMs) +
+        Math.max(10000, timing.playerIntroDurationMs)
+      );
     case "PLAYER_SOLD":
       return timing.soldDurationMs;
     case "PLAYER_UNSOLD":

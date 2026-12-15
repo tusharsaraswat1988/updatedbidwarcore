@@ -4,7 +4,9 @@ import {
   applyRibbonEvent,
   completeRibbonEvent,
   createInitialRibbonEngineState,
+  getEventDurationMs,
 } from "../components/display/ribbon/ribbon-event-engine";
+import { DEFAULT_RIBBON_TIMING_CONFIG } from "../components/display/ribbon/types";
 import {
   buildAllRibbonSponsors,
   buildRibbonSponsors,
@@ -268,5 +270,42 @@ describe("Stage Ribbon LED — sponsor hierarchy adapter", () => {
     expect(shortSize).toBe(60);
     expect(longSize).toBeLessThan(20);
     expect(longSize).toBeGreaterThanOrEqual(10);
+  });
+
+  it("enforces 2s NEW PLAYER announcement + minimum 10s reveal duration", () => {
+    expect(DEFAULT_RIBBON_TIMING_CONFIG.playerIntroAnnouncementMs).toBe(2000);
+    expect(DEFAULT_RIBBON_TIMING_CONFIG.playerIntroDurationMs).toBeGreaterThanOrEqual(10000);
+    expect(getEventDurationMs("PLAYER_INTRO", DEFAULT_RIBBON_TIMING_CONFIG)).toBe(12000);
+    expect(
+      getEventDurationMs("PLAYER_INTRO", {
+        ...DEFAULT_RIBBON_TIMING_CONFIG,
+        playerIntroDurationMs: 4000,
+      }),
+    ).toBe(12000);
+  });
+
+  it("replaces an active PLAYER_INTRO cleanly when a newer PLAYER_INTRO arrives", () => {
+    const initial = createInitialRibbonEngineState();
+    const first = applyRibbonEvent(initial, {
+      eventId: "intro:10:1",
+      type: "PLAYER_INTRO",
+      sequence: 1,
+      timestampMs: 1000,
+    });
+    expect(first.accepted).toBe(true);
+
+    const second = applyRibbonEvent(first.next, {
+      eventId: "intro:11:2",
+      type: "PLAYER_INTRO",
+      sequence: 2,
+      timestampMs: 2500,
+    });
+    expect(second.accepted).toBe(true);
+    expect(second.next.activeEvent?.eventId).toBe("intro:11:2");
+
+    // Stale timer completion for first intro must NOT clear second intro
+    const afterStale = completeRibbonEvent(second.next, "intro:10:1");
+    expect(afterStale.activeState).toBe("PLAYER_INTRO");
+    expect(afterStale.activeEvent?.eventId).toBe("intro:11:2");
   });
 });

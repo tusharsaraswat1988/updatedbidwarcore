@@ -34,7 +34,7 @@ export function RibbonStage({
   theme,
   hardware,
 }: RibbonStageProps) {
-  const { activeState, showcaseKind, transitionKey, teamIndex, sponsorIndex, activeEvent } = snapshot;
+  const { activeState, showcaseKind, introStage, transitionKey, teamIndex, sponsorIndex, activeEvent } = snapshot;
 
   const activeTeam = teams.length > 0 ? teams[teamIndex % teams.length] ?? null : null;
   const activeSponsor = sponsors.length > 0 ? sponsors[sponsorIndex % sponsors.length] ?? null : null;
@@ -72,7 +72,13 @@ export function RibbonStage({
         break;
       case "PLAYER_INTRO":
         if (activeEvent?.player) {
-          return <PlayerIntroState key={transitionKey} player={activeEvent.player} />;
+          return (
+            <PlayerIntroState
+              key={transitionKey}
+              player={activeEvent.player}
+              stage={introStage}
+            />
+          );
         }
         break;
       case "TEAM_SPONSOR_SHOWCASE":

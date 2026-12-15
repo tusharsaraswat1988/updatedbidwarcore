@@ -71,7 +71,14 @@ function parseTimingFromSearch(search: string): RibbonTimingConfig {
   return {
     brandingDurationMs: ms("brandingMs", DEFAULT_RIBBON_TIMING_CONFIG.brandingDurationMs),
     teamSponsorDurationMs: ms("teamMs", DEFAULT_RIBBON_TIMING_CONFIG.teamSponsorDurationMs),
-    playerIntroDurationMs: ms("introMs", DEFAULT_RIBBON_TIMING_CONFIG.playerIntroDurationMs),
+    playerIntroAnnouncementMs: ms(
+      "introAnnounceMs",
+      DEFAULT_RIBBON_TIMING_CONFIG.playerIntroAnnouncementMs,
+    ),
+    playerIntroDurationMs: Math.max(
+      10000,
+      ms("introMs", DEFAULT_RIBBON_TIMING_CONFIG.playerIntroDurationMs),
+    ),
     soldDurationMs: ms("soldMs", DEFAULT_RIBBON_TIMING_CONFIG.soldDurationMs),
     unsoldDurationMs: ms("unsoldMs", DEFAULT_RIBBON_TIMING_CONFIG.unsoldDurationMs),
     deferredDurationMs: ms("deferredMs", DEFAULT_RIBBON_TIMING_CONFIG.deferredDurationMs),

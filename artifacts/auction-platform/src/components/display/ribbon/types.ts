@@ -52,6 +52,9 @@ export const DEFAULT_RIBBON_HARDWARE_CONFIG: RibbonHardwareConfig = {
 export interface RibbonTimingConfig {
   brandingDurationMs: number;
   teamSponsorDurationMs: number;
+  /** Stage 1 NEW PLAYER announcement duration (ms). Default 2000ms. */
+  playerIntroAnnouncementMs: number;
+  /** Stage 2 Player Reveal minimum duration (ms). Default 10000ms. */
   playerIntroDurationMs: number;
   soldDurationMs: number;
   unsoldDurationMs: number;
@@ -61,7 +64,8 @@ export interface RibbonTimingConfig {
 export const DEFAULT_RIBBON_TIMING_CONFIG: RibbonTimingConfig = {
   brandingDurationMs: 7000,
   teamSponsorDurationMs: 6000,
-  playerIntroDurationMs: 7000,
+  playerIntroAnnouncementMs: 2000,
+  playerIntroDurationMs: 10000,
   soldDurationMs: 6500,
   unsoldDurationMs: 6000,
   deferredDurationMs: 6000,
@@ -127,10 +131,14 @@ export interface RibbonEvent {
   outcome?: RibbonOutcomePayload;
 }
 
+export type RibbonIntroStage = "announcement" | "reveal";
+
 export interface RibbonControllerSnapshot {
   activeState: RibbonDisplayState;
   /** Which single entity is featured during TEAM_SPONSOR_SHOWCASE (never both at once). */
   showcaseKind: RibbonShowcaseKind;
+  /** Active stage during PLAYER_INTRO ("announcement" 2s -> "reveal" 10s+). */
+  introStage: RibbonIntroStage;
   /** Monotonic render key so repeated identical states re-trigger animations cleanly. */
   transitionKey: string;
   /** Currently active team index (guaranteed fair round-robin across all teams). */

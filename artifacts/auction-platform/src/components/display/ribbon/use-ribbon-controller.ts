@@ -13,6 +13,7 @@ import {
 import type {
   RibbonControllerSnapshot,
   RibbonEvent,
+  RibbonIntroStage,
   RibbonShowcaseKind,
   RibbonSponsorItem,
   RibbonTeamItem,
@@ -53,6 +54,7 @@ export function useRibbonController({
   const [engine, setEngine] = useState<RibbonEngineState>(() =>
     createInitialRibbonEngineState(),
   );
+  const [introStage, setIntroStage] = useState<RibbonIntroStage>("announcement");
 
   // Track initial load / baseline so refresh or reconnect never replays old outcomes.
   const baselineCapturedRef = useRef(false);
@@ -60,6 +62,7 @@ export function useRibbonController({
   const lastSeenOutcomeKeyRef = useRef<string | null>(null);
   const prevConnectionRef = useRef(view.connectionStatus);
   const eventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localSeqRef = useRef(1);
 
@@ -67,6 +70,13 @@ export function useRibbonController({
     if (eventTimerRef.current != null) {
       clearTimeout(eventTimerRef.current);
       eventTimerRef.current = null;
+    }
+  };
+
+  const clearStageTimer = () => {
+    if (stageTimerRef.current != null) {
+      clearTimeout(stageTimerRef.current);
+      stageTimerRef.current = null;
     }
   };
 
@@ -217,23 +227,43 @@ export function useRibbonController({
     setEngine((prev) => applyRibbonEvent(prev, previewEvent).next);
   }, [previewEvent]);
 
-  // Manage transient event duration & return to normal rotation
+  // Manage transient event duration, two-stage PLAYER_INTRO transition, & return to normal rotation
   useEffect(() => {
     clearEventTimer();
+    clearStageTimer();
     const activeEvent = engine.activeEvent;
-    if (!activeEvent) return;
-    // In explicit preview mode, hold the preview state without auto-clearing
-    if (previewEvent && activeEvent.eventId === previewEvent.eventId) {
+    if (!activeEvent) {
+      setIntroStage("announcement");
       return;
     }
 
     clearIdleTimer();
+
+    // Two-stage PLAYER_INTRO: Stage 1 (NEW PLAYER 2,000ms) -> Stage 2 (Player Reveal)
+    if (activeEvent.type === "PLAYER_INTRO") {
+      setIntroStage("announcement");
+      const announceMs = Math.max(0, timing.playerIntroAnnouncementMs);
+      stageTimerRef.current = setTimeout(() => {
+        setIntroStage("reveal");
+      }, announceMs);
+    }
+
+    // In explicit preview mode, hold the reveal stage without auto-clearing
+    if (previewEvent && activeEvent.eventId === previewEvent.eventId) {
+      return () => {
+        clearStageTimer();
+      };
+    }
+
     const duration = getEventDurationMs(activeEvent.type, timing);
     eventTimerRef.current = setTimeout(() => {
       setEngine((prev) => completeRibbonEvent(prev, activeEvent.eventId));
     }, duration);
 
-    return clearEventTimer;
+    return () => {
+      clearEventTimer();
+      clearStageTimer();
+    };
   }, [engine.activeEvent, timing, previewEvent]);
 
   // Manage normal idle rotation (Tournament Branding ↔ every registered Team + Sponsor)
@@ -292,6 +322,7 @@ export function useRibbonController({
   useEffect(() => {
     return () => {
       clearEventTimer();
+      clearStageTimer();
       clearIdleTimer();
     };
   }, []);
@@ -319,6 +350,7 @@ export function useRibbonController({
   return {
     activeState: effectiveActiveState,
     showcaseKind: effectiveShowcaseKind,
+    introStage,
     transitionKey: `${effectiveActiveState}:${effectiveShowcaseKind}:${engine.transitionSeq}`,
     teamIndex: teams.length > 0 ? engine.teamIndex % teams.length : 0,
     sponsorIndex: sponsors.length > 0 ? engine.sponsorIndex % sponsors.length : 0,
