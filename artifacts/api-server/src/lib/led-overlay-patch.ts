@@ -45,7 +45,7 @@ export type PrizePlate = {
 };
 
 /** Explicit OBS V2 / Ribbon presentation mode. Default/idle is "ticker". */
-export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team";
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament";
 
 export type PresentationContextState = {
   context: "auction" | "top5" | "team";
@@ -59,7 +59,7 @@ export type PresentationContextState = {
 };
 
 export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
-  if (value === "showcase" || value === "parade" || value === "team") return value;
+  if (value === "showcase" || value === "parade" || value === "team" || value === "tournament") return value;
   return null;
 }
 

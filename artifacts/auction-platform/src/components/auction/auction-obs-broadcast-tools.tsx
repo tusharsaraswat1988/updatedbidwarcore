@@ -183,16 +183,20 @@ export function AuctionObsBroadcastTools({
       toast({
         title:
           nextMode === "ticker"
-            ? "Ribbon & sponsor presentation stopped"
+            ? "Ribbon: Auto rotation active"
             : nextMode === "team"
-              ? "Team showcase live on Ribbon"
-              : `Sponsor ${nextMode === "showcase" ? "Showcase" : "Parade"} live`,
+              ? "Ribbon: Team showcase active"
+              : nextMode === "tournament"
+                ? "Ribbon: Tournament branding active"
+                : `Sponsor ${nextMode === "showcase" ? "Showcase" : "Parade"} live`,
         description:
           nextMode === "ticker"
-            ? "Auto rotation and bottom sponsor ticker restored."
+            ? "Regular Ribbon auto flow and bottom sponsor ticker restored."
             : nextMode === "team"
               ? "Stage Ribbon LED is showcasing teams."
-              : "Ticker temporarily hidden while presentation runs.",
+              : nextMode === "tournament"
+                ? "Stage Ribbon LED is showing tournament branding."
+                : "Ticker temporarily hidden while presentation runs.",
       });
     } catch (err: unknown) {
       toast({
@@ -375,74 +379,96 @@ export function AuctionObsBroadcastTools({
       >
         <div className={cn("flex items-center gap-1.5", panel ? "justify-between" : "")}>
           <span className="text-[9px] font-bold uppercase tracking-wider text-sky-200/90 whitespace-nowrap">
-            {panel ? "Ribbon & Sponsor Presentation" : "Ribbon"}
+            {panel ? "Ribbon & Sponsor Controls" : "Ribbon"}
           </span>
-          {sponsorMode === "showcase" || sponsorMode === "parade" || sponsorMode === "team" ? (
+          {sponsorMode === "showcase" ||
+          sponsorMode === "parade" ||
+          sponsorMode === "team" ||
+          sponsorMode === "tournament" ? (
             <span className="inline-flex items-center gap-1 rounded bg-lime-400/20 border border-lime-400/50 px-1.5 py-0.5 text-[9px] font-bold text-lime-200 uppercase whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse shrink-0" />
               {panel ? `${sponsorMode} ON AIR` : sponsorMode}
             </span>
           ) : panel ? (
-            <span className="text-[9px] font-semibold uppercase text-white/45">
-              Ticker / Auto
+            <span className="text-[9px] font-semibold uppercase text-emerald-300/80">
+              Auto Active
             </span>
           ) : null}
         </div>
-        <div className={cn(panel ? "grid grid-cols-4 gap-1.5" : "flex items-center gap-1")}>
-          <Button
-            type="button"
-            size="sm"
-            variant={sponsorMode === "showcase" ? "default" : "outline"}
-            className={cn(
-              "h-7 px-2 text-[10px] font-bold",
-              sponsorMode === "showcase" && "bg-lime-400 text-slate-950 hover:bg-lime-300",
-            )}
-            disabled={disabled || setPresentation.isPending}
-            onClick={() => { void pushSponsorMode("showcase"); }}
-          >
-            Showcase
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={sponsorMode === "parade" ? "default" : "outline"}
-            className={cn(
-              "h-7 px-2 text-[10px] font-bold",
-              sponsorMode === "parade" && "bg-sky-400 text-slate-950 hover:bg-sky-300",
-            )}
-            disabled={disabled || setPresentation.isPending}
-            onClick={() => { void pushSponsorMode("parade"); }}
-          >
-            Parade
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={sponsorMode === "team" ? "default" : "outline"}
-            className={cn(
-              "h-7 px-2 text-[10px] font-bold",
-              sponsorMode === "team" && "bg-amber-400 text-slate-950 hover:bg-amber-300",
-            )}
-            disabled={disabled || setPresentation.isPending}
-            onClick={() => { void pushSponsorMode("team"); }}
-          >
-            Team
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className={cn(
-              "h-7 px-2 text-[10px] font-bold",
-              sponsorMode === "showcase" || sponsorMode === "parade" || sponsorMode === "team"
-                ? "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
-                : "opacity-60",
-            )}
-            disabled={disabled || setPresentation.isPending || !sponsorMode || sponsorMode === "ticker"}
-            onClick={() => { void pushSponsorMode("ticker"); }}
-          >
-            Stop
-          </Button>
+        <div className={cn(panel ? "space-y-1.5" : "flex items-center gap-1")}>
+          <div className={cn("flex items-center gap-1", panel ? "rounded-md border border-sky-400/25 bg-sky-400/5 p-1" : "")}>
+            <span className="text-[8px] font-bold uppercase tracking-wider text-sky-300/80 px-1 shrink-0">
+              Sponsors
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={sponsorMode === "showcase" ? "default" : "outline"}
+              className={cn(
+                "h-7 px-2 text-[10px] font-bold flex-1",
+                sponsorMode === "showcase" && "bg-lime-400 text-slate-950 hover:bg-lime-300",
+              )}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushSponsorMode("showcase"); }}
+            >
+              Showcase
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={sponsorMode === "parade" ? "default" : "outline"}
+              className={cn(
+                "h-7 px-2 text-[10px] font-bold flex-1",
+                sponsorMode === "parade" && "bg-sky-400 text-slate-950 hover:bg-sky-300",
+              )}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushSponsorMode("parade"); }}
+            >
+              Parade
+            </Button>
+          </div>
+          <div className={cn(panel ? "grid grid-cols-3 gap-1.5" : "flex items-center gap-1")}>
+            <Button
+              type="button"
+              size="sm"
+              variant={sponsorMode === "team" ? "default" : "outline"}
+              className={cn(
+                "h-7 px-2 text-[10px] font-bold",
+                sponsorMode === "team" && "bg-amber-400 text-slate-950 hover:bg-amber-300",
+              )}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushSponsorMode("team"); }}
+            >
+              Team
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={sponsorMode === "tournament" ? "default" : "outline"}
+              className={cn(
+                "h-7 px-2 text-[10px] font-bold",
+                sponsorMode === "tournament" && "bg-violet-400 text-slate-950 hover:bg-violet-300",
+              )}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushSponsorMode("tournament"); }}
+            >
+              Tournament
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={!sponsorMode || sponsorMode === "ticker" ? "default" : "outline"}
+              className={cn(
+                "h-7 px-2 text-[10px] font-bold",
+                (!sponsorMode || sponsorMode === "ticker") &&
+                  "bg-emerald-400 text-slate-950 hover:bg-emerald-300",
+              )}
+              disabled={disabled || setPresentation.isPending}
+              onClick={() => { void pushSponsorMode("ticker"); }}
+            >
+              Auto
+            </Button>
+          </div>
         </div>
       </div>
 

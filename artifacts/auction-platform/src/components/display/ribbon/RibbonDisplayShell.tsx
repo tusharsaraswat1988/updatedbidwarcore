@@ -19,7 +19,7 @@ import {
   type RibbonTimingConfig,
 } from "./types";
 import {
-  buildAllRibbonSponsors,
+  buildRibbonSponsors,
   buildRibbonTeams,
   preloadRibbonImages,
 } from "./ribbon-data-adapter";
@@ -210,8 +210,8 @@ export function RibbonDisplayShell({
   );
 
   const sponsors = useMemo(
-    () => buildAllRibbonSponsors(tournament?.sponsorLogos, teams),
-    [tournament?.sponsorLogos, teams],
+    () => buildRibbonSponsors(tournament?.sponsorLogos),
+    [tournament?.sponsorLogos],
   );
 
   // Preload tournament, team, sponsor, and active player images for flicker-free LED transitions
@@ -232,12 +232,14 @@ export function RibbonDisplayShell({
     auctionState as { presentationContext?: { sponsorMode?: unknown } } | undefined
   )?.presentationContext?.sponsorMode;
   const operatorSponsorMode = readSponsorPresentationMode(rawSponsorMode);
-  const forcedShowcaseKind =
+  const forcedMode =
     operatorSponsorMode === "team"
       ? ("team" as const)
       : operatorSponsorMode === "showcase" || operatorSponsorMode === "parade"
         ? ("sponsor" as const)
-        : null;
+        : operatorSponsorMode === "tournament"
+          ? ("tournament" as const)
+          : null;
 
   const previewEvent = useMemo(
     () =>
@@ -257,7 +259,7 @@ export function RibbonDisplayShell({
     timing,
     eventVersion,
     previewEvent,
-    forcedShowcaseKind,
+    forcedMode,
   });
 
   // Allow forcing TEAM_SPONSOR_SHOWCASE preview for QA/browser verification

@@ -28,8 +28,8 @@ interface UseRibbonControllerParams {
   eventVersion?: number;
   /** Optional demo event injected via ?previewState=... for testing/verification. */
   previewEvent?: RibbonEvent | null;
-  /** Optional operator override from presentationContext.sponsorMode ("team" | "sponsor"). */
-  forcedShowcaseKind?: RibbonShowcaseKind | null;
+  /** Optional operator override from presentationContext.sponsorMode ("team" | "sponsor" | "tournament"). */
+  forcedMode?: "team" | "sponsor" | "tournament" | null;
 }
 
 /**
@@ -48,7 +48,7 @@ export function useRibbonController({
   timing,
   eventVersion = 0,
   previewEvent = null,
-  forcedShowcaseKind = null,
+  forcedMode = null,
 }: UseRibbonControllerParams): RibbonControllerSnapshot {
   const [engine, setEngine] = useState<RibbonEngineState>(() =>
     createInitialRibbonEngineState(),
@@ -241,12 +241,21 @@ export function useRibbonController({
     clearIdleTimer();
     if (engine.activeEvent) return;
 
-    const duration = forcedShowcaseKind
-      ? timing.teamSponsorDurationMs
+    const duration = forcedMode
+      ? forcedMode === "tournament"
+        ? timing.brandingDurationMs
+        : timing.teamSponsorDurationMs
       : getIdleDurationMs(engine.activeState, timing);
     idleTimerRef.current = setTimeout(() => {
       setEngine((prev) => {
-        if (forcedShowcaseKind === "team") {
+        if (forcedMode === "tournament") {
+          return {
+            ...prev,
+            activeState: "TOURNAMENT_BRANDING",
+            transitionSeq: prev.transitionSeq + 1,
+          };
+        }
+        if (forcedMode === "team") {
           return {
             ...prev,
             activeState: "TEAM_SPONSOR_SHOWCASE",
@@ -255,7 +264,7 @@ export function useRibbonController({
             transitionSeq: prev.transitionSeq + 1,
           };
         }
-        if (forcedShowcaseKind === "sponsor") {
+        if (forcedMode === "sponsor") {
           return {
             ...prev,
             activeState: "TEAM_SPONSOR_SHOWCASE",
@@ -276,7 +285,7 @@ export function useRibbonController({
     teams.length,
     sponsors.length,
     timing,
-    forcedShowcaseKind,
+    forcedMode,
   ]);
 
   // Cleanup on unmount
@@ -288,13 +297,15 @@ export function useRibbonController({
   }, []);
 
   const effectiveActiveState =
-    !engine.activeEvent && forcedShowcaseKind
-      ? "TEAM_SPONSOR_SHOWCASE"
+    !engine.activeEvent && forcedMode
+      ? forcedMode === "tournament"
+        ? "TOURNAMENT_BRANDING"
+        : "TEAM_SPONSOR_SHOWCASE"
       : engine.activeState;
 
-  const effectiveShowcaseKind =
-    !engine.activeEvent && forcedShowcaseKind
-      ? forcedShowcaseKind === "sponsor" && sponsors.length > 0
+  const effectiveShowcaseKind: RibbonShowcaseKind =
+    !engine.activeEvent && forcedMode && forcedMode !== "tournament"
+      ? forcedMode === "sponsor" && sponsors.length > 0
         ? "sponsor"
         : teams.length > 0
           ? "team"
