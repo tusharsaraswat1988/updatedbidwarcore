@@ -1,0 +1,319 @@
+/* ==========================================================================
+ * BIDWAR STAGE RIBBON LED — V2 Premium IPL-Inspired Broadcast Stylesheet
+ * Single-line, full-height, borderless, continuously illuminated 13:1 canvas.
+ * GPU transforms/opacity only for rock-solid long-running LED sessions.
+ * ========================================================================== */
+
+.bw-ribbon-root {
+  background: #040615;
+  color: var(--rb-text-primary, #f8fafc);
+  font-family: var(--rb-font-display, "Barlow Condensed", sans-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Continuous ambient stadium illumination breathing slowly left-right */
+@keyframes rb-ambient-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.bw-ribbon-ambient {
+  background: linear-gradient(
+    90deg,
+    #0a1647 0%,
+    #152b7a 18%,
+    #1b1f6b 36%,
+    #0e3b6e 55%,
+    #1b2a78 74%,
+    #0b1852 100%
+  );
+  background-size: 200% 100%;
+  animation: rb-ambient-flow 16s ease-in-out infinite;
+}
+
+/* Subtle embossed broadcast pattern drift (left-to-right) */
+@keyframes rb-texture-drift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 480px 0px;
+  }
+}
+
+.bw-ribbon-texture {
+  background-image: var(--rb-pattern-image);
+  background-repeat: repeat;
+  background-size: 200px 200px;
+  opacity: 0.34;
+  animation: rb-texture-drift 38s linear infinite;
+}
+
+/* Dual horizontal stadium light sweeps — continuous left-to-right energy */
+@keyframes rb-light-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-26deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  60% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(360%) skewX(-26deg);
+    opacity: 0;
+  }
+}
+
+.bw-ribbon-sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 197, 66, 0.14) 24%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(56, 189, 248, 0.24) 76%,
+    transparent 100%
+  );
+  animation: rb-light-sweep 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.bw-ribbon-sweep-delayed {
+  animation-delay: 2.8s;
+  width: 18%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.22) 50%,
+    transparent 100%
+  );
+}
+
+/* Outer rail luminous flow */
+@keyframes rb-rail-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.bw-ribbon-rail-top {
+  background: linear-gradient(
+    90deg,
+    #38bdf8 0%,
+    #f5c542 20%,
+    #ffffff 35%,
+    #f5c542 50%,
+    #38bdf8 68%,
+    #f97316 84%,
+    #38bdf8 100%
+  );
+  background-size: 200% 100%;
+  animation: rb-rail-shimmer 7s linear infinite;
+  box-shadow: 0 0 14px rgba(245, 197, 66, 0.65);
+}
+
+.bw-ribbon-rail-bottom {
+  background: linear-gradient(
+    90deg,
+    #2563eb 0%,
+    #38bdf8 22%,
+    #a3e635 42%,
+    #f5c542 64%,
+    #f97316 82%,
+    #2563eb 100%
+  );
+  background-size: 200% 100%;
+  animation: rb-rail-shimmer 7s linear infinite reverse;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+}
+
+/* State entrance — crisp left-to-right broadcast reveal */
+@keyframes rb-enter-ltr {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bw-ribbon-enter-ltr {
+  animation: rb-enter-ltr 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* High-impact SOLD / UNSOLD horizontal slam */
+@keyframes rb-impact-slam {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10%, 0, 0) scale(1.08);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0.5%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bw-ribbon-sold-slam {
+  animation: rb-impact-slam 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Price pop — tight delayed beat after SOLD slam */
+@keyframes rb-price-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-5%, 0, 0) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0.4%, 0, 0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bw-ribbon-price-reveal {
+  animation: rb-price-reveal 520ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+  will-change: transform, opacity;
+}
+
+/* High-energy wipe flash on entrance */
+@keyframes rb-wipe-flash {
+  0% {
+    transform: translateX(-110%) skewX(-22deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(300%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.bw-ribbon-wipe-flash {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  animation: rb-wipe-flash 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Subtle pulsing live beacon */
+@keyframes rb-beacon-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.72;
+  }
+}
+
+.bw-ribbon-beacon {
+  animation: rb-beacon-pulse 1.8s ease-in-out infinite;
+}
+
+/* Diagonal slash accent (borderless sports geometry) */
+.bw-ribbon-chamfer {
+  clip-path: polygon(
+    10cqh 0,
+    100% 0,
+    calc(100% - 10cqh) 100%,
+    0 100%
+  );
+}
+
+/* Illuminated metallic gold text helper (no box, pure glow) */
+.bw-ribbon-text-gold {
+  color: #ffe28a;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe699 54%, #f5b727 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(245, 197, 66, 0.45));
+}
+
+.bw-ribbon-text-white {
+  color: #ffffff;
+  text-shadow:
+    0 2px 14px rgba(56, 189, 248, 0.42),
+    0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
+/* Seamless scrolling background echo wordmark */
+@keyframes rb-bg-marquee {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.bw-ribbon-bg-marquee {
+  display: flex;
+  width: max-content;
+  animation: rb-bg-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+/* Controlled single-line text marquee (ONLY used when a string genuinely exceeds width) */
+@keyframes rb-single-scroll {
+  0%,
+  12% {
+    transform: translateX(0%);
+  }
+  88%,
+  100% {
+    transform: translateX(calc(-100% + 100cqw));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-ribbon-ambient,
+  .bw-ribbon-texture,
+  .bw-ribbon-sweep,
+  .bw-ribbon-sweep-delayed,
+  .bw-ribbon-rail-top,
+  .bw-ribbon-rail-bottom,
+  .bw-ribbon-beacon,
+  .bw-ribbon-bg-marquee {
+    animation: none !important;
+  }
+
+  .bw-ribbon-enter-ltr,
+  .bw-ribbon-sold-slam,
+  .bw-ribbon-price-reveal {
+    animation-duration: 180ms !important;
+  }
+
+  .bw-ribbon-wipe-flash {
+    display: none !important;
+  }
+}

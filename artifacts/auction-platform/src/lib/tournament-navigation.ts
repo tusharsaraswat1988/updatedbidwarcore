@@ -138,6 +138,11 @@ export function sideDisplayPath(
   return `/tournament/${tournamentId}/side-display?${params.toString()}`;
 }
 
+/** Automated Stage Ribbon LED display path (ultra-wide 13:1 stage fascia, opens directly). */
+export function ribbonDisplayPath(tournamentId: number): string {
+  return `/tournament/${tournamentId}/ribbon-led`;
+}
+
 /** Public live auction viewer — shareable, no auction code required. */
 export function liveViewerPath(tournamentId: number): string {
   return `/live/${tournamentId}`;

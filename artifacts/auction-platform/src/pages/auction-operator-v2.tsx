@@ -1180,7 +1180,7 @@ export default function AuctionOperatorV2() {
               type="button"
               onClick={copyCode}
               title="Click to copy join code"
-              className="hidden lg:inline-flex items-center gap-1 h-7.5 px-2 rounded-lg text-xs font-mono font-bold bg-amber-400/10 text-amber-300 border border-amber-400/25 hover:bg-amber-400/20 transition-all cursor-pointer shadow-xs shrink-0"
+              className="hidden xl:inline-flex items-center gap-1 h-7.5 px-2 rounded-lg text-xs font-mono font-bold bg-amber-400/10 text-amber-300 border border-amber-400/25 hover:bg-amber-400/20 transition-all cursor-pointer shadow-xs shrink-0"
             >
               #{tournamentCode}
               {codeCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-amber-300/70" />}
@@ -1911,7 +1911,16 @@ export default function AuctionOperatorV2() {
               <XCircle className="w-3.5 h-3.5 mr-1 sm:mr-1.5 shrink-0" /> UNSOLD (U)
             </Button>
             <Button
-              disabled={controlsLocked || !hasPlayer || timerActive || deferPlayerMut.isPending}
+              title={
+                isPaused
+                  ? "Resume auction before deferring a player"
+                  : timerActive
+                    ? "Pause current bid first"
+                    : !hasPlayer
+                      ? "Load a player with Next Player first"
+                      : undefined
+              }
+              disabled={controlsLocked || isPaused || !hasPlayer || timerActive || deferPlayerMut.isPending}
               onClick={handleDeferPlayer}
               variant="outline"
               className="h-10 sm:h-10.5 px-2 font-bold text-[11px] sm:text-xs border border-indigo-500/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-35 rounded-xl transition-all"

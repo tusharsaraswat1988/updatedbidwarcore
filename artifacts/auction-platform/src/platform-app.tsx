@@ -29,6 +29,7 @@ const Players = lazyWithRetry(() => import("@/pages/players"));
 const AuctionReset = lazyWithRetry(() => import("@/pages/auction-reset"));
 const DisplayView = lazyWithRetry(() => import("@/pages/display"));
 const SideDisplayView = lazyWithRetry(() => import("@/pages/side-display"));
+const RibbonDisplayView = lazyWithRetry(() => import("@/pages/ribbon-display"));
 const Reports = lazyWithRetry(() => import("@/pages/reports"));
 const LinksPage = lazyWithRetry(() => import("@/pages/links"));
 const FortuneWheel = lazyWithRetry(() => import("@/pages/fortune-wheel"));
@@ -234,6 +235,7 @@ function PlatformRouter() {
         <Route path="/tournament/:id/display" component={DisplayView} />
         <Route path="/tournament/:id/side-display" component={SideDisplayView} />
         <Route path="/tournament/:id/side_display" component={SideDisplayView} />
+        <Route path="/tournament/:id/ribbon-led" component={RibbonDisplayView} />
         <Route path="/tournament/:id/score-display" component={RedirectToScoringApp} />
         {/* SOLD Poster V2 design preview - standalone sandbox, not production */}
         <Route path="/poster-v2-preview" component={SoldPosterV2Preview} />

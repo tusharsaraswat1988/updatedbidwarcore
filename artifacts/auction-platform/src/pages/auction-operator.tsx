@@ -1786,17 +1786,17 @@ export default function AuctionOperator() {
                 )}
               </div>
 
-              <div className="mt-1 pt-1 border-t border-white/10 flex items-end justify-between gap-1.5">
+              <div className="mt-1 pt-1 border-t border-white/10 flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
                 <div className="min-w-0">
                   <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/45">Base</p>
                   <p
-                    className="text-base lg:text-lg font-display font-black text-emerald-400 leading-none tabular-nums"
+                    className="text-base lg:text-lg font-display font-black text-emerald-400 leading-none tabular-nums whitespace-nowrap"
                     style={{ textShadow: "0 1px 8px rgba(0,0,0,0.55)" }}
                   >
                     {formatAmount(state?.currentPlayer?.basePrice || 0)}
                   </p>
                 </div>
-                <p className="text-[10px] text-white/45 text-right shrink-0 pb-0.5">
+                <p className="text-[10px] text-white/45 text-right shrink-0 pb-0.5 whitespace-nowrap">
                   +{formatShort(increment)}/raise
                 </p>
               </div>

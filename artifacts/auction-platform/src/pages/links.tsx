@@ -11,7 +11,7 @@ import { Monitor, Link2, Copy, ExternalLink, MessageCircle, Radio, Users } from 
 import { ownerJoinPublicUrl } from "@workspace/platform-core";
 import { BROADCAST_CANVAS_ASPECT_LABEL } from "@/lib/broadcast-canvas/constants";
 import { BROADCAST_OVERLAY_ASPECT, broadcastOverlayUrl } from "@/lib/broadcast-overlay";
-import { liveViewerPath, sideDisplayPath } from "@/lib/tournament-navigation";
+import { liveViewerPath, ribbonDisplayPath, sideDisplayPath } from "@/lib/tournament-navigation";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -207,6 +207,7 @@ export default function LinksPage() {
   const displayUrl = `${base}/tournament/${tournamentId}/display`;
   const sideSponsorUrl = `${base}${sideDisplayPath(tournamentId, "sponsors", tournament?.auctionCode)}`;
   const sidePlayerUrl = `${base}${sideDisplayPath(tournamentId, "player", tournament?.auctionCode)}`;
+  const ribbonLedUrl = `${base}${ribbonDisplayPath(tournamentId)}`;
   const liveViewerUrl = `${base}${liveViewerPath(tournamentId)}`;
   const broadcastOverlayUrlValue = broadcastOverlayUrl(base, tournamentId);
   const teamPortalUrl = ownerJoinPublicUrl(base, tournamentId);
@@ -272,6 +273,18 @@ export default function LinksPage() {
                 url={sidePlayerUrl}
                 description="Shows the player on the block with the live bid amount and timer."
                 shareText={`Side screen (${BROADCAST_CANVAS_ASPECT_LABEL}) — live player — ${tournamentName}\n${sidePlayerUrl}`}
+              />
+              <LinkRow
+                title={
+                  <LinkRowTitle
+                    role="Ribbon LED Display"
+                    aspect="13:1"
+                    detail="Automated stage fascia"
+                  />
+                }
+                url={ribbonLedUrl}
+                description="Ultra-wide front-of-stage LED ribbon. Opens directly and rotates tournament branding, teams, sponsors, player intros, and auction outcomes."
+                shareText={`Ribbon LED Display (13:1) — ${tournamentName}\n${ribbonLedUrl}`}
               />
             </div>
           </CardContent>

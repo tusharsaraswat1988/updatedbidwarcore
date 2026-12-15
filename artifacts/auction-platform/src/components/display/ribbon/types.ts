@@ -1,0 +1,152 @@
+import type { SponsorPriorityType } from "@/lib/sponsor-logo";
+
+/**
+ * Six primary Stage Ribbon LED display states.
+ */
+export type RibbonDisplayState =
+  | "TOURNAMENT_BRANDING"
+  | "TEAM_SPONSOR_SHOWCASE"
+  | "PLAYER_INTRO"
+  | "PLAYER_SOLD"
+  | "PLAYER_UNSOLD"
+  | "PLAYER_DEFERRED";
+
+export type RibbonEventType =
+  | "PLAYER_INTRO"
+  | "PLAYER_SOLD"
+  | "PLAYER_UNSOLD"
+  | "PLAYER_DEFERRED";
+
+export type RibbonThemeId = "ipl-style";
+
+/**
+ * Hardware / physical canvas configuration.
+ * Never hardcode an assumed LED vendor pixel resolution.
+ */
+export interface RibbonHardwareConfig {
+  /** Optional physical pixel width supplied by LED vendor (null = responsive 13:1). */
+  pixelWidth: number | null;
+  /** Optional physical pixel height supplied by LED vendor (null = responsive 13:1). */
+  pixelHeight: number | null;
+  /** Nominal physical aspect ratio (default 13:1 for ~26ft x 2ft fascia). */
+  aspectRatio: number;
+  /** Horizontal safe margin as a percentage of ribbon width. */
+  safePaddingXPercent: number;
+  /** Vertical safe margin as a percentage of ribbon height. */
+  safePaddingYPercent: number;
+}
+
+export const DEFAULT_RIBBON_HARDWARE_CONFIG: RibbonHardwareConfig = {
+  pixelWidth: null,
+  pixelHeight: null,
+  aspectRatio: 13,
+  safePaddingXPercent: 1.8,
+  safePaddingYPercent: 4,
+};
+
+/**
+ * Configurable durations (milliseconds) for idle rotation and event takeovers.
+ */
+export interface RibbonTimingConfig {
+  brandingDurationMs: number;
+  teamSponsorDurationMs: number;
+  playerIntroDurationMs: number;
+  soldDurationMs: number;
+  unsoldDurationMs: number;
+  deferredDurationMs: number;
+}
+
+export const DEFAULT_RIBBON_TIMING_CONFIG: RibbonTimingConfig = {
+  brandingDurationMs: 7000,
+  teamSponsorDurationMs: 6000,
+  playerIntroDurationMs: 7000,
+  soldDurationMs: 6500,
+  unsoldDurationMs: 6000,
+  deferredDurationMs: 6000,
+};
+
+export interface RibbonTeamItem {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  logoUrl: string | null;
+  /** Registered team owner name(s) from the teams table, if present. */
+  ownerName?: string | null;
+  /** Optional team-level sponsor label if present on team metadata. */
+  sponsorName?: string | null;
+  sponsorLogoUrl?: string | null;
+}
+
+export interface RibbonSponsorItem {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  tier: SponsorPriorityType;
+  /** Exact category/tag label from existing BIDWAR sponsor record. */
+  categoryLabel: string;
+  /** Numeric weight from @workspace/branding/sponsor-priority (higher = more prominent). */
+  weight: number;
+}
+
+export interface RibbonPlayerPayload {
+  id: string;
+  name: string;
+  role: string;
+  city: string;
+  photoUrl: string | null;
+  serialNo: number | null;
+  categoryName: string | null;
+  basePriceLabel: string | null;
+}
+
+export interface RibbonOutcomePayload {
+  playerId: string;
+  playerName: string;
+  photoUrl: string | null;
+  role?: string | null;
+  serialNo?: number | null;
+  amountLabel?: string | null;
+  amountValue?: number | null;
+  teamName?: string | null;
+  teamShort?: string | null;
+  teamLogoUrl?: string | null;
+  teamColor?: string | null;
+}
+
+export interface RibbonEvent {
+  /** Unique deduplication key for this event occurrence. */
+  eventId: string;
+  type: RibbonEventType;
+  /** Monotonic event version or timestamp from SSE/state when available. */
+  sequence: number;
+  timestampMs: number;
+  player?: RibbonPlayerPayload;
+  outcome?: RibbonOutcomePayload;
+}
+
+export interface RibbonControllerSnapshot {
+  activeState: RibbonDisplayState;
+  /** Monotonic render key so repeated identical states re-trigger animations cleanly. */
+  transitionKey: string;
+  /** Currently active team index (guaranteed fair round-robin across all teams). */
+  teamIndex: number;
+  /** Currently active sponsor index (tier-ordered). */
+  sponsorIndex: number;
+  /** Current transient event payload when in an event state. */
+  activeEvent: RibbonEvent | null;
+  /** Whether an event is currently overriding idle rotation. */
+  isEventActive: boolean;
+}
+
+/**
+ * Theme contract — separates visual design tokens from the event engine.
+ * Future themes only need to implement this interface and register in themes/index.ts.
+ */
+export interface RibbonThemeDefinition {
+  id: RibbonThemeId;
+  name: string;
+  description: string;
+  cssClassName: string;
+  vars: Record<string, string>;
+}
