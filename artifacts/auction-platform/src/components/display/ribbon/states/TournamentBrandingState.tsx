@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { cldUrl } from "@/lib/cloudinary";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 
 /**
@@ -84,12 +85,11 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
           }
         />
 
-        <span
-          className="bw-ribbon-text-gold font-black uppercase leading-none tracking-[0.025em] whitespace-nowrap"
-          style={{ fontSize }}
-        >
-          {displayName}
-        </span>
+        <RibbonFitText
+          text={displayName}
+          initialFontSize={fontSize}
+          className="bw-ribbon-text-gold font-black uppercase tracking-[0.025em]"
+        />
       </div>
 
       {/* Right Single-Line LIVE Beacon (borderless glowing pill) */}

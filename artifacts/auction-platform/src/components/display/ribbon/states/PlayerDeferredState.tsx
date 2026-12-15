@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 import type { RibbonOutcomePayload } from "../types";
 
@@ -52,18 +53,16 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
           style={{ boxShadow: "0 0 20px rgba(245,158,11,0.55)" }}
         />
 
-        <span
-          className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-          style={{
-            fontSize: fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 34 : 42, {
-              maxCqH: 60,
-              minCqH: 12,
-              charWidthEm: 0.72,
-            }),
-          }}
-        >
-          {outcome.playerName}
-        </span>
+        <RibbonFitText
+          text={outcome.playerName}
+          initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 34 : 42, {
+            maxCqH: 60,
+            minCqH: 12,
+            charWidthEm: 0.72,
+          })}
+          containerClassName="flex-1"
+          className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
+        />
       </div>
 
       {/* 3. Inline Status */}

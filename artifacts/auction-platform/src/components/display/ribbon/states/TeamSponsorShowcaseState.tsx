@@ -2,6 +2,7 @@ import { memo } from "react";
 import { cldUrl } from "@/lib/cloudinary";
 import { getSponsorVisualTier, type SponsorVisualTier } from "../ribbon-data-adapter";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 import type { RibbonShowcaseKind, RibbonSponsorItem, RibbonTeamItem } from "../types";
 
@@ -155,22 +156,19 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
             }}
           />
 
-          <span
+          <RibbonFitText
+            text={sponsor.name}
+            initialFontSize={fitSingleLineCqH(sponsor.name, hasLogo ? 50 : 64, {
+              maxCqH: tierStyle.sponsorScale,
+              minCqH: 12,
+              charWidthEm: 0.72,
+            })}
             className={
               tierStyle.useGoldText
-                ? "bw-ribbon-text-gold font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-                : "bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
+                ? "bw-ribbon-text-gold font-black uppercase tracking-[0.02em]"
+                : "bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
             }
-            style={{
-              fontSize: fitSingleLineCqH(sponsor.name, hasLogo ? 50 : 64, {
-                maxCqH: tierStyle.sponsorScale,
-                minCqH: 12,
-                charWidthEm: 0.72,
-              }),
-            }}
-          >
-            {sponsor.name}
-          </span>
+          />
         </div>
 
         {/* Right Chamfered Tier Accent */}
@@ -225,18 +223,15 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
           }
         />
 
-        <span
-          className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-          style={{
-            fontSize: fitSingleLineCqH(team.name, team.logoUrl ? 72 : 76, {
-              maxCqH: 68,
-              minCqH: 12,
-              charWidthEm: 0.72,
-            }),
-          }}
-        >
-          {team.name}
-        </span>
+        <RibbonFitText
+          text={team.name}
+          initialFontSize={fitSingleLineCqH(team.name, team.logoUrl ? 72 : 76, {
+            maxCqH: 68,
+            minCqH: 12,
+            charWidthEm: 0.72,
+          })}
+          className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
+        />
       </div>
 
       {/* Right Chamfered Team-Color Accent */}

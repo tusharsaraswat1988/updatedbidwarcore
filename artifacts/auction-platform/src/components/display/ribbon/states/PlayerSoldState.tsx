@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { cldUrl } from "@/lib/cloudinary";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 import type { RibbonOutcomePayload } from "../types";
 
@@ -52,18 +53,15 @@ export const PlayerSoldState = memo(function PlayerSoldState({
 
       {/* 2. Complete Single-Line Player Name + Full-Height Buying Team Crest & Name */}
       <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.1cqw] overflow-hidden">
-        <span
-          className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-          style={{
-            fontSize: fitSingleLineCqH(outcome.playerName, outcome.teamName ? 22 : 50, {
-              maxCqH: 56,
-              minCqH: 11,
-              charWidthEm: 0.7,
-            }),
-          }}
-        >
-          {outcome.playerName}
-        </span>
+        <RibbonFitText
+          text={outcome.playerName}
+          initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.teamName ? 22 : 50, {
+            maxCqH: 56,
+            minCqH: 11,
+            charWidthEm: 0.7,
+          })}
+          className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
+        />
 
         {outcome.teamName ? (
           <>
@@ -92,20 +90,19 @@ export const PlayerSoldState = memo(function PlayerSoldState({
               }
             />
 
-            <span
-              className="font-black uppercase tracking-[0.03em] text-[#DCFCE7] leading-none whitespace-nowrap"
+            <RibbonFitText
+              text={outcome.teamName}
+              initialFontSize={fitSingleLineCqH(outcome.teamName, outcome.teamLogoUrl ? 19 : 22, {
+                maxCqH: 46,
+                minCqH: 11,
+                charWidthEm: 0.74,
+              })}
+              className="font-black uppercase tracking-[0.03em] text-[#DCFCE7]"
               style={{
                 fontFamily: "var(--rb-font-label)",
-                fontSize: fitSingleLineCqH(outcome.teamName, outcome.teamLogoUrl ? 19 : 22, {
-                  maxCqH: 46,
-                  minCqH: 11,
-                  charWidthEm: 0.74,
-                }),
                 textShadow: `0 0 16px ${teamAccent}`,
               }}
-            >
-              {outcome.teamName}
-            </span>
+            />
           </>
         ) : null}
       </div>

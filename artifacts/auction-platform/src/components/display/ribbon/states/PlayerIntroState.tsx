@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 import type { RibbonPlayerPayload } from "../types";
 
@@ -77,22 +78,20 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           </span>
         ) : null}
 
-        <span
-          className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-          style={{
-            fontSize: fitSingleLineCqH(
-              player.name,
-              player.basePriceLabel ? (player.serialNo != null ? 36 : 42) : 56,
-              {
-                maxCqH: 64,
-                minCqH: 12,
-                charWidthEm: 0.72,
-              },
-            ),
-          }}
-        >
-          {player.name}
-        </span>
+        <RibbonFitText
+          text={player.name}
+          initialFontSize={fitSingleLineCqH(
+            player.name,
+            player.basePriceLabel ? (player.serialNo != null ? 32 : 38) : 56,
+            {
+              maxCqH: 64,
+              minCqH: 12,
+              charWidthEm: 0.72,
+            },
+          )}
+          containerClassName="flex-1"
+          className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
+        />
       </div>
 
       {/* 3. Inline Base Price (borderless gold glow) */}
@@ -111,7 +110,14 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           </span>
           <span
             className="bw-ribbon-text-gold font-black tabular-nums leading-none whitespace-nowrap"
-            style={{ fontFamily: "var(--rb-font-num)", fontSize: "56cqh" }}
+            style={{
+              fontFamily: "var(--rb-font-num)",
+              fontSize: fitSingleLineCqH(player.basePriceLabel, 18, {
+                maxCqH: 52,
+                minCqH: 20,
+                charWidthEm: 0.62,
+              }),
+            }}
           >
             {player.basePriceLabel}
           </span>
