@@ -28,18 +28,39 @@ export const PlayerIntroState = memo(function PlayerIntroState({
         }}
       />
 
-      {/* 1. Borderless Glowing Label */}
-      <div
-        className="bw-ribbon-chamfer relative z-10 flex h-[80cqh] shrink-0 items-center px-[1.6cqw] font-black uppercase tracking-[0.14em] whitespace-nowrap"
-        style={{
-          background: "linear-gradient(90deg, #38BDF8 0%, #2563EB 100%)",
-          color: "#FFFFFF",
-          fontFamily: "var(--rb-font-label)",
-          fontSize: "20cqh",
-          boxShadow: "0 0 24px rgba(56,189,248,0.65)",
-        }}
-      >
-        NOW ON STAGE
+      {/* 1. Glamorous Borderless Animated NOW ON STAGE Indicator (no solid box) */}
+      <div className="relative z-10 flex shrink-0 flex-nowrap items-center gap-[0.9cqw] whitespace-nowrap">
+        <div
+          aria-hidden="true"
+          className="bw-ribbon-chamfer bw-ribbon-onstage-bar h-[82cqh] w-[0.65cqw] shrink-0"
+          style={{
+            background: "linear-gradient(180deg, #FFE28A 0%, #38BDF8 55%, #F5C542 100%)",
+            boxShadow: "0 0 18px rgba(245,197,66,0.75)",
+          }}
+        />
+        <span
+          className="bw-ribbon-beacon inline-block h-[16cqh] w-[16cqh] rounded-full shrink-0"
+          style={{
+            backgroundColor: "#F5C542",
+            boxShadow: "0 0 14px rgba(245,197,66,0.95), 0 0 24px rgba(56,189,248,0.65)",
+          }}
+        />
+        <span
+          className="bw-ribbon-onstage-text font-black uppercase tracking-[0.14em] whitespace-nowrap leading-none"
+          style={{
+            fontFamily: "var(--rb-font-label)",
+            fontSize: "24cqh",
+          }}
+        >
+          NOW ON STAGE
+        </span>
+        <div
+          aria-hidden="true"
+          className="bw-ribbon-chamfer h-[64cqh] w-[0.35cqw] shrink-0 opacity-75"
+          style={{
+            background: "linear-gradient(180deg, transparent 0%, #38BDF8 50%, transparent 100%)",
+          }}
+        />
       </div>
 
       {/* 2. Full-Height Portrait + Optional Lot # + Dominant Complete Player Name */}

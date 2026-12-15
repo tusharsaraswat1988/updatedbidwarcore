@@ -239,6 +239,64 @@
   animation: rb-beacon-pulse 1.8s ease-in-out infinite;
 }
 
+/* Glamorous animated NOW ON STAGE shimmer + broadcast pulse (no solid box) */
+@keyframes rb-onstage-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes rb-onstage-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.55)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+    transform: translateZ(0) scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.78)) drop-shadow(0 0 28px rgba(245, 197, 66, 0.45));
+    transform: translateZ(0) scale(1.03);
+  }
+}
+
+.bw-ribbon-onstage-text {
+  background: linear-gradient(
+    110deg,
+    #ffe28a 0%,
+    #ffffff 28%,
+    #38bdf8 50%,
+    #ffffff 72%,
+    #f5c542 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    rb-onstage-shimmer 2.8s linear infinite,
+    rb-onstage-glow 2.2s ease-in-out infinite;
+  will-change: background-position, transform, filter;
+}
+
+@keyframes rb-onstage-bar-pulse {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scaleY(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.bw-ribbon-onstage-bar {
+  animation: rb-onstage-bar-pulse 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 /* Diagonal slash accent (borderless sports geometry) */
 .bw-ribbon-chamfer {
   clip-path: polygon(
@@ -303,7 +361,9 @@
   .bw-ribbon-rail-top,
   .bw-ribbon-rail-bottom,
   .bw-ribbon-beacon,
-  .bw-ribbon-bg-marquee {
+  .bw-ribbon-bg-marquee,
+  .bw-ribbon-onstage-text,
+  .bw-ribbon-onstage-bar {
     animation: none !important;
   }
 
