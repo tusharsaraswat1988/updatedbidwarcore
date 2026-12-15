@@ -45,6 +45,7 @@ import { DisplayConnectionBanner } from "@/components/display/display-connection
 import { useMutationSync } from "@/hooks/use-mutation-sync";
 import { useOperatorSessionLock } from "@/hooks/use-operator-session-lock";
 import { AuctionObsBroadcastTools } from "@/components/auction/auction-obs-broadcast-tools";
+import { OperatorRibbonPopover } from "@/components/auction/operator-ribbon-popover";
 import { parsePrizePlatePresets } from "@workspace/platform-core";
 import { useSetPresentationContext } from "@/hooks/use-presentation-context";
 import {
@@ -2780,6 +2781,15 @@ export default function AuctionOperator() {
               {presentationContextLabel(presentationContext.context)}
             </span>
           </div>
+
+          <OperatorRibbonPopover
+            tournamentId={tournamentId}
+            revision={presentationContext.revision ?? 0}
+            sponsorMode={presentationContext.sponsorMode ?? null}
+            disabled={operatorReadOnly}
+            onApplied={applyMutationResult}
+            compact
+          />
 
           <AuctionObsBroadcastTools
             tournamentId={tournamentId}

@@ -369,12 +369,10 @@ export function AuctionObsBroadcastTools({
       "flex gap-2",
       panel ? "flex-col" : "flex-wrap items-center",
     )}>
-      {/* ── IPL OBS V2 SPONSOR PRESENTATION CONTROLS ── */}
+      {/* ── IPL OBS V2 / RIBBON PRESENTATION CONTROLS ── */}
+      {panel ? (
       <div
-        className={cn(
-          "flex gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/5",
-          panel ? "flex-col p-2.5 gap-2" : "items-center px-1.5 py-1 flex-shrink-0",
-        )}
+        className="flex flex-col gap-2 rounded-lg border border-sky-400/30 bg-sky-400/5 p-2.5"
         data-sponsor-presentation-controls=""
       >
         <div className={cn("flex items-center gap-1.5", panel ? "justify-between" : "")}>
@@ -471,6 +469,7 @@ export function AuctionObsBroadcastTools({
           </div>
         </div>
       </div>
+      ) : null}
 
       {/* ── PRIZE PLATE CONTROLS ── */}
       <div className={cn(
