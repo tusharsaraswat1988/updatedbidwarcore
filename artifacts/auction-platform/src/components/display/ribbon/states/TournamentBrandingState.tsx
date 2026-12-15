@@ -68,10 +68,6 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
           src={logoUrl ? cldUrl(logoUrl, "teamLogo") : null}
           alt={displayName}
           className="h-[94cqh] w-auto max-w-[13cqw] shrink-0 object-contain"
-          style={{
-            filter:
-              "drop-shadow(0 0 18px rgba(245,197,66,0.55)) drop-shadow(0 0 28px rgba(56,189,248,0.35)) drop-shadow(0 2px 8px rgba(0,0,0,0.7))",
-          }}
           fallback={
             <div
               className="bw-ribbon-chamfer flex h-[86cqh] w-[8.5cqw] shrink-0 items-center justify-center font-black uppercase tracking-wider"

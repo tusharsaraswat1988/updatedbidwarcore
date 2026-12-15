@@ -77,9 +77,6 @@ export const PlayerSoldState = memo(function PlayerSoldState({
               alt={outcome.teamName}
               adaptiveLogoPlate
               className="h-[80cqh] w-auto max-w-[7cqw] shrink-0 object-contain"
-              style={{
-                filter: `drop-shadow(0 0 12px ${teamAccent}) drop-shadow(0 2px 6px rgba(0,0,0,0.6))`,
-              }}
               fallback={
                 <span
                   className="inline-block h-[24cqh] w-[24cqh] rounded-full shrink-0"

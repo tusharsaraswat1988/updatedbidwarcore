@@ -131,12 +131,7 @@ export function RibbonImage({
 
   if (needsLightPlaque) {
     return (
-      <div
-        className="flex h-[84cqh] shrink-0 items-center justify-center rounded-md bg-white/95 px-[0.75cqw] py-[5cqh]"
-        style={{
-          boxShadow: "0 2px 14px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 255, 255, 0.25)",
-        }}
-      >
+      <div className="flex h-[84cqh] shrink-0 items-center justify-center rounded-md bg-white/95 px-[0.75cqw] py-[5cqh]">
         <img
           src={src}
           alt={alt}

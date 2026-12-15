@@ -152,9 +152,6 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
             alt={sponsor.name}
             adaptiveLogoPlate
             className="h-[88cqh] w-auto max-w-[12cqw] shrink-0 object-contain"
-            style={{
-              filter: `drop-shadow(0 0 14px ${tierStyle.glow}) drop-shadow(0 2px 6px rgba(0,0,0,0.55))`,
-            }}
           />
 
           <RibbonFitText
@@ -208,9 +205,6 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
           alt={team.name}
           adaptiveLogoPlate
           className="h-[88cqh] w-auto max-w-[11.5cqw] shrink-0 object-contain"
-          style={{
-            filter: `drop-shadow(0 0 14px ${teamAccent}) drop-shadow(0 2px 6px rgba(0,0,0,0.65))`,
-          }}
           fallback={
             <div
               className="bw-ribbon-chamfer flex h-[84cqh] w-[8.2cqw] shrink-0 items-center justify-center font-black uppercase text-white"
