@@ -29,8 +29,8 @@ interface UseRibbonControllerParams {
   eventVersion?: number;
   /** Optional demo event injected via ?previewState=... for testing/verification. */
   previewEvent?: RibbonEvent | null;
-  /** Optional operator override from presentationContext.sponsorMode ("team" | "sponsor" | "tournament"). */
-  forcedMode?: "team" | "sponsor" | "tournament" | null;
+  /** Optional operator override from presentationContext.sponsorMode. */
+  forcedMode?: "team" | "sponsor" | "sponsor-showcase" | "tournament" | null;
 }
 
 /**
@@ -270,6 +270,7 @@ export function useRibbonController({
   useEffect(() => {
     clearIdleTimer();
     if (engine.activeEvent) return;
+    if (forcedMode === "sponsor-showcase") return;
 
     const duration = forcedMode
       ? forcedMode === "tournament"
@@ -336,11 +337,13 @@ export function useRibbonController({
 
   const effectiveShowcaseKind: RibbonShowcaseKind =
     !engine.activeEvent && forcedMode && forcedMode !== "tournament"
-      ? forcedMode === "sponsor" && sponsors.length > 0
-        ? "sponsor"
-        : teams.length > 0
-          ? "team"
-          : "sponsor"
+      ? forcedMode === "sponsor-showcase" && sponsors.length > 0
+        ? "sponsor-marquee"
+        : forcedMode === "sponsor" && sponsors.length > 0
+          ? "sponsor"
+          : teams.length > 0
+            ? "team"
+            : "sponsor"
       : engine.showcaseKind === "sponsor" && sponsors.length > 0
         ? "sponsor"
         : teams.length > 0

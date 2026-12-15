@@ -106,11 +106,80 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
   showcaseKind,
   team,
   sponsor,
+  sponsors = [],
 }: {
   showcaseKind: RibbonShowcaseKind;
   team: RibbonTeamItem | null;
   sponsor: RibbonSponsorItem | null;
+  sponsors?: RibbonSponsorItem[];
 }) {
+  if (showcaseKind === "sponsor-marquee" && sponsors.length > 0) {
+    const durationSec = Math.max(18, sponsors.length * 4.5);
+    return (
+      <div className="bw-ribbon-enter-ltr relative flex h-full w-full items-center overflow-hidden">
+        <div
+          className="bw-ribbon-sponsor-marquee flex h-full flex-nowrap items-center"
+          style={{ animationDuration: `${durationSec}s` }}
+        >
+          {[0, 1].map((dupIdx) => (
+            <div
+              key={dupIdx}
+              aria-hidden={dupIdx === 1 || undefined}
+              className="flex h-full flex-nowrap items-center gap-[2.4cqw] pr-[2.4cqw]"
+            >
+              {sponsors.map((item) => {
+                const visualTier = getSponsorVisualTier(item.tier);
+                const tierStyle = TIER_STYLES[visualTier];
+                return (
+                  <div
+                    key={`${dupIdx}:${item.id}`}
+                    className="flex h-full shrink-0 flex-nowrap items-center gap-[1.2cqw]"
+                  >
+                    <span
+                      className="bw-ribbon-chamfer shrink-0 px-[1cqw] py-[9cqh] font-black uppercase tracking-[0.1em] whitespace-nowrap leading-none"
+                      style={{
+                        fontFamily: "var(--rb-font-label)",
+                        fontSize: "15cqh",
+                        background: tierStyle.pillBg,
+                        color: tierStyle.pillText,
+                      }}
+                    >
+                      {item.categoryLabel}
+                    </span>
+
+                    <RibbonImage
+                      src={item.logoUrl}
+                      alt={item.name}
+                      adaptiveLogoPlate
+                      className="h-[84cqh] w-auto max-w-[10.5cqw] shrink-0 object-contain"
+                    />
+
+                    <span
+                      className={
+                        tierStyle.useGoldText
+                          ? "bw-ribbon-text-gold font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
+                          : "bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
+                      }
+                      style={{ fontSize: "40cqh" }}
+                    >
+                      {item.name}
+                    </span>
+
+                    <div
+                      aria-hidden="true"
+                      className="bw-ribbon-chamfer ml-[1.2cqw] h-[70cqh] w-[0.45cqw] shrink-0 opacity-80"
+                      style={{ background: tierStyle.divider }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (showcaseKind === "sponsor" && sponsor) {
     const visualTier = getSponsorVisualTier(sponsor.tier);
     const tierStyle = TIER_STYLES[visualTier];

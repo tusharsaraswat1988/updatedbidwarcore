@@ -11,7 +11,7 @@ export type RibbonDisplayState =
   | "PLAYER_UNSOLD"
   | "PLAYER_DEFERRED";
 
-export type RibbonShowcaseKind = "team" | "sponsor";
+export type RibbonShowcaseKind = "team" | "sponsor" | "sponsor-marquee";
 
 export type RibbonEventType =
   | "PLAYER_INTRO"

@@ -401,6 +401,15 @@
   will-change: transform;
 }
 
+/* Continuous left-to-right multi-sponsor Showcase strip */
+.bw-ribbon-sponsor-marquee {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: rb-bg-marquee 26s linear infinite;
+  will-change: transform;
+}
+
 /* Controlled single-line text marquee (ONLY used when a string genuinely exceeds width) */
 @keyframes rb-single-scroll {
   0%,
@@ -495,6 +504,7 @@
   .bw-ribbon-rail-bottom,
   .bw-ribbon-beacon,
   .bw-ribbon-bg-marquee,
+  .bw-ribbon-sponsor-marquee,
   .bw-ribbon-onstage-text,
   .bw-ribbon-onstage-bar,
   .bw-ribbon-arrow-stream,

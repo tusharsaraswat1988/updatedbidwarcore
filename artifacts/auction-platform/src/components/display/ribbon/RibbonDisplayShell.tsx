@@ -242,11 +242,13 @@ export function RibbonDisplayShell({
   const forcedMode =
     operatorSponsorMode === "team"
       ? ("team" as const)
-      : operatorSponsorMode === "showcase" || operatorSponsorMode === "parade"
-        ? ("sponsor" as const)
-        : operatorSponsorMode === "tournament"
-          ? ("tournament" as const)
-          : null;
+      : operatorSponsorMode === "showcase"
+        ? ("sponsor-showcase" as const)
+        : operatorSponsorMode === "parade"
+          ? ("sponsor" as const)
+          : operatorSponsorMode === "tournament"
+            ? ("tournament" as const)
+            : null;
 
   const previewEvent = useMemo(
     () =>
@@ -284,17 +286,20 @@ export function RibbonDisplayShell({
   }, [search]);
   const previewShowcaseKind = useMemo(() => {
     const raw = new URLSearchParams(search).get("showcaseKind");
+    if (raw === "sponsor-marquee") return "sponsor-marquee" as const;
     return raw === "sponsor" ? ("sponsor" as const) : ("team" as const);
   }, [search]);
 
   const effectiveSnapshot = useMemo(() => {
     if (previewStateParam === "TEAM_SPONSOR_SHOWCASE" && (teams.length > 0 || sponsors.length > 0)) {
       const kind =
-        previewShowcaseKind === "sponsor" && sponsors.length > 0
-          ? ("sponsor" as const)
-          : teams.length > 0
-            ? ("team" as const)
-            : ("sponsor" as const);
+        previewShowcaseKind === "sponsor-marquee" && sponsors.length > 0
+          ? ("sponsor-marquee" as const)
+          : previewShowcaseKind === "sponsor" && sponsors.length > 0
+            ? ("sponsor" as const)
+            : teams.length > 0
+              ? ("team" as const)
+              : ("sponsor" as const);
       return {
         ...snapshot,
         activeState: "TEAM_SPONSOR_SHOWCASE" as const,

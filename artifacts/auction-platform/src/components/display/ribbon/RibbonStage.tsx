@@ -40,17 +40,21 @@ export function RibbonStage({
   const activeSponsor = sponsors.length > 0 ? sponsors[sponsorIndex % sponsors.length] ?? null : null;
 
   const effectiveShowcaseKind =
-    showcaseKind === "sponsor" && activeSponsor
-      ? "sponsor"
-      : activeTeam
-        ? "team"
-        : "sponsor";
+    showcaseKind === "sponsor-marquee" && sponsors.length > 0
+      ? "sponsor-marquee"
+      : showcaseKind === "sponsor" && activeSponsor
+        ? "sponsor"
+        : activeTeam
+          ? "team"
+          : "sponsor";
 
   const showcaseAccent =
     activeState === "TEAM_SPONSOR_SHOWCASE"
-      ? effectiveShowcaseKind === "sponsor" && activeSponsor
-        ? TIER_STYLES[getSponsorVisualTier(activeSponsor.tier)].accent
-        : activeTeam?.color || "#38BDF8"
+      ? effectiveShowcaseKind === "sponsor-marquee"
+        ? "#38BDF8"
+        : effectiveShowcaseKind === "sponsor" && activeSponsor
+          ? TIER_STYLES[getSponsorVisualTier(activeSponsor.tier)].accent
+          : activeTeam?.color || "#38BDF8"
       : null;
 
   const renderState = () => {
@@ -82,6 +86,17 @@ export function RibbonStage({
         }
         break;
       case "TEAM_SPONSOR_SHOWCASE":
+        if (effectiveShowcaseKind === "sponsor-marquee" && sponsors.length > 0) {
+          return (
+            <TeamSponsorShowcaseState
+              key="sponsor-marquee"
+              showcaseKind="sponsor-marquee"
+              team={null}
+              sponsor={null}
+              sponsors={sponsors}
+            />
+          );
+        }
         if (effectiveShowcaseKind === "sponsor" && activeSponsor) {
           return (
             <TeamSponsorShowcaseState
