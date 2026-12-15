@@ -5206,7 +5206,7 @@ router.post("/tournaments/:tournamentId/auction/presentation-context", async (re
       line1: z.string().trim().min(1).max(100),
       line2: z.string().trim().min(1).max(180),
     }).strict().nullable().optional(),
-    sponsorMode: z.enum(["ticker", "showcase", "parade"]).nullable().optional(),
+    sponsorMode: z.enum(["ticker", "showcase", "parade", "team"]).nullable().optional(),
   }).safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: body.error.message }); return; }
   await getOrCreateSession(tid);

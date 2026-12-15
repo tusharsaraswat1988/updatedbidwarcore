@@ -10,6 +10,7 @@ import {
 import { useAuctionSocket } from "@/hooks/use-auction-socket";
 import { useLedView } from "@/lib/led-view/use-led-view";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
+import { readSponsorPresentationMode } from "@/lib/presentation-context";
 import {
   DEFAULT_RIBBON_HARDWARE_CONFIG,
   DEFAULT_RIBBON_TIMING_CONFIG,
@@ -227,6 +228,17 @@ export function RibbonDisplayShell({
   const rawEventVersion = (auctionState as { eventVersion?: unknown } | undefined)?.eventVersion;
   const eventVersion = typeof rawEventVersion === "number" ? rawEventVersion : 0;
 
+  const rawSponsorMode = (
+    auctionState as { presentationContext?: { sponsorMode?: unknown } } | undefined
+  )?.presentationContext?.sponsorMode;
+  const operatorSponsorMode = readSponsorPresentationMode(rawSponsorMode);
+  const forcedShowcaseKind =
+    operatorSponsorMode === "team"
+      ? ("team" as const)
+      : operatorSponsorMode === "showcase" || operatorSponsorMode === "parade"
+        ? ("sponsor" as const)
+        : null;
+
   const previewEvent = useMemo(
     () =>
       buildPreviewEvent(
@@ -245,6 +257,7 @@ export function RibbonDisplayShell({
     timing,
     eventVersion,
     previewEvent,
+    forcedShowcaseKind,
   });
 
   // Allow forcing TEAM_SPONSOR_SHOWCASE preview for QA/browser verification

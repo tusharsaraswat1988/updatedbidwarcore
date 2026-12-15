@@ -13,6 +13,7 @@ import {
 import type {
   RibbonControllerSnapshot,
   RibbonEvent,
+  RibbonShowcaseKind,
   RibbonSponsorItem,
   RibbonTeamItem,
   RibbonTimingConfig,
@@ -27,6 +28,8 @@ interface UseRibbonControllerParams {
   eventVersion?: number;
   /** Optional demo event injected via ?previewState=... for testing/verification. */
   previewEvent?: RibbonEvent | null;
+  /** Optional operator override from presentationContext.sponsorMode ("team" | "sponsor"). */
+  forcedShowcaseKind?: RibbonShowcaseKind | null;
 }
 
 /**
@@ -45,6 +48,7 @@ export function useRibbonController({
   timing,
   eventVersion = 0,
   previewEvent = null,
+  forcedShowcaseKind = null,
 }: UseRibbonControllerParams): RibbonControllerSnapshot {
   const [engine, setEngine] = useState<RibbonEngineState>(() =>
     createInitialRibbonEngineState(),
@@ -237,11 +241,31 @@ export function useRibbonController({
     clearIdleTimer();
     if (engine.activeEvent) return;
 
-    const duration = getIdleDurationMs(engine.activeState, timing);
+    const duration = forcedShowcaseKind
+      ? timing.teamSponsorDurationMs
+      : getIdleDurationMs(engine.activeState, timing);
     idleTimerRef.current = setTimeout(() => {
-      setEngine((prev) =>
-        advanceRibbonIdleRotation(prev, teams.length, sponsors.length),
-      );
+      setEngine((prev) => {
+        if (forcedShowcaseKind === "team") {
+          return {
+            ...prev,
+            activeState: "TEAM_SPONSOR_SHOWCASE",
+            showcaseKind: "team",
+            teamIndex: teams.length > 0 ? (prev.teamIndex + 1) % teams.length : 0,
+            transitionSeq: prev.transitionSeq + 1,
+          };
+        }
+        if (forcedShowcaseKind === "sponsor") {
+          return {
+            ...prev,
+            activeState: "TEAM_SPONSOR_SHOWCASE",
+            showcaseKind: "sponsor",
+            sponsorIndex: sponsors.length > 0 ? (prev.sponsorIndex + 1) % sponsors.length : 0,
+            transitionSeq: prev.transitionSeq + 1,
+          };
+        }
+        return advanceRibbonIdleRotation(prev, teams.length, sponsors.length);
+      });
     }, duration);
 
     return clearIdleTimer;
@@ -252,6 +276,7 @@ export function useRibbonController({
     teams.length,
     sponsors.length,
     timing,
+    forcedShowcaseKind,
   ]);
 
   // Cleanup on unmount
@@ -262,17 +287,28 @@ export function useRibbonController({
     };
   }, []);
 
+  const effectiveActiveState =
+    !engine.activeEvent && forcedShowcaseKind
+      ? "TEAM_SPONSOR_SHOWCASE"
+      : engine.activeState;
+
   const effectiveShowcaseKind =
-    engine.showcaseKind === "sponsor" && sponsors.length > 0
-      ? "sponsor"
-      : teams.length > 0
-        ? "team"
-        : "sponsor";
+    !engine.activeEvent && forcedShowcaseKind
+      ? forcedShowcaseKind === "sponsor" && sponsors.length > 0
+        ? "sponsor"
+        : teams.length > 0
+          ? "team"
+          : "sponsor"
+      : engine.showcaseKind === "sponsor" && sponsors.length > 0
+        ? "sponsor"
+        : teams.length > 0
+          ? "team"
+          : "sponsor";
 
   return {
-    activeState: engine.activeState,
+    activeState: effectiveActiveState,
     showcaseKind: effectiveShowcaseKind,
-    transitionKey: `${engine.activeState}:${effectiveShowcaseKind}:${engine.transitionSeq}`,
+    transitionKey: `${effectiveActiveState}:${effectiveShowcaseKind}:${engine.transitionSeq}`,
     teamIndex: teams.length > 0 ? engine.teamIndex % teams.length : 0,
     sponsorIndex: sponsors.length > 0 ? engine.sponsorIndex % sponsors.length : 0,
     activeEvent: engine.activeEvent,

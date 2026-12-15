@@ -10,8 +10,8 @@ export type BroadcastCurrentContext =
   | "WAITING"
   | "SUMMARY";
 
-/** Explicit OBS V2 sponsor presentation mode. Normal/default state is "ticker". */
-export type SponsorPresentationMode = "ticker" | "showcase" | "parade";
+/** Explicit OBS V2 / Ribbon presentation mode. Normal/default state is "ticker". */
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team";
 
 /** Two-line prize plate. Present only while it is on the auction lower third. */
 export type PrizePlate = {
@@ -30,7 +30,7 @@ export type PresentationContext = {
 };
 
 export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
-  if (value === "showcase" || value === "parade") return value;
+  if (value === "showcase" || value === "parade" || value === "team") return value;
   return null;
 }
 

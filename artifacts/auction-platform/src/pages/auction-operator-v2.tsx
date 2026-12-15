@@ -51,6 +51,7 @@ import {
   parsePresentationContext,
   presentationContextLabel,
   type PresentationContextKind,
+  type SponsorPresentationMode,
 } from "@/lib/presentation-context";
 import { sseAwareRefetchInterval } from "@/lib/sse-polling";
 import { useTimerExpired } from "@/hooks/use-timer-expired";
@@ -74,6 +75,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   PrepareReAuctionDialog,
   SinglePlayerReAuctionDialog,
@@ -87,7 +89,7 @@ import {
   Hourglass, Monitor, Users, Crown, ShieldAlert,
   PanelRightClose, PanelRightOpen, Tv2,
   Copy, Check, Volume2, VolumeX, Info,
-  Smartphone, Sparkles, ExternalLink, SlidersHorizontal,
+  Smartphone, Sparkles, ExternalLink, SlidersHorizontal, ChevronDown,
 } from "lucide-react";
 import { formatIndianRupee, formatShortIndianRupee } from "@/lib/format";
 import { OperatorPlayerAuctionHistory } from "@/pages/auction-operator";
@@ -1260,27 +1262,147 @@ export default function AuctionOperatorV2() {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => openStudioToTab("obs")}
-            className={`hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
-              presentationContext.sponsorMode === "showcase" ||
-              presentationContext.sponsorMode === "parade"
-                ? "bg-lime-400/20 text-lime-200 border-lime-400/60 hover:bg-lime-400/30"
-                : "bg-sky-500/15 text-sky-200 border-sky-400/35 hover:bg-sky-500/25"
-            }`}
-            title="Activate OBS V2 Sponsor Showcase or Parade — Opens OBS Studio Tab"
-            data-operator-sponsors-trigger=""
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="font-bold uppercase tracking-wide text-[11px]">
-              {presentationContext.sponsorMode === "showcase"
-                ? "Sponsors: Showcase"
-                : presentationContext.sponsorMode === "parade"
-                  ? "Sponsors: Parade"
-                  : "Sponsors"}
-            </span>
-          </button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={`hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
+                  presentationContext.sponsorMode === "showcase" ||
+                  presentationContext.sponsorMode === "parade" ||
+                  presentationContext.sponsorMode === "team"
+                    ? "bg-lime-400/20 text-lime-200 border-lime-400/60 hover:bg-lime-400/30"
+                    : "bg-sky-500/15 text-sky-200 border-sky-400/35 hover:bg-sky-500/25"
+                }`}
+                title="Control Stage Ribbon & OBS Sponsor Showcase / Parade / Team"
+                data-operator-sponsors-trigger=""
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-bold uppercase tracking-wide text-[11px]">
+                  {presentationContext.sponsorMode === "showcase"
+                    ? "Ribbon: Showcase"
+                    : presentationContext.sponsorMode === "parade"
+                      ? "Ribbon: Parade"
+                      : presentationContext.sponsorMode === "team"
+                        ? "Ribbon: Team"
+                        : "Ribbon"}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-75 shrink-0" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-72 p-2.5 bg-[#0c1222] border border-white/15 text-white shadow-2xl z-50"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  Ribbon &amp; Sponsor Controls
+                </span>
+                {presentationContext.sponsorMode === "showcase" ||
+                presentationContext.sponsorMode === "parade" ||
+                presentationContext.sponsorMode === "team" ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-lime-400/20 border border-lime-400/50 px-1.5 py-0.5 text-[9px] font-bold text-lime-200 uppercase">
+                    <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse" />
+                    {presentationContext.sponsorMode}
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-semibold uppercase text-white/45">Auto</span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    { mode: "showcase", label: "Showcase", activeClass: "bg-lime-400 text-slate-950 hover:bg-lime-300" },
+                    { mode: "parade", label: "Parade", activeClass: "bg-sky-400 text-slate-950 hover:bg-sky-300" },
+                    { mode: "team", label: "Team", activeClass: "bg-amber-400 text-slate-950 hover:bg-amber-300" },
+                  ] as const
+                ).map(({ mode, label, activeClass }) => {
+                  const isActiveMode = presentationContext.sponsorMode === mode;
+                  return (
+                    <Button
+                      key={mode}
+                      type="button"
+                      size="sm"
+                      variant={isActiveMode ? "default" : "outline"}
+                      className={`h-8 text-xs font-bold ${isActiveMode ? activeClass : ""}`}
+                      disabled={controlsLocked || setPresentationMut.isPending}
+                      onClick={async () => {
+                        try {
+                          const res = await setPresentationMut.mutateAsync({
+                            tournamentId,
+                            data: {
+                              expectedRevision: presentationContext.revision ?? 0,
+                              sponsorMode: mode as SponsorPresentationMode,
+                            },
+                          });
+                          applyMutationResult(res);
+                          toast({
+                            title:
+                              mode === "team"
+                                ? "Ribbon: Team showcase active"
+                                : `Ribbon: ${label} active`,
+                          });
+                        } catch (err) {
+                          toast({
+                            title: "Failed to update Ribbon mode",
+                            description: err instanceof Error ? err.message : "Try again.",
+                            variant: "destructive",
+                          });
+                        }
+                      }}
+                    >
+                      {label}
+                    </Button>
+                  );
+                })}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={`h-8 text-xs font-bold ${
+                    presentationContext.sponsorMode === "showcase" ||
+                    presentationContext.sponsorMode === "parade" ||
+                    presentationContext.sponsorMode === "team"
+                      ? "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
+                      : "opacity-60"
+                  }`}
+                  disabled={
+                    controlsLocked ||
+                    setPresentationMut.isPending ||
+                    !presentationContext.sponsorMode ||
+                    presentationContext.sponsorMode === "ticker"
+                  }
+                  onClick={async () => {
+                    try {
+                      const res = await setPresentationMut.mutateAsync({
+                        tournamentId,
+                        data: {
+                          expectedRevision: presentationContext.revision ?? 0,
+                          sponsorMode: null,
+                        },
+                      });
+                      applyMutationResult(res);
+                      toast({ title: "Ribbon returned to auto rotation" });
+                    } catch (err) {
+                      toast({
+                        title: "Failed to stop Ribbon mode",
+                        description: err instanceof Error ? err.message : "Try again.",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                >
+                  Stop
+                </Button>
+              </div>
+              <button
+                type="button"
+                onClick={() => openStudioToTab("obs")}
+                className="mt-2 w-full text-center text-[10px] font-semibold text-white/55 hover:text-white underline"
+              >
+                Open Studio OBS Tab ↗
+              </button>
+            </PopoverContent>
+          </Popover>
         </div>
 
         {/* Right: Controls & Studio Drawer Trigger */}
