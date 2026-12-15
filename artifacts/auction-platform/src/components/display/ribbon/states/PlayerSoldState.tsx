@@ -55,10 +55,10 @@ export const PlayerSoldState = memo(function PlayerSoldState({
       <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.1cqw] overflow-hidden">
         <RibbonFitText
           text={outcome.playerName}
-          initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.teamName ? 22 : 50, {
-            maxCqH: 56,
-            minCqH: 11,
-            charWidthEm: 0.7,
+          initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.teamName ? 24 : 54, {
+            maxCqH: 66,
+            minCqH: 12,
+            charWidthEm: 0.68,
           })}
           className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
         />

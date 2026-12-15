@@ -1,7 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
 import { RibbonFitText } from "../RibbonFitText";
-import { RibbonImage } from "../RibbonImage";
 import type { RibbonIntroStage, RibbonPlayerPayload } from "../types";
 
 function RightChevronStream({
@@ -216,38 +215,14 @@ export const PlayerIntroState = memo(function PlayerIntroState({
         />
       </div>
 
-      {/* 2. Full-Height Photo (aspect ratio preserved, wipe reveal) + Lot # + Dominant Complete Player Name */}
+      {/* 2. Lot # + Dominant Complete Player Name (white, no photo) */}
       <div className="relative z-10 flex flex-1 min-w-0 flex-nowrap items-center gap-[1.6cqw] overflow-hidden">
-        <div className="bw-ribbon-photo-wipe flex h-[92cqh] shrink-0 items-center">
-          <RibbonImage
-            src={player.photoUrl}
-            alt={player.name}
-            className="h-full w-auto max-w-[11cqw] shrink-0 object-contain"
-            style={{
-              filter:
-                "drop-shadow(0 0 18px rgba(56,189,248,0.58)) drop-shadow(0 2px 8px rgba(0,0,0,0.75))",
-            }}
-            fallback={
-              <div
-                className="bw-ribbon-chamfer flex h-[86cqh] w-[7.5cqw] shrink-0 items-center justify-center font-black uppercase text-white"
-                style={{
-                  background: "linear-gradient(135deg, #38BDF8 0%, #1D4ED8 100%)",
-                  fontSize: "40cqh",
-                  boxShadow: "0 0 22px rgba(56,189,248,0.6)",
-                }}
-              >
-                {(player.name || "P").slice(0, 2)}
-              </div>
-            }
-          />
-        </div>
-
         {player.serialNo != null ? (
           <span
             className="shrink-0 font-black tabular-nums uppercase tracking-[0.06em] text-[#BAE6FD] whitespace-nowrap leading-none"
             style={{
               fontFamily: "var(--rb-font-num)",
-              fontSize: "34cqh",
+              fontSize: "38cqh",
               textShadow: "0 0 12px rgba(56,189,248,0.55)",
             }}
           >
@@ -259,11 +234,11 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           text={player.name}
           initialFontSize={fitSingleLineCqH(
             player.name,
-            player.basePriceLabel ? (player.serialNo != null ? 32 : 38) : 56,
+            player.basePriceLabel ? (player.serialNo != null ? 44 : 50) : 68,
             {
-              maxCqH: 64,
-              minCqH: 12,
-              charWidthEm: 0.72,
+              maxCqH: 76,
+              minCqH: 14,
+              charWidthEm: 0.68,
             },
           )}
           containerClassName="flex-1"

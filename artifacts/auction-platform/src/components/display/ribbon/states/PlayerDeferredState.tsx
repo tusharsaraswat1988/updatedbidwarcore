@@ -1,7 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
 import { RibbonFitText } from "../RibbonFitText";
-import { RibbonImage } from "../RibbonImage";
 import type { RibbonOutcomePayload } from "../types";
 
 /**
@@ -44,21 +43,14 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
         </div>
       </div>
 
-      {/* 2. Full-Height Portrait + Complete Single-Line Player Name */}
+      {/* 2. Dominant Complete Single-Line Player Name (white, no photo) */}
       <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center gap-[1.8cqw] overflow-hidden">
-        <RibbonImage
-          src={outcome.photoUrl}
-          alt={outcome.playerName}
-          className="h-[88cqh] w-[88cqh] shrink-0 rounded-md object-cover object-[center_18%]"
-          style={{ boxShadow: "0 0 20px rgba(245,158,11,0.55)" }}
-        />
-
         <RibbonFitText
           text={outcome.playerName}
-          initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 34 : 42, {
-            maxCqH: 60,
-            minCqH: 12,
-            charWidthEm: 0.72,
+          initialFontSize={fitSingleLineCqH(outcome.playerName, 50, {
+            maxCqH: 72,
+            minCqH: 14,
+            charWidthEm: 0.68,
           })}
           containerClassName="flex-1"
           className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
