@@ -75,7 +75,7 @@ export const PlayerSoldState = memo(function PlayerSoldState({
             <RibbonImage
               src={outcome.teamLogoUrl ? cldUrl(outcome.teamLogoUrl, "teamLogo") : null}
               alt={outcome.teamName}
-              removeWhiteBg
+              adaptiveLogoPlate
               className="h-[80cqh] w-auto max-w-[7cqw] shrink-0 object-contain"
               style={{
                 filter: `drop-shadow(0 0 12px ${teamAccent}) drop-shadow(0 2px 6px rgba(0,0,0,0.6))`,

@@ -148,9 +148,9 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
           </span>
 
           <RibbonImage
-            src={sponsor.logoUrl ? cldUrl(sponsor.logoUrl, "sponsorLogo") : null}
+            src={sponsor.logoUrl}
             alt={sponsor.name}
-            removeWhiteBg
+            adaptiveLogoPlate
             className="h-[88cqh] w-auto max-w-[12cqw] shrink-0 object-contain"
             style={{
               filter: `drop-shadow(0 0 14px ${tierStyle.glow}) drop-shadow(0 2px 6px rgba(0,0,0,0.55))`,
@@ -206,7 +206,7 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
         <RibbonImage
           src={team.logoUrl ? cldUrl(team.logoUrl, "teamLogo") : null}
           alt={team.name}
-          removeWhiteBg
+          adaptiveLogoPlate
           className="h-[88cqh] w-auto max-w-[11.5cqw] shrink-0 object-contain"
           style={{
             filter: `drop-shadow(0 0 14px ${teamAccent}) drop-shadow(0 2px 6px rgba(0,0,0,0.65))`,
