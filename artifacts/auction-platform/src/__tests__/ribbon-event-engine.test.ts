@@ -5,7 +5,11 @@ import {
   completeRibbonEvent,
   createInitialRibbonEngineState,
 } from "../components/display/ribbon/ribbon-event-engine";
-import { buildRibbonSponsors } from "../components/display/ribbon/ribbon-data-adapter";
+import {
+  buildAllRibbonSponsors,
+  buildRibbonSponsors,
+} from "../components/display/ribbon/ribbon-data-adapter";
+import { fitSingleLineCqH } from "../components/display/ribbon/ribbon-fit";
 import { SponsorPriorityType } from "@/lib/sponsor-logo";
 
 describe("Stage Ribbon LED — event engine", () => {
@@ -21,9 +25,9 @@ describe("Stage Ribbon LED — event engine", () => {
     let state = createInitialRibbonEngineState();
     const seenTeams = new Set<number>();
 
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 16; i++) {
       state = advanceRibbonIdleRotation(state, teamCount, 3);
-      if (state.activeState === "TEAM_SPONSOR_SHOWCASE") {
+      if (state.activeState === "TEAM_SPONSOR_SHOWCASE" && state.showcaseKind === "team") {
         seenTeams.add(state.teamIndex);
       }
     }
@@ -129,24 +133,24 @@ describe("Stage Ribbon LED — event engine", () => {
     expect(deferred.next.activeState).not.toBe("PLAYER_UNSOLD");
   });
 
-  it("shifts sponsor pairing offset when teamCount equals sponsorCount", () => {
+  it("alternates single-entity team and sponsor showcases so only one appears per frame", () => {
     let state = createInitialRibbonEngineState();
-    const pairsCycle1: string[] = [];
-    const pairsCycle2: string[] = [];
+    const seenKinds: string[] = [];
+    const seenSponsors = new Set<number>();
 
-    // Advance until team 0 wraps around a full cycle
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 14; i++) {
       state = advanceRibbonIdleRotation(state, 3, 3);
       if (state.activeState === "TEAM_SPONSOR_SHOWCASE") {
-        const pair = `${state.teamIndex}:${state.sponsorIndex}`;
-        if (pairsCycle1.length < 3) pairsCycle1.push(pair);
-        else if (pairsCycle2.length < 3) pairsCycle2.push(pair);
+        seenKinds.push(state.showcaseKind);
+        if (state.showcaseKind === "sponsor") {
+          seenSponsors.add(state.sponsorIndex);
+        }
       }
     }
 
-    expect(pairsCycle1).toHaveLength(3);
-    expect(pairsCycle2).toHaveLength(3);
-    expect(pairsCycle2).not.toEqual(pairsCycle1);
+    expect(seenKinds).toContain("team");
+    expect(seenKinds).toContain("sponsor");
+    expect([...seenSponsors].sort()).toEqual([0, 1, 2]);
   });
 
   it("handles full rehearsal: Intro -> UNSOLD -> Intro -> DEFERRED -> re-auction -> SOLD", () => {
@@ -229,5 +233,40 @@ describe("Stage Ribbon LED — sponsor hierarchy adapter", () => {
     expect(result[0].name).toBe("Apex Energy");
     expect(result[0].categoryLabel).toBe("TITLE SPONSOR");
     expect(result[2].categoryLabel).toBe("PRINTING PARTNER");
+  });
+
+  it("merges team-level sponsors as separate single-sponsor entries", () => {
+    const all = buildAllRibbonSponsors(
+      JSON.stringify([{ name: "CCCPL", url: "https://example.com/cccpl.png", type: "Wicket Sponsors" }]),
+      [
+        {
+          id: "1",
+          name: "SP Titans",
+          short: "SPT",
+          color: "#38BDF8",
+          logoUrl: null,
+          sponsorName: "Titans Co",
+          sponsorLogoUrl: null,
+        },
+      ],
+    );
+    expect(all).toHaveLength(2);
+    expect(all[1].name).toBe("Titans Co");
+    expect(all[1].categoryLabel).toBe("SPT TEAM SPONSOR");
+  });
+
+  it("scales down long strings in fitSingleLineCqH without truncating on 26:2", () => {
+    const shortSize = Number.parseFloat(
+      fitSingleLineCqH("CCCPL", 50, { maxCqH: 60, minCqH: 10 }),
+    );
+    const longSize = Number.parseFloat(
+      fitSingleLineCqH("GOLDEN BALL SPONSOR — DARPAN HOME SOLUTION PRIVATE LIMITED", 50, {
+        maxCqH: 60,
+        minCqH: 10,
+      }),
+    );
+    expect(shortSize).toBe(60);
+    expect(longSize).toBeLessThan(20);
+    expect(longSize).toBeGreaterThanOrEqual(10);
   });
 });

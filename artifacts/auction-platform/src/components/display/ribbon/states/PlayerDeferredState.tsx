@@ -55,9 +55,9 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
         <span
           className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
           style={{
-            fontSize: fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 36 : 44, {
+            fontSize: fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 34 : 42, {
               maxCqH: 60,
-              minCqH: 18,
+              minCqH: 12,
               charWidthEm: 0.72,
             }),
           }}

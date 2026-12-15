@@ -3,14 +3,15 @@ import { cldUrl } from "@/lib/cloudinary";
 import { getSponsorVisualTier, type SponsorVisualTier } from "../ribbon-data-adapter";
 import { fitSingleLineCqH } from "../ribbon-fit";
 import { RibbonImage } from "../RibbonImage";
-import type { RibbonSponsorItem, RibbonTeamItem } from "../types";
+import type { RibbonShowcaseKind, RibbonSponsorItem, RibbonTeamItem } from "../types";
 
-const TIER_STYLES: Record<
+export const TIER_STYLES: Record<
   SponsorVisualTier,
   {
     pillBg: string;
     pillText: string;
     glow: string;
+    accent: string;
     divider: string;
     sponsorScale: number;
     useGoldText: boolean;
@@ -20,143 +21,199 @@ const TIER_STYLES: Record<
     pillBg: "linear-gradient(90deg, #FFE28A 0%, #F5C542 100%)",
     pillText: "#07091E",
     glow: "rgba(245,197,66,0.55)",
+    accent: "#F5C542",
     divider: "linear-gradient(180deg, #FFE28A 0%, #F5C542 100%)",
-    sponsorScale: 48,
+    sponsorScale: 62,
     useGoldText: true,
   },
   co: {
     pillBg: "linear-gradient(90deg, #E2E8F0 0%, #7DD3FC 100%)",
     pillText: "#07091E",
     glow: "rgba(56,189,248,0.48)",
+    accent: "#38BDF8",
     divider: "linear-gradient(180deg, #E2E8F0 0%, #38BDF8 100%)",
-    sponsorScale: 44,
+    sponsorScale: 58,
     useGoldText: false,
   },
   streaming: {
     pillBg: "linear-gradient(90deg, #EC4899 0%, #8B5CF6 100%)",
     pillText: "#FFFFFF",
     glow: "rgba(236,72,153,0.48)",
+    accent: "#EC4899",
     divider: "linear-gradient(180deg, #F472B6 0%, #8B5CF6 100%)",
-    sponsorScale: 42,
+    sponsorScale: 56,
     useGoldText: false,
   },
   platinum: {
     pillBg: "linear-gradient(90deg, #F8FAFC 0%, #CBD5E1 100%)",
     pillText: "#07091E",
     glow: "rgba(226,232,240,0.42)",
+    accent: "#CBD5E1",
     divider: "linear-gradient(180deg, #F8FAFC 0%, #94A3B8 100%)",
-    sponsorScale: 42,
+    sponsorScale: 56,
     useGoldText: false,
   },
   gold: {
     pillBg: "linear-gradient(90deg, #FDE047 0%, #CA8A04 100%)",
     pillText: "#07091E",
     glow: "rgba(250,204,21,0.44)",
+    accent: "#FACC15",
     divider: "linear-gradient(180deg, #FDE047 0%, #CA8A04 100%)",
-    sponsorScale: 42,
+    sponsorScale: 56,
     useGoldText: true,
   },
   silver: {
     pillBg: "linear-gradient(90deg, #E5E7EB 0%, #9CA3AF 100%)",
     pillText: "#07091E",
     glow: "rgba(209,213,219,0.38)",
+    accent: "#9CA3AF",
     divider: "linear-gradient(180deg, #E5E7EB 0%, #9CA3AF 100%)",
-    sponsorScale: 40,
+    sponsorScale: 54,
     useGoldText: false,
   },
   bronze: {
     pillBg: "linear-gradient(90deg, #FDBA74 0%, #C2410C 100%)",
     pillText: "#FFFFFF",
     glow: "rgba(251,146,60,0.4)",
+    accent: "#FB923C",
     divider: "linear-gradient(180deg, #FDBA74 0%, #C2410C 100%)",
-    sponsorScale: 40,
+    sponsorScale: 54,
     useGoldText: false,
   },
   partner: {
     pillBg: "linear-gradient(90deg, #38BDF8 0%, #2563EB 100%)",
     pillText: "#FFFFFF",
     glow: "rgba(56,189,248,0.38)",
+    accent: "#38BDF8",
     divider: "linear-gradient(180deg, #38BDF8 0%, #6366F1 100%)",
-    sponsorScale: 40,
+    sponsorScale: 54,
     useGoldText: false,
   },
 };
 
 /**
- * STATE 2 — TEAM + SPONSOR SHOWCASE (Phase 5.2)
- * Clean, bold, single-line 13:1 broadcast layout:
- * - NO owner names (full horizontal width reclaimed for bigger, dominant team identity).
- * - One team + one prominent sponsor per frame.
- * - Full-height borderless logos, zero truncation, zero inner boxes.
+ * STATE 2 — SINGLE-ENTITY SHOWCASE (26:2 / 13:1 Broadcast Ribbon)
+ *
+ * Broadcast Rules:
+ * - ONE entity per strip (either ONE Team OR ONE Sponsor — never two at once).
+ * - Full-bleed edge-to-edge accent wash is painted by RibbonCanvasViewport
+ *   outside safe-area padding so there are zero two-color side seams.
+ * - Responsive single-line typography via fitSingleLineCqH ensures zero truncation
+ *   even for long team names, long sponsor names, or long category labels.
  */
 export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
+  showcaseKind,
   team,
   sponsor,
 }: {
-  team: RibbonTeamItem;
+  showcaseKind: RibbonShowcaseKind;
+  team: RibbonTeamItem | null;
   sponsor: RibbonSponsorItem | null;
-  teamIndex: number;
-  teamCount: number;
 }) {
+  if (showcaseKind === "sponsor" && sponsor) {
+    const visualTier = getSponsorVisualTier(sponsor.tier);
+    const tierStyle = TIER_STYLES[visualTier];
+    const hasLogo = Boolean(sponsor.logoUrl);
+
+    return (
+      <div className="bw-ribbon-enter-ltr relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden">
+        {/* Left Chamfered Tier Accent */}
+        <div
+          aria-hidden="true"
+          className="bw-ribbon-chamfer h-[84cqh] w-[0.9cqw] shrink-0"
+          style={{
+            background: tierStyle.divider,
+            boxShadow: `0 0 22px ${tierStyle.glow}`,
+          }}
+        />
+
+        {/* Center: Single Sponsor — Category Pill + Full-Height Logo + Complete Name */}
+        <div className="relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.8cqw] overflow-hidden">
+          <span
+            className="bw-ribbon-chamfer shrink-0 px-[1.3cqw] py-[10cqh] font-black uppercase tracking-[0.11em] whitespace-nowrap leading-none"
+            style={{
+              fontFamily: "var(--rb-font-label)",
+              fontSize: fitSingleLineCqH(sponsor.categoryLabel, 22, {
+                maxCqH: 18,
+                minCqH: 10,
+                charWidthEm: 0.78,
+              }),
+              background: tierStyle.pillBg,
+              color: tierStyle.pillText,
+              boxShadow: `0 0 20px ${tierStyle.glow}`,
+            }}
+          >
+            {sponsor.categoryLabel}
+          </span>
+
+          <RibbonImage
+            src={sponsor.logoUrl}
+            alt={sponsor.name}
+            className="h-[88cqh] w-auto max-w-[12cqw] shrink-0 object-contain"
+            style={{
+              filter: `drop-shadow(0 0 14px ${tierStyle.glow}) drop-shadow(0 2px 6px rgba(0,0,0,0.55))`,
+            }}
+          />
+
+          <span
+            className={
+              tierStyle.useGoldText
+                ? "bw-ribbon-text-gold font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
+                : "bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
+            }
+            style={{
+              fontSize: fitSingleLineCqH(sponsor.name, hasLogo ? 50 : 64, {
+                maxCqH: tierStyle.sponsorScale,
+                minCqH: 12,
+                charWidthEm: 0.72,
+              }),
+            }}
+          >
+            {sponsor.name}
+          </span>
+        </div>
+
+        {/* Right Chamfered Tier Accent */}
+        <div
+          aria-hidden="true"
+          className="bw-ribbon-chamfer h-[84cqh] w-[0.9cqw] shrink-0"
+          style={{
+            background: tierStyle.divider,
+            boxShadow: `0 0 22px ${tierStyle.glow}`,
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (!team) return null;
+
   const teamAccent = team.color || "#38BDF8";
-  const visualTier = sponsor ? getSponsorVisualTier(sponsor.tier) : "partner";
-
-  const hasTeamOwnSponsor = Boolean(team.sponsorName || team.sponsorLogoUrl);
-  const shownSponsorName = hasTeamOwnSponsor
-    ? team.sponsorName || "TEAM SPONSOR"
-    : sponsor?.name || null;
-  const shownSponsorLogo = hasTeamOwnSponsor
-    ? team.sponsorLogoUrl || null
-    : sponsor?.logoUrl || null;
-  const shownSponsorLabel = hasTeamOwnSponsor
-    ? "TEAM SPONSOR"
-    : sponsor?.categoryLabel || "OFFICIAL PARTNER";
-
-  const tierStyle = hasTeamOwnSponsor ? TIER_STYLES.title : TIER_STYLES[visualTier];
 
   return (
     <div className="bw-ribbon-enter-ltr relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden">
-      {/* Left Team-Color Stadium Energy Wash */}
+      {/* Left Chamfered Team-Color Accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-[-4%] w-[56%] opacity-40"
+        className="bw-ribbon-chamfer h-[84cqh] w-[0.9cqw] shrink-0"
         style={{
-          background: `linear-gradient(90deg, ${teamAccent} 0%, transparent 82%)`,
+          background: teamAccent,
+          boxShadow: `0 0 22px ${teamAccent}`,
         }}
       />
 
-      {/* Right Sponsor-Tier Subtle Glow Wash */}
-      {shownSponsorName ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-[-4%] w-[48%] opacity-30"
-          style={{
-            background: `linear-gradient(270deg, ${tierStyle.glow} 0%, transparent 85%)`,
-          }}
-        />
-      ) : null}
-
-      {/* LEFT: FULL-HEIGHT TEAM LOGO + DOMINANT COMPLETE TEAM NAME */}
-      <div className="relative z-10 flex flex-1 min-w-0 flex-nowrap items-center gap-[1.4cqw] overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="bw-ribbon-chamfer h-[84cqh] w-[0.8cqw] shrink-0"
-          style={{
-            background: teamAccent,
-            boxShadow: `0 0 22px ${teamAccent}`,
-          }}
-        />
-
+      {/* Center: Full-Height Team Logo + Complete Single-Line Team Name */}
+      <div className="relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.8cqw] overflow-hidden">
         <RibbonImage
           src={team.logoUrl ? cldUrl(team.logoUrl, "teamLogo") : null}
           alt={team.name}
-          className="h-[88cqh] w-auto max-w-[9.5cqw] shrink-0 object-contain"
+          className="h-[88cqh] w-auto max-w-[11.5cqw] shrink-0 object-contain"
           style={{
             filter: `drop-shadow(0 0 14px ${teamAccent}) drop-shadow(0 2px 6px rgba(0,0,0,0.65))`,
           }}
           fallback={
             <div
-              className="bw-ribbon-chamfer flex h-[84cqh] w-[7.8cqw] shrink-0 items-center justify-center font-black uppercase text-white"
+              className="bw-ribbon-chamfer flex h-[84cqh] w-[8.2cqw] shrink-0 items-center justify-center font-black uppercase text-white"
               style={{
                 background: `linear-gradient(135deg, ${teamAccent} 0%, #0A0E2E 100%)`,
                 fontSize: "40cqh",
@@ -171,10 +228,10 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
         <span
           className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
           style={{
-            fontSize: fitSingleLineCqH(team.name, shownSponsorName ? 34 : 74, {
-              maxCqH: 66,
-              minCqH: 20,
-              charWidthEm: 0.66,
+            fontSize: fitSingleLineCqH(team.name, team.logoUrl ? 72 : 76, {
+              maxCqH: 68,
+              minCqH: 12,
+              charWidthEm: 0.72,
             }),
           }}
         >
@@ -182,61 +239,15 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
         </span>
       </div>
 
-      {/* CENTER: DIAGONAL GLOW DIVIDER */}
-      {shownSponsorName ? (
-        <div
-          aria-hidden="true"
-          className="bw-ribbon-chamfer relative z-10 h-[82cqh] w-[0.55cqw] shrink-0"
-          style={{
-            background: tierStyle.divider,
-            boxShadow: `0 0 16px ${tierStyle.glow}`,
-          }}
-        />
-      ) : null}
-
-      {/* RIGHT: ONE PROMINENT SPONSOR — TIER PILL + FULL-HEIGHT LOGO + COMPLETE NAME */}
-      {shownSponsorName ? (
-        <div className="relative z-10 flex shrink-0 flex-nowrap items-center justify-end gap-[1.1cqw] max-w-[46cqw] overflow-hidden">
-          <span
-            className="bw-ribbon-chamfer shrink-0 px-[0.9cqw] py-[9cqh] font-black uppercase tracking-[0.11em] whitespace-nowrap leading-none"
-            style={{
-              fontFamily: "var(--rb-font-label)",
-              fontSize: "14.5cqh",
-              background: tierStyle.pillBg,
-              color: tierStyle.pillText,
-              boxShadow: `0 0 18px ${tierStyle.glow}`,
-            }}
-          >
-            {shownSponsorLabel}
-          </span>
-
-          <RibbonImage
-            src={shownSponsorLogo}
-            alt={shownSponsorName}
-            className="h-[88cqh] w-auto max-w-[10.5cqw] shrink-0 object-contain"
-            style={{
-              filter: `drop-shadow(0 0 12px ${tierStyle.glow}) drop-shadow(0 2px 6px rgba(0,0,0,0.55))`,
-            }}
-          />
-
-          <span
-            className={
-              tierStyle.useGoldText
-                ? "bw-ribbon-text-gold font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-                : "bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
-            }
-            style={{
-              fontSize: fitSingleLineCqH(shownSponsorName, shownSponsorLogo ? 23 : 32, {
-                maxCqH: tierStyle.sponsorScale,
-                minCqH: 18,
-                charWidthEm: 0.66,
-              }),
-            }}
-          >
-            {shownSponsorName}
-          </span>
-        </div>
-      ) : null}
+      {/* Right Chamfered Team-Color Accent */}
+      <div
+        aria-hidden="true"
+        className="bw-ribbon-chamfer h-[84cqh] w-[0.9cqw] shrink-0"
+        style={{
+          background: teamAccent,
+          boxShadow: `0 0 22px ${teamAccent}`,
+        }}
+      />
     </div>
   );
 });

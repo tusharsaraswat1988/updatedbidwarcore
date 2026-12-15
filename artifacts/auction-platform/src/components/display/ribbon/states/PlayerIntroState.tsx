@@ -82,10 +82,10 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           style={{
             fontSize: fitSingleLineCqH(
               player.name,
-              player.basePriceLabel ? (player.serialNo != null ? 38 : 44) : 58,
+              player.basePriceLabel ? (player.serialNo != null ? 36 : 42) : 56,
               {
                 maxCqH: 64,
-                minCqH: 20,
+                minCqH: 12,
                 charWidthEm: 0.72,
               },
             ),

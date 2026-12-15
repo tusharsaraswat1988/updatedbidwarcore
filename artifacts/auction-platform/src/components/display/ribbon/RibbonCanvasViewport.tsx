@@ -79,11 +79,14 @@ export function RibbonCanvasViewport({
   hardware,
   theme,
   activeState,
+  showcaseAccent,
   children,
 }: {
   hardware: RibbonHardwareConfig;
   theme: RibbonThemeDefinition;
   activeState?: RibbonDisplayState;
+  /** Optional full-bleed accent color for TEAM_SPONSOR_SHOWCASE (painted edge-to-edge outside safe-area). */
+  showcaseAccent?: string | null;
   children: ReactNode;
 }) {
   const hasExplicitPixels =
@@ -150,6 +153,17 @@ export function RibbonCanvasViewport({
             className="bw-ribbon-ambient pointer-events-none absolute inset-0"
           />
         )}
+
+        {/* Plane 1.5: Full-Bleed Edge-to-Edge Showcase Accent Wash (ZERO side gutters) */}
+        {activeState === "TEAM_SPONSOR_SHOWCASE" && showcaseAccent ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-35 transition-opacity duration-300"
+            style={{
+              background: `linear-gradient(90deg, ${showcaseAccent} 0%, transparent 48%, transparent 52%, ${showcaseAccent} 100%)`,
+            }}
+          />
+        ) : null}
 
         {/* Plane 2: Full-Width Floodlight Glow Cones */}
         <div

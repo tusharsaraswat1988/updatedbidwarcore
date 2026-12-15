@@ -2,6 +2,7 @@ import type {
   RibbonDisplayState,
   RibbonEvent,
   RibbonEventType,
+  RibbonShowcaseKind,
   RibbonTimingConfig,
 } from "./types";
 
@@ -29,6 +30,8 @@ export interface RibbonEngineState {
   processedEventIds: string[];
   /** Tracks which idle step comes next after a team/sponsor showcase. */
   idleStep: "branding" | "team_sponsor";
+  /** Which single entity is currently showcased (one per ribbon frame, never both). */
+  showcaseKind: RibbonShowcaseKind;
 }
 
 const MAX_PROCESSED_EVENT_IDS = 120;
@@ -43,6 +46,7 @@ export function createInitialRibbonEngineState(): RibbonEngineState {
     lastAcceptedSequence: 0,
     processedEventIds: [],
     idleStep: "branding",
+    showcaseKind: "team",
   };
 }
 
@@ -131,7 +135,8 @@ export function applyRibbonEvent(
 
 /**
  * Advance deterministic idle rotation.
- * Guarantees EVERY registered team appears fairly in sequence without skipping.
+ * Guarantees EVERY registered team and EVERY sponsor appears fairly in its own
+ * dedicated single-entity frame (never two sponsors/entities on one strip).
  * Interleaves Tournament Branding periodically so the stage stays high-impact.
  */
 export function advanceRibbonIdleRotation(
@@ -139,8 +144,8 @@ export function advanceRibbonIdleRotation(
   teamCount: number,
   sponsorCount: number,
 ): RibbonEngineState {
-  // If no teams exist, stay on Tournament Branding with fresh sweep
-  if (teamCount <= 0) {
+  // If neither teams nor sponsors exist, stay on Tournament Branding with fresh sweep
+  if (teamCount <= 0 && sponsorCount <= 0) {
     return {
       ...prev,
       activeState: "TOURNAMENT_BRANDING",
@@ -150,49 +155,79 @@ export function advanceRibbonIdleRotation(
     };
   }
 
-  // Currently showing branding -> move to next team + sponsor showcase
+  // Currently showing branding -> move to a single-entity showcase (team if available, else sponsor)
   if (prev.activeState === "TOURNAMENT_BRANDING") {
+    const nextKind: RibbonShowcaseKind =
+      teamCount > 0 && (prev.showcaseKind === "team" || sponsorCount <= 0)
+        ? "team"
+        : "sponsor";
     return {
       ...prev,
       activeState: "TEAM_SPONSOR_SHOWCASE",
       activeEvent: null,
       idleStep: "team_sponsor",
+      showcaseKind: nextKind,
       transitionSeq: prev.transitionSeq + 1,
     };
   }
 
-  // Currently showing a team -> advance to next team deterministically.
-  // When teamCount === sponsorCount > 1 and team wraps to 0, shift sponsor offset
-  // so pairings rotate fairly across cycles instead of locking into fixed pairs.
-  const nextTeamIndex = (prev.teamIndex + 1) % teamCount;
-  const sponsorStep =
-    sponsorCount > 1 && nextTeamIndex === 0 && teamCount === sponsorCount ? 2 : 1;
-  const nextSponsorIndex =
-    sponsorCount > 0 ? (prev.sponsorIndex + sponsorStep) % sponsorCount : 0;
+  // Currently showing a single TEAM -> advance teamIndex, then show a SPONSOR (if any) or next TEAM
+  if (prev.showcaseKind === "team" && teamCount > 0) {
+    const nextTeamIndex = (prev.teamIndex + 1) % teamCount;
 
-  // After showing a full cycle of teams (or every 3 teams when there are many), show Tournament Branding
-  const showBrandingPause =
-    nextTeamIndex === 0 || (teamCount > 4 && nextTeamIndex % 3 === 0);
+    if (sponsorCount > 0) {
+      return {
+        ...prev,
+        activeState: "TEAM_SPONSOR_SHOWCASE",
+        activeEvent: null,
+        teamIndex: nextTeamIndex,
+        showcaseKind: "sponsor",
+        idleStep: "team_sponsor",
+        transitionSeq: prev.transitionSeq + 1,
+      };
+    }
 
-  if (showBrandingPause) {
+    const showBrandingPause =
+      nextTeamIndex === 0 || (teamCount > 4 && nextTeamIndex % 3 === 0);
     return {
       ...prev,
-      activeState: "TOURNAMENT_BRANDING",
+      activeState: showBrandingPause ? "TOURNAMENT_BRANDING" : "TEAM_SPONSOR_SHOWCASE",
       activeEvent: null,
       teamIndex: nextTeamIndex,
-      sponsorIndex: nextSponsorIndex,
-      idleStep: "branding",
+      showcaseKind: "team",
+      idleStep: showBrandingPause ? "branding" : "team_sponsor",
       transitionSeq: prev.transitionSeq + 1,
     };
   }
 
+  // Currently showing a single SPONSOR -> advance sponsorIndex, then pause for branding or show next TEAM
+  const nextSponsorIndex =
+    sponsorCount > 0 ? (prev.sponsorIndex + 1) % sponsorCount : 0;
+
+  if (teamCount > 0) {
+    const showBrandingPause =
+      prev.teamIndex === 0 || (teamCount > 4 && prev.teamIndex % 3 === 0);
+    return {
+      ...prev,
+      activeState: showBrandingPause ? "TOURNAMENT_BRANDING" : "TEAM_SPONSOR_SHOWCASE",
+      activeEvent: null,
+      sponsorIndex: nextSponsorIndex,
+      showcaseKind: "team",
+      idleStep: showBrandingPause ? "branding" : "team_sponsor",
+      transitionSeq: prev.transitionSeq + 1,
+    };
+  }
+
+  // Sponsor-only tournament (no teams registered)
+  const showBrandingPause =
+    nextSponsorIndex === 0 || (sponsorCount > 4 && nextSponsorIndex % 3 === 0);
   return {
     ...prev,
-    activeState: "TEAM_SPONSOR_SHOWCASE",
+    activeState: showBrandingPause ? "TOURNAMENT_BRANDING" : "TEAM_SPONSOR_SHOWCASE",
     activeEvent: null,
-    teamIndex: nextTeamIndex,
     sponsorIndex: nextSponsorIndex,
-    idleStep: "team_sponsor",
+    showcaseKind: "sponsor",
+    idleStep: showBrandingPause ? "branding" : "team_sponsor",
     transitionSeq: prev.transitionSeq + 1,
   };
 }

@@ -52,6 +52,31 @@ export function buildRibbonSponsors(
 }
 
 /**
+ * Append any team-level sponsors (from team metadata) as dedicated single-sponsor
+ * entries so they also rotate one-at-a-time on their own strip, never paired
+ * side-by-side with another sponsor or team.
+ */
+export function buildAllRibbonSponsors(
+  rawSponsorLogos: string | null | undefined,
+  teams: RibbonTeamItem[],
+): RibbonSponsorItem[] {
+  const tournamentSponsors = buildRibbonSponsors(rawSponsorLogos);
+  const teamSponsors: RibbonSponsorItem[] = [];
+  for (const team of teams) {
+    if (!team.sponsorName && !team.sponsorLogoUrl) continue;
+    teamSponsors.push({
+      id: `team-sponsor:${team.id}`,
+      name: team.sponsorName?.trim() || `${team.name} Sponsor`,
+      logoUrl: team.sponsorLogoUrl || null,
+      tier: SponsorPriorityType.NORMAL,
+      categoryLabel: `${team.short} TEAM SPONSOR`.toUpperCase(),
+      weight: 0,
+    });
+  }
+  return [...tournamentSponsors, ...teamSponsors];
+}
+
+/**
  * Build complete registered team list for the Ribbon showcase.
  * Every registered team is included — never skipped when logoUrl is missing.
  * Reads real `ownerName` from the authoritative teams API response.

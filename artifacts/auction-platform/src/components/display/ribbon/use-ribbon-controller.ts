@@ -262,9 +262,17 @@ export function useRibbonController({
     };
   }, []);
 
+  const effectiveShowcaseKind =
+    engine.showcaseKind === "sponsor" && sponsors.length > 0
+      ? "sponsor"
+      : teams.length > 0
+        ? "team"
+        : "sponsor";
+
   return {
     activeState: engine.activeState,
-    transitionKey: `${engine.activeState}:${engine.transitionSeq}`,
+    showcaseKind: effectiveShowcaseKind,
+    transitionKey: `${engine.activeState}:${effectiveShowcaseKind}:${engine.transitionSeq}`,
     teamIndex: teams.length > 0 ? engine.teamIndex % teams.length : 0,
     sponsorIndex: sponsors.length > 0 ? engine.sponsorIndex % sponsors.length : 0,
     activeEvent: engine.activeEvent,

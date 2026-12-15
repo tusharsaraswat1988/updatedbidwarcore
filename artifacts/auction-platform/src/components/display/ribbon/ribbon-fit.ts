@@ -20,7 +20,7 @@ export function fitSingleLineCqH(
     ratio?: number;
   },
 ): string {
-  const { maxCqH, minCqH = 14, charWidthEm = 0.64, ratio = 13 } = options;
+  const { maxCqH, minCqH = 10, charWidthEm = 0.68, ratio = 13 } = options;
   const len = Math.max(1, (text || "").trim().length);
   const slotWidthCqH = slotWidthCqw * ratio;
   const raw = slotWidthCqH / (len * charWidthEm);

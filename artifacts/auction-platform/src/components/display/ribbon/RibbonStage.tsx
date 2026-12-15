@@ -1,7 +1,8 @@
 import type { RibbonControllerSnapshot, RibbonHardwareConfig, RibbonSponsorItem, RibbonTeamItem, RibbonThemeDefinition } from "./types";
+import { getSponsorVisualTier } from "./ribbon-data-adapter";
 import { RibbonCanvasViewport } from "./RibbonCanvasViewport";
 import { TournamentBrandingState } from "./states/TournamentBrandingState";
-import { TeamSponsorShowcaseState } from "./states/TeamSponsorShowcaseState";
+import { TIER_STYLES, TeamSponsorShowcaseState } from "./states/TeamSponsorShowcaseState";
 import { PlayerIntroState } from "./states/PlayerIntroState";
 import { PlayerSoldState } from "./states/PlayerSoldState";
 import { PlayerUnsoldState } from "./states/PlayerUnsoldState";
@@ -33,10 +34,24 @@ export function RibbonStage({
   theme,
   hardware,
 }: RibbonStageProps) {
-  const { activeState, transitionKey, teamIndex, sponsorIndex, activeEvent } = snapshot;
+  const { activeState, showcaseKind, transitionKey, teamIndex, sponsorIndex, activeEvent } = snapshot;
 
-  const activeTeam = teams[teamIndex] ?? null;
-  const activeSponsor = sponsors.length > 0 ? sponsors[sponsorIndex % sponsors.length] : null;
+  const activeTeam = teams.length > 0 ? teams[teamIndex % teams.length] ?? null : null;
+  const activeSponsor = sponsors.length > 0 ? sponsors[sponsorIndex % sponsors.length] ?? null : null;
+
+  const effectiveShowcaseKind =
+    showcaseKind === "sponsor" && activeSponsor
+      ? "sponsor"
+      : activeTeam
+        ? "team"
+        : "sponsor";
+
+  const showcaseAccent =
+    activeState === "TEAM_SPONSOR_SHOWCASE"
+      ? effectiveShowcaseKind === "sponsor" && activeSponsor
+        ? TIER_STYLES[getSponsorVisualTier(activeSponsor.tier)].accent
+        : activeTeam?.color || "#38BDF8"
+      : null;
 
   const renderState = () => {
     switch (activeState) {
@@ -61,14 +76,23 @@ export function RibbonStage({
         }
         break;
       case "TEAM_SPONSOR_SHOWCASE":
+        if (effectiveShowcaseKind === "sponsor" && activeSponsor) {
+          return (
+            <TeamSponsorShowcaseState
+              key={`${transitionKey}:sponsor:${activeSponsor.id}`}
+              showcaseKind="sponsor"
+              team={null}
+              sponsor={activeSponsor}
+            />
+          );
+        }
         if (activeTeam) {
           return (
             <TeamSponsorShowcaseState
-              key={`${transitionKey}:${activeTeam.id}`}
+              key={`${transitionKey}:team:${activeTeam.id}`}
+              showcaseKind="team"
               team={activeTeam}
-              sponsor={activeSponsor}
-              teamIndex={teamIndex}
-              teamCount={teams.length}
+              sponsor={null}
             />
           );
         }
@@ -89,7 +113,12 @@ export function RibbonStage({
   };
 
   return (
-    <RibbonCanvasViewport hardware={hardware} theme={theme} activeState={activeState}>
+    <RibbonCanvasViewport
+      hardware={hardware}
+      theme={theme}
+      activeState={activeState}
+      showcaseAccent={showcaseAccent}
+    >
       {renderState()}
     </RibbonCanvasViewport>
   );

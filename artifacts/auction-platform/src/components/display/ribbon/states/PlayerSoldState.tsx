@@ -55,10 +55,10 @@ export const PlayerSoldState = memo(function PlayerSoldState({
         <span
           className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
           style={{
-            fontSize: fitSingleLineCqH(outcome.playerName, outcome.teamName ? 24 : 52, {
+            fontSize: fitSingleLineCqH(outcome.playerName, outcome.teamName ? 22 : 50, {
               maxCqH: 56,
-              minCqH: 20,
-              charWidthEm: 0.64,
+              minCqH: 11,
+              charWidthEm: 0.7,
             }),
           }}
         >
@@ -96,10 +96,10 @@ export const PlayerSoldState = memo(function PlayerSoldState({
               className="font-black uppercase tracking-[0.03em] text-[#DCFCE7] leading-none whitespace-nowrap"
               style={{
                 fontFamily: "var(--rb-font-label)",
-                fontSize: fitSingleLineCqH(outcome.teamName, outcome.teamLogoUrl ? 20 : 23, {
+                fontSize: fitSingleLineCqH(outcome.teamName, outcome.teamLogoUrl ? 19 : 22, {
                   maxCqH: 46,
-                  minCqH: 18,
-                  charWidthEm: 0.72,
+                  minCqH: 11,
+                  charWidthEm: 0.74,
                 }),
                 textShadow: `0 0 16px ${teamAccent}`,
               }}
@@ -128,8 +128,8 @@ export const PlayerSoldState = memo(function PlayerSoldState({
             fontFamily: "var(--rb-font-num)",
             fontSize: fitSingleLineCqH(outcome.amountLabel || "—", 19, {
               maxCqH: 68,
-              minCqH: 24,
-              charWidthEm: 0.54,
+              minCqH: 16,
+              charWidthEm: 0.56,
             }),
           }}
         >

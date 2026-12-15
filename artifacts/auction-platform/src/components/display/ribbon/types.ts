@@ -11,6 +11,8 @@ export type RibbonDisplayState =
   | "PLAYER_UNSOLD"
   | "PLAYER_DEFERRED";
 
+export type RibbonShowcaseKind = "team" | "sponsor";
+
 export type RibbonEventType =
   | "PLAYER_INTRO"
   | "PLAYER_SOLD"
@@ -127,6 +129,8 @@ export interface RibbonEvent {
 
 export interface RibbonControllerSnapshot {
   activeState: RibbonDisplayState;
+  /** Which single entity is featured during TEAM_SPONSOR_SHOWCASE (never both at once). */
+  showcaseKind: RibbonShowcaseKind;
   /** Monotonic render key so repeated identical states re-trigger animations cleanly. */
   transitionKey: string;
   /** Currently active team index (guaranteed fair round-robin across all teams). */

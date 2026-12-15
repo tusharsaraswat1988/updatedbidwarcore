@@ -58,9 +58,9 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
         <span
           className="bw-ribbon-text-white font-black uppercase leading-none tracking-[0.02em] whitespace-nowrap"
           style={{
-            fontSize: fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 40 : 48, {
+            fontSize: fitSingleLineCqH(outcome.playerName, outcome.photoUrl ? 38 : 46, {
               maxCqH: 64,
-              minCqH: 18,
+              minCqH: 12,
               charWidthEm: 0.72,
             }),
           }}

@@ -18,7 +18,7 @@ import {
   type RibbonTimingConfig,
 } from "./types";
 import {
-  buildRibbonSponsors,
+  buildAllRibbonSponsors,
   buildRibbonTeams,
   preloadRibbonImages,
 } from "./ribbon-data-adapter";
@@ -199,11 +199,6 @@ export function RibbonDisplayShell({
   const hardware = useMemo(() => parseHardwareFromSearch(search), [search]);
   const timing = useMemo(() => parseTimingFromSearch(search), [search]);
 
-  const sponsors = useMemo(
-    () => buildRibbonSponsors(tournament?.sponsorLogos),
-    [tournament?.sponsorLogos],
-  );
-
   const teams = useMemo(
     () =>
       buildRibbonTeams(
@@ -211,6 +206,11 @@ export function RibbonDisplayShell({
         rawTeams as Array<{ id?: number; themeJson?: Record<string, unknown> | null }> | undefined,
       ),
     [view.state.teams, rawTeams],
+  );
+
+  const sponsors = useMemo(
+    () => buildAllRibbonSponsors(tournament?.sponsorLogos, teams),
+    [tournament?.sponsorLogos, teams],
   );
 
   // Preload tournament, team, sponsor, and active player images for flicker-free LED transitions
@@ -256,13 +256,29 @@ export function RibbonDisplayShell({
     const raw = parsePositiveInt(new URLSearchParams(search).get("teamIndex"));
     return raw != null ? raw - 1 : 0;
   }, [search]);
+  const previewSponsorIdx = useMemo(() => {
+    const raw = parsePositiveInt(new URLSearchParams(search).get("sponsorIndex"));
+    return raw != null ? raw - 1 : 0;
+  }, [search]);
+  const previewShowcaseKind = useMemo(() => {
+    const raw = new URLSearchParams(search).get("showcaseKind");
+    return raw === "sponsor" ? ("sponsor" as const) : ("team" as const);
+  }, [search]);
 
   const effectiveSnapshot = useMemo(() => {
-    if (previewStateParam === "TEAM_SPONSOR_SHOWCASE" && teams.length > 0) {
+    if (previewStateParam === "TEAM_SPONSOR_SHOWCASE" && (teams.length > 0 || sponsors.length > 0)) {
+      const kind =
+        previewShowcaseKind === "sponsor" && sponsors.length > 0
+          ? ("sponsor" as const)
+          : teams.length > 0
+            ? ("team" as const)
+            : ("sponsor" as const);
       return {
         ...snapshot,
         activeState: "TEAM_SPONSOR_SHOWCASE" as const,
-        teamIndex: previewTeamIdx % teams.length,
+        showcaseKind: kind,
+        teamIndex: teams.length > 0 ? previewTeamIdx % teams.length : 0,
+        sponsorIndex: sponsors.length > 0 ? previewSponsorIdx % sponsors.length : 0,
         isEventActive: false,
       };
     }

@@ -24,10 +24,10 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
     .slice(0, 3)
     .map((w) => w[0])
     .join("");
-  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 72 : 76, {
+  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 70 : 74, {
     maxCqH: 74,
-    minCqH: 20,
-    charWidthEm: 0.66,
+    minCqH: 12,
+    charWidthEm: 0.7,
   });
 
   return (
