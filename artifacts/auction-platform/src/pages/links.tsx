@@ -12,6 +12,7 @@ import { ownerJoinPublicUrl } from "@workspace/platform-core";
 import { BROADCAST_CANVAS_ASPECT_LABEL } from "@/lib/broadcast-canvas/constants";
 import { BROADCAST_OVERLAY_ASPECT, broadcastOverlayUrl } from "@/lib/broadcast-overlay";
 import { liveViewerPath, ribbonDisplayPath, sideDisplayPath } from "@/lib/tournament-navigation";
+import { getLiveFanPagesUrl } from "@/lib/public-site-links";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -213,6 +214,11 @@ export default function LinksPage() {
   const teamPortalUrl = ownerJoinPublicUrl(base, tournamentId);
   const auctionCode = tournament?.auctionCode?.trim() || undefined;
   const tournamentName = tournament?.name ?? "our auction";
+  const resolvedFanPage = getLiveFanPagesUrl({
+    hostname: typeof window !== "undefined" ? window.location.hostname : undefined,
+    path: auctionCode ?? String(tournamentId),
+  });
+  const fanPageUrl = resolvedFanPage.startsWith("http") ? resolvedFanPage : `${base}${resolvedFanPage}`;
 
   return (
     <AppLayout tournamentId={tournamentId}>
@@ -315,6 +321,12 @@ export default function LinksPage() {
               subtitle="Share with everyone connected to the auction."
             />
             <div className="px-3 sm:px-4 pb-1">
+              <LinkRow
+                title={<LinkRowLabel>BidWar Fan Page</LinkRowLabel>}
+                url={fanPageUrl}
+                description="Official public tournament page for fans — live auction updates, teams, players, and match centre."
+                shareText={`Follow ${tournamentName} live on BidWar Fan Page\n${fanPageUrl}`}
+              />
               <LinkRow
                 title={<LinkRowLabel>Live auction viewer</LinkRowLabel>}
                 url={liveViewerUrl}
