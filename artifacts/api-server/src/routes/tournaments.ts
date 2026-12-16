@@ -39,6 +39,8 @@ import { z } from "zod";
 import { exportLimiter } from "../lib/rate-limiters";
 import { broadcastToTournament } from "../lib/broadcast";
 import { invalidateAuctionBuildCache } from "../lib/auction-state-build-cache";
+import { invalidateIntelCacheForTournament } from "../lib/intelligence-cache";
+import { invalidateTournamentInsightsCache } from "../lib/tournament-insights";
 import { validateExportToken } from "../lib/export-token";
 import { buildPublicUrl, getPublicOrigin } from "../lib/runtime-env";
 import { notifyAsync } from "../lib/notifications";
@@ -1793,6 +1795,8 @@ router.post("/tournaments/:tournamentId/reset-data", async (req, res) => {
     });
 
     invalidateAuctionBuildCache(tid);
+    invalidateIntelCacheForTournament(tid);
+    invalidateTournamentInsightsCache(tid);
     await broadcastAuctionResetStateIfEnabled(tid);
     broadcastToTournament(tid, {
       type: "reset_data_completed",
@@ -1867,6 +1871,8 @@ router.post("/tournaments/:tournamentId/activate-live", async (req, res) => {
     });
 
     invalidateAuctionBuildCache(tid);
+    invalidateIntelCacheForTournament(tid);
+    invalidateTournamentInsightsCache(tid);
     if (!result.alreadyActivated) {
       await broadcastAuctionResetStateIfEnabled(tid);
     }

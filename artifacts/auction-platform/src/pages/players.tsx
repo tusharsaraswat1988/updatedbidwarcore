@@ -2833,40 +2833,9 @@ function playerMatchesSearch(
 type PlayerSortKey = "id" | "name" | "status" | "category" | "baseValue" | "amount" | "team" | "payment";
 type SortDir = "asc" | "desc";
 
-type PlayersFilterPersist = {
-  tab: string;
-  search: string;
-  categoryIds: number[];
-  teamIds: number[];
-  tagFilters: string[];
-  genderFilters: string[];
-  sortKey: PlayerSortKey;
-  sortDir: SortDir;
-};
-
-const FILTER_STORAGE_VERSION = "v4";
-const VALID_GENDER_FILTER_KEYS = new Set(["M", "F", "_unset"]);
-function filterStorageKey(tournamentId: number) {
-  return `players-filters:${FILTER_STORAGE_VERSION}:${tournamentId}`;
-}
-
-function loadPersistedFilters(tournamentId: number): PlayersFilterPersist | null {
+function clearLegacyPersistedFilters(tournamentId: number) {
   try {
-    const raw = sessionStorage.getItem(filterStorageKey(tournamentId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PlayersFilterPersist;
-    return {
-      ...parsed,
-      genderFilters: (parsed.genderFilters ?? []).filter((g) => VALID_GENDER_FILTER_KEYS.has(g)),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function savePersistedFilters(tournamentId: number, state: PlayersFilterPersist) {
-  try {
-    sessionStorage.setItem(filterStorageKey(tournamentId), JSON.stringify(state));
+    sessionStorage.removeItem(`players-filters:v4:${tournamentId}`);
   } catch {
     // quota / private browsing
   }
@@ -3926,7 +3895,6 @@ export default function Players() {
   const [genderFilters, setGenderFilters] = useState<Set<string>>(new Set());
   const [sortKey, setSortKey] = useState<PlayerSortKey>("id");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [filtersHydrated, setFiltersHydrated] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [drawerPlayer, setDrawerPlayer] = useState<any | null>(null);
@@ -3949,48 +3917,21 @@ export default function Players() {
     handleOpenGoogleSheet,
     handleReconnectGoogleSheets,
     confirmDisconnectGoogleSheet,
-  } = useGoogleSheetsExport(tournamentId, filtersHydrated);
+  } = useGoogleSheetsExport(tournamentId, Boolean(tournamentId));
 
   useEffect(() => {
-    setFiltersHydrated(false);
-    const saved = loadPersistedFilters(tournamentId);
-    if (saved) {
-      setTab((saved.tab as StatusFilterValue) ?? "all");
-      setSearch(saved.search ?? "");
-      setCategoryIds(new Set(saved.categoryIds ?? []));
-      setTeamIds(new Set(saved.teamIds ?? []));
-      setTagFilters(new Set(saved.tagFilters ?? []));
-      setGenderFilters(new Set(saved.genderFilters ?? []));
-      setSortKey(saved.sortKey ?? "id");
-      setSortDir(saved.sortDir ?? "asc");
-    } else {
-      setTab("all");
-      setSearch("");
-      setCategoryIds(new Set());
-      setTeamIds(new Set());
-      setTagFilters(new Set());
-      setGenderFilters(new Set());
-      setSortKey("id");
-      setSortDir("asc");
-    }
+    clearLegacyPersistedFilters(tournamentId);
+    setTab("all");
+    setSearch("");
+    setCategoryIds(new Set());
+    setTeamIds(new Set());
+    setTagFilters(new Set());
+    setGenderFilters(new Set());
+    setSortKey("id");
+    setSortDir("asc");
     setExpandedId(null);
     setDrawerPlayer(null);
-    setFiltersHydrated(true);
   }, [tournamentId]);
-
-  useEffect(() => {
-    if (!filtersHydrated || !tournamentId) return;
-    savePersistedFilters(tournamentId, {
-      tab,
-      search,
-      categoryIds: [...categoryIds],
-      teamIds: [...teamIds],
-      tagFilters: [...tagFilters],
-      genderFilters: [...genderFilters],
-      sortKey,
-      sortDir,
-    });
-  }, [filtersHydrated, tournamentId, tab, search, categoryIds, teamIds, tagFilters, genderFilters, sortKey, sortDir]);
 
   async function confirmDelete() {
     if (!deleteTarget) return;
@@ -4066,6 +4007,12 @@ export default function Players() {
     setGenderFilters(new Set());
   }
 
+  function resetAllFilters() {
+    setSearch("");
+    clearAdvancedFilters();
+    setTab("all");
+  }
+
   const catMap = useMemo(
     () => Object.fromEntries((categories || []).map(c => [c.id, c])) as Record<number, { name: string; colorCode?: string | null }>,
     [categories],
@@ -4108,14 +4055,14 @@ export default function Players() {
   }, [categoriesFetched, hasCategories, categoryIds.size, sortKey]);
 
   useEffect(() => {
-    if (!categoriesFetched || !filtersHydrated) return;
+    if (!categoriesFetched) return;
     const validCategoryIds = new Set((categories || []).map((c) => c.id));
     setCategoryIds((prev) => {
       if (prev.size === 0) return prev;
       const pruned = new Set([...prev].filter((id) => validCategoryIds.has(id)));
       return pruned.size === prev.size ? prev : pruned;
     });
-  }, [categories, categoriesFetched, filtersHydrated]);
+  }, [categories, categoriesFetched]);
 
   const hasAdvancedFilters =
     (hasCategories && categoryIds.size > 0)
@@ -4406,17 +4353,26 @@ export default function Players() {
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50 pointer-events-none" aria-hidden />
               <Input
                 id="players-search"
-                type="search"
+                type="text"
+                inputMode="search"
+                autoComplete="off"
                 placeholder="Search #, name, or mobile"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="h-10 pl-9 pr-8 text-sm"
+                onKeyDown={e => {
+                  if (e.key === "Escape" && search) {
+                    e.preventDefault();
+                    setSearch("");
+                  }
+                }}
+                className="h-10 pl-9 pr-9 text-sm"
               />
               {search ? (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded cursor-pointer"
+                  aria-label="Clear search"
                   title="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -4493,9 +4449,18 @@ export default function Players() {
           </div>
 
           {filtered.length !== statusCounts[tab] ? (
-            <p className="org-data-toolbar__hint">
-              Showing {filtered.length} of {statusCounts[tab]} in this tab.
-            </p>
+            <div className="org-data-toolbar__hint flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Showing {filtered.length} of {statusCounts[tab]} in this tab.</span>
+              {(search.trim() !== "" || hasAdvancedFilters || tab !== "all") ? (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="text-primary hover:underline font-medium cursor-pointer"
+                >
+                  Reset search &amp; filters
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
 
@@ -4539,9 +4504,9 @@ export default function Players() {
                   : " — try a different status tab or search."}
               </p>
             )}
-            {hasAdvancedFilters && (
-              <Button variant="outline" size="sm" className="mt-4 cursor-pointer" onClick={clearAdvancedFilters}>
-                Clear filters
+            {(search.trim() !== "" || hasAdvancedFilters || tab !== "all") && (
+              <Button variant="outline" size="sm" className="mt-4 cursor-pointer" onClick={resetAllFilters}>
+                Reset search &amp; filters
               </Button>
             )}
           </div>

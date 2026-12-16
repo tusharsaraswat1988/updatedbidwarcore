@@ -27,6 +27,8 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
       "timerEndsAt",
       "timerType",
       "pausedTimeRemaining",
+      "manualBiddingStage",
+      "manualBidRoundId",
       "deferredPlayerIds",
       "randomDrawQueue",
       "reAuctionStrategyJson",
@@ -97,6 +99,13 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
       "extrasJson",
       "updatedAt",
     ]),
+    purse_boosters: new Set([
+      "status",
+      "cancelledByType",
+      "cancelledByLabel",
+      "cancelledAt",
+      "cancelReason",
+    ]),
   };
 
   function cloneState(s: typeof store) {
@@ -108,7 +117,9 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
       auctionBidEvents: s.auctionBidEvents,
       auctionPlayerEvents: s.auctionPlayerEvents,
       auctionTimerEvents: s.auctionTimerEvents,
+      auctionManualBidEntries: s.auctionManualBidEntries,
       auctionSessions: s.auctionSessions,
+      purseBoosters: s.purseBoosters,
       auctionDemoSessions: s.auctionDemoSessions,
       auctionDemoOwnedRecords: s.auctionDemoOwnedRecords,
       scoringMatches: s.scoringMatches,
@@ -138,7 +149,9 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
     auctionBidEvents: [] as Row[],
     auctionPlayerEvents: [] as Row[],
     auctionTimerEvents: [] as Row[],
+    auctionManualBidEntries: [] as Row[],
     auctionSessions: [] as Row[],
+    purseBoosters: [] as Row[],
     auctionDemoSessions: [] as Row[],
     auctionDemoOwnedRecords: [] as Row[],
     scoringMatches: [] as Row[],
@@ -225,7 +238,13 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
     store.auctionBidEvents = [{ id: 1, tournamentId: 1 }];
     store.auctionPlayerEvents = [{ id: 1, tournamentId: 1 }];
     store.auctionTimerEvents = [{ id: 1, tournamentId: 1 }];
-    store.auctionSessions = [{ id: 1, tournamentId: 1, status: "bidding", soldPlayersCount: 1 }];
+    store.auctionManualBidEntries = [{ id: 1, tournamentId: 1, playerId: 101 }];
+    store.auctionSessions = [{ id: 1, tournamentId: 1, status: "bidding", soldPlayersCount: 1, manualBiddingStage: "bidding", manualBidRoundId: "round-1" }];
+    store.purseBoosters = [
+      { id: 1, tournamentId: 1, teamId: 10, amount: 10000, status: "active", cancelReason: null },
+      { id: 2, tournamentId: 1, teamId: 20, amount: 5000, status: "cancelled", cancelReason: "Manual cancel" },
+      { id: 3, tournamentId: 2, teamId: 99, amount: 10000, status: "active", cancelReason: null },
+    ];
     store.auctionDemoSessions = [];
     store.auctionDemoOwnedRecords = [];
     store.scoringMatches = [
@@ -413,15 +432,17 @@ const { store, resetStore, makeDbMock } = vi.hoisted(() => {
                   const updated: Row[] = [];
                   const teamNums = name === "teams" ? extractNumbersFromExpr(expr) : [];
                   for (const row of rows) {
-                    const belongs =
+                      const belongs =
                       name === "tournaments"
                         ? row.id === 1
                         : name === "teams"
                           ? teamNums.includes(row.id)
                           : name === "scoring_sessions"
                             ? row.matchId === 500
-                            : row.tournamentId === 1 &&
-                              !(name === "players" && row.status === "retained");
+                            : name === "purse_boosters"
+                              ? row.tournamentId === 1 && row.status === "active"
+                              : row.tournamentId === 1 &&
+                                !(name === "players" && row.status === "retained");
                     if (belongs) {
                       Object.assign(row, patch);
                       updated.push(row);
@@ -468,7 +489,9 @@ vi.mock("@workspace/db", async (importOriginal) => {
     [actual.auctionBidEventsTable, { name: "auction_bid_events", rowsKey: "auctionBidEvents" }],
     [actual.auctionPlayerEventsTable, { name: "auction_player_events", rowsKey: "auctionPlayerEvents" }],
     [actual.auctionTimerEventsTable, { name: "auction_timer_events", rowsKey: "auctionTimerEvents" }],
+    [actual.auctionManualBidEntriesTable, { name: "auction_manual_bid_entries", rowsKey: "auctionManualBidEntries" }],
     [actual.auctionSessionsTable, { name: "auction_sessions", rowsKey: "auctionSessions" }],
+    [actual.purseBoostersTable, { name: "purse_boosters", rowsKey: "purseBoosters" }],
     [actual.auctionDemoSessionsTable, { name: "auction_demo_sessions", rowsKey: "auctionDemoSessions" }],
     [actual.auctionDemoOwnedRecordsTable, { name: "auction_demo_owned_records", rowsKey: "auctionDemoOwnedRecords" }],
     [actual.scoringMatchesTable, { name: "scoring_matches", rowsKey: "scoringMatches" }],
@@ -519,8 +542,27 @@ describe("Tournament Lifecycle Reset Schema & Atomicity (P0-4)", () => {
       playersReset: 1,
       bidsDeleted: 1,
       auctionEventsDeleted: 3,
+      boostersCancelled: 1,
       cricketEventsDeleted: 2,
       cricketMatchesReset: 1,
+    });
+
+    // Active purse boosters for tournament 1 are cancelled; already-cancelled and other tournaments' boosters are untouched
+    expect(store.purseBoosters.find((b) => b.id === 1)).toMatchObject({
+      status: "cancelled",
+      cancelledByType: "tournament_organizer",
+      cancelledByLabel: "org-1",
+      cancelReason: "Cancelled during tournament Reset Data",
+    });
+    expect(store.purseBoosters.find((b) => b.id === 2)).toMatchObject({
+      status: "cancelled",
+      cancelReason: "Manual cancel",
+    });
+    expect(store.purseBoosters.find((b) => b.id === 3)?.status).toBe("active");
+    expect(store.auctionManualBidEntries).toHaveLength(0);
+    expect(store.auctionSessions[0]).toMatchObject({
+      manualBiddingStage: null,
+      manualBidRoundId: null,
     });
 
     // Auction players reset cleanly, retained player & team purse preserved
@@ -618,6 +660,8 @@ describe("Tournament Lifecycle Reset Schema & Atomicity (P0-4)", () => {
     });
     expect(res.ok).toBe(true);
     expect(store.tournaments.find((t) => t.id === 1)?.officialActivatedAt).toBeInstanceOf(Date);
+    expect(store.purseBoosters.find((b) => b.id === 1)?.status).toBe("cancelled");
+    expect(store.purseBoosters.find((b) => b.id === 3)?.status).toBe("active");
     expect(store.scoringEvents.filter((e) => e.tournamentId === 1)).toHaveLength(0);
     expect(store.scoringMatches.find((m) => m.id === 500)?.status).toBe("scheduled");
   });

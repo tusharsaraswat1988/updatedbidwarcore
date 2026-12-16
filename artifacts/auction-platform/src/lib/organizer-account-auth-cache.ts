@@ -99,6 +99,19 @@ export function clearOrganizerAccountAuth(queryClient: QueryClient): void {
  */
 export function clearOrganizerClientState(queryClient: QueryClient): void {
   clearOrganizerAccountAuth(queryClient);
+  // Clear any ephemeral organiser list filter keys left in sessionStorage on logout
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+        const k = window.sessionStorage.key(i);
+        if (k && k.startsWith("players-filters:")) {
+          window.sessionStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // private browsing / restricted storage
+    }
+  }
   queryClient.removeQueries({ queryKey: ["organizer-auth"] });
   queryClient.removeQueries({ queryKey: ["organizer-account-auth"] });
   queryClient.removeQueries({ queryKey: ["/api/tournaments"] });

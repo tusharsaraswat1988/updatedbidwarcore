@@ -40,7 +40,7 @@ import { resolveReturnPath, returnPathBackLabel } from "@/lib/tournament-navigat
 
 const OPERATIONAL_DATA_ERASED = [
   "Auction bids, current lots, and practice sales history",
-  "Team purse usage deductions from test bids",
+  "Team purse usage deductions from test bids and active purse boosters",
   "Cricket match scores, ball-by-ball delivery events, and DLS calculations",
   "Badminton game points, set snapshots, and pair standings",
 ] as const;

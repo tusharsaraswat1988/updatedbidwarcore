@@ -9,6 +9,7 @@ import {
   auctionBidEventsTable,
   auctionDemoOwnedRecordsTable,
   auctionDemoSessionsTable,
+  auctionManualBidEntriesTable,
   auctionPlayerEventsTable,
   auctionSessionsTable,
   auctionTimerEventsTable,
@@ -19,6 +20,7 @@ import {
   bidsTable,
   db,
   playersTable,
+  purseBoostersTable,
   scorerMatchLocksTable,
   scoringDlsCalculationsTable,
   scoringEventsTable,
@@ -62,6 +64,7 @@ export interface ResetDataResult {
     playersReset: number;
     bidsDeleted: number;
     auctionEventsDeleted: number;
+    boostersCancelled: number;
     cricketEventsDeleted: number;
     cricketMatchesReset: number;
     badmintonEventsDeleted: number;
@@ -91,7 +94,12 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * Internal helper to purge all trial operational data across Auction, Cricket, and Badminton
  * in a single atomic database transaction. Configuration, players, teams, and brackets are preserved.
  */
-async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tournament: typeof tournamentsTable.$inferSelect) {
+async function internalPurgeOperationalData(
+  tx: Tx,
+  tournamentId: number,
+  tournament: typeof tournamentsTable.$inferSelect,
+  actor: { actorLabel: string; actorType: "organizer" | "super_admin" },
+) {
   // ── 1. Auction Operational Reset ───────────────────────────────────────────
   // Reset non-retained players to available
   const resetPlayers = await tx
@@ -137,6 +145,24 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       .where(eq(teamsTable.id, team.id));
   }
 
+  // Cancel all active purse boosters so trial capacity boosts do not leak across reset/live
+  const cancelledBoosters = await tx
+    .update(purseBoostersTable)
+    .set({
+      status: "cancelled",
+      cancelledByType: actor.actorType === "super_admin" ? "super_admin" : "tournament_organizer",
+      cancelledByLabel: actor.actorLabel,
+      cancelledAt: new Date(),
+      cancelReason: "Cancelled during tournament Reset Data",
+    })
+    .where(
+      and(
+        eq(purseBoostersTable.tournamentId, tournamentId),
+        eq(purseBoostersTable.status, "active"),
+      ),
+    )
+    .returning({ id: purseBoostersTable.id });
+
   // Delete all practice bids and lot events
   const deletedBids = await tx
     .delete(bidsTable)
@@ -154,6 +180,9 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
     .delete(auctionTimerEventsTable)
     .where(eq(auctionTimerEventsTable.tournamentId, tournamentId))
     .returning({ id: auctionTimerEventsTable.id });
+  await tx
+    .delete(auctionManualBidEntriesTable)
+    .where(eq(auctionManualBidEntriesTable.tournamentId, tournamentId));
 
   // Reset auction session to clean idle state
   await tx
@@ -168,6 +197,8 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
       timerEndsAt: null,
       timerType: null,
       pausedTimeRemaining: null,
+      manualBiddingStage: null,
+      manualBidRoundId: null,
       deferredPlayerIds: null,
       randomDrawQueue: null,
       reAuctionStrategyJson: null,
@@ -429,6 +460,7 @@ async function internalPurgeOperationalData(tx: Tx, tournamentId: number, tourna
     bidsDeleted: deletedBids.length,
     auctionEventsDeleted:
       deletedBidEvents.length + deletedPlayerEvents.length + deletedTimerEvents.length,
+    boostersCancelled: cancelledBoosters.length,
     cricketEventsDeleted,
     cricketMatchesReset: cricketMatchIds.length,
     badmintonEventsDeleted,
@@ -485,6 +517,7 @@ export async function executeUnifiedResetData(
       tx,
       tournamentId,
       t,
+      { actorLabel, actorType },
     );
 
     // 6. Update tournament reset statistics
@@ -572,7 +605,10 @@ export async function executeActivateLive(
     }
 
     // 6. Execute final automated trial data cleanup
-    await internalPurgeOperationalData(tx, tournamentId, t);
+    await internalPurgeOperationalData(tx, tournamentId, t, {
+      actorLabel,
+      actorType,
+    });
 
     // 7. Stamp official_activated_at to seal the transition
     const activationTimestamp = new Date();

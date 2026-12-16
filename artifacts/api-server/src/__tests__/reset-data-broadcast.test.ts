@@ -63,6 +63,14 @@ vi.mock("../lib/auction-state-build-cache", () => ({
   invalidateAuctionBuildCache: mockInvalidateBuildCache,
 }));
 
+vi.mock("../lib/intelligence-cache", () => ({
+  invalidateIntelCacheForTournament: vi.fn(),
+}));
+
+vi.mock("../lib/tournament-insights", () => ({
+  invalidateTournamentInsightsCache: vi.fn(),
+}));
+
 vi.mock("../lib/tournament-lifecycle-service", () => ({
   executeUnifiedResetData: mockExecuteUnifiedResetData,
   executeActivateLive: mockExecuteActivateLive,
