@@ -61,6 +61,30 @@ describe("Google Sheets player export column order & formatting", () => {
     expect(headers.indexOf("Base Price")).toBe(headers.indexOf("Email") + 1);
     expect(headers.indexOf("Retained Price")).toBeGreaterThan(headers.indexOf("Base Price"));
     expect(headers.indexOf("Photo URL")).toBeGreaterThan(headers.indexOf("Retained Price"));
+
+    // Must never expose internal IDs or audit/consent clutter
+    expect(headers).not.toContain("Global Player ID");
+    expect(headers).not.toContain("WhatsApp Consent");
+    expect(headers).not.toContain("WhatsApp Consent At");
+    expect(headers).not.toContain("WhatsApp Consent Method");
+    expect(headers).not.toContain("Bid Value Source");
+    expect(headers).not.toContain("Created At");
+    expect(headers).not.toContain("Updated At");
+    // Empty payment columns are omitted when no player has payment data
+    expect(headers).not.toContain("Registration Payment Status");
+    expect(headers).not.toContain("UTR Number");
+  });
+
+  it("does not leak internal database player.id into Serial # when serialNo is missing", () => {
+    const values = buildPlayerExportSheetValues(
+      [{ id: 98765, name: "No Serial Player", globalPlayerId: "gp_secret123" }],
+      {},
+      {},
+      "cricket",
+    );
+    expect(values[1]![0]).toBe("");
+    expect(values[1]!.join("|")).not.toContain("gp_secret123");
+    expect(values[1]!.join("|")).not.toContain("98765");
   });
 
   it("caps Achievements and URL column widths so long text wraps instead of stretching the sheet", () => {

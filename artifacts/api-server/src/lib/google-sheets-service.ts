@@ -310,6 +310,15 @@ export function buildPlayersSheetFormattingRequests(
     });
   }
 
+  // Clear stale formatting on any trailing columns left over from an earlier sync
+  requests.push({
+    repeatCell: {
+      range: { sheetId, startRowIndex: 0, startColumnIndex: colCount },
+      cell: {},
+      fields: "userEnteredFormat",
+    },
+  });
+
   return requests;
 }
 

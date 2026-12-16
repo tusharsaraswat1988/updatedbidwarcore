@@ -38,6 +38,15 @@ function formatDate(value: string | Date | null | undefined): string {
   });
 }
 
+function hasAnyPaymentData(players: Record<string, unknown>[]): boolean {
+  return players.some(
+    (p) =>
+      Boolean(p.registrationPaymentStatus) ||
+      Boolean(p.utrNumber) ||
+      Boolean(p.paymentScreenshotUrl),
+  );
+}
+
 function buildRow(
   player: Record<string, unknown>,
   catMap: ExportCategoryMap,
@@ -45,6 +54,7 @@ function buildRow(
   specColumns: string[],
   includeCrichero: boolean,
   customQuestions?: RegistrationCustomQuestion[] | null,
+  options?: { includePaymentColumns?: boolean; includeAuditColumns?: boolean },
 ) {
   const categoryId = player.categoryId as number | null | undefined;
   const teamId = player.teamId as number | null | undefined;
@@ -54,7 +64,7 @@ function buildRow(
   const specByLabel = new Map(specs.map((s) => [s.label, s.value]));
 
   const row: Record<string, string | number> = {
-    "Serial #": (player.serialNo ?? player.id ?? "") as string | number,
+    "Serial #": (player.serialNo ?? "") as string | number,
     Name: (player.name ?? "") as string,
     Team: teamId ? (teamMap[teamId]?.name ?? "") : "",
     Role: (player.role ?? "") as string,
@@ -92,7 +102,6 @@ function buildRow(
     "Player Tag": playerTagLabel(player.playerTag as string | null | undefined) ?? "",
     "Tag Team": tagTeamId ? (teamMap[tagTeamId]?.name ?? "") : "",
     "Non-Playing Member": yesNo(player.isNonPlayingMember as boolean | undefined),
-    "Bid Value Source": bidValueSourceLabel(player.bidValueSource as "system" | "player" | null | undefined),
     "Selected Bid Value": (player.selectedBidValue ?? "") as string | number,
   });
 
@@ -113,18 +122,25 @@ function buildRow(
     }
   }
 
-  Object.assign(row, {
-    "Registration Payment Status": (player.registrationPaymentStatus ?? "") as string,
-    "UTR Number": (player.utrNumber ?? "") as string,
-    "Payment Screenshot URL": (player.paymentScreenshotUrl ?? "") as string,
-    "Payment Submitted At": formatDate(player.paymentSubmittedAt as string | null | undefined),
-    "WhatsApp Consent": yesNo(player.whatsappConsent as boolean | undefined),
-    "WhatsApp Consent At": formatDate(player.whatsappConsentAt as string | null | undefined),
-    "WhatsApp Consent Method": (player.whatsappConsentMethod ?? "") as string,
-    "Global Player ID": (player.globalPlayerId ?? "") as string,
-    "Created At": formatDate(player.createdAt as string | null | undefined),
-    "Updated At": formatDate(player.updatedAt as string | null | undefined),
-  });
+  if (options?.includePaymentColumns) {
+    Object.assign(row, {
+      "Registration Payment Status": (player.registrationPaymentStatus ?? "") as string,
+      "UTR Number": (player.utrNumber ?? "") as string,
+      "Payment Screenshot URL": (player.paymentScreenshotUrl ?? "") as string,
+      "Payment Submitted At": formatDate(player.paymentSubmittedAt as string | null | undefined),
+    });
+  }
+
+  if (options?.includeAuditColumns) {
+    Object.assign(row, {
+      "Bid Value Source": bidValueSourceLabel(player.bidValueSource as "system" | "player" | null | undefined),
+      "WhatsApp Consent": yesNo(player.whatsappConsent as boolean | undefined),
+      "WhatsApp Consent At": formatDate(player.whatsappConsentAt as string | null | undefined),
+      "WhatsApp Consent Method": (player.whatsappConsentMethod ?? "") as string,
+      "Created At": formatDate(player.createdAt as string | null | undefined),
+      "Updated At": formatDate(player.updatedAt as string | null | undefined),
+    });
+  }
 
   return row;
 }
@@ -135,11 +151,16 @@ export function buildPlayerExportRows(
   teamMap: ExportTeamMap,
   sportId?: string | null,
   customQuestions?: RegistrationCustomQuestion[] | null,
+  options?: { includeAuditColumns?: boolean },
 ): Record<string, string | number>[] {
   const includeCrichero = getSportCapabilities(sportId).hasLegacyCricketSpecs;
   const specColumns = collectSpecColumnLabels(players as PlayerSpecSource[]);
+  const includePaymentColumns = hasAnyPaymentData(players);
   return players.map((player) =>
-    buildRow(player, catMap, teamMap, specColumns, includeCrichero, customQuestions),
+    buildRow(player, catMap, teamMap, specColumns, includeCrichero, customQuestions, {
+      includePaymentColumns,
+      includeAuditColumns: options?.includeAuditColumns ?? false,
+    }),
   );
 }
 
