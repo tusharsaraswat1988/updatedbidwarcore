@@ -56,51 +56,45 @@ function buildRow(
   const row: Record<string, string | number> = {
     "Serial #": (player.serialNo ?? player.id ?? "") as string | number,
     Name: (player.name ?? "") as string,
-    Status: STATUS_LABELS[status] ?? status,
-    Category: categoryId ? (catMap[categoryId]?.name ?? "") : "",
     Team: teamId ? (teamMap[teamId]?.name ?? "") : "",
-    "Player Tag": playerTagLabel(player.playerTag as string | null | undefined) ?? "",
-    "Tag Team": tagTeamId ? (teamMap[tagTeamId]?.name ?? "") : "",
-    "Non-Playing Member": yesNo(player.isNonPlayingMember as boolean | undefined),
     Role: (player.role ?? "") as string,
-    City: (player.city ?? "") as string,
-    Age: (player.age ?? "") as string | number,
-    Gender: formatPlayerGender(player.gender as string | null | undefined) ?? "",
+  };
+
+  // Sub-role / sport-specific specifications immediately follow Role
+  for (const label of specColumns) {
+    row[label] = specByLabel.get(label) ?? "";
+  }
+
+  Object.assign(row, {
     Mobile: (player.mobileNumber ?? "") as string,
     Email: (player.email ?? "") as string,
     "Base Price": (player.basePrice ?? "") as string | number,
-    "Bid Value Source": bidValueSourceLabel(player.bidValueSource as "system" | "player" | null | undefined),
-    "Selected Bid Value": (player.selectedBidValue ?? "") as string | number,
+    Status: STATUS_LABELS[status] ?? status,
+    Category: categoryId ? (catMap[categoryId]?.name ?? "") : "",
     "Sold Price": (player.soldPrice ?? "") as string | number,
     "Retained Price": (player.retainedPrice ?? "") as string | number,
+    "Photo URL": (player.photoUrl ?? "") as string,
+    City: (player.city ?? "") as string,
+    Age: (player.age ?? "") as string | number,
+    Gender: formatPlayerGender(player.gender as string | null | undefined) ?? "",
     "Jersey Number": (player.jerseyNumber ?? "") as string,
     "Jersey Size": player.jerseySize ? jerseySizeLabel(String(player.jerseySize)) : "",
     "Lower Size": (player.lowerSize ?? "") as string,
     Achievements: (player.achievements ?? "") as string,
     "Availability Dates": (player.availabilityDates ?? "") as string,
-  };
+  });
 
   if (includeCrichero) {
     row["CricHero URL"] = (player.cricheroUrl ?? "") as string;
   }
 
   Object.assign(row, {
-    "Photo URL": (player.photoUrl ?? "") as string,
-    "Registration Payment Status": (player.registrationPaymentStatus ?? "") as string,
-    "UTR Number": (player.utrNumber ?? "") as string,
-    "Payment Screenshot URL": (player.paymentScreenshotUrl ?? "") as string,
-    "Payment Submitted At": formatDate(player.paymentSubmittedAt as string | null | undefined),
-    "WhatsApp Consent": yesNo(player.whatsappConsent as boolean | undefined),
-    "WhatsApp Consent At": formatDate(player.whatsappConsentAt as string | null | undefined),
-    "WhatsApp Consent Method": (player.whatsappConsentMethod ?? "") as string,
-    "Global Player ID": (player.globalPlayerId ?? "") as string,
-    "Created At": formatDate(player.createdAt as string | null | undefined),
-    "Updated At": formatDate(player.updatedAt as string | null | undefined),
+    "Player Tag": playerTagLabel(player.playerTag as string | null | undefined) ?? "",
+    "Tag Team": tagTeamId ? (teamMap[tagTeamId]?.name ?? "") : "",
+    "Non-Playing Member": yesNo(player.isNonPlayingMember as boolean | undefined),
+    "Bid Value Source": bidValueSourceLabel(player.bidValueSource as "system" | "player" | null | undefined),
+    "Selected Bid Value": (player.selectedBidValue ?? "") as string | number,
   });
-
-  for (const label of specColumns) {
-    row[label] = specByLabel.get(label) ?? "";
-  }
 
   if (customQuestions && customQuestions.length > 0) {
     const rawCustomAnswers =
@@ -118,6 +112,19 @@ function buildRow(
       }
     }
   }
+
+  Object.assign(row, {
+    "Registration Payment Status": (player.registrationPaymentStatus ?? "") as string,
+    "UTR Number": (player.utrNumber ?? "") as string,
+    "Payment Screenshot URL": (player.paymentScreenshotUrl ?? "") as string,
+    "Payment Submitted At": formatDate(player.paymentSubmittedAt as string | null | undefined),
+    "WhatsApp Consent": yesNo(player.whatsappConsent as boolean | undefined),
+    "WhatsApp Consent At": formatDate(player.whatsappConsentAt as string | null | undefined),
+    "WhatsApp Consent Method": (player.whatsappConsentMethod ?? "") as string,
+    "Global Player ID": (player.globalPlayerId ?? "") as string,
+    "Created At": formatDate(player.createdAt as string | null | undefined),
+    "Updated At": formatDate(player.updatedAt as string | null | undefined),
+  });
 
   return row;
 }

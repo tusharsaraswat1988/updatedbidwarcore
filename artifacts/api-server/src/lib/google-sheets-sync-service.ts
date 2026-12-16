@@ -175,8 +175,20 @@ export async function connectAndSyncTournamentGoogleSheet(
   const existing = await getTournamentGoogleSheetSync(tournamentId);
   if (existing) {
     await markSyncStatus(tournamentId, "SYNCING", { lastError: null });
-    await regeneratePlayersSpreadsheet(accessToken, existing.spreadsheetId, sheetValues);
-    await markSyncStatus(tournamentId, "CONNECTED", { lastSyncedAt: new Date(), lastError: null });
+    try {
+      await regeneratePlayersSpreadsheet(accessToken, existing.spreadsheetId, sheetValues);
+      await markSyncStatus(tournamentId, "CONNECTED", { lastSyncedAt: new Date(), lastError: null });
+    } catch (err) {
+      if (err instanceof GoogleSheetsTokenExpiredError || err instanceof GoogleSheetsNotConnectedError) {
+        await markSyncStatus(tournamentId, "DISCONNECTED", {
+          lastError: "Google account authorization expired. Please reconnect.",
+        });
+      } else {
+        const message = err instanceof Error ? err.message : "Sync failed";
+        await markSyncStatus(tournamentId, "ERROR", { lastError: message });
+      }
+      throw err;
+    }
     return {
       spreadsheetUrl: existing.spreadsheetUrl,
       spreadsheetId: existing.spreadsheetId,

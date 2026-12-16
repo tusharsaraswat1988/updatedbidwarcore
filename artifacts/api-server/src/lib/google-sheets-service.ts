@@ -96,15 +96,235 @@ export async function getValidAccessToken(ownerKey: string): Promise<string> {
   }
 }
 
+const URL_COLUMN_HEADERS = new Set([
+  "Photo URL",
+  "Payment Screenshot URL",
+  "CricHero URL",
+]);
+
+const LONG_TEXT_COLUMN_HEADERS = new Set([
+  "Achievements",
+  "Availability Dates",
+]);
+
+const CENTERED_COLUMN_HEADERS = new Set([
+  "Serial #",
+  "Age",
+  "Gender",
+  "Jersey Number",
+  "Non-Playing Member",
+  "WhatsApp Consent",
+]);
+
+const TEXT_FORMAT_COLUMN_HEADERS = new Set([
+  "Mobile",
+  "UTR Number",
+  "Jersey Number",
+  "Global Player ID",
+]);
+
+const CURRENCY_COLUMN_HEADERS = new Set([
+  "Base Price",
+  "Selected Bid Value",
+  "Sold Price",
+  "Retained Price",
+]);
+
+const MIN_COL_WIDTH_PX = 85;
+const MAX_STANDARD_COL_WIDTH_PX = 220;
+const MAX_LONG_TEXT_COL_WIDTH_PX = 240;
+const URL_COL_WIDTH_PX = 190;
+const SERIAL_COL_WIDTH_PX = 75;
+const HEADER_ROW_HEIGHT_PX = 36;
+
+export function computePlayersSheetColumnWidths(values: string[][]): number[] {
+  const headers = values[0] ?? [];
+  const colCount = headers.length;
+  const widths: number[] = [];
+
+  for (let c = 0; c < colCount; c++) {
+    const header = headers[c] ?? "";
+
+    if (header === "Serial #") {
+      widths.push(SERIAL_COL_WIDTH_PX);
+      continue;
+    }
+
+    if (URL_COLUMN_HEADERS.has(header)) {
+      widths.push(URL_COL_WIDTH_PX);
+      continue;
+    }
+
+    let maxLineLen = header.length;
+    for (let r = 1; r < values.length; r++) {
+      const cell = values[r]?.[c] ?? "";
+      if (!cell) continue;
+      for (const line of cell.split(/\r?\n/)) {
+        if (line.length > maxLineLen) {
+          maxLineLen = line.length;
+        }
+      }
+    }
+
+    const isLongText = LONG_TEXT_COLUMN_HEADERS.has(header);
+    const maxWidth = isLongText ? MAX_LONG_TEXT_COL_WIDTH_PX : MAX_STANDARD_COL_WIDTH_PX;
+    const minWidth = isLongText ? 150 : MIN_COL_WIDTH_PX;
+    const cappedChars = Math.min(maxLineLen, isLongText ? 32 : 28);
+    const estimatedPx = Math.round(cappedChars * 7.5 + 24);
+    widths.push(Math.max(minWidth, Math.min(maxWidth, estimatedPx)));
+  }
+
+  return widths;
+}
+
+export function buildPlayersSheetFormattingRequests(
+  sheetId: number,
+  values: string[][],
+): Record<string, unknown>[] {
+  const headers = values[0] ?? [];
+  const colCount = headers.length;
+  const rowCount = values.length;
+  if (colCount === 0) return [];
+
+  const widths = computePlayersSheetColumnWidths(values);
+  const frozenColumnCount = colCount >= 2 ? 2 : 0;
+
+  const requests: Record<string, unknown>[] = [
+    {
+      updateSheetProperties: {
+        properties: {
+          sheetId,
+          gridProperties: {
+            frozenRowCount: 1,
+            frozenColumnCount,
+          },
+        },
+        fields: "gridProperties.frozenRowCount,gridProperties.frozenColumnCount",
+      },
+    },
+    {
+      updateDimensionProperties: {
+        range: {
+          sheetId,
+          dimension: "ROWS",
+          startIndex: 0,
+          endIndex: 1,
+        },
+        properties: { pixelSize: HEADER_ROW_HEIGHT_PX },
+        fields: "pixelSize",
+      },
+    },
+    {
+      repeatCell: {
+        range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: colCount },
+        cell: {
+          userEnteredFormat: {
+            backgroundColor: HEADER_BG,
+            textFormat: { bold: true, fontSize: 10, foregroundColor: HEADER_FG },
+            horizontalAlignment: "CENTER",
+            verticalAlignment: "MIDDLE",
+            wrapStrategy: "WRAP",
+          },
+        },
+        fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)",
+      },
+    },
+  ];
+
+  if (rowCount > 1) {
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: 1, endRowIndex: rowCount, startColumnIndex: 0, endColumnIndex: colCount },
+        cell: {
+          userEnteredFormat: {
+            verticalAlignment: "MIDDLE",
+            wrapStrategy: "WRAP",
+            horizontalAlignment: "LEFT",
+          },
+        },
+        fields: "userEnteredFormat(verticalAlignment,wrapStrategy,horizontalAlignment)",
+      },
+    });
+
+    for (let c = 0; c < colCount; c++) {
+      const header = headers[c] ?? "";
+      const format: Record<string, unknown> = {};
+      const formatFields: string[] = [];
+
+      if (URL_COLUMN_HEADERS.has(header)) {
+        format.wrapStrategy = "CLIP";
+        formatFields.push("wrapStrategy");
+      }
+
+      if (CENTERED_COLUMN_HEADERS.has(header)) {
+        format.horizontalAlignment = "CENTER";
+        formatFields.push("horizontalAlignment");
+      } else if (CURRENCY_COLUMN_HEADERS.has(header)) {
+        format.horizontalAlignment = "RIGHT";
+        format.numberFormat = { type: "NUMBER", pattern: "#,##0" };
+        formatFields.push("horizontalAlignment", "numberFormat");
+      }
+
+      if (TEXT_FORMAT_COLUMN_HEADERS.has(header)) {
+        format.numberFormat = { type: "TEXT" };
+        formatFields.push("numberFormat");
+      }
+
+      if (formatFields.length > 0) {
+        requests.push({
+          repeatCell: {
+            range: { sheetId, startRowIndex: 1, endRowIndex: rowCount, startColumnIndex: c, endColumnIndex: c + 1 },
+            cell: { userEnteredFormat: format },
+            fields: `userEnteredFormat(${formatFields.join(",")})`,
+          },
+        });
+      }
+    }
+  }
+
+  for (let c = 0; c < colCount; c++) {
+    requests.push({
+      updateDimensionProperties: {
+        range: {
+          sheetId,
+          dimension: "COLUMNS",
+          startIndex: c,
+          endIndex: c + 1,
+        },
+        properties: { pixelSize: widths[c] },
+        fields: "pixelSize",
+      },
+    });
+  }
+
+  if (rowCount > 1) {
+    requests.push({
+      autoResizeDimensions: {
+        dimensions: {
+          sheetId,
+          dimension: "ROWS",
+          startIndex: 1,
+          endIndex: rowCount,
+        },
+      },
+    });
+  }
+
+  return requests;
+}
+
 async function getPlayersSheetId(accessToken: string, spreadsheetId: string): Promise<number> {
   const res = await fetch(`${SHEETS_API}/${spreadsheetId}?fields=sheets.properties`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  const body = await res.json() as {
+  const body = await res.json().catch(() => ({})) as {
     sheets?: Array<{ properties?: { sheetId?: number; title?: string } }>;
     error?: { message?: string };
   };
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error("Linked Google Spreadsheet was not found. It may have been deleted from Google Drive.");
+    }
     throw new Error(body.error?.message ?? "Failed to read spreadsheet metadata.");
   }
   const playersSheet = body.sheets?.find((s) => s.properties?.title === PLAYERS_TAB);
@@ -115,47 +335,18 @@ async function applyPlayersSheetFormatting(
   accessToken: string,
   spreadsheetId: string,
   sheetId: number,
-  colCount: number,
+  values: string[][],
 ): Promise<void> {
+  const requests = buildPlayersSheetFormattingRequests(sheetId, values);
+  if (requests.length === 0) return;
+
   const formatRes = await fetch(`${SHEETS_API}/${spreadsheetId}:batchUpdate`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      requests: [
-        {
-          updateSheetProperties: {
-            properties: { sheetId, gridProperties: { frozenRowCount: 1 } },
-            fields: "gridProperties.frozenRowCount",
-          },
-        },
-        {
-          repeatCell: {
-            range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: colCount },
-            cell: {
-              userEnteredFormat: {
-                backgroundColor: HEADER_BG,
-                textFormat: { bold: true, foregroundColor: HEADER_FG },
-                horizontalAlignment: "CENTER",
-              },
-            },
-            fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)",
-          },
-        },
-        {
-          autoResizeDimensions: {
-            dimensions: {
-              sheetId,
-              dimension: "COLUMNS",
-              startIndex: 0,
-              endIndex: colCount,
-            },
-          },
-        },
-      ],
-    }),
+    body: JSON.stringify({ requests }),
   });
 
   if (!formatRes.ok) {
@@ -168,7 +359,7 @@ async function writePlayersSheetValues(
   accessToken: string,
   spreadsheetId: string,
   values: string[][],
-): Promise<number> {
+): Promise<void> {
   if (values.length === 0) {
     throw new Error("No data to write.");
   }
@@ -202,8 +393,6 @@ async function writePlayersSheetValues(
     const errBody = await valueRes.json().catch(() => ({})) as { error?: { message?: string } };
     throw new Error(errBody.error?.message ?? "Failed to write player data to spreadsheet.");
   }
-
-  return colCount;
 }
 
 export async function createPlayersSpreadsheet(
@@ -235,8 +424,8 @@ export async function createPlayersSpreadsheet(
 
   const spreadsheetId = created.spreadsheetId;
   const sheetId = created.sheets?.[0]?.properties?.sheetId ?? 0;
-  const colCount = await writePlayersSheetValues(accessToken, spreadsheetId, values);
-  await applyPlayersSheetFormatting(accessToken, spreadsheetId, sheetId, colCount);
+  await writePlayersSheetValues(accessToken, spreadsheetId, values);
+  await applyPlayersSheetFormatting(accessToken, spreadsheetId, sheetId, values);
 
   return {
     spreadsheetId,
@@ -250,6 +439,6 @@ export async function regeneratePlayersSpreadsheet(
   values: string[][],
 ): Promise<void> {
   const sheetId = await getPlayersSheetId(accessToken, spreadsheetId);
-  const colCount = await writePlayersSheetValues(accessToken, spreadsheetId, values);
-  await applyPlayersSheetFormatting(accessToken, spreadsheetId, sheetId, colCount);
+  await writePlayersSheetValues(accessToken, spreadsheetId, values);
+  await applyPlayersSheetFormatting(accessToken, spreadsheetId, sheetId, values);
 }
