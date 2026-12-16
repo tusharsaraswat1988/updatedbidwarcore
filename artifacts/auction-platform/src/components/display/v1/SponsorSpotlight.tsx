@@ -67,6 +67,7 @@ export type AuctionSpotlightSnapshot = {
   totalPlayers: number;
   remainingPlayers: number;
   soldPlayers: number;
+  retainedPlayers?: number;
   teamCount: number;
   totalPursePool: number;
   remainingPursePool: number;
@@ -113,7 +114,11 @@ export function buildAuctionSpotlightSnapshot(
     (sum, t) => sum + Math.max(0, t.purse),
     0,
   );
-  const soldPlayers = players.filter((p) => p.status === "sold").length;
+  const soldPlayers = Math.max(
+    players.filter((p) => p.status === "sold").length,
+    view.soldPlayersCount ?? 0,
+  );
+  const retainedPlayers = players.filter((p) => p.status === "retained").length;
 
   let highestBid = 0;
   let highestBidPlayerName: string | null = null;
@@ -140,6 +145,7 @@ export function buildAuctionSpotlightSnapshot(
     totalPlayers: view.totalPlayers,
     remainingPlayers: view.remaining,
     soldPlayers,
+    retainedPlayers,
     teamCount: teams.length,
     totalPursePool,
     remainingPursePool,

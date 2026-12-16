@@ -121,11 +121,11 @@ export const IplSponsorChyron = memo(function IplSponsorChyron({ view }: { view:
         )}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-[2cqw] bg-gradient-to-r from-[#0B1442] to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[3cqw] bg-gradient-to-r from-[#0B1442] via-[#0B1442]/75 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-[2.5cqw] bg-gradient-to-l from-[#0B1442] to-transparent"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[3cqw] bg-gradient-to-l from-[#0B1442] via-[#0B1442]/75 to-transparent"
         />
       </div>
 

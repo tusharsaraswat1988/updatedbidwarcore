@@ -1,7 +1,11 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
-import { formatAuctionAmount, normalizeAuctionUnit } from "@workspace/api-base/auction-unit";
+import {
+  formatAuctionAmount,
+  normalizeAuctionUnit,
+  type AuctionUnit,
+} from "@workspace/api-base/auction-unit";
 import { cldUrl } from "@/lib/cloudinary";
 import type { LedTeam, LiveSponsorDTO, LiveSponsorTier } from "@/lib/led-view/types";
 import type { AuctionSpotlightSnapshot } from "../v1/SponsorSpotlight";
@@ -15,8 +19,91 @@ const TIER_ORDER: Record<LiveSponsorTier, number> = {
   normal: 2,
 };
 
-const FRANCHISE_PAGE_SIZE = 6;
+export const FRANCHISE_PAGE_SIZE = 8;
 const FRANCHISE_PAGE_MS = 8000;
+export const FRANCHISE_TABLE_GRID_COLS =
+  "grid-cols-[minmax(0,3.15fr)_0.62fr_0.95fr_0.95fr_1.05fr]";
+
+export type IdleStageMetrics = {
+  isMidAuction: boolean;
+  isLive: boolean;
+  hasPoolActivity: boolean;
+  hasPurseActivity: boolean;
+  statusLabel: string;
+  poolKpiValue: string;
+  poolKpiLabel: string;
+  purseKpiValue: string;
+  purseKpiLabel: string;
+};
+
+/**
+ * Derive consistent KPI and status labels for IplIdleStage so pre-auction retentions,
+ * partial-loading snapshots, and mid-auction standings stay aligned with IplTopRail
+ * and the Franchise Summary table.
+ */
+export function resolveIdleStageMetrics(
+  snapshot: AuctionSpotlightSnapshot | undefined,
+  teams: readonly LedTeam[],
+  auctionUnit: AuctionUnit,
+): IdleStageMetrics {
+  const soldPlayers = snapshot?.soldPlayers ?? 0;
+  const retainedPlayers = snapshot?.retainedPlayers ?? 0;
+  const isMidAuction = soldPlayers > 0;
+  const isLive = snapshot?.auctionStatus === "active";
+
+  const totalPlayers = snapshot?.totalPlayers ?? 0;
+  const remainingPlayers = snapshot?.remainingPlayers ?? totalPlayers;
+
+  const totalPursePool =
+    snapshot?.totalPursePool ??
+    (teams.length > 0
+      ? teams.reduce((sum, t) => sum + (t.totalPurse > 0 ? t.totalPurse : Math.max(0, t.purse)), 0)
+      : null);
+  const remainingPursePool =
+    snapshot?.remainingPursePool ??
+    teams.reduce((sum, t) => sum + Math.max(0, t.purse), 0);
+
+  const hasTeamActivity = teams.some((t) => t.playersBought > 0 || t.purseUsed > 0);
+  const hasPoolActivity =
+    isMidAuction ||
+    retainedPlayers > 0 ||
+    (totalPlayers > 0 && remainingPlayers < totalPlayers);
+  const hasPurseActivity =
+    isMidAuction ||
+    retainedPlayers > 0 ||
+    hasTeamActivity ||
+    (totalPursePool != null && totalPursePool > 0 && remainingPursePool < totalPursePool);
+
+  const statusLabel = isMidAuction
+    ? "Live Auction · Franchise Standings"
+    : isLive
+      ? "Player Auction · Live Arena"
+      : "Player Auction · On Deck";
+
+  const poolKpiValue = hasPoolActivity
+    ? `${remainingPlayers} / ${totalPlayers}`
+    : `${snapshot?.totalPlayers ?? "—"}`;
+  const poolKpiLabel = hasPoolActivity ? "Remaining / Pool" : "Player Pool";
+
+  const purseKpiValue = hasPurseActivity
+    ? formatAuctionAmount(remainingPursePool, auctionUnit)
+    : totalPursePool != null
+      ? formatAuctionAmount(totalPursePool, auctionUnit)
+      : "—";
+  const purseKpiLabel = hasPurseActivity ? "Purse Remaining" : "Total Purse";
+
+  return {
+    isMidAuction,
+    isLive,
+    hasPoolActivity,
+    hasPurseActivity,
+    statusLabel,
+    poolKpiValue,
+    poolKpiLabel,
+    purseKpiValue,
+    purseKpiLabel,
+  };
+}
 
 function sortSponsors(sponsors: LiveSponsorDTO[]): LiveSponsorDTO[] {
   return [...sponsors].sort(
@@ -51,10 +138,15 @@ export const IplIdleStage = memo(function IplIdleStage({
   const orderedSponsors = useMemo(() => sortSponsors(sponsors), [sponsors]);
   const [slideIdx, setSlideIdx] = useState(0);
   const [franchisePage, setFranchisePage] = useState(0);
+  const [sponsorImgFailed, setSponsorImgFailed] = useState(false);
 
   const activeSponsor = orderedSponsors[slideIdx % Math.max(1, orderedSponsors.length)] ?? null;
   const teams = propTeams ?? [];
   const totalPages = Math.max(1, Math.ceil(teams.length / FRANCHISE_PAGE_SIZE));
+
+  useEffect(() => {
+    setSponsorImgFailed(false);
+  }, [activeSponsor?.logoUrl, slideIdx]);
 
   useEffect(() => {
     if (orderedSponsors.length <= 1) return;
@@ -73,18 +165,7 @@ export const IplIdleStage = memo(function IplIdleStage({
   }, [totalPages]);
 
   const auctionUnit = normalizeAuctionUnit(snapshot?.auctionUnit);
-  const isMidAuction = (snapshot?.soldPlayers ?? 0) > 0;
-  const isLive = snapshot?.auctionStatus === "active";
-
-  const purseKpiValue = isMidAuction
-    ? formatAuctionAmount(snapshot?.remainingPursePool ?? 0, auctionUnit)
-    : snapshot?.totalPursePool != null
-      ? formatAuctionAmount(snapshot.totalPursePool, auctionUnit)
-      : "—";
-
-  const poolKpiValue = isMidAuction
-    ? `${snapshot?.remainingPlayers ?? 0} / ${snapshot?.totalPlayers ?? 0}`
-    : `${snapshot?.totalPlayers ?? "—"}`;
+  const metrics = resolveIdleStageMetrics(snapshot, teams, auctionUnit);
 
   const formattedDate = formatLedDateDDMMYYYY(snapshot?.date);
   const metaLine = [snapshot?.venue, formattedDate].filter(Boolean).join(" • ");
@@ -95,6 +176,12 @@ export const IplIdleStage = memo(function IplIdleStage({
     pageIdx * FRANCHISE_PAGE_SIZE,
     pageIdx * FRANCHISE_PAGE_SIZE + FRANCHISE_PAGE_SIZE,
   );
+  const rowHeightClass =
+    totalPages > 1
+      ? "h-[12.5%] shrink-0"
+      : teams.length <= 4
+        ? "h-[20%] shrink-0"
+        : "flex-1";
 
   return (
     <div className="relative grid h-full w-full grid-cols-[56%_1fr] gap-[1.6cqw] px-[2.2cqw] py-[2cqh] min-h-0">
@@ -112,11 +199,7 @@ export const IplIdleStage = memo(function IplIdleStage({
                   clipPath: IPL_CHAMFER_SM_CLIP,
                 }}
               >
-                {isMidAuction
-                  ? "Live Auction · Franchise Standings"
-                  : isLive
-                    ? "Player Auction · Live Arena"
-                    : "Player Auction · On Deck"}
+                {metrics.statusLabel}
               </span>
 
               {metaLine && (
@@ -132,10 +215,10 @@ export const IplIdleStage = memo(function IplIdleStage({
                 style={{ borderTopColor: "var(--accent)", clipPath: IPL_CHAMFER_SM_CLIP }}
               >
                 <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.25rem,2cqw,2.35rem)] font-extrabold text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
-                  {poolKpiValue}
+                  {metrics.poolKpiValue}
                 </div>
                 <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/85 mt-[0.25cqh]">
-                  {isMidAuction ? "Remaining / Pool" : "Player Pool"}
+                  {metrics.poolKpiLabel}
                 </div>
               </div>
 
@@ -156,10 +239,10 @@ export const IplIdleStage = memo(function IplIdleStage({
                 style={{ borderTopColor: "var(--accent)", clipPath: IPL_CHAMFER_SM_CLIP }}
               >
                 <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.25rem,1.95cqw,2.3rem)] font-extrabold text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
-                  {purseKpiValue}
+                  {metrics.purseKpiValue}
                 </div>
                 <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/85 mt-[0.25cqh]">
-                  {isMidAuction ? "Purse Remaining" : "Total Purse"}
+                  {metrics.purseKpiLabel}
                 </div>
               </div>
             </div>
@@ -180,7 +263,9 @@ export const IplIdleStage = memo(function IplIdleStage({
 
             <div className="flex-1 min-h-0 flex flex-col bg-[#060B24]/84 border border-slate-400/25 rounded-md overflow-hidden">
               {/* Header Row */}
-              <div className="grid grid-cols-[minmax(0,2.2fr)_0.7fr_1.15fr_1.15fr_1.3fr] items-center gap-[0.6cqw] px-[0.9cqw] py-[0.65cqh] bg-[#13256B]/75 border-b border-blue-400/35 font-['Space_Grotesk'] text-[clamp(0.62rem,0.78cqw,0.9rem)] font-extrabold uppercase tracking-[0.08em] text-slate-200 shrink-0">
+              <div
+                className={`grid ${FRANCHISE_TABLE_GRID_COLS} items-center gap-[0.45cqw] px-[0.85cqw] py-[0.6cqh] bg-[#13256B]/75 border-b border-blue-400/35 font-['Space_Grotesk'] text-[clamp(0.62rem,0.78cqw,0.9rem)] font-extrabold uppercase tracking-[0.08em] text-slate-200 shrink-0`}
+              >
                 <span>Franchise</span>
                 <span className="text-center">Bought</span>
                 <span className="text-right">Spent</span>
@@ -196,43 +281,43 @@ export const IplIdleStage = memo(function IplIdleStage({
                   return (
                     <div
                       key={t.id}
-                      className="flex-1 grid grid-cols-[minmax(0,2.2fr)_0.7fr_1.15fr_1.15fr_1.3fr] items-center gap-[0.6cqw] px-[0.9cqw] py-[0.45cqh] min-h-0"
+                      className={`${rowHeightClass} grid ${FRANCHISE_TABLE_GRID_COLS} items-center gap-[0.45cqw] px-[0.85cqw] py-[0.3cqh] min-h-0`}
                       style={{ borderLeft: `4px solid ${t.color}` }}
                     >
-                      <div className="flex items-center gap-[0.55cqw] min-w-0">
+                      <div className="flex items-center gap-[0.5cqw] min-w-0">
                         {t.logoUrl ? (
                           <img
                             src={cldUrl(t.logoUrl, "teamLogo")}
                             alt={t.name}
-                            className="h-[3.2cqh] w-[3.2cqh] rounded bg-white p-[0.2cqh] object-contain shrink-0"
+                            className="h-[2.8cqh] w-[2.8cqh] rounded bg-white p-[0.18cqh] object-contain shrink-0"
                           />
                         ) : (
                           <div
-                            className="h-[3.2cqh] w-[3.2cqh] rounded flex items-center justify-center font-extrabold text-[1.15cqh] text-[#060B24] shrink-0"
+                            className="h-[2.8cqh] w-[2.8cqh] rounded flex items-center justify-center font-extrabold text-[1.05cqh] text-[#060B24] shrink-0"
                             style={{ backgroundColor: t.color }}
                           >
                             {t.short}
                           </div>
                         )}
-                        <span className="led-team text-[clamp(0.88rem,1.15cqw,1.35rem)] font-extrabold text-[#F8FAFC] truncate">
+                        <span className="led-team text-[clamp(0.82rem,1.08cqw,1.28rem)] font-extrabold text-[#F8FAFC] truncate">
                           {t.name}
                         </span>
                       </div>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-bold text-slate-200 text-center tabular-nums">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-slate-200 text-center tabular-nums">
                         {boughtText}
                       </span>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-bold text-slate-200 text-right tabular-nums whitespace-nowrap">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-slate-200 text-right tabular-nums whitespace-nowrap">
                         {formatAuctionAmount(t.purseUsed, auctionUnit)}
                       </span>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-bold text-sky-300 text-right tabular-nums whitespace-nowrap">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-sky-300 text-right tabular-nums whitespace-nowrap">
                         {formatAuctionAmount(t.maxBidAllowed, auctionUnit)}
                       </span>
 
                       <span
-                        className="font-['Barlow_Condensed'] text-[clamp(1.05rem,1.4cqw,1.65rem)] font-extrabold text-right tabular-nums whitespace-nowrap"
+                        className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.28cqw,1.52rem)] font-extrabold text-right tabular-nums whitespace-nowrap"
                         style={{ color: "var(--accent)" }}
                       >
                         {formatAuctionAmount(t.purse, auctionUnit)}
@@ -288,10 +373,11 @@ export const IplIdleStage = memo(function IplIdleStage({
                 </div>
 
                 <div className="flex items-center justify-center w-[76%] h-[30cqh] rounded-xl bg-white p-[2.4cqh] shadow-2xl border-2 border-slate-200/80">
-                  {activeSponsor.logoUrl ? (
+                  {activeSponsor.logoUrl && !sponsorImgFailed ? (
                     <img
-                      src={activeSponsor.logoUrl}
+                      src={cldUrl(activeSponsor.logoUrl, "sponsorLogo") || activeSponsor.logoUrl}
                       alt={activeSponsor.name}
+                      onError={() => setSponsorImgFailed(true)}
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (

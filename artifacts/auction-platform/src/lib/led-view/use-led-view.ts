@@ -815,6 +815,7 @@ export function useLedView(
       manualBiddingStage,
       remaining: state?.remainingPlayersCount ?? 0,
       totalPlayers: players.length || (state?.soldPlayersCount ?? 0) + (state?.remainingPlayersCount ?? 0),
+      soldPlayersCount: state?.soldPlayersCount ?? 0,
       derivedState,
       currentBidLabel: formatINRFull(bidBase, auctionUnit),
       basePriceLabel: formatINR(currentPlayer?.basePrice ?? 0, auctionUnit),

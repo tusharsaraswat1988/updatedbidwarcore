@@ -222,6 +222,7 @@ export type LedView = {
   manualBiddingStage?: "bidding" | "closed" | null;
   remaining: number;
   totalPlayers: number;
+  soldPlayersCount?: number;
   derivedState: DerivedState;
   currentBidLabel: string;
   basePriceLabel: string;
