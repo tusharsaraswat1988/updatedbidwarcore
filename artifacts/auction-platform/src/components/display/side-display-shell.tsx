@@ -36,6 +36,12 @@ import type { PlatformAudioDefaults } from "@workspace/api-base/platform-audio";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
 import { BootSplash } from "@/components/boot-splash";
 import { resolveReconnectStandby } from "./display-reconnect-standby";
+import { parseLedHardwareOverride } from "@/lib/led-hardware-config";
+import { LedCalibrationOverlay } from "./LedCalibrationOverlay";
+import {
+  BROADCAST_CANVAS_HEIGHT,
+  BROADCAST_CANVAS_WIDTH,
+} from "@/lib/broadcast-canvas/constants";
 
 /**
  * Side LED display shell — fixed 1080×1920 broadcast canvas scaled to viewport.
@@ -58,6 +64,10 @@ export function SideDisplayShell({
 
   const initialPreview = useMemo(
     () => parseBroadcastCanvasPreview(previewSearch),
+    [previewSearch],
+  );
+  const hardware = useMemo(
+    () => parseLedHardwareOverride(previewSearch),
     [previewSearch],
   );
 
@@ -155,16 +165,35 @@ export function SideDisplayShell({
   const showSoldOverlay = view.derivedState === "sold" || view.derivedState === "unsold";
   const standby = resolveReconnectStandby(view, feed.state);
 
-  if (standby) {
+  if (standby && !hardware.calibrate) {
     return <BootSplash />;
   }
 
   return (
     <BroadcastCanvasProvider initialPreview={initialPreview}>
-      <DisplayViewport>
-        <StageThemeProvider initialTheme={resolvedTheme}>
-          <SideLedStageContent view={view} panel={panel} tournamentId={tournamentId} />
-        </StageThemeProvider>
+      <DisplayViewport hardware={hardware} panelLabel={panel}>
+        {!standby && (
+          <StageThemeProvider initialTheme={resolvedTheme}>
+            <SideLedStageContent view={view} panel={panel} tournamentId={tournamentId} />
+          </StageThemeProvider>
+        )}
+        {hardware.calibrate && (
+          <div
+            className="absolute inset-0 z-50"
+            style={{
+              width: BROADCAST_CANVAS_WIDTH,
+              height: BROADCAST_CANVAS_HEIGHT,
+            }}
+          >
+            <LedCalibrationOverlay
+              displayLabel={panel === "sponsors" ? "Side LED — Sponsors" : "Side LED — Player"}
+              canvasWidth={hardware.pixelWidth ?? BROADCAST_CANVAS_WIDTH}
+              canvasHeight={hardware.pixelHeight ?? BROADCAST_CANVAS_HEIGHT}
+              mappingLabel={hardware.mappingMode}
+              initialPattern={hardware.initialPattern}
+            />
+          </div>
+        )}
       </DisplayViewport>
 
       {/* On-screen LED Screen Stretch & Aspect ratio controls for venue operators */}

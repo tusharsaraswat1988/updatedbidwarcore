@@ -8,7 +8,9 @@
   background: #040615;
   color: var(--rb-text-primary, #f8fafc);
   font-family: var(--rb-font-display, "Barlow Condensed", sans-serif);
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 

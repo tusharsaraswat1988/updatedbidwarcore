@@ -26,6 +26,8 @@ import type { AudioSettings } from "@/lib/audio-manager";
 import { resolveBroadcastAudioUrls } from "@workspace/api-base/platform-audio";
 import type { PlatformAudioDefaults } from "@workspace/api-base/platform-audio";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
+import { parseLedHardwareOverride } from "@/lib/led-hardware-config";
+import { LedCalibrationOverlay } from "./LedCalibrationOverlay";
 
 function LedStageRouter({ view, tournamentId }: { view: LedView; tournamentId: number }) {
   const { theme } = useStageTheme();
@@ -42,10 +44,16 @@ function LedStageRouter({ view, tournamentId }: { view: LedView; tournamentId: n
 export function DisplayShell({
   tournamentId,
   theme,
+  previewSearch = "",
 }: {
   tournamentId: number;
   theme?: DisplayTheme;
+  previewSearch?: string;
 }) {
+  const hardware = useMemo(
+    () => parseLedHardwareOverride(previewSearch),
+    [previewSearch],
+  );
   useEffect(() => {
     loadDisplayFonts();
   }, []);
@@ -143,25 +151,41 @@ export function DisplayShell({
   const showSoldOverlay = view.derivedState === "sold" || view.derivedState === "unsold";
   const standby = resolveReconnectStandby(view, feed.state);
 
-  if (standby) {
+  if (standby && !hardware.calibrate) {
     return <BootSplash />;
   }
 
   return (
-    <DisplayStageViewport>
-      <StageThemeProvider initialTheme={resolvedTheme}>
-        <LedStageRouter view={view} tournamentId={tournamentId} />
-      </StageThemeProvider>
+    <DisplayStageViewport hardware={hardware}>
+      {!standby && (
+        <StageThemeProvider initialTheme={resolvedTheme}>
+          <LedStageRouter view={view} tournamentId={tournamentId} />
+        </StageThemeProvider>
+      )}
 
-      <DisplayConnectionBanner
-        feedState={feed.state}
-        secondsSinceLastActivity={feed.secondsSinceLastActivity}
-      />
+      {!standby && (
+        <DisplayConnectionBanner
+          feedState={feed.state}
+          secondsSinceLastActivity={feed.secondsSinceLastActivity}
+        />
+      )}
 
-      <AudioUnlockButton
-        visible={!!audioSettings?.audioEnabled && isAudioLeader && !isUnlocked && !showSoldOverlay}
-        onUnlock={unlockAudio}
-      />
+      {!standby && (
+        <AudioUnlockButton
+          visible={!!audioSettings?.audioEnabled && isAudioLeader && !isUnlocked && !showSoldOverlay}
+          onUnlock={unlockAudio}
+        />
+      )}
+
+      {hardware.calibrate && (
+        <LedCalibrationOverlay
+          displayLabel="Main Live LED"
+          canvasWidth={hardware.pixelWidth}
+          canvasHeight={hardware.pixelHeight}
+          mappingLabel={hardware.mappingMode}
+          initialPattern={hardware.initialPattern}
+        />
+      )}
     </DisplayStageViewport>
   );
 }

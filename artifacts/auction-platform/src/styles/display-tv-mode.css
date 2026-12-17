@@ -1780,3 +1780,40 @@
     transform: none !important;
   }
 }
+
+/* ── P3.8 Venue LED Sharpness & Typography Optimization ────────────────────────
+   Applied when data-led-p3="true" is set on Main Live LED & Side LED roots.
+   Eliminates thin weights, micro-text, and heavy blur/glow bloom that soften
+   pixels on 3.8mm-pitch LED diodes.
+*/
+[data-led-p3="true"] {
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+[data-led-p3="true"] .bidwar-led-surface {
+  --led-caption-size: clamp(0.95rem, 1.05cqw, 1.2rem);
+  --led-label-size: clamp(0.95rem, 1.2cqw, 1.35rem);
+  --led-status-size: clamp(1rem, 1.35cqw, 1.55rem);
+}
+
+[data-led-p3="true"] .led-caption,
+[data-led-p3="true"] .led-label {
+  font-weight: 700;
+}
+
+/* Trim excessive backdrop blur & multi-halo text glow on P3.8 diodes */
+[data-led-p3="true"] .backdrop-blur-md,
+[data-led-p3="true"] .backdrop-blur-sm,
+[data-led-p3="true"] .backdrop-blur {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-led-p3="true"] .led-hero,
+[data-led-p3="true"] .led-player,
+[data-led-p3="true"] .led-team {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
