@@ -542,6 +542,54 @@
   will-change: background-position, transform, filter;
 }
 
+/* IPL-style animated stadium searchlight beams sweeping from back */
+@keyframes rb-searchlight-sweep {
+  0% {
+    transform: translate3d(-35%, 0, 0) skewX(-24deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(35%, 0, 0) skewX(-24deg);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-35%, 0, 0) skewX(-24deg);
+    opacity: 0.35;
+  }
+}
+
+.bw-ribbon-searchlights {
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.24) 14%, transparent 28%),
+    linear-gradient(90deg, transparent 36%, rgba(224, 242, 254, 0.22) 50%, transparent 64%),
+    linear-gradient(90deg, transparent 72%, rgba(37, 99, 235, 0.3) 86%, transparent 100%);
+  animation: rb-searchlight-sweep 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes rb-stadium-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.92;
+  }
+}
+
+.bw-ribbon-stadium-pulse {
+  background: radial-gradient(
+    ellipse 54% 130% at 50% 50%,
+    rgba(56, 189, 248, 0.36) 0%,
+    rgba(37, 99, 235, 0.22) 45%,
+    transparent 76%
+  );
+  animation: rb-stadium-pulse 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bw-ribbon-ambient,
   .bw-ribbon-texture,
@@ -558,6 +606,8 @@
   .bw-ribbon-arrow-stream-slow,
   .bw-ribbon-text-championship-gold,
   .bw-ribbon-bidwar-flash,
+  .bw-ribbon-searchlights,
+  .bw-ribbon-stadium-pulse,
   .bw-ribbon-particles {
     animation: none !important;
   }

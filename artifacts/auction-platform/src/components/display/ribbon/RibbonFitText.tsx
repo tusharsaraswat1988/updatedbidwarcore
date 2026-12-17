@@ -37,11 +37,11 @@ export function RibbonFitText({
     span.style.fontSize = initialFontSize;
 
     const available = box.clientWidth;
-    const needed = span.scrollWidth;
+    const needed = Math.max(span.scrollWidth, Math.ceil(span.getBoundingClientRect().width));
     if (available > 0 && needed > available) {
       const computedPx = Number.parseFloat(getComputedStyle(span).fontSize);
       if (Number.isFinite(computedPx) && computedPx > 0) {
-        const fitted = Math.max(minPx, Math.floor((computedPx * available) / needed) - 1);
+        const fitted = Math.max(minPx, Math.floor((computedPx * available) / needed) - 2);
         span.style.fontSize = `${fitted}px`;
       }
     }

@@ -248,7 +248,6 @@ export function RibbonDisplayShell({
   useEffect(() => {
     preloadRibbonImages([
       "/assets/branding/bidwar-reverse-logo-official.png",
-      "/assets/branding/bidwar-icon-official.png",
       tournament?.logoUrl,
       view.currentPlayer?.portrait,
       ...teams.map((t) => t.logoUrl),
