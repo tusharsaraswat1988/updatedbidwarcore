@@ -22,6 +22,8 @@ export type RibbonEventType =
 
 export type RibbonThemeId = "ipl-style";
 
+export type RibbonMappingMode = "contain" | "top-left" | "stretch";
+
 /**
  * Hardware / physical canvas configuration.
  * Never hardcode an assumed LED vendor pixel resolution.
@@ -35,6 +37,16 @@ export interface RibbonHardwareConfig {
   aspectRatio: number;
   /** True when aspect ratio or dimensions were explicitly pinned via URL params. */
   hasExplicitRatio?: boolean;
+  /**
+   * How the ribbon canvas maps onto the browser/HDMI viewport:
+   * - "contain": centered letterboxed 10:1 preview (or 100% fill if viewport is already >= 6:1).
+   * - "top-left": anchored at (0, 0) at exact pixel/ratio size for 1:1 LED processor crop mapping.
+   * - "stretch": fills 100vw x 100vh with vertical pre-compensation for LED processors that stretch 16:9 HDMI to 10:1 physical LED.
+   */
+  mappingMode: RibbonMappingMode;
+  /** Optional X/Y pixel offset when mappingMode is "top-left". */
+  offsetX: number;
+  offsetY: number;
   /** Horizontal safe margin as a percentage of ribbon width. */
   safePaddingXPercent: number;
   /** Vertical safe margin as a percentage of ribbon height. */
@@ -46,6 +58,9 @@ export const DEFAULT_RIBBON_HARDWARE_CONFIG: RibbonHardwareConfig = {
   pixelHeight: null,
   aspectRatio: 10,
   hasExplicitRatio: false,
+  mappingMode: "contain",
+  offsetX: 0,
+  offsetY: 0,
   safePaddingXPercent: 1.8,
   safePaddingYPercent: 4,
 };

@@ -16,6 +16,7 @@ import {
   DEFAULT_RIBBON_TIMING_CONFIG,
   type RibbonEvent,
   type RibbonHardwareConfig,
+  type RibbonMappingMode,
   type RibbonTimingConfig,
 } from "./types";
 import {
@@ -46,6 +47,24 @@ function parseSizeParam(raw: string | null): number | null {
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
   const ratio = w / h;
   return ratio >= 2 && ratio <= 40 ? ratio : null;
+}
+
+function parseNonNegativeInt(raw: string | null): number {
+  if (!raw) return 0;
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+function parseMappingMode(params: URLSearchParams): RibbonMappingMode {
+  const raw = (params.get("mapping") ?? params.get("fit") ?? params.get("origin") ?? "")
+    .trim()
+    .toLowerCase();
+  if (raw === "stretch" || raw === "fill" || raw === "processor-stretch") return "stretch";
+  if (raw === "top-left" || raw === "topleft" || raw === "native" || raw === "1:1") {
+    return "top-left";
+  }
+  return DEFAULT_RIBBON_HARDWARE_CONFIG.mappingMode;
 }
 
 function parseHardwareFromSearch(search: string): RibbonHardwareConfig {
@@ -80,6 +99,9 @@ function parseHardwareFromSearch(search: string): RibbonHardwareConfig {
     pixelHeight,
     aspectRatio,
     hasExplicitRatio,
+    mappingMode: parseMappingMode(params),
+    offsetX: parseNonNegativeInt(params.get("offsetX") ?? params.get("x")),
+    offsetY: parseNonNegativeInt(params.get("offsetY") ?? params.get("y")),
     safePaddingXPercent: parseSafe("safeX", DEFAULT_RIBBON_HARDWARE_CONFIG.safePaddingXPercent, 15),
     safePaddingYPercent: parseSafe("safeY", DEFAULT_RIBBON_HARDWARE_CONFIG.safePaddingYPercent, 25),
   };
@@ -429,6 +451,15 @@ export function RibbonDisplayShell({
   const tournamentVenue =
     tournament?.auctionVenue || tournament?.venue || view.tournament.venue || null;
 
+  const calibrationPattern = useMemo(() => {
+    const params = new URLSearchParams(search);
+    const tp = params.get("testPattern");
+    if (tp) return tp;
+    const cal = params.get("calibrate");
+    if (cal === "1" || cal === "true") return "white";
+    return null;
+  }, [search]);
+
   return (
     <RibbonStage
       tournamentName={tournamentName}
@@ -440,6 +471,7 @@ export function RibbonDisplayShell({
       theme={theme}
       hardware={hardware}
       bidwarPhase={previewStateParam === "BIDWAR_BRANDING" ? previewBidwarPhase : null}
+      calibrationPattern={calibrationPattern}
     />
   );
 }

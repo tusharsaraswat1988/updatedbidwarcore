@@ -8,12 +8,12 @@ export function useRibbonAspectRatio(): number {
   return useContext(RibbonRatioContext);
 }
 
-function readViewportRatio(): number | null {
+function readViewportSize(): { width: number; height: number; ratio: number } | null {
   if (typeof window === "undefined") return null;
   const w = window.innerWidth;
   const h = window.innerHeight;
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
-  return w / h;
+  return { width: w, height: h, ratio: w / h };
 }
 
 /**
@@ -108,6 +108,7 @@ export function RibbonCanvasViewport({
   theme,
   activeState,
   showcaseAccent,
+  calibrationOverlay,
   children,
 }: {
   hardware: RibbonHardwareConfig;
@@ -115,6 +116,8 @@ export function RibbonCanvasViewport({
   activeState?: RibbonDisplayState;
   /** Optional full-bleed accent color for TEAM_SPONSOR_SHOWCASE (painted edge-to-edge outside safe-area). */
   showcaseAccent?: string | null;
+  /** Optional isolated P3 calibration pattern covering 100% of the active canvas (outside safe-area). */
+  calibrationOverlay?: ReactNode;
   children: ReactNode;
 }) {
   const hasExplicitPixels =
@@ -123,15 +126,18 @@ export function RibbonCanvasViewport({
     hardware.pixelHeight != null &&
     hardware.pixelHeight > 0;
 
-  const [viewportRatio, setViewportRatio] = useState<number | null>(() => readViewportRatio());
+  const [viewport, setViewport] = useState<{ width: number; height: number; ratio: number } | null>(
+    () => readViewportSize(),
+  );
 
   useEffect(() => {
-    if (hasExplicitPixels || hardware.hasExplicitRatio) return;
-    const onResize = () => setViewportRatio(readViewportRatio());
+    const onResize = () => setViewport(readViewportSize());
     onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [hasExplicitPixels, hardware.hasExplicitRatio]);
+  }, []);
+
+  const viewportRatio = viewport?.ratio ?? null;
 
   // When running inside an actual ultra-wide LED viewport (>= 6:1) without explicit URL overrides,
   // adapt to the physical screen ratio so the ribbon fills 100% edge-to-edge with zero letterboxing.
@@ -144,6 +150,8 @@ export function RibbonCanvasViewport({
     ? hardware.pixelWidth! / hardware.pixelHeight!
     : responsiveUltraWideRatio ?? hardware.aspectRatio;
 
+  const mappingMode = hardware.mappingMode ?? "contain";
+
   const resolutionLabel = hasExplicitPixels
     ? `${hardware.pixelWidth}x${hardware.pixelHeight}`
     : Number.isInteger(Number(effectiveRatio.toFixed(1)))
@@ -153,12 +161,33 @@ export function RibbonCanvasViewport({
   const themeVars = theme.vars as unknown as CSSProperties;
   const backdrop = resolveFullBleedBackdrop(activeState);
 
-  const widthCss = hasExplicitPixels
-    ? `min(100vw, ${hardware.pixelWidth}px, calc(100vh * ${effectiveRatio}), calc(${hardware.pixelHeight}px * ${effectiveRatio}))`
-    : `min(100vw, calc(100vh * ${effectiveRatio}))`;
-  const heightCss = hasExplicitPixels
-    ? `min(100vh, ${hardware.pixelHeight}px, calc(100vw / ${effectiveRatio}), calc(${hardware.pixelWidth}px / ${effectiveRatio}))`
-    : `min(100vh, calc(100vw / ${effectiveRatio}))`;
+  let widthCss: string;
+  let heightCss: string;
+  let transformCss: string | undefined;
+
+  if (mappingMode === "stretch" && viewport) {
+    const logicalW = hasExplicitPixels ? hardware.pixelWidth! : viewport.width;
+    const logicalH = hasExplicitPixels ? hardware.pixelHeight! : viewport.width / effectiveRatio;
+    const scaleX = viewport.width / logicalW;
+    const scaleY = viewport.height / logicalH;
+    widthCss = `${logicalW}px`;
+    heightCss = `${logicalH}px`;
+    transformCss = `scale(${scaleX}, ${scaleY})`;
+  } else if (mappingMode === "top-left") {
+    widthCss = hasExplicitPixels
+      ? `${hardware.pixelWidth}px`
+      : `min(100vw, calc(100vh * ${effectiveRatio}))`;
+    heightCss = hasExplicitPixels
+      ? `${hardware.pixelHeight}px`
+      : `min(100vh, calc(100vw / ${effectiveRatio}))`;
+  } else {
+    widthCss = hasExplicitPixels
+      ? `min(100vw, ${hardware.pixelWidth}px, calc(100vh * ${effectiveRatio}), calc(${hardware.pixelHeight}px * ${effectiveRatio}))`
+      : `min(100vw, calc(100vh * ${effectiveRatio}))`;
+    heightCss = hasExplicitPixels
+      ? `min(100vh, ${hardware.pixelHeight}px, calc(100vw / ${effectiveRatio}), calc(${hardware.pixelWidth}px / ${effectiveRatio}))`
+      : `min(100vh, calc(100vw / ${effectiveRatio}))`;
+  }
 
   const canvasStyle: CSSProperties = {
     width: widthCss,
@@ -166,6 +195,21 @@ export function RibbonCanvasViewport({
     containerType: "size",
     containerName: "ribbon",
     boxSizing: "border-box",
+    ...(mappingMode === "stretch"
+      ? {
+          position: "fixed",
+          top: 0,
+          left: 0,
+          transform: transformCss,
+          transformOrigin: "top left",
+        }
+      : mappingMode === "top-left"
+        ? {
+            position: "fixed",
+            top: `${hardware.offsetY ?? 0}px`,
+            left: `${hardware.offsetX ?? 0}px`,
+          }
+        : {}),
   };
 
   const safeStyle: CSSProperties = {
@@ -176,14 +220,19 @@ export function RibbonCanvasViewport({
     boxSizing: "border-box",
   };
 
+  const rootAlignClass =
+    mappingMode === "contain" ? "flex items-center justify-center" : "block";
+
   return (
     <div
-      className={`bw-ribbon-root ${theme.cssClassName} fixed inset-0 flex items-center justify-center overflow-hidden select-none`}
+      className={`bw-ribbon-root ${theme.cssClassName} fixed inset-0 ${rootAlignClass} overflow-hidden select-none`}
       style={themeVars}
       data-ribbon-theme={theme.id}
       data-ribbon-state={activeState ?? "TOURNAMENT_BRANDING"}
       data-ribbon-ratio={effectiveRatio.toFixed(2)}
       data-ribbon-resolution={resolutionLabel}
+      data-ribbon-mapping={mappingMode}
+      data-ribbon-viewport={viewport ? `${viewport.width}x${viewport.height}` : "unknown"}
     >
       <div
         className="relative overflow-hidden shadow-[0_0_90px_rgba(0,0,0,0.65)]"
@@ -250,6 +299,9 @@ export function RibbonCanvasViewport({
         {/* Dual Continuous Horizontal Light Sweeps (left-to-right) */}
         <div aria-hidden="true" className="bw-ribbon-sweep z-20" />
         <div aria-hidden="true" className="bw-ribbon-sweep bw-ribbon-sweep-delayed z-20" />
+
+        {/* Isolated P3 Hardware Calibration Pattern (100% full-canvas, outside safe-area) */}
+        {calibrationOverlay}
 
         {/* Single-Line Full-Height Safe-Area Stage */}
         <RibbonRatioContext.Provider value={effectiveRatio}>

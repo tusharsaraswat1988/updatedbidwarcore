@@ -1,6 +1,7 @@
 import type { RibbonControllerSnapshot, RibbonHardwareConfig, RibbonSponsorItem, RibbonTeamItem, RibbonThemeDefinition } from "./types";
 import { getSponsorVisualTier } from "./ribbon-data-adapter";
 import { RibbonCanvasViewport } from "./RibbonCanvasViewport";
+import { RibbonCalibrationPattern } from "./RibbonCalibrationPattern";
 import { TournamentBrandingState } from "./states/TournamentBrandingState";
 import { TIER_STYLES, TeamSponsorShowcaseState } from "./states/TeamSponsorShowcaseState";
 import { PlayerIntroState } from "./states/PlayerIntroState";
@@ -20,11 +21,12 @@ interface RibbonStageProps {
   theme: RibbonThemeDefinition;
   hardware: RibbonHardwareConfig;
   bidwarPhase?: BidwarBrandingPhase | null;
+  calibrationPattern?: string | null;
 }
 
 /**
  * Pure presentation stage for the automated Stage Ribbon LED.
- * Maps the active engine state to its dedicated 13:1 ultra-wide broadcast composition.
+ * Maps the active engine state to its dedicated ultra-wide broadcast composition.
  */
 export function RibbonStage({
   tournamentName,
@@ -36,6 +38,7 @@ export function RibbonStage({
   theme,
   hardware,
   bidwarPhase = null,
+  calibrationPattern = null,
 }: RibbonStageProps) {
   const { activeState, showcaseKind, introStage, transitionKey, teamIndex, sponsorIndex, activeEvent } = snapshot;
 
@@ -144,6 +147,11 @@ export function RibbonStage({
       theme={theme}
       activeState={activeState}
       showcaseAccent={showcaseAccent}
+      calibrationOverlay={
+        calibrationPattern ? (
+          <RibbonCalibrationPattern initialPattern={calibrationPattern} hardware={hardware} />
+        ) : undefined
+      }
     >
       {renderState()}
     </RibbonCanvasViewport>
