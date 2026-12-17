@@ -249,8 +249,19 @@ export function RibbonDisplayShell({
     [search],
   );
   const theme = useMemo(() => getRibbonTheme(themeParam), [themeParam]);
-  const hardware = useMemo(() => parseHardwareFromSearch(search), [search]);
+  const parsedHardware = useMemo(() => parseHardwareFromSearch(search), [search]);
   const timing = useMemo(() => parseTimingFromSearch(search), [search]);
+
+  const [mappingOverride, setMappingOverride] = useState<RibbonMappingMode | null>(null);
+  const [calibrateOverride, setCalibrateOverride] = useState<boolean | null>(null);
+
+  const hardware = useMemo<RibbonHardwareConfig>(
+    () =>
+      mappingOverride
+        ? { ...parsedHardware, mappingMode: mappingOverride }
+        : parsedHardware,
+    [parsedHardware, mappingOverride],
+  );
 
   const teams = useMemo(
     () =>
@@ -451,7 +462,7 @@ export function RibbonDisplayShell({
   const tournamentVenue =
     tournament?.auctionVenue || tournament?.venue || view.tournament.venue || null;
 
-  const calibrationPattern = useMemo(() => {
+  const urlCalibrationPattern = useMemo(() => {
     const params = new URLSearchParams(search);
     const tp = params.get("testPattern");
     if (tp) return tp;
@@ -460,18 +471,101 @@ export function RibbonDisplayShell({
     return null;
   }, [search]);
 
+  const calibrationPattern =
+    calibrateOverride === true
+      ? urlCalibrationPattern ?? "white"
+      : calibrateOverride === false
+        ? null
+        : urlCalibrationPattern;
+
+  const isCalibrating = Boolean(calibrationPattern);
+  const isStretch = hardware.mappingMode === "stretch";
+
+  const updateUrlParam = (key: string, value: string | null) => {
+    if (typeof window === "undefined") return;
+    const next = new URLSearchParams(window.location.search);
+    if (value == null) next.delete(key);
+    else next.set(key, value);
+    const qs = next.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  };
+
+  const toggleCalibrate = () => {
+    const next = !isCalibrating;
+    setCalibrateOverride(next);
+    updateUrlParam("calibrate", next ? "1" : null);
+    if (!next) updateUrlParam("testPattern", null);
+  };
+
+  const toggleStretch = () => {
+    const nextMode: RibbonMappingMode = isStretch ? "contain" : "stretch";
+    setMappingOverride(nextMode);
+    updateUrlParam("mapping", nextMode === "stretch" ? "stretch" : null);
+  };
+
+  const toggleFullscreen = () => {
+    if (typeof document === "undefined") return;
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.();
+    } else {
+      void document.exitFullscreen?.();
+    }
+  };
+
   return (
-    <RibbonStage
-      tournamentName={tournamentName}
-      tournamentLogoUrl={tournamentLogoUrl}
-      tournamentVenue={tournamentVenue}
-      teams={teams}
-      sponsors={sponsors}
-      snapshot={effectiveSnapshot}
-      theme={theme}
-      hardware={hardware}
-      bidwarPhase={previewStateParam === "BIDWAR_BRANDING" ? previewBidwarPhase : null}
-      calibrationPattern={calibrationPattern}
-    />
+    <>
+      <RibbonStage
+        tournamentName={tournamentName}
+        tournamentLogoUrl={tournamentLogoUrl}
+        tournamentVenue={tournamentVenue}
+        teams={teams}
+        sponsors={sponsors}
+        snapshot={effectiveSnapshot}
+        theme={theme}
+        hardware={hardware}
+        bidwarPhase={previewStateParam === "BIDWAR_BRANDING" ? previewBidwarPhase : null}
+        calibrationPattern={calibrationPattern}
+      />
+
+      {/* Hover-only operator hardware toolbar (invisible unless cursor hovers bottom-right corner) */}
+      <div
+        className="fixed bottom-2 right-2 z-[60] flex items-center gap-1.5 rounded-lg border border-white/20 bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow-xl opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
+        data-ribbon-hardware-toolbar=""
+      >
+        <button
+          type="button"
+          onClick={toggleStretch}
+          className={`rounded px-2 py-0.5 cursor-pointer border ${
+            isStretch
+              ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold"
+              : "bg-white/10 text-white border-white/20 hover:bg-white/20"
+          }`}
+          title="Fill 100% height for stretch-to-fit LED processors"
+        >
+          {isStretch ? "Full Height: ON" : "Full Height"}
+        </button>
+        <button
+          type="button"
+          onClick={toggleCalibrate}
+          className={`rounded px-2 py-0.5 cursor-pointer border ${
+            isCalibrating
+              ? "bg-amber-400 text-slate-950 border-amber-300 font-bold"
+              : "bg-white/10 text-white border-white/20 hover:bg-white/20"
+          }`}
+          title="Toggle LED hardware calibration grid & RGB test pattern"
+        >
+          {isCalibrating ? "Exit Calibrate" : "Calibrate"}
+        </button>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="rounded px-2 py-0.5 cursor-pointer border bg-white/10 text-white border-white/20 hover:bg-white/20"
+          title="Toggle Browser Fullscreen (F11)"
+        >
+          Fullscreen
+        </button>
+      </div>
+    </>
   );
 }

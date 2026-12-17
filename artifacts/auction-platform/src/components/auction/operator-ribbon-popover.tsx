@@ -242,24 +242,44 @@ export function OperatorRibbonPopover({
           BIDWAR Branding (8s Flash)
         </Button>
 
-        <div className="flex items-center justify-between pt-1 border-t border-white/10">
-          <a
-            href={`/tournament/${tournamentId}/ribbon-led`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-300 hover:text-sky-200 underline"
-          >
-            Open Ribbon LED <ExternalLink className="w-2.5 h-2.5" />
-          </a>
-          {onOpenStudio ? (
-            <button
-              type="button"
-              onClick={onOpenStudio}
-              className="text-[10px] font-semibold text-white/55 hover:text-white underline"
+        <div className="space-y-1.5 pt-1 border-t border-white/10">
+          <div className="flex items-center justify-between">
+            <a
+              href={`/tournament/${tournamentId}/ribbon-led?mapping=stretch`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-300 hover:text-sky-200 underline"
             >
-              Studio OBS Tab ↗
-            </button>
-          ) : null}
+              Open Ribbon LED (Full Height) <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+            {onOpenStudio ? (
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                className="text-[10px] font-semibold text-white/55 hover:text-white underline"
+              >
+                Studio OBS Tab ↗
+              </button>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <a
+              href={`/tournament/${tournamentId}/ribbon-led?calibrate=1&mapping=stretch`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-400/20"
+            >
+              Calibrate LED <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+            <a
+              href={`/tournament/${tournamentId}/ribbon-led`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] text-white/45 hover:text-white/80 underline"
+            >
+              10:1 Preview
+            </a>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
