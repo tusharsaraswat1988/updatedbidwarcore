@@ -509,7 +509,8 @@ export default function Teams() {
                       const effectiveCapacity = tp?.effectiveCapacity ?? team.purse;
                       const purseRemaining = effectiveCapacity - (team.purseUsed || 0);
                       const maxAllowedBid = tp?.maxAllowedBid ?? purseRemaining;
-                      const reserved = tp?.futureReservePurse ?? tp?.reservePurse ?? 0;
+                      const hasFutureReserve = tp?.futureReservePurse != null;
+                       const reserved = tp?.futureReservePurse ?? tp?.reservePurse ?? 0;
                       const bought = tp?.playersBought ?? 0;
                       const slotsNeeded = tp?.futureSlotsRequired ?? tp?.slotsRequired ?? 0;
                       const maxSquad = tp?.maximumSquadSize ?? 0;
@@ -563,14 +564,16 @@ export default function Teams() {
                             {reserved > 0 ? (
                               <div className="rounded-xl bg-amber-50/80 border border-amber-300 px-3 py-2 shadow-xs">
                                 <p className="text-[10px] text-amber-800 font-semibold uppercase tracking-wider mb-0.5 flex items-center gap-1">
-                                  <ShieldAlert className="w-2.5 h-2.5" /> Reserved
+                                  <ShieldAlert className="w-2.5 h-2.5" /> {hasFutureReserve ? "Next-purchase reserve" : "Current reserve"}
                                 </p>
                                 <p className="text-sm font-bold font-mono tabular-nums text-amber-900">{formatShort(reserved)}</p>
-                                <p className="text-[9px] text-slate-600 leading-tight mt-0.5">for {slotsNeeded} slot{slotsNeeded !== 1 ? "s" : ""}</p>
+                                <p className="text-[9px] text-slate-600 leading-tight mt-0.5">
+                                  {hasFutureReserve ? "after next purchase · " : ""}for {slotsNeeded} slot{slotsNeeded !== 1 ? "s" : ""}
+                                </p>
                               </div>
                             ) : (
                               <div className="rounded-xl bg-slate-50/70 border border-slate-200 px-3 py-2 shadow-xs">
-                                <p className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider mb-0.5">Reserved</p>
+                                <p className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider mb-0.5">Next-purchase reserve</p>
                                 <p className="text-sm font-bold font-mono tabular-nums text-slate-400">—</p>
                               </div>
                             )}
