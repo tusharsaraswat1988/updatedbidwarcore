@@ -760,6 +760,14 @@ function TeamSquadSnapshot({
 
   return (
     <div className="rounded-2xl border border-slate-400/15 bg-[#111A2E]/95 overflow-hidden">
+      {teamPurse?.maximumSquadSize != null && teamPurse.maximumSquadSize > 0 ? (
+        <div className="flex items-center justify-between gap-2 px-3 pt-2.5 text-[10px] text-slate-400">
+          <span className="font-semibold uppercase tracking-wider">Configured squad limit</span>
+          <span className="font-bold tabular-nums text-slate-200">
+            {totalInSquad == null ? "—" : totalInSquad} / {teamPurse.maximumSquadSize} players
+          </span>
+        </div>
+      ) : null}
       <div
         className="grid divide-x divide-slate-400/15"
         style={{ gridTemplateColumns: `repeat(${squadCols}, minmax(0, 1fr))` }}
@@ -770,7 +778,7 @@ function TeamSquadSnapshot({
               {squadDue.minDue}
             </p>
             <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-              Min Squad
+              Minimum remaining
             </p>
             <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMinSubline(squadDue.minDue)}</p>
           </div>
@@ -782,7 +790,7 @@ function TeamSquadSnapshot({
               {squadDue.maxDue}
             </p>
             <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-              Max Squad
+              Maximum slots left
             </p>
             <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMaxSubline(squadDue.maxDue)}</p>
           </div>
