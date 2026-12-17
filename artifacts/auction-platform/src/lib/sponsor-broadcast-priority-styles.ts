@@ -433,15 +433,11 @@ export function getSideLedLogoFrameStyle(tier: SponsorBroadcastTier): CSSPropert
   }
 }
 
-export function getSideLedNameStyle(tier: SponsorBroadcastTier): CSSProperties {
-  const palette = getSideLedTierPalette(tier);
+export function getSideLedNameStyle(_tier: SponsorBroadcastTier): CSSProperties {
   return {
-    color: tier === "title" ? "#FFF3C4" : "#FFFFFF",
-    backgroundImage: palette.nameGradient,
-    WebkitBackgroundClip: "text",
-    WebkitTextFillColor: "transparent",
+    color: "#FFFFFF",
     fontWeight: 800,
-    filter: "drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85))",
+    textShadow: "0 4px 14px rgba(0, 0, 0, 0.85)",
   };
 }
 

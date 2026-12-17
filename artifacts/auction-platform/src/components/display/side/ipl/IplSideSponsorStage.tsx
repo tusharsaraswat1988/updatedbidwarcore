@@ -569,12 +569,9 @@ function IplSponsorSlateLayer({
             WebkitBoxOrient: "vertical",
             overflow: "hidden",
             wordBreak: "break-word",
-            color: tier === "title" ? "#FEF3C7" : "#FFFFFF",
-            backgroundImage: visual.nameGradient,
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
+            color: "#FFFFFF",
             fontWeight: 900,
-            filter: "drop-shadow(0 6px 18px rgba(2, 1, 16, 0.92))",
+            textShadow: "0 6px 18px rgba(2, 1, 16, 0.92), 0 0 22px rgba(255, 255, 255, 0.16)",
           }}
         >
           {displayName}
