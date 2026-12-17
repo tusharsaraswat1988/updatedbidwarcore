@@ -3,6 +3,7 @@ import {
   ownerSquadMaxSubline,
   ownerSquadMinSubline,
   resolveOwnerPlayingSquadTotal,
+  resolveOwnerSquadProgressSummary,
   resolveOwnerSquadRequirement,
 } from "../purse-protection-expect";
 
@@ -191,5 +192,189 @@ describe("owner squad sublines", () => {
     expect(ownerSquadMinSubline(8)).toBe("8 more needed");
     expect(ownerSquadMaxSubline(9)).toBe("9 slots left");
     expect(ownerSquadMaxSubline(1)).toBe("1 slot left");
+  });
+});
+
+describe("resolveOwnerSquadProgressSummary — Scenarios A-E & edge cases", () => {
+  it("Scenario A: Min 14, Max 14, Retained 1, Bought 0 -> current 1, minRem 13, maxLeft 13", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 1,
+      retainedPlayingCount: 1,
+      boughtPlayingCount: 0,
+      rosterLoaded: true,
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+    });
+    expect(res.currentSquadCount).toBe(1);
+    expect(res.retainedPlayers).toBe(1);
+    expect(res.auctionPurchasedPlayers).toBe(0);
+    expect(res.minimumRemaining).toBe(13);
+    expect(res.maximumSlotsLeft).toBe(13);
+    expect(res.progress).toBeCloseTo((1 / 14) * 100, 4);
+  });
+
+  it("Scenario B: Min 14, Max 14, Retained 1, Bought 5 -> current 6, minRem 8, maxLeft 8", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 6,
+      retainedPlayingCount: 1,
+      boughtPlayingCount: 5,
+      rosterLoaded: true,
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+    });
+    expect(res.currentSquadCount).toBe(6);
+    expect(res.retainedPlayers).toBe(1);
+    expect(res.auctionPurchasedPlayers).toBe(5);
+    expect(res.minimumRemaining).toBe(8);
+    expect(res.maximumSlotsLeft).toBe(8);
+    expect(res.progress).toBeCloseTo((6 / 14) * 100, 4);
+  });
+
+  it("Scenario C: Min 12, Max 16, Retained 2, Bought 3 -> current 5, minRem 7, maxLeft 11", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 5,
+      retainedPlayingCount: 2,
+      boughtPlayingCount: 3,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(res.currentSquadCount).toBe(5);
+    expect(res.retainedPlayers).toBe(2);
+    expect(res.auctionPurchasedPlayers).toBe(3);
+    expect(res.minimumRemaining).toBe(7);
+    expect(res.maximumSlotsLeft).toBe(11);
+    expect(res.progress).toBeCloseTo(31.25, 4);
+  });
+
+  it("Scenario D: Min 14, Max 14, Retained 2, Bought 12 -> current 14, minRem 0, maxLeft 0", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 14,
+      retainedPlayingCount: 2,
+      boughtPlayingCount: 12,
+      rosterLoaded: true,
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+    });
+    expect(res.currentSquadCount).toBe(14);
+    expect(res.retainedPlayers).toBe(2);
+    expect(res.auctionPurchasedPlayers).toBe(12);
+    expect(res.minimumRemaining).toBe(0);
+    expect(res.maximumSlotsLeft).toBe(0);
+    expect(res.progress).toBe(100);
+  });
+
+  it("Scenario E: Min 12, Max 16, Retained 2, Bought 14 -> current 16, minRem 0, maxLeft 0", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 16,
+      retainedPlayingCount: 2,
+      boughtPlayingCount: 14,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(res.currentSquadCount).toBe(16);
+    expect(res.retainedPlayers).toBe(2);
+    expect(res.auctionPurchasedPlayers).toBe(14);
+    expect(res.minimumRemaining).toBe(0);
+    expect(res.maximumSlotsLeft).toBe(0);
+    expect(res.progress).toBe(100);
+  });
+
+  it("handles retained-only, auction-only, and empty squads", () => {
+    const retainedOnly = resolveOwnerSquadProgressSummary({
+      playersBought: 3,
+      retainedPlayingCount: 3,
+      boughtPlayingCount: 0,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(retainedOnly).toMatchObject({
+      currentSquadCount: 3,
+      retainedPlayers: 3,
+      auctionPurchasedPlayers: 0,
+      minimumRemaining: 9,
+      maximumSlotsLeft: 13,
+    });
+
+    const auctionOnly = resolveOwnerSquadProgressSummary({
+      playersBought: 4,
+      retainedPlayingCount: 0,
+      boughtPlayingCount: 4,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(auctionOnly).toMatchObject({
+      currentSquadCount: 4,
+      retainedPlayers: 0,
+      auctionPurchasedPlayers: 4,
+      minimumRemaining: 8,
+      maximumSlotsLeft: 12,
+    });
+
+    const emptySquad = resolveOwnerSquadProgressSummary({
+      playersBought: 0,
+      retainedPlayingCount: 0,
+      boughtPlayingCount: 0,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(emptySquad).toMatchObject({
+      currentSquadCount: 0,
+      retainedPlayers: 0,
+      auctionPurchasedPlayers: 0,
+      minimumRemaining: 12,
+      maximumSlotsLeft: 16,
+      progress: 0,
+    });
+  });
+
+  it("handles missing or stale API data safely", () => {
+    const missingAll = resolveOwnerSquadProgressSummary({
+      playersBought: null,
+      retainedPlayingCount: 0,
+      boughtPlayingCount: 0,
+      rosterLoaded: false,
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+    });
+    expect(missingAll.currentSquadCount).toBeNull();
+    expect(missingAll.minimumRemaining).toBeNull();
+    expect(missingAll.maximumSlotsLeft).toBeNull();
+    expect(missingAll.progress).toBe(0);
+
+    // Stale roster list (boughtPlayingCount=4) while snapshot playersBought=6
+    const staleRoster = resolveOwnerSquadProgressSummary({
+      playersBought: 6,
+      retainedPlayingCount: 1,
+      boughtPlayingCount: 4,
+      rosterLoaded: true,
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+    });
+    expect(staleRoster.currentSquadCount).toBe(6);
+    expect(staleRoster.retainedPlayers).toBe(1);
+    expect(staleRoster.auctionPurchasedPlayers).toBe(5);
+    expect(staleRoster.minimumRemaining).toBe(8);
+    expect(staleRoster.maximumSlotsLeft).toBe(8);
+  });
+
+  it("excludes non-playing members from playing squad total and limits", () => {
+    const res = resolveOwnerSquadProgressSummary({
+      playersBought: 5, // backend playing-only count (2 retained + 3 sold, 2 non-playing excluded)
+      retainedPlayingCount: 2,
+      boughtPlayingCount: 3,
+      rosterLoaded: true,
+      minimumSquadSize: 12,
+      maximumSquadSize: 16,
+    });
+    expect(res.currentSquadCount).toBe(5);
+    expect(res.retainedPlayers).toBe(2);
+    expect(res.auctionPurchasedPlayers).toBe(3);
+    expect(res.minimumRemaining).toBe(7);
+    expect(res.maximumSlotsLeft).toBe(11);
   });
 });

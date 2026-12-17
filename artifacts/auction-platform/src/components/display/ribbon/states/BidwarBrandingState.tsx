@@ -39,28 +39,28 @@ function StadiumBackdropLayers({
 }) {
   return (
     <>
-      {/* Sweeping IPL-style stadium searchlight beams */}
+      {/* Sweeping broadcast searchlight beams */}
       <div
         aria-hidden="true"
-        className="bw-ribbon-searchlights pointer-events-none absolute inset-0"
+        className="bw-ribbon-bidwar-searchlights pointer-events-none absolute inset-0"
       />
 
-      {/* Breathing electric-cyan & royal-blue stadium core aura */}
+      {/* Breathing Championship Gold & Deep Navy stadium core aura */}
       <div
         aria-hidden="true"
-        className="bw-ribbon-stadium-pulse pointer-events-none absolute inset-0"
+        className="bw-ribbon-bidwar-stadium-pulse pointer-events-none absolute inset-0"
       />
 
       {/* Continuous scrolling ghost brand wordmark */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center opacity-[0.12] overflow-hidden"
+        className="pointer-events-none absolute inset-0 flex items-center opacity-[0.07] overflow-hidden"
       >
         <div className="bw-ribbon-bg-marquee items-center whitespace-nowrap">
           {[0, 1, 2, 3].map((i) => (
             <span
               key={i}
-              className="bw-ribbon-bg-name-echo mx-[3.5cqw] font-black uppercase tracking-[0.12em]"
+              className="bw-ribbon-bidwar-bg-echo mx-[3.5cqw] font-black uppercase tracking-[0.12em]"
               style={{ fontSize: "96cqh", lineHeight: 1 }}
             >
               {echoText}
@@ -73,14 +73,14 @@ function StadiumBackdropLayers({
       {showChevrons ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-around opacity-[0.1] overflow-hidden"
+          className="pointer-events-none absolute inset-0 flex items-center justify-around opacity-[0.07] overflow-hidden"
         >
           <div className="bw-ribbon-arrow-stream-slow flex items-center gap-[2.8cqw]">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((idx) => (
               <svg key={idx} viewBox="0 0 24 36" className="h-[72cqh] w-auto shrink-0">
                 <path
                   d="M3 2L16 18L3 34H10L23 18L10 2H3Z"
-                  fill={idx % 2 === 0 ? "#38BDF8" : "#E0F2FE"}
+                  fill={idx % 2 === 0 ? "#D4AF37" : "#CBD5E1"}
                 />
               </svg>
             ))}
@@ -104,15 +104,15 @@ function EdgeBroadcastFins({ side }: { side: "left" | "right" }) {
         className="bw-ribbon-chamfer h-[86cqh] w-[0.8cqw] shrink-0"
         style={{
           background: isLeft
-            ? "linear-gradient(180deg, #FFFFFF 0%, #38BDF8 55%, #2563EB 100%)"
-            : "linear-gradient(180deg, #E0F2FE 0%, #2563EB 55%, #1D4ED8 100%)",
-          boxShadow: "0 0 22px rgba(56,189,248,0.88)",
+            ? "linear-gradient(180deg, #F6E27A 0%, #D4AF37 52%, #9A7418 100%)"
+            : "linear-gradient(180deg, #F6E27A 0%, #D4AF37 52%, #9A7418 100%)",
+          boxShadow: "0 0 14px rgba(212,175,55,0.55)",
         }}
       />
       <div
-        className="bw-ribbon-chamfer h-[68cqh] w-[0.4cqw] shrink-0 opacity-80"
+        className="bw-ribbon-chamfer h-[68cqh] w-[0.4cqw] shrink-0 opacity-75"
         style={{
-          background: "linear-gradient(180deg, #BAE6FD 0%, #38BDF8 100%)",
+          background: "linear-gradient(180deg, #F8FAFC 0%, #D4AF37 100%)",
         }}
       />
     </div>
@@ -179,7 +179,7 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
           className="bw-ribbon-wipe-flash z-20"
           style={{
             background:
-              "linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.88) 45%, rgba(255,255,255,0.86) 72%, transparent 100%)",
+              "linear-gradient(90deg, transparent 0%, rgba(212,175,55,0.65) 42%, rgba(248,250,252,0.85) 70%, transparent 100%)",
           }}
         />
 
@@ -193,7 +193,7 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
             className="h-[88cqh] w-auto max-w-[60cqw] object-contain"
             fallback={
               <span
-                className="bw-ribbon-text-championship-gold font-black uppercase tracking-[0.1em] leading-none"
+                className="bw-ribbon-bidwar-gold-text font-black uppercase tracking-[0.1em] leading-none"
                 style={{ fontSize: "76cqh" }}
               >
                 {displayBrand}
@@ -217,13 +217,13 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
       >
         <StadiumBackdropLayers echoText={displayBrand} showChevrons />
 
-        {/* Electric-blue/white directional wipe */}
+        {/* Gold & brushed platinum directional wipe */}
         <div
           aria-hidden="true"
           className="bw-ribbon-wipe-flash z-20"
           style={{
             background:
-              "linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.9) 48%, rgba(255,255,255,0.9) 70%, transparent 100%)",
+              "linear-gradient(90deg, transparent 0%, rgba(212,175,55,0.72) 45%, rgba(248,250,252,0.88) 70%, transparent 100%)",
           }}
         />
 
@@ -238,10 +238,10 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
               charWidthEm: 0.62,
               ratio,
             })}
-            containerClassName="flex-1 min-w-0 justify-center px-[0.6cqw]"
-            className="bw-ribbon-text-championship-gold font-black uppercase tracking-[0.06em]"
+            containerClassName="flex-1 min-w-0 justify-center overflow-visible px-[0.6cqw] py-[6cqh]"
+            className="font-black uppercase tracking-[0.06em] text-[#F8FAFC]"
             style={{
-              textShadow: "0 0 22px rgba(56,189,248,0.72), 0 2px 8px rgba(5,7,25,0.9)",
+              textShadow: "0 2px 10px rgba(5,7,14,0.95), 0 0 18px rgba(212,175,55,0.28)",
             }}
           />
         </div>
@@ -268,7 +268,7 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
         className="bw-ribbon-wipe-flash z-20"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.92) 50%, rgba(56,189,248,0.82) 85%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgba(248,250,252,0.88) 48%, rgba(212,175,55,0.72) 82%, transparent 100%)",
         }}
       />
 
@@ -278,14 +278,14 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
       <div
         className={`${
           isStableLockup ? "" : "bw-ribbon-sold-slam"
-        } relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.6cqw] overflow-hidden`}
+        } relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center gap-[1.6cqw] overflow-visible`}
       >
         <RibbonImage
           src={logoSrc}
           alt={displayBrand}
           className="h-[78cqh] w-auto max-w-[18cqw] shrink-0 object-contain"
           style={{
-            filter: "drop-shadow(0 0 18px rgba(56,189,248,0.75))",
+            filter: "drop-shadow(0 0 14px rgba(212,175,55,0.38)) drop-shadow(0 4px 12px rgba(5,7,14,0.85))",
           }}
         />
 
@@ -293,8 +293,8 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
           aria-hidden="true"
           className="bw-ribbon-chamfer h-[68cqh] w-[0.4cqw] shrink-0 opacity-85"
           style={{
-            background: "linear-gradient(180deg, #FFFFFF 0%, #38BDF8 100%)",
-            boxShadow: "0 0 12px rgba(56,189,248,0.75)",
+            background: "linear-gradient(180deg, #F6E27A 0%, #D4AF37 60%, #9A7418 100%)",
+            boxShadow: "0 0 10px rgba(212,175,55,0.48)",
           }}
         />
 
@@ -306,8 +306,8 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
             charWidthEm: 0.68,
             ratio,
           })}
-          containerClassName="px-[0.5cqw]"
-          className={`bw-ribbon-text-championship-gold ${
+          containerClassName="overflow-visible px-[0.8cqw] py-[10cqh]"
+          className={`bw-ribbon-bidwar-gold-text ${
             isStableLockup ? "bw-ribbon-bidwar-lockup-glow" : "bw-ribbon-bidwar-flash"
           } font-black uppercase tracking-[0.08em]`}
         />
@@ -316,7 +316,7 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
           aria-hidden="true"
           className="bw-ribbon-chamfer h-[68cqh] w-[0.4cqw] shrink-0 opacity-85"
           style={{
-            background: "linear-gradient(180deg, #E0F2FE 0%, #38BDF8 100%)",
+            background: "linear-gradient(180deg, #F8FAFC 0%, #D4AF37 100%)",
           }}
         />
 
@@ -328,11 +328,11 @@ export const BidwarBrandingState = memo(function BidwarBrandingState({
             charWidthEm: 0.66,
             ratio,
           })}
-          containerClassName="flex-1 min-w-0 pr-[0.4cqw]"
-          className="font-black uppercase tracking-[0.08em] text-[#E0F2FE]"
+          containerClassName="flex-1 min-w-0 overflow-visible pr-[0.4cqw] py-[6cqh]"
+          className="font-black uppercase tracking-[0.08em] text-[#F8FAFC]"
           style={{
             fontFamily: "var(--rb-font-label)",
-            textShadow: "0 0 18px rgba(56,189,248,0.75)",
+            textShadow: "0 2px 8px rgba(5,7,14,0.92), 0 0 12px rgba(212,175,55,0.25)",
           }}
         />
       </div>

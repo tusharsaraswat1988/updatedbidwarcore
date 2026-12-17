@@ -249,6 +249,103 @@ export function ownerSquadMaxSubline(maxDue: number | null): string | null {
   return maxDue === 1 ? "1 slot left" : `${maxDue} slots left`;
 }
 
+export type OwnerSquadProgressSummary = {
+  /** Authoritative playing squad count (retained + auction bought, excluding non-playing). Null if unknown. */
+  currentSquadCount: number | null;
+  /** Playing retained count. */
+  retainedPlayers: number;
+  /** Playing auction-purchased count. */
+  auctionPurchasedPlayers: number;
+  /** Configured minimum squad size, or null if not configured (<= 0). */
+  minimumSquadSize: number | null;
+  /** Configured maximum squad size, or null if not configured (<= 0). */
+  maximumSquadSize: number | null;
+  /** Players still required to reach minimum, or null if minimum not configured or count unknown. */
+  minimumRemaining: number | null;
+  /** Remaining capacity before reaching maximum, or null if maximum not configured or count unknown. */
+  maximumSlotsLeft: number | null;
+  /** Percentage 0..100 of currentSquadCount / maximumSquadSize. */
+  progress: number;
+};
+
+/**
+ * Pure presentation summary for Owner Portal Squad Progress & Squad Limits.
+ * Keeps retained and auction-purchased counts separate while using the
+ * authoritative playing-squad total (`playersBought` = sold + retained playing).
+ */
+export function resolveOwnerSquadProgressSummary(input: {
+  playersBought?: number | null;
+  retainedPlayingCount?: number | null;
+  boughtPlayingCount?: number | null;
+  snapshotRetainedCount?: number | null;
+  rosterLoaded?: boolean;
+  minimumSquadSize?: number | null;
+  maximumSquadSize?: number | null;
+}): OwnerSquadProgressSummary {
+  const currentSquadCount = resolveOwnerPlayingSquadTotal({
+    playersBought: input.playersBought,
+    retainedPlayingCount: input.retainedPlayingCount ?? 0,
+    boughtPlayingCount: input.boughtPlayingCount ?? 0,
+    rosterLoaded: input.rosterLoaded,
+  });
+
+  const rosterRetained = Math.max(0, Math.floor(input.retainedPlayingCount ?? 0));
+  const rosterBought = Math.max(0, Math.floor(input.boughtPlayingCount ?? 0));
+  const snapshotRetained = Math.max(0, Math.floor(input.snapshotRetainedCount ?? 0));
+
+  let retainedPlayers: number;
+  let auctionPurchasedPlayers: number;
+
+  if (currentSquadCount != null) {
+    const baseRetained = input.rosterLoaded ? rosterRetained : snapshotRetained;
+    retainedPlayers = Math.min(currentSquadCount, baseRetained);
+    const derivedBought = Math.max(0, currentSquadCount - retainedPlayers);
+    auctionPurchasedPlayers = input.rosterLoaded
+      ? Math.max(rosterBought, derivedBought)
+      : derivedBought;
+    if (retainedPlayers + auctionPurchasedPlayers > currentSquadCount) {
+      auctionPurchasedPlayers = Math.max(0, currentSquadCount - retainedPlayers);
+    }
+  } else {
+    retainedPlayers = input.rosterLoaded ? rosterRetained : snapshotRetained;
+    auctionPurchasedPlayers = input.rosterLoaded ? rosterBought : 0;
+  }
+
+  const minimumSquadSize =
+    input.minimumSquadSize != null && Number.isFinite(input.minimumSquadSize) && input.minimumSquadSize > 0
+      ? Math.floor(input.minimumSquadSize)
+      : null;
+  const maximumSquadSize =
+    input.maximumSquadSize != null && Number.isFinite(input.maximumSquadSize) && input.maximumSquadSize > 0
+      ? Math.floor(input.maximumSquadSize)
+      : null;
+
+  const minimumRemaining =
+    currentSquadCount != null && minimumSquadSize != null
+      ? Math.max(0, minimumSquadSize - currentSquadCount)
+      : null;
+  const maximumSlotsLeft =
+    currentSquadCount != null && maximumSquadSize != null
+      ? Math.max(0, maximumSquadSize - currentSquadCount)
+      : null;
+
+  const progress =
+    currentSquadCount != null && maximumSquadSize != null && maximumSquadSize > 0
+      ? Math.min(100, (currentSquadCount / maximumSquadSize) * 100)
+      : 0;
+
+  return {
+    currentSquadCount,
+    retainedPlayers,
+    auctionPurchasedPlayers,
+    minimumSquadSize,
+    maximumSquadSize,
+    minimumRemaining,
+    maximumSlotsLeft,
+    progress,
+  };
+}
+
 /** Live snapshot row as seen by Owner/Organizer clients (0 is a valid calculated reserve). */
 export type PurseSnapshotLike = {
   teamId: number;

@@ -73,12 +73,16 @@ function resolveFullBleedBackdrop(activeState?: RibbonDisplayState): {
       };
     case "BIDWAR_BRANDING":
       return {
-        bg: "linear-gradient(90deg, #060D2C 0%, #0D1F5E 32%, #132257 68%, #070E2E 100%)",
+        bg: "linear-gradient(90deg, #05070E 0%, #0A1229 28%, #111C3D 50%, #0A1229 72%, #05070E 100%)",
         glow: [
-          "radial-gradient(ellipse 32% 150% at 18% 50%, rgba(56,189,248,0.38) 0%, transparent 72%)",
-          "radial-gradient(ellipse 38% 160% at 50% 50%, rgba(224,242,254,0.22) 0%, transparent 72%)",
-          "radial-gradient(ellipse 32% 150% at 82% 50%, rgba(37,99,235,0.38) 0%, transparent 72%)",
+          "radial-gradient(ellipse 32% 150% at 18% 50%, rgba(59,130,246,0.14) 0%, transparent 72%)",
+          "radial-gradient(ellipse 36% 145% at 50% 50%, rgba(212,175,55,0.16) 0%, rgba(246,226,122,0.06) 40%, transparent 72%)",
+          "radial-gradient(ellipse 32% 150% at 82% 50%, rgba(59,130,246,0.14) 0%, transparent 72%)",
         ].join(", "),
+        topRail:
+          "linear-gradient(90deg, #1E293B 0%, #9A7418 22%, #D4AF37 38%, #F6E27A 50%, #D4AF37 62%, #9A7418 78%, #1E293B 100%)",
+        bottomRail:
+          "linear-gradient(90deg, #1E293B 0%, #9A7418 22%, #D4AF37 38%, #F6E27A 50%, #D4AF37 62%, #9A7418 78%, #1E293B 100%)",
       };
     case "TOURNAMENT_BRANDING":
     case "TEAM_SPONSOR_SHOWCASE":

@@ -495,24 +495,95 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* BidWar 8s Stinger — 3-Beat Sports Broadcast Storyboard */
+/* BidWar 8s Stinger — 3-Beat Sports Broadcast Storyboard (Obsidian Stadium & Championship Gold) */
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-rail-top,
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-rail-bottom {
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
+}
+
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(246, 226, 122, 0.14) 24%,
+    rgba(248, 250, 252, 0.26) 50%,
+    rgba(212, 175, 55, 0.18) 76%,
+    transparent 100%
+  );
+}
+
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-sweep-delayed {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 175, 55, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-texture {
+  opacity: 0.14;
+}
+
+[data-ribbon-state="BIDWAR_BRANDING"] .bw-ribbon-particles {
+  background-image:
+    radial-gradient(circle at 12% 28%, rgba(246, 226, 122, 0.45) 0, transparent 2px),
+    radial-gradient(circle at 26% 72%, rgba(212, 175, 55, 0.4) 0, transparent 1.8px),
+    radial-gradient(circle at 41% 22%, rgba(248, 250, 252, 0.45) 0, transparent 1.5px),
+    radial-gradient(circle at 58% 78%, rgba(59, 130, 246, 0.35) 0, transparent 2px),
+    radial-gradient(circle at 73% 34%, rgba(212, 175, 55, 0.38) 0, transparent 1.8px),
+    radial-gradient(circle at 89% 66%, rgba(248, 250, 252, 0.42) 0, transparent 2px);
+}
+
+.bw-ribbon-bidwar-gold-text {
+  color: #f6e27a;
+  background: linear-gradient(
+    112deg,
+    #9a7418 0%,
+    #d4af37 24%,
+    #f6e27a 42%,
+    #fff7cc 50%,
+    #f6e27a 58%,
+    #d4af37 76%,
+    #9a7418 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rb-gold-reflection 5.5s linear infinite;
+  will-change: background-position;
+}
+
+.bw-ribbon-bidwar-bg-echo {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.32) 0%,
+    rgba(248, 250, 252, 0.42) 50%,
+    rgba(148, 163, 184, 0.32) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 @keyframes rb-bidwar-logo-reveal {
   0% {
     opacity: 0;
     transform: scale(0.88);
-    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+    filter: drop-shadow(0 0 0 rgba(212, 175, 55, 0));
   }
   60% {
     opacity: 1;
     transform: scale(1.015);
-    filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.8))
-      drop-shadow(0 0 14px rgba(255, 255, 255, 0.45));
+    filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.5))
+      drop-shadow(0 4px 12px rgba(5, 7, 14, 0.85));
   }
   100% {
     opacity: 1;
     transform: scale(1);
-    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.65))
-      drop-shadow(0 0 12px rgba(255, 255, 255, 0.35));
+    filter: drop-shadow(0 0 14px rgba(212, 175, 55, 0.38))
+      drop-shadow(0 4px 12px rgba(5, 7, 14, 0.85));
   }
 }
 
@@ -540,13 +611,13 @@
 @keyframes rb-bidwar-flash {
   0%,
   100% {
-    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.58))
-      drop-shadow(0 0 24px rgba(255, 255, 255, 0.28));
+    filter: drop-shadow(0 2px 12px rgba(212, 175, 55, 0.42))
+      drop-shadow(0 4px 14px rgba(5, 7, 14, 0.9));
     transform: scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 24px rgba(186, 230, 253, 0.88))
-      drop-shadow(0 0 36px rgba(56, 189, 248, 0.68));
+    filter: drop-shadow(0 2px 18px rgba(246, 226, 122, 0.65))
+      drop-shadow(0 4px 16px rgba(5, 7, 14, 0.92));
     transform: scale(1.018);
   }
 }
@@ -559,11 +630,11 @@
 }
 
 .bw-ribbon-bidwar-lockup-glow {
-  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.62))
-    drop-shadow(0 0 24px rgba(255, 255, 255, 0.3));
+  filter: drop-shadow(0 2px 12px rgba(212, 175, 55, 0.44))
+    drop-shadow(0 4px 14px rgba(5, 7, 14, 0.9));
 }
 
-/* IPL-style animated stadium searchlight beams sweeping from back */
+/* Broadcast searchlight beams for BIDWAR_BRANDING */
 @keyframes rb-searchlight-sweep {
   0% {
     transform: translate3d(-35%, 0, 0) skewX(-24deg);
@@ -584,6 +655,15 @@
     linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.24) 14%, transparent 28%),
     linear-gradient(90deg, transparent 36%, rgba(224, 242, 254, 0.22) 50%, transparent 64%),
     linear-gradient(90deg, transparent 72%, rgba(37, 99, 235, 0.3) 86%, transparent 100%);
+  animation: rb-searchlight-sweep 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.bw-ribbon-bidwar-searchlights {
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.14) 14%, transparent 28%),
+    linear-gradient(90deg, transparent 36%, rgba(248, 250, 252, 0.1) 50%, transparent 64%),
+    linear-gradient(90deg, transparent 72%, rgba(212, 175, 55, 0.12) 86%, transparent 100%);
   animation: rb-searchlight-sweep 7.5s ease-in-out infinite;
   will-change: transform, opacity;
 }
@@ -611,6 +691,17 @@
   will-change: transform, opacity;
 }
 
+.bw-ribbon-bidwar-stadium-pulse {
+  background: radial-gradient(
+    ellipse 54% 130% at 50% 50%,
+    rgba(212, 175, 55, 0.2) 0%,
+    rgba(59, 130, 246, 0.1) 45%,
+    transparent 76%
+  );
+  animation: rb-stadium-pulse 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bw-ribbon-ambient,
   .bw-ribbon-texture,
@@ -626,9 +717,12 @@
   .bw-ribbon-arrow-stream,
   .bw-ribbon-arrow-stream-slow,
   .bw-ribbon-text-championship-gold,
+  .bw-ribbon-bidwar-gold-text,
   .bw-ribbon-bidwar-flash,
   .bw-ribbon-searchlights,
+  .bw-ribbon-bidwar-searchlights,
   .bw-ribbon-stadium-pulse,
+  .bw-ribbon-bidwar-stadium-pulse,
   .bw-ribbon-particles {
     animation: none !important;
   }

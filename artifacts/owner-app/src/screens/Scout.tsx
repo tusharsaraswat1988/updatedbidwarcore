@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Users, UserX, ChevronDown, ChevronRight, Zap, Radar, X, Target, Star } from "lucide-react";
 import { useGetTeamScout, getGetTeamScoutQueryKey } from "@workspace/api-client-react";
+import { resolveOwnerSquadProgressSummary } from "@workspace/api-base";
 import { formatShortIndianRupee } from "@/lib/format";
 import { TeamLogo } from "@/components/TeamLogo";
 import { useBranding } from "@/hooks/useBranding";
@@ -48,6 +49,20 @@ function TeamRow({
   const [expanded, setExpanded] = useState(false);
   const color = isOwn ? teamColor : (team.color || "#6b7280");
   const purseUsed = team.purse - team.purseRemaining;
+  const playingRetained = team.players.filter(
+    (p) => !p.isNonPlayingMember && p.status === "retained"
+  ).length;
+  const playingBought = team.players.filter(
+    (p) => !p.isNonPlayingMember && p.status === "sold"
+  ).length;
+  const squadSummary = resolveOwnerSquadProgressSummary({
+    playersBought: team.playersBought,
+    retainedPlayingCount: playingRetained,
+    boughtPlayingCount: playingBought,
+    rosterLoaded: true,
+    minimumSquadSize: team.slotsRequired > 0 ? team.playersBought + team.slotsRequired : 0,
+    maximumSquadSize: team.maximumSquadSize,
+  });
 
   return (
     <div
@@ -83,12 +98,15 @@ function TeamRow({
             )}
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            {team.playersBought} bought
-            {team.slotsRequired > 0
-              ? ` · ${team.slotsRequired} more to buy`
-              : team.maximumSquadSize
-                ? ` / ${team.maximumSquadSize} max`
-                : ""}
+            <span className="text-slate-200 font-semibold tabular-nums">
+              {squadSummary.currentSquadCount ?? team.playersBought}
+              {team.maximumSquadSize ? `/${team.maximumSquadSize}` : ""}
+            </span>
+            {" in squad"}
+            {` · ${squadSummary.retainedPlayers} retained · ${squadSummary.auctionPurchasedPlayers} bought`}
+            {team.slotsRequired > 0 ? (
+              <span className="text-amber-300">{` · ${team.slotsRequired} to min`}</span>
+            ) : null}
           </p>
         </div>
 

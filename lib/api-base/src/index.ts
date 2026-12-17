@@ -67,11 +67,13 @@ export {
   resolveOwnerLiveBidFooterPurse,
   resolveOwnerPlayingSquadTotal,
   resolveOwnerSquadRequirement,
+  resolveOwnerSquadProgressSummary,
   ownerSquadMinSubline,
   ownerSquadMaxSubline,
   type PurseSnapshotLike,
   type OwnerLiveBidFooterPurse,
   type OwnerSquadRequirement,
+  type OwnerSquadProgressSummary,
 } from "./purse-protection-expect";
 
 export {

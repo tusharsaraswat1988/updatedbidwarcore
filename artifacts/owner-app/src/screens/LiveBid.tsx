@@ -13,7 +13,7 @@ import { useBidLifecycle } from "@/hooks/use-bid-lifecycle";
 import type { ConnectionStatus } from "@/hooks/use-auction-socket";
 import { hapticBid, hapticSuccess, hapticError, hapticLeading, hapticBooster } from "@/lib/haptics";
 import { formatIndianRupee, formatShortIndianRupee, resolveAuctionUnit } from "@/lib/format";
-import { computeNextBidAmount, resolveRetainedSpend, isTeamEligibleForTrialAuction, resolveOwnerLiveBidFooterPurse, resolveOwnerPlayingSquadTotal, resolveOwnerSquadRequirement, ownerSquadMinSubline, ownerSquadMaxSubline } from "@workspace/api-base";
+import { computeNextBidAmount, resolveRetainedSpend, isTeamEligibleForTrialAuction, resolveOwnerLiveBidFooterPurse, resolveOwnerSquadProgressSummary, ownerSquadMinSubline } from "@workspace/api-base";
 import { useBranding } from "@/hooks/useBranding";
 import { TeamLogo } from "@/components/TeamLogo";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
@@ -731,144 +731,260 @@ function TeamSquadSnapshot({
     };
   }, [allPlayers, teamId]);
 
-  const totalInSquad = resolveOwnerPlayingSquadTotal({
+  const summary = resolveOwnerSquadProgressSummary({
     playersBought: teamPurse?.playersBought,
     retainedPlayingCount: retainedPlayers.length,
     boughtPlayingCount: boughtPlayers.length,
+    snapshotRetainedCount: teamPurse?.retainedCount,
     rosterLoaded: allPlayers != null,
-  });
-  const retainedCount = teamPurse?.retainedCount ?? retainedPlayers.length;
-  const boughtCount = boughtPlayers.length;
-  const squadDue = resolveOwnerSquadRequirement({
     minimumSquadSize: teamPurse != null ? (teamPurse.minimumSquadSize ?? 0) : null,
     maximumSquadSize: teamPurse != null ? (teamPurse.maximumSquadSize ?? 0) : null,
-    totalInSquad,
   });
 
+  const {
+    currentSquadCount,
+    retainedPlayers: retainedCount,
+    auctionPurchasedPlayers: boughtCount,
+    minimumSquadSize,
+    maximumSquadSize,
+    minimumRemaining,
+    maximumSlotsLeft,
+    progress,
+  } = summary;
+
   const expandedPlayers = expanded === "retained" ? retainedPlayers : boughtPlayers;
-  const expandedTitle = expanded === "retained" ? "Retained Players" : "Bought Players";
+  const expandedTitle = expanded === "retained" ? "Retained Players" : "Auction Bought Players";
 
   const toggleCategory = (category: SquadListCategory) => {
     setExpanded((prev) => (prev === category ? null : category));
   };
 
-  const statValueClass = tier === "mobile" ? "text-xl" : tier === "tablet" ? "text-2xl" : "text-2xl";
+  const statValueClass = tier === "mobile" ? "text-lg" : "text-xl";
   const statLabelClass = tier === "mobile" ? "text-[10px]" : "text-[11px]";
-  const cellPad = tier === "mobile" ? "px-1.5 py-3" : "px-3 py-3";
-  const squadCols =
-    2 + (squadDue.minDue != null ? 1 : 0) + (squadDue.maxDue != null ? 1 : 0);
+  const cellPad = tier === "mobile" ? "px-2 py-2.5" : "px-3 py-2.5";
+  const hasMinCard = minimumSquadSize != null && minimumSquadSize > 0;
+  const hasMaxCard = maximumSquadSize != null && maximumSquadSize > 0;
 
   return (
-    <div className="rounded-2xl border border-slate-400/15 bg-[#111A2E]/95 overflow-hidden">
-      {teamPurse?.maximumSquadSize != null && teamPurse.maximumSquadSize > 0 ? (
-        <div className="flex items-center justify-between gap-2 px-3 pt-2.5 text-[10px] text-slate-400">
-          <span className="font-semibold uppercase tracking-wider">Configured squad limit</span>
-          <span className="font-bold tabular-nums text-slate-200">
-            {totalInSquad == null ? "—" : totalInSquad} / {teamPurse.maximumSquadSize} players
-          </span>
+    <div className="space-y-2.5">
+      {/* A. SQUAD PROGRESS */}
+      <div className="rounded-2xl border border-slate-400/15 bg-[#111A2E]/95 overflow-hidden">
+        <div className="px-3 pt-2.5 pb-2 border-b border-slate-400/10 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Squad Progress
+            </span>
+            <span className="text-xs font-bold tabular-nums text-slate-100">
+              Current Squad:{" "}
+              <span className="text-cyan-300">
+                {currentSquadCount == null ? "—" : currentSquadCount}
+              </span>
+              {hasMaxCard ? (
+                <span className="text-slate-400"> / {maximumSquadSize}</span>
+              ) : null}
+            </span>
+          </div>
+
+          {hasMaxCard && (
+            <div className="w-full h-1.5 rounded-full bg-[#0B1220] overflow-hidden border border-slate-400/10">
+              <div
+                className="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-cyan-400 to-emerald-400"
+                style={{ width: `${progress}%` }}
+                role="progressbar"
+                aria-valuenow={currentSquadCount ?? 0}
+                aria-valuemin={0}
+                aria-valuemax={maximumSquadSize ?? 0}
+                aria-label="Current squad progress against maximum squad size"
+              />
+            </div>
+          )}
         </div>
-      ) : null}
-      <div
-        className="grid divide-x divide-slate-400/15"
-        style={{ gridTemplateColumns: `repeat(${squadCols}, minmax(0, 1fr))` }}
-      >
-        {squadDue.minDue != null ? (
-          <div className={`${cellPad} text-center min-w-0`}>
-            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-amber-400`}>
-              {squadDue.minDue}
-            </p>
-            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-              Minimum remaining
-            </p>
-            <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMinSubline(squadDue.minDue)}</p>
-          </div>
-        ) : null}
 
-        {squadDue.maxDue != null ? (
-          <div className={`${cellPad} text-center min-w-0`}>
-            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-amber-400`}>
-              {squadDue.maxDue}
-            </p>
-            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-              Maximum slots left
-            </p>
-            <p className="text-[10px] text-slate-500 mt-0.5">{ownerSquadMaxSubline(squadDue.maxDue)}</p>
-          </div>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => toggleCategory("retained")}
-          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
-            expanded === "retained" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
+        <div
+          className={`grid divide-x divide-slate-400/15 ${
+            minimumRemaining != null ? "grid-cols-3" : "grid-cols-2"
           }`}
         >
-          <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
-            {retainedCount}
-          </p>
-          <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-            Retained
-          </p>
-          <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
-        </button>
+          <button
+            type="button"
+            onClick={() => toggleCategory("retained")}
+            className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
+              expanded === "retained" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
+            }`}
+          >
+            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
+              {retainedCount}
+            </p>
+            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
+              Retained
+            </p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => toggleCategory("bought")}
-          className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
-            expanded === "bought" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
-          }`}
-        >
-          <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
-            {boughtCount}
-          </p>
-          <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
-            Bought
-          </p>
-          <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
-        </button>
+          <button
+            type="button"
+            onClick={() => toggleCategory("bought")}
+            className={`${cellPad} text-center min-w-0 transition-colors active:scale-[0.98] cursor-pointer ${
+              expanded === "bought" ? "bg-[#17233B]" : "hover:bg-[#17233B]/60"
+            }`}
+          >
+            <p className={`font-display font-bold leading-none tabular-nums ${statValueClass} text-cyan-300`}>
+              {boughtCount}
+            </p>
+            <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
+              Auction Bought
+            </p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Tap to view</p>
+          </button>
+
+          {minimumRemaining != null ? (
+            <div className={`${cellPad} text-center min-w-0`}>
+              <p
+                className={`font-display font-bold leading-none tabular-nums ${statValueClass} ${
+                  minimumRemaining > 0 ? "text-amber-400" : "text-emerald-400"
+                }`}
+              >
+                {minimumRemaining}
+              </p>
+              <p className={`font-bold uppercase tracking-wider text-slate-400 mt-1.5 ${statLabelClass}`}>
+                Remaining to Min
+              </p>
+              <p className="text-[10px] text-slate-500 mt-0.5">
+                {ownerSquadMinSubline(minimumRemaining)}
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <AnimatePresence initial={false}>
+          {expanded && (
+            <motion.div
+              key={expanded}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden border-t border-[#4a4478]"
+            >
+              <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141416]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#a8a0c4]">{expandedTitle}</p>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(null)}
+                  className="p-1 rounded-lg text-[#a8a0c4] hover:text-white hover:bg-[#4a4478] transition-colors"
+                  aria-label="Close player list"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {expandedPlayers.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-[#6b6490]">No players yet</p>
+              ) : (
+                <ul className={`overflow-y-auto overscroll-contain divide-y divide-[#4a4478] [-webkit-overflow-scrolling:touch] ${
+                  tier === "mobile" ? "max-h-36" : tier === "tablet" ? "max-h-44" : "max-h-52"
+                }`}>
+                  {expandedPlayers.map((player) => (
+                    <li key={player.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="text-sm font-semibold text-white uppercase truncate">{player.name}</span>
+                      <span className="text-sm font-bold shrink-0" style={{ color: teamColor }}>
+                        {formatIndianRupee(player.amount, unit)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div
-            key={expanded}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-[#4a4478]"
-          >
-            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141416]">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#a8a0c4]">{expandedTitle}</p>
-              <button
-                type="button"
-                onClick={() => setExpanded(null)}
-                className="p-1 rounded-lg text-[#a8a0c4] hover:text-white hover:bg-[#4a4478] transition-colors"
-                aria-label="Close player list"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {expandedPlayers.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-[#6b6490]">No players yet</p>
-            ) : (
-              <ul className={`overflow-y-auto overscroll-contain divide-y divide-[#4a4478] [-webkit-overflow-scrolling:touch] ${
-                tier === "mobile" ? "max-h-36" : tier === "tablet" ? "max-h-44" : "max-h-52"
-              }`}>
-                {expandedPlayers.map((player) => (
-                  <li key={player.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                    <span className="text-sm font-semibold text-white uppercase truncate">{player.name}</span>
-                    <span className="text-sm font-bold shrink-0" style={{ color: teamColor }}>
-                      {formatIndianRupee(player.amount, unit)}
+      {/* B. SQUAD LIMITS */}
+      {(hasMinCard || hasMaxCard) && (
+        <div className="rounded-2xl border border-slate-400/15 bg-[#111A2E]/95 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Squad Limits
+            </span>
+            <span className="text-[10px] text-slate-500">
+              Requirement vs. Capacity
+            </span>
+          </div>
+
+          <div className={`grid gap-2 ${hasMinCard && hasMaxCard ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
+            {hasMinCard && minimumSquadSize != null && (
+              <div className="rounded-xl bg-[#0B1220]/80 border border-amber-400/20 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    Minimum Squad
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-400">Required floor</span>
+                </div>
+                <div className="space-y-0.5 text-[11px]">
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Configured minimum</span>
+                    <span className="font-bold tabular-nums text-slate-100">{minimumSquadSize} players</span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Current roster</span>
+                    <span className="font-bold tabular-nums text-cyan-300">
+                      {currentSquadCount == null ? "—" : `${currentSquadCount} players`}
                     </span>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Remaining to fulfill</span>
+                    <span className={`font-bold tabular-nums ${minimumRemaining === 0 ? "text-emerald-400" : "text-amber-400"}`}>
+                      {minimumRemaining == null ? "—" : `${minimumRemaining} players`}
+                    </span>
+                  </div>
+                </div>
+                {currentSquadCount != null && minimumRemaining != null && (
+                  <p className="text-[10px] text-slate-400 pt-1 border-t border-slate-400/10 leading-snug">
+                    {currentSquadCount <= minimumSquadSize
+                      ? `${retainedCount} retained + ${boughtCount} auction bought + ${minimumRemaining} remaining = ${minimumSquadSize}.`
+                      : `Minimum of ${minimumSquadSize} fulfilled (${retainedCount} retained + ${boughtCount} auction bought).`}
+                  </p>
+                )}
+              </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+            {hasMaxCard && maximumSquadSize != null && (
+              <div className="rounded-xl bg-[#0B1220]/80 border border-cyan-400/20 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    Maximum Squad
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-400">Roster ceiling</span>
+                </div>
+                <div className="space-y-0.5 text-[11px]">
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Configured maximum</span>
+                    <span className="font-bold tabular-nums text-slate-100">{maximumSquadSize} players</span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Current roster</span>
+                    <span className="font-bold tabular-nums text-cyan-300">
+                      {currentSquadCount == null ? "—" : `${currentSquadCount} players`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Available slots</span>
+                    <span className={`font-bold tabular-nums ${maximumSlotsLeft === 0 ? "text-amber-400" : "text-cyan-300"}`}>
+                      {maximumSlotsLeft == null ? "—" : `${maximumSlotsLeft} players`}
+                    </span>
+                  </div>
+                </div>
+                {currentSquadCount != null && maximumSlotsLeft != null && (
+                  <p className="text-[10px] text-slate-400 pt-1 border-t border-slate-400/10 leading-snug">
+                    {currentSquadCount <= maximumSquadSize
+                      ? `${retainedCount} retained + ${boughtCount} auction bought + ${maximumSlotsLeft} available = ${maximumSquadSize}.`
+                      : `Maximum of ${maximumSquadSize} reached (${retainedCount} retained + ${boughtCount} auction bought).`}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
