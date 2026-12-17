@@ -15,6 +15,8 @@ export type SetPresentationContextBody = {
   prize?: PrizePlate | null;
   /** Null or "ticker" restores the bottom ticker. Omit to leave current mode alone. */
   sponsorMode?: SponsorPresentationMode | null;
+  /** When true, fires the isolated 8s Ribbon BIDWAR Branding stinger without changing sponsorMode. */
+  triggerRibbonBrand?: boolean;
 };
 
 export async function setPresentationContext(

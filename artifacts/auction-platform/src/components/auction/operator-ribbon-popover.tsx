@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { AuctionState } from "@workspace/api-client-react";
 import { ChevronDown, ExternalLink, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,13 +28,22 @@ export function OperatorRibbonPopover({
 }: OperatorRibbonPopoverProps) {
   const { toast } = useToast();
   const setPresentationMut = useSetPresentationContext();
+  const [bidwarActive, setBidwarActive] = useState(false);
+  const bidwarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (bidwarTimerRef.current != null) {
+        clearTimeout(bidwarTimerRef.current);
+      }
+    };
+  }, []);
 
   const isCustomActive =
     sponsorMode === "showcase" ||
     sponsorMode === "parade" ||
     sponsorMode === "team" ||
-    sponsorMode === "tournament" ||
-    sponsorMode === "bidwar";
+    sponsorMode === "tournament";
 
   const triggerLabel =
     sponsorMode === "showcase"
@@ -44,9 +54,37 @@ export function OperatorRibbonPopover({
           ? "Ribbon: Team"
           : sponsorMode === "tournament"
             ? "Ribbon: Tournament"
-            : sponsorMode === "bidwar"
-              ? "Ribbon: BidWar (8s)"
+            : bidwarActive
+              ? "Ribbon: BIDWAR (8s)"
               : "Ribbon: Auto";
+
+  async function triggerBidwarStinger() {
+    try {
+      const res = await setPresentationMut.mutateAsync({
+        tournamentId,
+        data: {
+          expectedRevision: revision,
+          triggerRibbonBrand: true,
+        },
+      });
+      onApplied(res);
+      setBidwarActive(true);
+      if (bidwarTimerRef.current != null) {
+        clearTimeout(bidwarTimerRef.current);
+      }
+      bidwarTimerRef.current = setTimeout(() => {
+        setBidwarActive(false);
+        bidwarTimerRef.current = null;
+      }, 8000);
+      toast({ title: "Ribbon: BIDWAR Branding (8s) active" });
+    } catch (err) {
+      toast({
+        title: "Failed to trigger BIDWAR Branding",
+        description: err instanceof Error ? err.message : "Try again.",
+        variant: "destructive",
+      });
+    }
+  }
 
   async function applyMode(mode: SponsorPresentationMode | null, successTitle: string) {
     try {
@@ -189,19 +227,19 @@ export function OperatorRibbonPopover({
         <Button
           type="button"
           size="sm"
-          variant={sponsorMode === "bidwar" ? "default" : "outline"}
+          variant={bidwarActive ? "default" : "outline"}
           className={`w-full h-8 text-xs font-bold gap-1.5 ${
-            sponsorMode === "bidwar"
-              ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
-              : "border-amber-400/45 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
+            bidwarActive
+              ? "bg-sky-400 text-slate-950 hover:bg-sky-300"
+              : "border-sky-400/45 bg-sky-400/10 text-sky-200 hover:bg-sky-400/20"
           }`}
           disabled={disabled || setPresentationMut.isPending}
           onClick={() => {
-            void applyMode("bidwar", "Ribbon: BidWar Branding (8s) live");
+            void triggerBidwarStinger();
           }}
         >
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          BidWar Branding (8s Flash)
+          BIDWAR Branding (8s Flash)
         </Button>
 
         <div className="flex items-center justify-between pt-1 border-t border-white/10">

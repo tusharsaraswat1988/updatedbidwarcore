@@ -11,7 +11,7 @@ export type BroadcastCurrentContext =
   | "SUMMARY";
 
 /** Explicit OBS V2 / Ribbon presentation mode. Normal/default state is "ticker". */
-export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament" | "bidwar";
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament";
 
 /** Two-line prize plate. Present only while it is on the auction lower third. */
 export type PrizePlate = {
@@ -27,6 +27,8 @@ export type PresentationContext = {
   prize?: PrizePlate | null;
   /** Active sponsor presentation mode when activated by operator ("showcase" | "parade"). */
   sponsorMode?: SponsorPresentationMode | null;
+  /** Isolated monotonic sequence for transient 8s Ribbon BIDWAR Branding stinger. */
+  ribbonBrandSeq?: number;
 };
 
 export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
@@ -34,8 +36,7 @@ export function readSponsorPresentationMode(value: unknown): SponsorPresentation
     value === "showcase" ||
     value === "parade" ||
     value === "team" ||
-    value === "tournament" ||
-    value === "bidwar"
+    value === "tournament"
   ) {
     return value;
   }
@@ -76,6 +77,10 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
   const revision = readRevision(value.revision);
   const prize = readPrizePlate(value.prize);
   const sponsorMode = readSponsorPresentationMode(value.sponsorMode);
+  const ribbonBrandSeq =
+    typeof value.ribbonBrandSeq === "number" && Number.isInteger(value.ribbonBrandSeq) && value.ribbonBrandSeq > 0
+      ? value.ribbonBrandSeq
+      : undefined;
   if (typeof value.context === "string" && PRESENTATION_KINDS.has(value.context as PresentationContextKind)) {
     return {
       context: value.context as PresentationContextKind,
@@ -83,6 +88,7 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
       revision,
       ...(prize ? { prize } : {}),
       ...(sponsorMode ? { sponsorMode } : {}),
+      ...(ribbonBrandSeq ? { ribbonBrandSeq } : {}),
     };
   }
 
@@ -96,6 +102,7 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
     selectedTeamId: typeof value.selectedTeamId === "number" ? value.selectedTeamId : null,
     revision,
     ...(sponsorMode ? { sponsorMode } : {}),
+    ...(ribbonBrandSeq ? { ribbonBrandSeq } : {}),
   };
 }
 

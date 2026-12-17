@@ -3,6 +3,7 @@ import {
   computeCricketPoolIntelligence,
   computeDraftPoolScarcity,
   playerMatchesCricketCapabilityOrRole,
+  isAuctionEligiblePlayer,
   type PlayerLike,
 } from "../war-room-engine";
 
@@ -81,5 +82,20 @@ describe("Cricket Auction Intelligence & Strategy Desk", () => {
     expect(playerMatchesCricketCapabilityOrRole(batKeeper, "Wicketkeeper", "cricket")).toBe(true);
     expect(playerMatchesCricketCapabilityOrRole(bowlKeeper, "Wicketkeeper", "cricket")).toBe(true);
     expect(playerMatchesCricketCapabilityOrRole(pureBat, "Wicketkeeper", "cricket")).toBe(false);
+  });
+
+  it("excludes sold, retained, withdrawn, and non-playing players from auction-eligible shortlist pool", () => {
+    const players: PlayerLike[] = [
+      { id: 1, name: "Avail", status: "available" },
+      { id: 2, name: "Unsold", status: "unsold" },
+      { id: 3, name: "DefaultStatus", status: null },
+      { id: 4, name: "Retained", status: "retained" },
+      { id: 5, name: "Sold", status: "sold" },
+      { id: 6, name: "Withdrawn", status: "withdrawn" },
+      { id: 7, name: "NonPlaying", status: "available", isNonPlayingMember: true },
+    ];
+
+    const eligible = players.filter(isAuctionEligiblePlayer);
+    expect(eligible.map((p) => p.name)).toEqual(["Avail", "Unsold", "DefaultStatus"]);
   });
 });

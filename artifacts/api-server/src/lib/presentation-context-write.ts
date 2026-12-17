@@ -48,6 +48,8 @@ export type PresentationWriteInput = {
    * Null or "ticker" restores the normal ticker.
    */
   sponsorMode?: PresentationContextState["sponsorMode"];
+  /** When true, increments the isolated transient Ribbon BIDWAR Branding trigger sequence without altering sponsorMode. */
+  triggerRibbonBrand?: boolean;
 };
 
 export type PresentationWriteFailure = "stale_presentation" | "presentation_revision_required";
@@ -105,6 +107,9 @@ export async function commitPresentationContext(
     revision: expectedRevision + 1,
     prize: input.prize !== undefined ? input.prize : (current.prize ?? null),
     sponsorMode: input.sponsorMode !== undefined ? input.sponsorMode : (current.sponsorMode ?? null),
+    ribbonBrandSeq: input.triggerRibbonBrand
+      ? (current.ribbonBrandSeq ?? 0) + 1
+      : current.ribbonBrandSeq,
   });
   const updated = await database
     .update(auctionSessionsTable)

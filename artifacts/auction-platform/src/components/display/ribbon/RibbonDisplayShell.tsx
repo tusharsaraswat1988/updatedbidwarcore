@@ -26,9 +26,9 @@ import {
 import { getRibbonTheme } from "./themes";
 import { useRibbonController } from "./use-ribbon-controller";
 import { RibbonStage } from "./RibbonStage";
-import type { BidwarBrandingPhase } from "./states/BidwarBrandingState";
+import { BIDWAR_STINGER_TIMING, type BidwarBrandingPhase } from "./states/BidwarBrandingState";
 
-const BIDWAR_BRANDING_DURATION_MS = 8000;
+const BIDWAR_BRANDING_DURATION_MS = BIDWAR_STINGER_TIMING.totalDurationMs;
 
 function parsePositiveInt(raw: string | null): number | null {
   if (!raw) return null;
@@ -260,31 +260,16 @@ export function RibbonDisplayShell({
   const eventVersion = typeof rawEventVersion === "number" ? rawEventVersion : 0;
 
   const presentationCtx = (
-    auctionState as { presentationContext?: { sponsorMode?: unknown; revision?: unknown } } | undefined
+    auctionState as
+      | { presentationContext?: { sponsorMode?: unknown; revision?: unknown; ribbonBrandSeq?: unknown } }
+      | undefined
   )?.presentationContext;
   const rawSponsorMode = presentationCtx?.sponsorMode;
-  const presentationRevision = typeof presentationCtx?.revision === "number" ? presentationCtx.revision : 0;
+  const ribbonBrandSeq =
+    typeof presentationCtx?.ribbonBrandSeq === "number" && Number.isInteger(presentationCtx.ribbonBrandSeq)
+      ? presentationCtx.ribbonBrandSeq
+      : 0;
   const operatorSponsorMode = readSponsorPresentationMode(rawSponsorMode);
-
-  // 8-second BidWar Branding stinger triggered by operator panel (auto-returns to Auto rotation after 8s)
-  const [bidwarStingerKey, setBidwarStingerKey] = useState<string | null>(null);
-  const lastBidwarTriggerRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (operatorSponsorMode !== "bidwar") {
-      setBidwarStingerKey(null);
-      return;
-    }
-    const triggerKey = `bidwar:${presentationRevision}`;
-    if (lastBidwarTriggerRef.current === triggerKey) return;
-    lastBidwarTriggerRef.current = triggerKey;
-    setBidwarStingerKey(triggerKey);
-
-    const timer = window.setTimeout(() => {
-      setBidwarStingerKey((current) => (current === triggerKey ? null : current));
-    }, BIDWAR_BRANDING_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [operatorSponsorMode, presentationRevision]);
   const forcedMode =
     operatorSponsorMode === "team"
       ? ("team" as const)
@@ -295,6 +280,46 @@ export function RibbonDisplayShell({
           : operatorSponsorMode === "tournament"
             ? ("tournament" as const)
             : null;
+
+  // 8-second BidWar Branding stinger triggered by isolated ribbonBrandSeq:
+  // - Captures baseline on initial load / reconnect so refresh never replays stale stingers
+  // - Restarts cleanly from Beat 1 when re-triggered (newer seq clears previous timer)
+  // - Automatically clears after 8s and returns to previous/normal ribbon mode
+  const [bidwarStingerKey, setBidwarStingerKey] = useState<string | null>(null);
+  const ribbonBrandBaselineCapturedRef = useRef(false);
+  const lastSeenRibbonBrandSeqRef = useRef(0);
+  const bidwarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastForcedModeRef = useRef(forcedMode);
+
+  const clearBidwarTimer = () => {
+    if (bidwarTimerRef.current != null) {
+      clearTimeout(bidwarTimerRef.current);
+      bidwarTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (view.loading) return;
+    if (!ribbonBrandBaselineCapturedRef.current) {
+      ribbonBrandBaselineCapturedRef.current = true;
+      lastSeenRibbonBrandSeqRef.current = ribbonBrandSeq;
+      return;
+    }
+    if (ribbonBrandSeq > lastSeenRibbonBrandSeqRef.current) {
+      lastSeenRibbonBrandSeqRef.current = ribbonBrandSeq;
+      clearBidwarTimer();
+      const triggerKey = `bidwar:${ribbonBrandSeq}`;
+      setBidwarStingerKey(triggerKey);
+      bidwarTimerRef.current = setTimeout(() => {
+        setBidwarStingerKey((current) => (current === triggerKey ? null : current));
+        bidwarTimerRef.current = null;
+      }, BIDWAR_BRANDING_DURATION_MS);
+    }
+  }, [view.loading, ribbonBrandSeq]);
+
+  useEffect(() => {
+    return () => clearBidwarTimer();
+  }, []);
 
   const previewEvent = useMemo(
     () =>
@@ -317,6 +342,17 @@ export function RibbonDisplayShell({
     forcedMode,
   });
 
+  // Authoritative player events (SOLD/UNSOLD/DEFERRED/INTRO) or newer operator mode changes
+  // immediately cancel any active BIDWAR stinger so it never resumes mid-beat afterward.
+  useEffect(() => {
+    const modeChanged = lastForcedModeRef.current !== forcedMode;
+    lastForcedModeRef.current = forcedMode;
+    if ((snapshot.isEventActive || modeChanged) && bidwarStingerKey) {
+      clearBidwarTimer();
+      setBidwarStingerKey(null);
+    }
+  }, [snapshot.isEventActive, forcedMode, bidwarStingerKey]);
+
   // Allow forcing TEAM_SPONSOR_SHOWCASE preview for QA/browser verification
   const previewStateParam = useMemo(
     () => new URLSearchParams(search).get("previewState"),
@@ -338,7 +374,8 @@ export function RibbonDisplayShell({
 
   const previewBidwarPhase = useMemo<BidwarBrandingPhase | null>(() => {
     const raw = new URLSearchParams(search).get("bidwarPhase");
-    if (raw === "logo" || raw === "flash") return raw;
+    if (raw === "logo" || raw === "tagline" || raw === "impact" || raw === "lockup") return raw;
+    if (raw === "flash") return "impact";
     return null;
   }, [search]);
 

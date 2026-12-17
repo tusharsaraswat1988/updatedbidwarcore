@@ -45,7 +45,7 @@ export type PrizePlate = {
 };
 
 /** Explicit OBS V2 / Ribbon presentation mode. Default/idle is "ticker". */
-export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament" | "bidwar";
+export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament";
 
 export type PresentationContextState = {
   context: "auction" | "top5" | "team";
@@ -56,6 +56,8 @@ export type PresentationContextState = {
   prize?: PrizePlate | null;
   /** Present only when operator activates showcase/parade. Omitted when "ticker" so older snapshots stay unchanged. */
   sponsorMode?: SponsorPresentationMode | null;
+  /** Isolated monotonic sequence for transient 8s Ribbon BIDWAR Branding stinger (never affects OBS/Main/Side LED). */
+  ribbonBrandSeq?: number;
 };
 
 export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
@@ -63,8 +65,7 @@ export function readSponsorPresentationMode(value: unknown): SponsorPresentation
     value === "showcase" ||
     value === "parade" ||
     value === "team" ||
-    value === "tournament" ||
-    value === "bidwar"
+    value === "tournament"
   ) {
     return value;
   }
@@ -89,7 +90,10 @@ export function presentationRecord(state: PresentationContextState): Presentatio
   };
   const withPrize = state.prize ? { ...base, prize: state.prize } : base;
   const activeSponsorMode = readSponsorPresentationMode(state.sponsorMode);
-  return activeSponsorMode ? { ...withPrize, sponsorMode: activeSponsorMode } : withPrize;
+  const withSponsorMode = activeSponsorMode ? { ...withPrize, sponsorMode: activeSponsorMode } : withPrize;
+  return typeof state.ribbonBrandSeq === "number" && Number.isInteger(state.ribbonBrandSeq) && state.ribbonBrandSeq > 0
+    ? { ...withSponsorMode, ribbonBrandSeq: state.ribbonBrandSeq }
+    : withSponsorMode;
 }
 
 export const DEFAULT_PRESENTATION_CONTEXT_STATE: PresentationContextState = {
@@ -120,6 +124,10 @@ export function parsePersistedPresentationContext(raw: unknown): PresentationCon
   const revision = readPresentationRevision(parsed.revision);
   const prize = readPrizePlate(parsed.prize);
   const sponsorMode = readSponsorPresentationMode(parsed.sponsorMode);
+  const ribbonBrandSeq =
+    typeof parsed.ribbonBrandSeq === "number" && Number.isInteger(parsed.ribbonBrandSeq) && parsed.ribbonBrandSeq > 0
+      ? parsed.ribbonBrandSeq
+      : undefined;
   if (typeof parsed.context === "string") {
     return presentationRecord({
       context: parsed.context === "top5" || parsed.context === "team" ? parsed.context : "auction",
@@ -127,6 +135,7 @@ export function parsePersistedPresentationContext(raw: unknown): PresentationCon
       revision,
       prize,
       sponsorMode,
+      ribbonBrandSeq,
     });
   }
   const screen = typeof parsed.screen === "string" ? parsed.screen : undefined;
@@ -136,6 +145,7 @@ export function parsePersistedPresentationContext(raw: unknown): PresentationCon
     revision,
     prize,
     sponsorMode,
+    ribbonBrandSeq,
   });
 }
 
@@ -154,6 +164,7 @@ export function presentationContextAfterLedOverlay(
       revision: current.revision + 1,
       prize: current.prize ?? null,
       sponsorMode: current.sponsorMode ?? null,
+      ribbonBrandSeq: current.ribbonBrandSeq,
     });
   }
   return current;

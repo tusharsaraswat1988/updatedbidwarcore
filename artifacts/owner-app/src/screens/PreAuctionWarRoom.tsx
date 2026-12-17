@@ -45,6 +45,7 @@ import {
   computeBudgetSimulation,
   computeCricketPoolIntelligence,
   playerMatchesCricketCapabilityOrRole,
+  isAuctionEligiblePlayer,
 } from "@/lib/war-room-engine";
 
 interface TeamProps {
@@ -289,11 +290,9 @@ export function PreAuctionWarRoom({
     valueBench: purseValueBench,
   } = useMemo(() => calculatePurseDistribution40_40_20(totalPurse), [totalPurse]);
 
-  // Available players pool in tournament
+  // Available players pool in tournament (excludes sold, retained, withdrawn, and non-playing members)
   const availablePlayers = useMemo(() => {
-    return (allPlayers ?? []).filter(
-      (p) => p.status === "available" || !p.status || p.status === "unsold"
-    );
+    return (allPlayers ?? []).filter(isAuctionEligiblePlayer);
   }, [allPlayers]);
 
   // My current acquired players
@@ -346,16 +345,13 @@ export function PreAuctionWarRoom({
     return computeCricketPoolIntelligence(availablePlayers);
   }, [availablePlayers, sportName]);
 
-  // Target shortlist
-  const targetedPlayers = useMemo(() => {
-    return (allPlayers ?? []).filter((p) => targetIds.includes(p.id));
-  }, [allPlayers, targetIds]);
-
+  // Target shortlist (only auction-eligible players count toward active shortlist & budget simulation)
   const targetedAvailable = useMemo(() => {
-    return targetedPlayers.filter(
-      (p) => p.status === "available" || !p.status || p.status === "unsold"
-    );
-  }, [targetedPlayers]);
+    const idSet = new Set(targetIds);
+    return availablePlayers.filter((p) => idSet.has(p.id));
+  }, [availablePlayers, targetIds]);
+
+  const activeTargetCount = allPlayers ? targetedAvailable.length : targetIds.length;
 
   // Live Budget Simulation result
   const simulation = useMemo(() => {
@@ -405,9 +401,9 @@ export function PreAuctionWarRoom({
     return { tierHigh, tierMid, tierBase };
   }, [availablePlayers, minBasePrice]);
 
-  // Filtered players list for target management tab
+  // Filtered players list for target management tab (strictly auction-eligible pool)
   const filteredPlayers = useMemo(() => {
-    return (allPlayers ?? []).filter((p) => {
+    return availablePlayers.filter((p) => {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesName = (p.name || "").toLowerCase().includes(q);
@@ -433,7 +429,7 @@ export function PreAuctionWarRoom({
 
       return true;
     });
-  }, [allPlayers, searchQuery, roleFilter, targetIds, sportName]);
+  }, [availablePlayers, searchQuery, roleFilter, targetIds, sportName]);
 
   const toggleExpandHistory = (id: number) => {
     setExpandedHistoryPlayerId((prev) => (prev === id ? null : id));
@@ -533,7 +529,7 @@ export function PreAuctionWarRoom({
               }`}
             >
               <Bookmark className="w-4 h-4 shrink-0" />
-              <span className="truncate">Shortlist ({targetIds.length})</span>
+              <span className="truncate">Shortlist ({activeTargetCount})</span>
             </button>
 
             <button
@@ -956,7 +952,7 @@ export function PreAuctionWarRoom({
 
               <div className="grid grid-cols-4 divide-x divide-slate-400/15 bg-[#17233B] rounded-xl border border-slate-400/10 py-2">
                 <div className="text-center px-1.5">
-                  <p className="font-mono font-bold text-sm sm:text-base text-amber-300">{targetIds.length}</p>
+                  <p className="font-mono font-bold text-sm sm:text-base text-amber-300">{activeTargetCount}</p>
                   <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Targets</p>
                 </div>
                 <div className="text-center px-1.5">
@@ -1011,7 +1007,7 @@ export function PreAuctionWarRoom({
               <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {[
                   { id: "all", label: "All Players" },
-                  { id: "targets", label: `Shortlisted (${targetIds.length})` },
+                  { id: "targets", label: `Shortlisted (${activeTargetCount})` },
                   { id: "batter", label: "Batters" },
                   { id: "keeper", label: "Keepers" },
                   { id: "bowler", label: "Bowlers" },
