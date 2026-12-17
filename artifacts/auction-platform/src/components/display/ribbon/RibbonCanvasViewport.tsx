@@ -165,11 +165,13 @@ export function RibbonCanvasViewport({
   let heightCss: string;
   let transformCss: string | undefined;
 
+  const stretchYMultiplier = hardware.stretchY ?? 1;
+
   if (mappingMode === "stretch" && viewport) {
     const logicalW = hasExplicitPixels ? hardware.pixelWidth! : viewport.width;
     const logicalH = hasExplicitPixels ? hardware.pixelHeight! : viewport.width / effectiveRatio;
     const scaleX = viewport.width / logicalW;
-    const scaleY = viewport.height / logicalH;
+    const scaleY = (viewport.height / logicalH) * stretchYMultiplier;
     widthCss = `${logicalW}px`;
     heightCss = `${logicalH}px`;
     transformCss = `scale(${scaleX}, ${scaleY})`;
@@ -180,6 +182,9 @@ export function RibbonCanvasViewport({
     heightCss = hasExplicitPixels
       ? `${hardware.pixelHeight}px`
       : `min(100vh, calc(100vw / ${effectiveRatio}))`;
+    if (stretchYMultiplier !== 1) {
+      transformCss = `scale(1, ${stretchYMultiplier})`;
+    }
   } else {
     widthCss = hasExplicitPixels
       ? `min(100vw, ${hardware.pixelWidth}px, calc(100vh * ${effectiveRatio}), calc(${hardware.pixelHeight}px * ${effectiveRatio}))`
@@ -187,6 +192,9 @@ export function RibbonCanvasViewport({
     heightCss = hasExplicitPixels
       ? `min(100vh, ${hardware.pixelHeight}px, calc(100vw / ${effectiveRatio}), calc(${hardware.pixelWidth}px / ${effectiveRatio}))`
       : `min(100vh, calc(100vw / ${effectiveRatio}))`;
+    if (stretchYMultiplier !== 1) {
+      transformCss = `scale(1, ${stretchYMultiplier})`;
+    }
   }
 
   const canvasStyle: CSSProperties = {
@@ -195,12 +203,12 @@ export function RibbonCanvasViewport({
     containerType: "size",
     containerName: "ribbon",
     boxSizing: "border-box",
+    ...(transformCss ? { transform: transformCss } : {}),
     ...(mappingMode === "stretch"
       ? {
           position: "fixed",
           top: 0,
           left: 0,
-          transform: transformCss,
           transformOrigin: "top left",
         }
       : mappingMode === "top-left"
@@ -208,6 +216,7 @@ export function RibbonCanvasViewport({
             position: "fixed",
             top: `${hardware.offsetY ?? 0}px`,
             left: `${hardware.offsetX ?? 0}px`,
+            transformOrigin: "top left",
           }
         : {}),
   };

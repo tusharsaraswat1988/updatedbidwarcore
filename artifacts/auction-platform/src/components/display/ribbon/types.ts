@@ -47,6 +47,8 @@ export interface RibbonHardwareConfig {
   /** Optional X/Y pixel offset when mappingMode is "top-left". */
   offsetX: number;
   offsetY: number;
+  /** Optional vertical fine-tune multiplier (default 1.0) for venue processor calibration. */
+  stretchY?: number;
   /** Horizontal safe margin as a percentage of ribbon width. */
   safePaddingXPercent: number;
   /** Vertical safe margin as a percentage of ribbon height. */

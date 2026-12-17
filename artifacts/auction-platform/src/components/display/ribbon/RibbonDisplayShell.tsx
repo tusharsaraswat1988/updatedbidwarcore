@@ -27,6 +27,7 @@ import {
 import { getRibbonTheme } from "./themes";
 import { useRibbonController } from "./use-ribbon-controller";
 import { RibbonStage } from "./RibbonStage";
+import { RibbonHardwareControls } from "./RibbonHardwareControls";
 import { BIDWAR_STINGER_TIMING, type BidwarBrandingPhase } from "./states/BidwarBrandingState";
 
 const BIDWAR_BRANDING_DURATION_MS = BIDWAR_STINGER_TIMING.totalDurationMs;
@@ -252,15 +253,12 @@ export function RibbonDisplayShell({
   const parsedHardware = useMemo(() => parseHardwareFromSearch(search), [search]);
   const timing = useMemo(() => parseTimingFromSearch(search), [search]);
 
-  const [mappingOverride, setMappingOverride] = useState<RibbonMappingMode | null>(null);
+  const [hardwareOverride, setHardwareOverride] = useState<Partial<RibbonHardwareConfig>>({});
   const [calibrateOverride, setCalibrateOverride] = useState<boolean | null>(null);
 
   const hardware = useMemo<RibbonHardwareConfig>(
-    () =>
-      mappingOverride
-        ? { ...parsedHardware, mappingMode: mappingOverride }
-        : parsedHardware,
-    [parsedHardware, mappingOverride],
+    () => ({ ...parsedHardware, ...hardwareOverride }),
+    [parsedHardware, hardwareOverride],
   );
 
   const teams = useMemo(
@@ -479,13 +477,14 @@ export function RibbonDisplayShell({
         : urlCalibrationPattern;
 
   const isCalibrating = Boolean(calibrationPattern);
-  const isStretch = hardware.mappingMode === "stretch";
 
-  const updateUrlParam = (key: string, value: string | null) => {
+  const updateUrlParams = (updates: Record<string, string | null>) => {
     if (typeof window === "undefined") return;
     const next = new URLSearchParams(window.location.search);
-    if (value == null) next.delete(key);
-    else next.set(key, value);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v == null) next.delete(k);
+      else next.set(k, v);
+    }
     const qs = next.toString();
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
     window.history.replaceState(null, "", nextUrl);
@@ -494,23 +493,44 @@ export function RibbonDisplayShell({
   const toggleCalibrate = () => {
     const next = !isCalibrating;
     setCalibrateOverride(next);
-    updateUrlParam("calibrate", next ? "1" : null);
-    if (!next) updateUrlParam("testPattern", null);
+    updateUrlParams({
+      calibrate: next ? "1" : null,
+      ...(next ? {} : { testPattern: null }),
+    });
   };
 
-  const toggleStretch = () => {
-    const nextMode: RibbonMappingMode = isStretch ? "contain" : "stretch";
-    setMappingOverride(nextMode);
-    updateUrlParam("mapping", nextMode === "stretch" ? "stretch" : null);
-  };
-
-  const toggleFullscreen = () => {
-    if (typeof document === "undefined") return;
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen?.();
-    } else {
-      void document.exitFullscreen?.();
+  const handleChangeHardware = (patch: Partial<RibbonHardwareConfig>) => {
+    setHardwareOverride((prev) => ({ ...prev, ...patch }));
+    const urlUpdates: Record<string, string | null> = {};
+    if (patch.mappingMode !== undefined) {
+      urlUpdates.mapping = patch.mappingMode === "contain" ? null : patch.mappingMode;
     }
+    if (patch.aspectRatio !== undefined) {
+      urlUpdates.ratio = String(patch.aspectRatio);
+    }
+    if (patch.pixelWidth !== undefined) {
+      urlUpdates.w = patch.pixelWidth ? String(patch.pixelWidth) : null;
+    }
+    if (patch.pixelHeight !== undefined) {
+      urlUpdates.h = patch.pixelHeight ? String(patch.pixelHeight) : null;
+    }
+    if (Object.keys(urlUpdates).length > 0) {
+      updateUrlParams(urlUpdates);
+    }
+  };
+
+  const handleResetHardware = () => {
+    setHardwareOverride({});
+    setCalibrateOverride(false);
+    updateUrlParams({
+      mapping: null,
+      ratio: null,
+      size: null,
+      w: null,
+      h: null,
+      calibrate: null,
+      testPattern: null,
+    });
   };
 
   return (
@@ -528,44 +548,13 @@ export function RibbonDisplayShell({
         calibrationPattern={calibrationPattern}
       />
 
-      {/* Hover-only operator hardware toolbar (invisible unless cursor hovers bottom-right corner) */}
-      <div
-        className="fixed bottom-2 right-2 z-[60] flex items-center gap-1.5 rounded-lg border border-white/20 bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow-xl opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
-        data-ribbon-hardware-toolbar=""
-      >
-        <button
-          type="button"
-          onClick={toggleStretch}
-          className={`rounded px-2 py-0.5 cursor-pointer border ${
-            isStretch
-              ? "bg-emerald-500 text-slate-950 border-emerald-400 font-bold"
-              : "bg-white/10 text-white border-white/20 hover:bg-white/20"
-          }`}
-          title="Fill 100% height for stretch-to-fit LED processors"
-        >
-          {isStretch ? "Full Height: ON" : "Full Height"}
-        </button>
-        <button
-          type="button"
-          onClick={toggleCalibrate}
-          className={`rounded px-2 py-0.5 cursor-pointer border ${
-            isCalibrating
-              ? "bg-amber-400 text-slate-950 border-amber-300 font-bold"
-              : "bg-white/10 text-white border-white/20 hover:bg-white/20"
-          }`}
-          title="Toggle LED hardware calibration grid & RGB test pattern"
-        >
-          {isCalibrating ? "Exit Calibrate" : "Calibrate"}
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="rounded px-2 py-0.5 cursor-pointer border bg-white/10 text-white border-white/20 hover:bg-white/20"
-          title="Toggle Browser Fullscreen (F11)"
-        >
-          Fullscreen
-        </button>
-      </div>
+      <RibbonHardwareControls
+        hardware={hardware}
+        isCalibrating={isCalibrating}
+        onChangeHardware={handleChangeHardware}
+        onToggleCalibrate={toggleCalibrate}
+        onReset={handleResetHardware}
+      />
     </>
   );
 }
