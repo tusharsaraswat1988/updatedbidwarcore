@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   advanceRibbonIdleRotation,
   applyRibbonEvent,
+  clearRibbonActiveEvent,
   completeRibbonEvent,
   createInitialRibbonEngineState,
   getEventDurationMs,
@@ -307,5 +308,25 @@ describe("Stage Ribbon LED — sponsor hierarchy adapter", () => {
     const afterStale = completeRibbonEvent(second.next, "intro:10:1");
     expect(afterStale.activeState).toBe("PLAYER_INTRO");
     expect(afterStale.activeEvent?.eventId).toBe("intro:11:2");
+  });
+
+  it("clears active PLAYER_SOLD immediately when operator triggers a manual Ribbon mode", () => {
+    const initial = createInitialRibbonEngineState();
+    const sold = applyRibbonEvent(initial, {
+      eventId: "outcome:sold:51:50000:2:v9",
+      type: "PLAYER_SOLD",
+      sequence: 9,
+      timestampMs: 5000,
+    });
+    expect(sold.next.activeState).toBe("PLAYER_SOLD");
+    expect(sold.next.activeEvent).not.toBeNull();
+
+    const preempted = clearRibbonActiveEvent(sold.next);
+    expect(preempted.activeEvent).toBeNull();
+    expect(preempted.activeState).toBe("TOURNAMENT_BRANDING");
+    expect(preempted.transitionSeq).toBe(sold.next.transitionSeq + 1);
+
+    // No-op when no active event is playing
+    expect(clearRibbonActiveEvent(preempted)).toBe(preempted);
   });
 });

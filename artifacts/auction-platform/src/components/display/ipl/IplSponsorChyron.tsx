@@ -47,12 +47,12 @@ const IplChyronSponsorSegment = memo(function IplChyronSponsorSegment({
             </span>
           </div>
         )}
-        <div className="flex flex-col justify-center leading-none gap-[0.2cqh]">
-          <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.1cqw,1.28rem)] font-extrabold uppercase tracking-[0.04em] text-[#F8FAFC] whitespace-nowrap">
+        <div className="flex flex-col justify-center leading-none gap-[0.25cqh]">
+          <span className="font-['Barlow_Condensed'] text-[clamp(1.15rem,1.45cqw,1.75rem)] font-black uppercase tracking-[0.03em] text-[#F8FAFC] whitespace-nowrap">
             {sponsor.name}
           </span>
           {sponsor.type ? (
-            <span className="font-['Space_Grotesk'] text-[clamp(0.56rem,0.68cqw,0.8rem)] font-bold uppercase tracking-[0.08em] text-slate-300/90 whitespace-nowrap">
+            <span className="font-['Space_Grotesk'] text-[clamp(0.82rem,0.96cqw,1.1rem)] font-extrabold uppercase tracking-[0.05em] text-slate-200 whitespace-nowrap">
               {sponsor.type}
             </span>
           ) : null}
@@ -81,7 +81,7 @@ export const IplSponsorChyron = memo(function IplSponsorChyron({ view }: { view:
 
   return (
     <footer
-      className="relative z-10 grid h-full min-h-[max(5.4cqh,46px)] grid-cols-[auto_1fr_auto] items-center border-t-2 border-[#60A5FA]/50 shadow-[inset_0_1px_0_rgba(226,232,240,0.28)] overflow-hidden"
+      className="relative z-10 grid h-full min-h-[max(6.4cqh,54px)] grid-cols-[auto_1fr_auto] items-center border-t-2 border-[#60A5FA]/50 shadow-[inset_0_1px_0_rgba(226,232,240,0.28)] overflow-hidden"
       style={{
         background:
           "linear-gradient(90deg, rgba(11, 20, 66, 0.97) 0%, rgba(6, 11, 36, 0.99) 50%, rgba(11, 20, 66, 0.97) 100%)",
@@ -98,7 +98,7 @@ export const IplSponsorChyron = memo(function IplSponsorChyron({ view }: { view:
           aria-hidden="true"
         />
         <span
-          className="font-['Space_Grotesk'] text-[clamp(0.72rem,0.92cqw,1.08rem)] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap"
+          className="font-['Space_Grotesk'] text-[clamp(1rem,1.25cqw,1.45rem)] font-black uppercase tracking-[0.08em] whitespace-nowrap"
           style={{ color: "var(--accent)" }}
         >
           Official Partners

@@ -253,3 +253,20 @@ export function completeRibbonEvent(
     transitionSeq: prev.transitionSeq + 1,
   };
 }
+
+/**
+ * Immediately preempt any active transient event (e.g. PLAYER_SOLD / PLAYER_INTRO)
+ * when an operator explicitly triggers a manual Ribbon mode or BIDWAR stinger.
+ */
+export function clearRibbonActiveEvent(prev: RibbonEngineState): RibbonEngineState {
+  if (!prev.activeEvent) {
+    return prev;
+  }
+  return {
+    ...prev,
+    activeState: "TOURNAMENT_BRANDING",
+    activeEvent: null,
+    idleStep: "branding",
+    transitionSeq: prev.transitionSeq + 1,
+  };
+}

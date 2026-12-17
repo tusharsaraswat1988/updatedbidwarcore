@@ -204,7 +204,7 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           className="bw-ribbon-onstage-text font-black uppercase tracking-[0.11em] whitespace-nowrap leading-none"
           style={{
             fontFamily: "var(--rb-font-label)",
-            fontSize: "22cqh",
+            fontSize: "26cqh",
           }}
         >
           NOW ON STAGE
@@ -239,8 +239,8 @@ export const PlayerIntroState = memo(function PlayerIntroState({
             player.name,
             player.basePriceLabel ? (player.serialNo != null ? 38 : 46) : 64,
             {
-              maxCqH: 74,
-              minCqH: 12,
+              maxCqH: 76,
+              minCqH: 20,
               charWidthEm: 0.68,
               ratio,
             },
@@ -260,15 +260,15 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           />
           <span
             className="font-extrabold uppercase tracking-[0.14em] text-[#BAE6FD] leading-none"
-            style={{ fontFamily: "var(--rb-font-label)", fontSize: "17cqh" }}
+            style={{ fontFamily: "var(--rb-font-label)", fontSize: "22cqh" }}
           >
             BASE
           </span>
           <RibbonFitText
             text={player.basePriceLabel}
             initialFontSize={fitSingleLineCqH(player.basePriceLabel, 18, {
-              maxCqH: 50,
-              minCqH: 14,
+              maxCqH: 54,
+              minCqH: 20,
               charWidthEm: 0.62,
               ratio,
             })}

@@ -134,11 +134,11 @@ export const WaitingPlayerSilhouette = memo(function WaitingPlayerSilhouette({
         </div>
       </div>
 
-      <div className="relative z-10 mt-5 flex flex-col items-center gap-1.5">
-        <span className="led-status font-['Space_Grotesk'] text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.14em] text-sky-200">
+      <div className="relative z-10 mt-5 flex flex-col items-center gap-2">
+        <span className="led-status font-['Space_Grotesk'] text-[clamp(1.2rem,1.65cqw,2rem)] font-black uppercase tracking-[0.08em] text-sky-100">
           {label}
         </span>
-        <span className="led-caption font-['Space_Grotesk'] text-[clamp(0.72rem,0.92cqw,1.05rem)] font-semibold uppercase tracking-[0.12em] text-white/55">
+        <span className="led-caption font-['Space_Grotesk'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-bold uppercase tracking-[0.06em] text-slate-200">
           {sublabel}
         </span>
       </div>
@@ -196,26 +196,23 @@ export const WaitingBroadcastCenter = memo(function WaitingBroadcastCenter({
       </div>
 
       {/* Primary + supporting broadcast messages */}
-      <div className="relative z-10 flex max-w-[92%] flex-col items-center gap-3">
-        <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/35 bg-slate-950/70 px-4 py-1 backdrop-blur-sm">
-          <span className="size-2 rounded-full bg-sky-400 animate-pulse" />
-          <span className="led-caption font-['Space_Grotesk'] text-[clamp(0.7rem,0.9cqw,1.05rem)] font-bold uppercase tracking-[0.16em] text-sky-200">
+      <div className="relative z-10 flex max-w-[94%] flex-col items-center gap-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/50 bg-slate-950/85 px-5 py-1.5">
+          <span className="size-2.5 rounded-full bg-sky-400 animate-pulse" />
+          <span className="led-caption font-['Space_Grotesk'] text-[clamp(0.95rem,1.2cqw,1.4rem)] font-black uppercase tracking-[0.1em] text-sky-100">
             Live Stage Standby
           </span>
         </div>
 
-        <div className="border border-amber-400/35 bg-slate-950/75 px-7 py-5 shadow-[0_0_40px_rgba(14,165,233,0.14)] backdrop-blur-sm">
+        <div className="border border-amber-400/50 bg-slate-950/85 px-8 py-6">
           <p
-            className={`led-status font-['Bebas_Neue'] leading-[0.95] tracking-[0.06em] uppercase text-amber-300 font-bold ${
+            className={`led-status font-['Bebas_Neue'] leading-[0.94] tracking-[0.04em] uppercase text-amber-300 font-black ${
               compact
-                ? "text-[clamp(1.75rem,3cqw,3.4rem)]"
-                : "text-[clamp(2rem,4cqw,4.4rem)]"
+                ? "text-[clamp(2.2rem,3.8cqw,4.4rem)]"
+                : "text-[clamp(2.6rem,4.8cqw,5.4rem)]"
             }`}
           >
             WAITING FOR NEXT AVAILABLE PLAYER
-          </p>
-          <p className="led-label mt-2.5 font-['Space_Grotesk'] text-[clamp(0.82rem,1.05cqw,1.25rem)] font-semibold tracking-[0.04em] text-slate-200/85">
-            Awaiting operator to introduce the next player.
           </p>
         </div>
       </div>
@@ -266,7 +263,7 @@ export const WaitingHammerIndicator = memo(function WaitingHammerIndicator({
       <div
         className={`relative z-10 flex flex-col items-center justify-center rounded-full border border-sky-400/35 bg-[#060B24]/95 ${innerSizeClass}`}
       >
-        <span className="led-label font-['Space_Grotesk'] text-[clamp(0.72rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.14em] text-sky-200">
+        <span className="led-label font-['Space_Grotesk'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-black uppercase tracking-[0.08em] text-sky-100">
           AWAITING
         </span>
       </div>

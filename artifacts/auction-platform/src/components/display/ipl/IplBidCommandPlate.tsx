@@ -44,7 +44,7 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-[0.8cqw]">
             <span
-              className="led-label text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold uppercase tracking-[0.14em]"
+              className="led-label text-[clamp(1.1rem,1.45cqw,1.75rem)] font-black uppercase tracking-[0.08em]"
               style={{ color: "var(--accent)" }}
             >
               {bidAmountLabel}
@@ -75,10 +75,10 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
 
         {/* Mega Bid Amount — whitespace-nowrap prevents ₹ wrapping */}
         <div
-          className="led-hero font-['Barlow_Condensed'] text-[clamp(3.6rem,7.8cqw,9.2rem)] font-extrabold leading-[0.86] tracking-tight tabular-nums whitespace-nowrap my-auto"
+          className="led-hero font-['Barlow_Condensed'] text-[clamp(4.2rem,8.6cqw,10.2rem)] font-black leading-[0.86] tracking-tight tabular-nums whitespace-nowrap my-auto"
           style={{
             color: "var(--stage-text)",
-            textShadow: "0 6px 24px rgba(37, 99, 235, 0.45)",
+            textShadow: "0 3px 10px rgba(0, 0, 0, 0.75)",
           }}
         >
           {currentBidLabel}
@@ -112,16 +112,16 @@ export const IplBidCommandPlate = memo(function IplBidCommandPlate({ view }: { v
             )}
 
             <div className="min-w-0">
-              <div className="led-team text-[clamp(0.95rem,1.42cqw,1.8rem)] font-extrabold uppercase tracking-[0.02em] text-[#F8FAFC] truncate leading-none">
+              <div className="led-team text-[clamp(1.35rem,1.95cqw,2.45rem)] font-black uppercase tracking-[0.02em] text-[#F8FAFC] truncate leading-none">
                 {leadingTeam.name}
               </div>
-              <div className="led-caption text-[clamp(0.68rem,0.85cqw,1rem)] text-slate-300 mt-[0.3cqh] truncate">
+              <div className="led-caption text-[clamp(0.95rem,1.15cqw,1.35rem)] font-bold text-slate-200 mt-[0.35cqh] truncate">
                 {uniqueBidders > 0 ? `${uniqueBidders} Franchises Bidding` : "Leading Bid"}
               </div>
             </div>
 
             <div
-              className="px-[0.7cqw] py-[0.45cqh] font-['Space_Grotesk'] text-[clamp(0.62rem,0.78cqw,0.92rem)] font-extrabold uppercase tracking-[0.06em] shrink-0"
+              className="px-[0.85cqw] py-[0.5cqh] font-['Space_Grotesk'] text-[clamp(0.85rem,1.05cqw,1.25rem)] font-black uppercase tracking-[0.05em] shrink-0"
               style={{
                 backgroundColor: "var(--accent)",
                 color: "var(--accent-on)",

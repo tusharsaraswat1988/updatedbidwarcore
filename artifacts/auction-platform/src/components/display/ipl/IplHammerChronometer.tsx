@@ -41,8 +41,8 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
           <div className="flex flex-col items-center gap-[0.3cqh]">
             <IplOrangeWave variant="deck-accent" className="w-[6.5cqw] h-[0.9cqh]" />
             <span
-              className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.14em]"
-              style={{ color: urgent ? "#FCA5A5" : "#CBD5E1" }}
+              className="led-label text-[clamp(1.05rem,1.3cqw,1.55rem)] font-black uppercase tracking-[0.08em]"
+              style={{ color: urgent ? "#FCA5A5" : "#E2E8F0" }}
             >
               Hammer Time
             </span>
@@ -78,21 +78,21 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
                 >
                   {hammerActive ? (
                     <span
-                      className="led-timer font-mono text-[clamp(1.35rem,2.1cqw,2.5rem)] font-extrabold tabular-nums leading-none"
+                      className="led-timer font-mono text-[clamp(1.75rem,2.7cqw,3.2rem)] font-black tabular-nums leading-none"
                       style={{ color: urgent ? "#FCA5A5" : "#F8FAFC" }}
                     >
                       {fmt(countdown)}
                     </span>
                   ) : isManualBidding ? (
-                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-[#A3E635] tracking-[0.12em]">
+                    <span className="led-label text-[clamp(1rem,1.25cqw,1.45rem)] font-black text-[#A3E635] tracking-[0.08em]">
                       LIVE
                     </span>
                   ) : isManualClosed ? (
-                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-amber-300 tracking-[0.12em]">
+                    <span className="led-label text-[clamp(1rem,1.25cqw,1.45rem)] font-black text-amber-300 tracking-[0.08em]">
                       CLOSED
                     </span>
                   ) : (
-                    <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold text-slate-300 tracking-[0.12em]">
+                    <span className="led-label text-[clamp(1rem,1.25cqw,1.45rem)] font-black text-slate-200 tracking-[0.08em]">
                       AWAITING
                     </span>
                   )}
@@ -108,11 +108,11 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
           className="px-[0.9cqw] py-[0.8cqh] bg-[#131247]/95 border border-blue-500/45 min-w-0"
           style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
         >
-          <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.88rem)] text-slate-300/85 truncate">
+          <div className="led-caption text-[clamp(0.9rem,1.08cqw,1.25rem)] font-extrabold text-slate-200 truncate">
             Next Min
           </div>
           <div
-            className="led-value font-mono text-[clamp(0.9rem,1.25cqw,1.45rem)] font-extrabold tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
+            className="led-value font-mono text-[clamp(1.25rem,1.7cqw,2rem)] font-black tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
             style={{ color: "var(--accent)" }}
           >
             {view.currentPlayer ? nextMinLabel : "—"}
@@ -123,11 +123,11 @@ export const IplHammerChronometer = memo(function IplHammerChronometer({ view }:
           className="px-[0.9cqw] py-[0.8cqh] bg-[#131247]/95 border border-blue-500/45 min-w-0"
           style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
         >
-          <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.88rem)] text-slate-300/85 truncate">
+          <div className="led-caption text-[clamp(0.9rem,1.08cqw,1.25rem)] font-extrabold text-slate-200 truncate">
             Increment
           </div>
           <div
-            className="led-value font-mono text-[clamp(0.9rem,1.25cqw,1.45rem)] font-extrabold tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
+            className="led-value font-mono text-[clamp(1.25rem,1.7cqw,2rem)] font-black tabular-nums truncate whitespace-nowrap mt-[0.2cqh]"
             style={{ color: "var(--accent)" }}
           >
             {view.currentPlayer ? incrementLabel : "—"}

@@ -13,10 +13,10 @@ import { SideBreakBadge, sidePanelShowsStatusBadge } from "../SideBreakBadge";
 /** Computes LED-readable non-truncating tournament title size up to 2 lines. */
 export function getIplTournamentHeaderSize(name: string): number {
   const len = name.trim().length;
-  if (len > 48) return 44;
-  if (len > 36) return 50;
-  if (len > 24) return 56;
-  return 62;
+  if (len > 48) return 56;
+  if (len > 36) return 62;
+  if (len > 24) return 70;
+  return 78;
 }
 
 /**
@@ -73,7 +73,7 @@ export const IplSideTopBanner = memo(function IplSideTopBanner({ view }: { view:
         {(metaLine || tournament.isTrial) && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {metaLine ? (
-              <div className="font-['Space_Grotesk'] text-[24px] font-bold text-slate-100/95 tracking-[0.03em] truncate">
+              <div className="font-['Space_Grotesk'] text-[30px] font-extrabold text-slate-100 tracking-[0.02em] truncate">
                 {metaLine}
               </div>
             ) : (

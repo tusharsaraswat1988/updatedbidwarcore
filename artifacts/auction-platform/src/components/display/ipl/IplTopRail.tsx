@@ -50,7 +50,7 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
 
   return (
     <header
-      className="relative grid h-full min-h-[6.2cqh] max-h-[6.2cqh] grid-cols-[1fr_auto_1fr] items-center gap-[1.5cqw] px-[2.4%] border-b-2 border-[#60A5FA]/55 shadow-[0_6px_20px_rgba(2,1,16,0.55)] backdrop-blur-md z-10 overflow-hidden"
+      className="relative grid h-full min-h-[7.2cqh] max-h-[7.2cqh] grid-cols-[1fr_auto_1fr] items-center gap-[1.5cqw] px-[2.4%] border-b-2 border-[#60A5FA]/55 shadow-[0_6px_20px_rgba(2,1,16,0.55)] z-10 overflow-hidden"
       style={{
         background:
           "linear-gradient(90deg, rgba(16, 28, 86, 0.94) 0%, rgba(8, 13, 44, 0.96) 50%, rgba(16, 28, 86, 0.94) 100%)",
@@ -75,11 +75,11 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
         )}
 
         <div className="min-w-0">
-          <div className="led-tournament text-[clamp(0.92rem,1.28cqw,1.65rem)] font-extrabold uppercase tracking-[0.03em] text-[#F8FAFC] truncate leading-none">
+          <div className="led-tournament text-[clamp(1.25rem,1.75cqw,2.35rem)] font-black uppercase tracking-[0.02em] text-[#F8FAFC] truncate leading-none">
             {tournament.name}
           </div>
           {(tournament.venue || tournament.date) && (
-            <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/80 truncate mt-[0.25cqh]">
+            <div className="led-caption text-[clamp(0.95rem,1.12cqw,1.35rem)] font-bold text-slate-200 truncate mt-[0.3cqh]">
               {[tournament.venue, formatLedDateDDMMYYYY(tournament.date)].filter(Boolean).join(" • ")}
             </div>
           )}
@@ -118,7 +118,7 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
 
         {showStatusPill && (
           <div
-            className={`flex items-center gap-[0.45cqw] px-[1cqw] py-[0.5cqh] font-['Space_Grotesk'] text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.1em] border ${
+            className={`flex items-center gap-[0.5cqw] px-[1.15cqw] py-[0.55cqh] font-['Space_Grotesk'] text-[clamp(1rem,1.3cqw,1.55rem)] font-black uppercase tracking-[0.06em] border ${
               live
                 ? "bg-[#DC2626] border-[#FCA5A5] text-white shadow-[0_0_14px_rgba(239,68,68,0.45)]"
                 : paused
@@ -147,14 +147,14 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
         )}
 
         <div
-          className="flex items-center gap-[0.5cqw] px-[1cqw] py-[0.5cqh] bg-[#1E1B6E]/85 border border-[rgba(203,213,225,0.45)] font-mono text-[clamp(0.8rem,1cqw,1.15rem)] font-bold tabular-nums text-white"
+          className="flex items-center gap-[0.55cqw] px-[1.15cqw] py-[0.55cqh] bg-[#1E1B6E]/90 border border-[rgba(203,213,225,0.55)] font-mono text-[clamp(1.15rem,1.45cqw,1.75rem)] font-black tabular-nums text-white"
           style={{ clipPath: IPL_CHAMFER_SM_CLIP }}
         >
-          <span className="text-slate-300 font-['Space_Grotesk'] text-[clamp(0.65rem,0.8cqw,0.9rem)] tracking-wider">
+          <span className="text-slate-200 font-['Space_Grotesk'] text-[clamp(0.9rem,1.08cqw,1.3rem)] font-extrabold tracking-wide">
             POOL
           </span>
           <span style={{ color: "var(--accent)" }}>{remaining}</span>
-          <span className="text-slate-400">/ {totalPlayers}</span>
+          <span className="text-slate-300">/ {totalPlayers}</span>
         </div>
 
         <DevThemePicker placement="inline" />

@@ -368,14 +368,14 @@ function IplSponsorSlateLayer({
             className="led-label broadcast-sponsor-kicker"
             style={{
               fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-              fontSize: 48,
+              fontSize: 54,
               lineHeight: 1,
               whiteSpace: "nowrap",
               color: visual.kickerColor,
-              letterSpacing: tier === "title" ? "0.22em" : "0.18em",
+              letterSpacing: tier === "title" ? "0.14em" : "0.12em",
               fontWeight: 900,
               textTransform: "uppercase",
-              textShadow: "0 2px 14px rgba(2, 1, 16, 0.92)",
+              textShadow: "0 2px 6px rgba(2, 1, 16, 0.92)",
             }}
           >
             {getSideLedKickerText(tier)}
@@ -561,9 +561,9 @@ function IplSponsorSlateLayer({
             margin: 0,
             padding: "0 12px",
             fontFamily: '"Barlow Condensed", var(--led-font-display, "Bebas Neue"), sans-serif',
-            fontSize: getDynamicSponsorNameSize(sponsor.name, 112, tier),
+            fontSize: getDynamicSponsorNameSize(sponsor.name, 128, tier),
             lineHeight: 0.96,
-            letterSpacing: "0.03em",
+            letterSpacing: "0.02em",
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -571,7 +571,7 @@ function IplSponsorSlateLayer({
             wordBreak: "break-word",
             color: "#FFFFFF",
             fontWeight: 900,
-            textShadow: "0 6px 18px rgba(2, 1, 16, 0.92), 0 0 22px rgba(255, 255, 255, 0.16)",
+            textShadow: "0 3px 8px rgba(2, 1, 16, 0.95)",
           }}
         >
           {displayName}
@@ -595,9 +595,9 @@ function IplSponsorSlateLayer({
               alignItems: "center",
               gap: 16,
               fontFamily: 'var(--led-font-label, "Space Grotesk", sans-serif)',
-              fontSize: 46,
+              fontSize: 52,
               fontWeight: 900,
-              letterSpacing: "0.14em",
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
               padding: "16px 48px 16px 42px",
               clipPath: NAMEPLATE_CLIP,

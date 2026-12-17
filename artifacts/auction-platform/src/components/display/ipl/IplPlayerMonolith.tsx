@@ -82,7 +82,7 @@ export const IplPlayerMonolith = memo(function IplPlayerMonolith({ view }: { vie
 
           {/* Lot Number Tag */}
           <div
-            className="absolute top-[1.4cqh] left-[1.2cqw] z-[3] px-[0.9cqw] py-[0.45cqh] bg-[#07061F]/92 border-l-[3px] font-mono text-[clamp(0.85rem,1.15cqw,1.35rem)] font-extrabold tabular-nums"
+            className="absolute top-[1.4cqh] left-[1.2cqw] z-[3] px-[1.05cqw] py-[0.5cqh] bg-[#07061F]/95 border-l-[4px] font-mono text-[clamp(1.1rem,1.45cqw,1.75rem)] font-black tabular-nums"
             style={{
               borderLeftColor: "var(--accent)",
               color: "var(--accent)",
@@ -112,10 +112,10 @@ export const IplPlayerMonolith = memo(function IplPlayerMonolith({ view }: { vie
             variant="nameplate-arc"
             className="absolute right-0 bottom-0 h-full w-[42%] opacity-95"
           />
-          <div className="relative z-[1] led-player text-[clamp(1.65rem,2.6cqw,3.1rem)] font-extrabold uppercase tracking-[0.02em] text-[#F8FAFC] leading-[0.95] truncate pr-[1.5cqw]">
+          <div className="relative z-[1] led-player text-[clamp(2.1rem,3.2cqw,3.85rem)] font-black uppercase tracking-[0.02em] text-[#F8FAFC] leading-[0.94] truncate pr-[1.5cqw]">
             {currentPlayer.name}
           </div>
-          <div className="relative z-[1] led-label text-[clamp(0.8rem,1.05cqw,1.2rem)] font-bold uppercase tracking-[0.08em] text-slate-200 mt-[0.4cqh] truncate">
+          <div className="relative z-[1] led-label text-[clamp(1.05rem,1.38cqw,1.65rem)] font-extrabold uppercase tracking-[0.05em] text-slate-100 mt-[0.4cqh] truncate">
             {[roleLabel, currentPlayer.city].filter(Boolean).join(" • ")}
           </div>
         </div>

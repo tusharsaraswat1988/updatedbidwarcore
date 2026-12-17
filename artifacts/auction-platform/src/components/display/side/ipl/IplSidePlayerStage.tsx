@@ -123,8 +123,8 @@ function SectionHeading({
         <div
           role="heading"
           aria-level={2}
-          className={`font-['Space_Grotesk'] font-black uppercase tracking-[0.14em] !text-[#F8FAFC] truncate ${
-            compact ? "text-[22px]" : "text-[25px]"
+          className={`font-['Space_Grotesk'] font-black uppercase tracking-[0.08em] !text-[#F8FAFC] truncate ${
+            compact ? "text-[28px]" : "text-[32px]"
           }`}
           style={{ color: "#F8FAFC" }}
         >
@@ -172,8 +172,8 @@ function SideSpecsGrid({
               style={{ clipPath: SIDE_CHAMFER_SM }}
             >
               <div
-                className={`font-['Space_Grotesk'] font-bold uppercase tracking-[0.12em] text-slate-300 truncate ${
-                  compact ? "text-[15px]" : "text-[17px]"
+                className={`font-['Space_Grotesk'] font-extrabold uppercase tracking-[0.06em] text-slate-200 truncate ${
+                  compact ? "text-[20px]" : "text-[22px]"
                 }`}
               >
                 {spec.label}
@@ -384,8 +384,8 @@ function HeroPortraitShowcase({
 
         {/* Bold Top-Left LOT # Tag */}
         <div
-          className={`absolute top-5 left-5 z-[14] bg-[#060B24]/92 border-l-[4px] font-mono font-black tabular-nums shadow-lg ${
-            lotBadgeSize === "lg" ? "px-4 py-2 text-[25px]" : "px-3.5 py-1.5 text-[21px]"
+          className={`absolute top-5 left-5 z-[14] bg-[#060B24]/95 border-l-[4px] font-mono font-black tabular-nums shadow-lg ${
+            lotBadgeSize === "lg" ? "px-5 py-2.5 text-[32px]" : "px-4 py-2 text-[28px]"
           }`}
           style={{
             borderLeftColor: accentColor,
@@ -491,7 +491,7 @@ function IplSideIdleCard({ view }: { view: LedView }) {
             background: "linear-gradient(90deg, transparent 0%, #A3E635 100%)",
           }}
         />
-        <span className="font-['Space_Grotesk'] text-[34px] font-black uppercase tracking-[0.2em] text-[#A3E635] whitespace-nowrap">
+        <span className="font-['Space_Grotesk'] text-[40px] font-black uppercase tracking-[0.12em] text-[#A3E635] whitespace-nowrap">
           {isLive ? "ON DECK · LIVE AUCTION" : "PLAYER STAGE"}
         </span>
         <span
@@ -510,7 +510,7 @@ function IplSideIdleCard({ view }: { view: LedView }) {
           />
           <div className="relative z-10 flex flex-col items-center">
             <div
-              className="inline-flex items-center gap-3 px-7 py-2.5 font-['Space_Grotesk'] text-[24px] font-black uppercase tracking-[0.14em] mb-7"
+              className="inline-flex items-center gap-3 px-7 py-2.5 font-['Space_Grotesk'] text-[28px] font-black uppercase tracking-[0.1em] mb-7"
               style={{
                 backgroundColor: "#A3E635",
                 color: "#060B24",
@@ -523,39 +523,33 @@ function IplSideIdleCard({ view }: { view: LedView }) {
             <div
               role="heading"
               aria-level={1}
-              className="font-['Barlow_Condensed'] text-[92px] font-black uppercase tracking-[0.02em] !text-[#F8FAFC] leading-[0.96]"
+              className="font-['Barlow_Condensed'] text-[106px] font-black uppercase tracking-[0.02em] !text-[#F8FAFC] leading-[0.94]"
               style={{ color: "#F8FAFC" }}
             >
               {isLive ? "Next Player Stepping Up" : "Awaiting Player Selection"}
             </div>
 
-            <p className="font-['Space_Grotesk'] text-[28px] font-bold text-slate-200 mt-5 max-w-[780px]">
-              {isLive
-                ? "Player profile, specifications & stats will appear here"
-                : "Tournament ready for live auction broadcast"}
-            </p>
-
             {/* Lot Pool & Franchise Count only — zero team purse data */}
-            <div className="grid grid-cols-2 gap-6 w-full max-w-[760px] mt-14">
+            <div className="grid grid-cols-2 gap-6 w-full max-w-[780px] mt-14">
               <div
-                className="px-6 py-6 bg-[#060B24]/88 border-t-[3px]"
+                className="px-6 py-7 bg-[#060B24]/92 border-t-[3px]"
                 style={{ borderTopColor: "#A3E635", clipPath: SIDE_CHAMFER_SM }}
               >
-                <div className="font-['Barlow_Condensed'] text-[64px] font-black text-[#F8FAFC] tabular-nums leading-none">
+                <div className="font-['Barlow_Condensed'] text-[78px] font-black text-[#F8FAFC] tabular-nums leading-none">
                   {remaining} / {totalPlayers}
                 </div>
-                <div className="font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.12em] text-slate-300 mt-2.5">
+                <div className="font-['Space_Grotesk'] text-[26px] font-extrabold uppercase tracking-[0.08em] text-slate-200 mt-3">
                   Remaining Lots
                 </div>
               </div>
               <div
-                className="px-6 py-6 bg-[#060B24]/88 border-t-[3px]"
+                className="px-6 py-7 bg-[#060B24]/92 border-t-[3px]"
                 style={{ borderTopColor: "#38BDF8", clipPath: SIDE_CHAMFER_SM }}
               >
-                <div className="font-['Barlow_Condensed'] text-[64px] font-black text-[#A3E635] tabular-nums leading-none">
+                <div className="font-['Barlow_Condensed'] text-[78px] font-black text-[#A3E635] tabular-nums leading-none">
                   {state.teams.length}
                 </div>
-                <div className="font-['Space_Grotesk'] text-[20px] font-extrabold uppercase tracking-[0.12em] text-slate-300 mt-2.5">
+                <div className="font-['Space_Grotesk'] text-[26px] font-extrabold uppercase tracking-[0.08em] text-slate-200 mt-3">
                   Franchises
                 </div>
               </div>
@@ -681,8 +675,8 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
         };
 
   const renderAuctionCommandPlate = (size: "xl" | "lg" | "md") => {
-    const labelSize = size === "xl" ? "text-[20px]" : size === "lg" ? "text-[18px]" : "text-[16px]";
-    const valueSize = size === "xl" ? "text-[58px]" : size === "lg" ? "text-[50px]" : "text-[38px]";
+    const labelSize = size === "xl" ? "text-[28px]" : size === "lg" ? "text-[26px]" : "text-[24px]";
+    const valueSize = size === "xl" ? "text-[72px]" : size === "lg" ? "text-[60px]" : "text-[48px]";
     const padClass = size === "xl" ? "px-8 py-5" : size === "lg" ? "px-7 py-4" : "px-4 py-3";
 
     return (
@@ -881,10 +875,10 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
                       aria-level={1}
                       className={`font-['Barlow_Condensed'] font-black uppercase tracking-[0.02em] leading-[0.94] line-clamp-2 ${
                         currentPlayer.name.length > 28
-                          ? "text-[48px]"
+                          ? "text-[58px]"
                           : currentPlayer.name.length > 20
-                            ? "text-[56px]"
-                            : "text-[68px]"
+                            ? "text-[68px]"
+                            : "text-[82px]"
                       }`}
                       style={{
                         color: "#FFFFFF",
@@ -898,7 +892,7 @@ export const IplSidePlayerStage = memo(function IplSidePlayerStage({
                     </div>
 
                     {(nonGenericRole || currentPlayer.city) && (
-                      <p className="font-['Space_Grotesk'] text-[23px] font-extrabold uppercase tracking-[0.08em] text-[#7DD3FC] mt-2 truncate">
+                      <p className="font-['Space_Grotesk'] text-[30px] font-extrabold uppercase tracking-[0.05em] text-[#7DD3FC] mt-2 truncate">
                         {[nonGenericRole, currentPlayer.city].filter(Boolean).join(" • ")}
                       </p>
                     )}

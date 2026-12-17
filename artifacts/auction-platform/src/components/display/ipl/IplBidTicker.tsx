@@ -16,7 +16,7 @@ export const IplBidTicker = memo(function IplBidTicker({ view }: { view: LedView
     >
       <div className="flex items-center gap-[0.55cqw] pr-[0.4cqw]">
         <IplOrangeWave variant="deck-accent" className="w-[2.4cqw] h-[0.95cqh]" />
-        <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.12em] text-slate-200">
+        <span className="led-label text-[clamp(1rem,1.25cqw,1.45rem)] font-black uppercase tracking-[0.08em] text-slate-100">
           {!state.isBidding && ladder.length === 0 ? "Bid Ladder · Ready" : "Bid Ladder"}
         </span>
       </div>
@@ -32,15 +32,15 @@ export const IplBidTicker = memo(function IplBidTicker({ view }: { view: LedView
           }}
         >
           <div className="flex items-center gap-[0.45cqw] min-w-0">
-            <span className="font-mono text-[clamp(0.7rem,0.85cqw,0.95rem)] font-bold text-[#F97316]">
+            <span className="font-mono text-[clamp(0.95rem,1.15cqw,1.35rem)] font-black text-[#F97316]">
               {i + 1}.
             </span>
-            <span className="led-team text-[clamp(0.95rem,1.25cqw,1.45rem)] font-extrabold text-[#F8FAFC] truncate">
+            <span className="led-team text-[clamp(1.15rem,1.5cqw,1.75rem)] font-black text-[#F8FAFC] truncate">
               {b.team.short}
             </span>
           </div>
           <span
-            className="led-value font-mono text-[clamp(0.9rem,1.25cqw,1.45rem)] font-extrabold tabular-nums whitespace-nowrap shrink-0"
+            className="led-value font-mono text-[clamp(1.15rem,1.55cqw,1.8rem)] font-black tabular-nums whitespace-nowrap shrink-0"
             style={{ color: "var(--accent)" }}
           >
             {b.amountLabel}

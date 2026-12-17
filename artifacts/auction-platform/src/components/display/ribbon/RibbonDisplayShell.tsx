@@ -289,6 +289,7 @@ export function RibbonDisplayShell({
 
   const rawEventVersion = (auctionState as { eventVersion?: unknown } | undefined)?.eventVersion;
   const eventVersion = typeof rawEventVersion === "number" ? rawEventVersion : 0;
+  const isStateReady = !view.loading && auctionState !== undefined;
 
   const presentationCtx = (
     auctionState as
@@ -330,7 +331,7 @@ export function RibbonDisplayShell({
   };
 
   useEffect(() => {
-    if (view.loading) return;
+    if (!isStateReady) return;
     if (!ribbonBrandBaselineCapturedRef.current) {
       ribbonBrandBaselineCapturedRef.current = true;
       lastSeenRibbonBrandSeqRef.current = ribbonBrandSeq;
@@ -346,7 +347,7 @@ export function RibbonDisplayShell({
         bidwarTimerRef.current = null;
       }, BIDWAR_BRANDING_DURATION_MS);
     }
-  }, [view.loading, ribbonBrandSeq]);
+  }, [isStateReady, ribbonBrandSeq]);
 
   useEffect(() => {
     return () => clearBidwarTimer();
@@ -363,6 +364,8 @@ export function RibbonDisplayShell({
     [search, teams, view.currentPlayer?.name, view.currentPlayer?.portrait, view.state.players],
   );
 
+  const manualTriggerKey = `${forcedMode ?? "auto"}:${ribbonBrandSeq}`;
+
   const snapshot = useRibbonController({
     view,
     teams,
@@ -371,6 +374,8 @@ export function RibbonDisplayShell({
     eventVersion,
     previewEvent,
     forcedMode,
+    ready: isStateReady,
+    manualTriggerKey,
   });
 
   // Authoritative player events (SOLD/UNSOLD/DEFERRED/INTRO) or newer operator mode changes

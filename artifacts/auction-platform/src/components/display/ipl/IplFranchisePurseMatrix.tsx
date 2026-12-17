@@ -53,12 +53,12 @@ export const IplFranchisePurseMatrix = memo(function IplFranchisePurseMatrix({
     <IplHybridFrame className="h-full w-full">
       <div className="flex h-full w-full flex-col gap-[0.7cqh] px-[1.2cqw] py-[1cqh]">
         <div className="flex items-center justify-between gap-2 shrink-0">
-          <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.1em] text-slate-200">
+          <span className="led-label text-[clamp(1rem,1.3cqw,1.55rem)] font-black uppercase tracking-[0.06em] text-slate-100">
             Franchise Purse &amp; Max Bid ({teams.length} Teams)
           </span>
           {isLargeRoster && (
             <span
-              className="font-mono text-[clamp(0.7rem,0.85cqw,1rem)] font-extrabold uppercase tracking-wider"
+              className="font-mono text-[clamp(0.95rem,1.15cqw,1.35rem)] font-black uppercase tracking-wide"
               style={{ color: "var(--accent)" }}
             >
               {activeTeamId ? "Leader Pinned · " : ""}Page {(pageIndex % totalPages) + 1} /{" "}
@@ -68,7 +68,7 @@ export const IplFranchisePurseMatrix = memo(function IplFranchisePurseMatrix({
         </div>
 
         {teams.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center text-slate-400 led-label text-[clamp(0.85rem,1.05cqw,1.2rem)]">
+          <div className="flex-1 flex items-center justify-center text-slate-300 led-label text-[clamp(1.1rem,1.35cqw,1.6rem)] font-black">
             Awaiting Teams Data
           </div>
         ) : (
@@ -99,12 +99,12 @@ export const IplFranchisePurseMatrix = memo(function IplFranchisePurseMatrix({
                   }}
                 >
                   <div className="flex items-center justify-between gap-1 min-w-0">
-                    <span className="led-team text-[clamp(0.95rem,1.3cqw,1.5rem)] font-extrabold text-[#F8FAFC] truncate">
+                    <span className="led-team text-[clamp(1.35rem,1.9cqw,2.35rem)] font-black text-[#F8FAFC] truncate leading-none">
                       {team.short}
                     </span>
                     {isLeader ? (
                       <span
-                        className="px-[0.4cqw] py-[0.15cqh] font-['Space_Grotesk'] text-[clamp(0.6rem,0.75cqw,0.85rem)] font-extrabold uppercase shrink-0"
+                        className="px-[0.45cqw] py-[0.2cqh] font-['Space_Grotesk'] text-[clamp(0.85rem,1.05cqw,1.2rem)] font-black uppercase shrink-0"
                         style={{
                           backgroundColor: "var(--accent)",
                           color: "var(--accent-on)",
@@ -113,18 +113,18 @@ export const IplFranchisePurseMatrix = memo(function IplFranchisePurseMatrix({
                         Bidding
                       </span>
                     ) : (
-                      <span className="font-mono text-[clamp(0.72rem,0.88cqw,1rem)] font-bold text-slate-300 shrink-0">
+                      <span className="font-mono text-[clamp(1rem,1.25cqw,1.45rem)] font-extrabold text-slate-200 shrink-0">
                         {squadText}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-col gap-[0.15cqh] min-w-0">
-                    <span className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.25cqw,1.45rem)] font-extrabold text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
+                  <div className="flex flex-col gap-[0.25cqh] min-w-0">
+                    <span className="font-['Barlow_Condensed'] text-[clamp(1.45rem,2.05cqw,2.55rem)] font-black text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
                       {purseLabel}
                     </span>
                     <span
-                      className="font-['Barlow_Condensed'] text-[clamp(0.75rem,0.95cqw,1.1rem)] font-bold tabular-nums whitespace-nowrap leading-none"
+                      className="font-['Barlow_Condensed'] text-[clamp(1.05rem,1.35cqw,1.6rem)] font-extrabold tabular-nums whitespace-nowrap leading-none"
                       style={{ color: "var(--accent)" }}
                     >
                       MAX {maxBidLabel}

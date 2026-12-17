@@ -4,6 +4,7 @@ import type { LedView } from "@/lib/led-view/types";
 import {
   advanceRibbonIdleRotation,
   applyRibbonEvent,
+  clearRibbonActiveEvent,
   completeRibbonEvent,
   createInitialRibbonEngineState,
   getEventDurationMs,
@@ -31,6 +32,16 @@ interface UseRibbonControllerParams {
   previewEvent?: RibbonEvent | null;
   /** Optional operator override from presentationContext.sponsorMode. */
   forcedMode?: "team" | "sponsor" | "sponsor-showcase" | "tournament" | null;
+  /**
+   * True once both tournament metadata and auctionState have loaded.
+   * Prevents premature baseline capture before historical lastOutcome arrives.
+   */
+  ready?: boolean;
+  /**
+   * Monotonic/composite key of explicit operator ribbon triggers (forcedMode + ribbonBrandSeq).
+   * When this changes after baseline, any active transient event (e.g. PLAYER_SOLD) is preempted immediately.
+   */
+  manualTriggerKey?: string | null;
 }
 
 /**
@@ -50,6 +61,8 @@ export function useRibbonController({
   eventVersion = 0,
   previewEvent = null,
   forcedMode = null,
+  ready = true,
+  manualTriggerKey = null,
 }: UseRibbonControllerParams): RibbonControllerSnapshot {
   const [engine, setEngine] = useState<RibbonEngineState>(() =>
     createInitialRibbonEngineState(),
@@ -60,6 +73,7 @@ export function useRibbonController({
   const baselineCapturedRef = useRef(false);
   const lastSeenPlayerIdRef = useRef<string | null>(null);
   const lastSeenOutcomeKeyRef = useRef<string | null>(null);
+  const lastSeenManualTriggerKeyRef = useRef<string | null>(manualTriggerKey);
   const prevConnectionRef = useRef(view.connectionStatus);
   const eventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,13 +117,14 @@ export function useRibbonController({
     const isNowConnected = view.connectionStatus === "connected";
     prevConnectionRef.current = view.connectionStatus;
 
-    // Wait until initial data is ready before locking baseline
-    if (view.loading) return;
+    // Wait until initial data (both tournament and auctionState) is ready before locking baseline
+    if (view.loading || !ready) return;
 
     if (!baselineCapturedRef.current || (wasDisconnected && isNowConnected)) {
       baselineCapturedRef.current = true;
       lastSeenPlayerIdRef.current = currentPlayerId;
       lastSeenOutcomeKeyRef.current = outcomeKey;
+      lastSeenManualTriggerKeyRef.current = manualTriggerKey;
       return;
     }
 
@@ -219,7 +234,20 @@ export function useRibbonController({
     currentPlayerId,
     eventVersion,
     teams,
+    ready,
+    manualTriggerKey,
   ]);
+
+  // Explicit operator triggers (Tournament, Team, Sponsor Showcase/Parade, Auto, BIDWAR Branding)
+  // immediately preempt any active transient event (e.g. PLAYER_SOLD / PLAYER_INTRO).
+  useEffect(() => {
+    if (view.loading || !ready || !baselineCapturedRef.current) return;
+    if (manualTriggerKey === lastSeenManualTriggerKeyRef.current) return;
+    lastSeenManualTriggerKeyRef.current = manualTriggerKey;
+    clearEventTimer();
+    clearStageTimer();
+    setEngine((prev) => clearRibbonActiveEvent(prev));
+  }, [view.loading, ready, manualTriggerKey]);
 
   // Support explicit preview event injection (used by QA / ?previewState=...)
   useEffect(() => {

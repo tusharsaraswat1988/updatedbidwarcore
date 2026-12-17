@@ -58,8 +58,8 @@ export const PlayerSoldState = memo(function PlayerSoldState({
         <RibbonFitText
           text={outcome.playerName}
           initialFontSize={fitSingleLineCqH(outcome.playerName, outcome.teamName ? 22 : 52, {
-            maxCqH: 64,
-            minCqH: 12,
+            maxCqH: 66,
+            minCqH: 20,
             charWidthEm: 0.68,
             ratio,
           })}
@@ -94,8 +94,8 @@ export const PlayerSoldState = memo(function PlayerSoldState({
             <RibbonFitText
               text={outcome.teamName}
               initialFontSize={fitSingleLineCqH(outcome.teamName, outcome.teamLogoUrl ? 17 : 20, {
-                maxCqH: 44,
-                minCqH: 11,
+                maxCqH: 48,
+                minCqH: 18,
                 charWidthEm: 0.74,
                 ratio,
               })}
@@ -124,8 +124,8 @@ export const PlayerSoldState = memo(function PlayerSoldState({
         <RibbonFitText
           text={outcome.amountLabel || "—"}
           initialFontSize={fitSingleLineCqH(outcome.amountLabel || "—", 20, {
-            maxCqH: 64,
-            minCqH: 14,
+            maxCqH: 68,
+            minCqH: 22,
             charWidthEm: 0.56,
             ratio,
           })}

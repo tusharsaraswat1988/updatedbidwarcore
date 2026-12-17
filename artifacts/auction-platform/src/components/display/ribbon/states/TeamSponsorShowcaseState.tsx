@@ -141,7 +141,7 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
                       className="bw-ribbon-chamfer shrink-0 px-[1cqw] py-[9cqh] font-black uppercase tracking-[0.1em] whitespace-nowrap leading-none"
                       style={{
                         fontFamily: "var(--rb-font-label)",
-                        fontSize: "15cqh",
+                        fontSize: "20cqh",
                         background: tierStyle.pillBg,
                         color: tierStyle.pillText,
                       }}
