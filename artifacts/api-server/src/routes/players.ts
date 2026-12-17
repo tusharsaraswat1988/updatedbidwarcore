@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { canAccessPrivateTournamentData, requireTournamentOrganizer } from "../middleware/require-organizer";
 import {
+  hasAuthorizedTournamentDisplaySession,
   hasAuthorizedTournamentOwnerSession,
   isTournamentAuctionPubliclyVisible,
   sanitizePreActivationPublicPlayers,
@@ -547,7 +548,11 @@ router.get("/tournaments/:tournamentId/players", async (req, res) => {
     .where(eq(playersTable.tournamentId, tid))
     .orderBy(asc(playersTable.serialNo));
   const serialized = await serializePlayersWithSpecifications(players, isOrganizer ? "private" : "public");
-  if (!isOrganizer && !hasAuthorizedTournamentOwnerSession(req, tid)) {
+  if (
+    !isOrganizer &&
+    !hasAuthorizedTournamentOwnerSession(req, tid) &&
+    !hasAuthorizedTournamentDisplaySession(req, tid)
+  ) {
     const [tournament] = await db
       .select({
         id: tournamentsTable.id,

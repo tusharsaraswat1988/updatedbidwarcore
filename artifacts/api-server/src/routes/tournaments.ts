@@ -42,6 +42,7 @@ import { invalidateAuctionBuildCache } from "../lib/auction-state-build-cache";
 import { invalidateIntelCacheForTournament } from "../lib/intelligence-cache";
 import { invalidateTournamentInsightsCache } from "../lib/tournament-insights";
 import { validateExportToken } from "../lib/export-token";
+import { DISPLAY_COOKIE_NAME, setDisplaySessionCookie, verifyDisplaySessionJwt } from "../lib/jwt";
 import { buildPublicUrl, getPublicOrigin } from "../lib/runtime-env";
 import { notifyAsync } from "../lib/notifications";
 import { notifyAdminTournamentCreated, notifyAdminLicenseRequested } from "../lib/admin-notifications/triggers.js";
@@ -383,6 +384,56 @@ router.get("/tournaments/:tournamentId", async (req, res) => {
     includeScoringPin: isOrganizer,
     platformDefaults,
   }));
+});
+
+router.post("/tournaments/:tournamentId/display-session", async (req, res) => {
+  const id = parseInt(req.params.tournamentId);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const schema = z.object({
+    code: z.string().optional().nullable(),
+  });
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid payload" });
+    return;
+  }
+
+  const [tournament] = await db
+    .select({
+      id: tournamentsTable.id,
+      auctionCode: tournamentsTable.auctionCode,
+    })
+    .from(tournamentsTable)
+    .where(eq(tournamentsTable.id, id));
+  if (!tournament) { res.status(404).json({ error: "Not found" }); return; }
+
+  const expectedCode = tournament.auctionCode?.trim().toUpperCase() ?? "";
+  if (expectedCode) {
+    const submittedCode = (parsed.data.code ?? "").trim().toUpperCase();
+    if (!submittedCode || submittedCode !== expectedCode) {
+      res.status(403).json({
+        error: "Invalid tournament code",
+        code: "INVALID_TOURNAMENT_CODE",
+      });
+      return;
+    }
+  }
+
+  const existingToken = req.cookies?.[DISPLAY_COOKIE_NAME];
+  const existingClaims =
+    typeof existingToken === "string" && existingToken.length > 0
+      ? verifyDisplaySessionJwt(existingToken)
+      : null;
+
+  setDisplaySessionCookie(res, {
+    tournaments: {
+      ...(existingClaims?.tournaments ?? {}),
+      [String(id)]: true,
+    },
+  });
+
+  res.json({ ok: true, tournamentId: id });
 });
 
 router.patch("/tournaments/:tournamentId", async (req, res) => {

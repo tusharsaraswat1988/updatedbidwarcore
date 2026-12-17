@@ -13,6 +13,7 @@ import {
 } from "../lib/verify-access-guard";
 import { publicTeamSerializer, privateTeamSerializer } from "../lib/serializers/team";
 import {
+  hasAuthorizedTournamentDisplaySession,
   hasAuthorizedTournamentOwnerSession,
   isTournamentAuctionPubliclyVisible,
   sanitizePreActivationPublicTeams,
@@ -129,7 +130,11 @@ router.get("/tournaments/:tournamentId/teams", async (req, res) => {
     if (!isOrganizer) return base;
     return { ...base, ...getTeamAccessLockoutStatus(tid, t.id) };
   });
-  if (!isOrganizer && !hasAuthorizedTournamentOwnerSession(req, tid)) {
+  if (
+    !isOrganizer &&
+    !hasAuthorizedTournamentOwnerSession(req, tid) &&
+    !hasAuthorizedTournamentDisplaySession(req, tid)
+  ) {
     const [tournament] = await db
       .select({
         id: tournamentsTable.id,

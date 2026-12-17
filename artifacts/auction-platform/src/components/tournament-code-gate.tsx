@@ -20,6 +20,19 @@ function getCodeParam(search: string): string {
   }
 }
 
+async function establishDisplaySession(
+  tournamentId: number,
+  submittedCode: string | null | undefined,
+): Promise<{ ok: boolean; status: number }> {
+  const res = await fetch(`/api/tournaments/${tournamentId}/display-session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ code: submittedCode ?? "" }),
+  });
+  return { ok: res.ok, status: res.status };
+}
+
 export function TournamentCodeGate({
   tournamentId,
   children,
@@ -42,6 +55,7 @@ export function TournamentCodeGate({
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
   const [inputError, setInputError] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   const loadTournament = useCallback(() => {
     if (!tournamentId) return;
@@ -51,31 +65,30 @@ export function TournamentCodeGate({
       return;
     }
 
+    let cancelled = false;
     setStatus("loading");
 
-    fetch(`/api/tournaments/${tournamentId}`)
-      .then(r => {
+    (async () => {
+      try {
+        const r = await fetch(`/api/tournaments/${tournamentId}`, {
+          credentials: "include",
+        });
+        if (cancelled) return;
         if (!r.ok) {
           // Transient server errors (5xx) → retry screen
           // Not found / client errors (4xx) → locked (no content to show)
-          if (r.status >= 500) {
-            setStatus("error");
-          } else {
-            setStatus("locked");
-          }
-          return null;
+          setStatus(r.status >= 500 ? "error" : "locked");
+          return;
         }
-        return r.json() as Promise<{
+        const data = (await r.json()) as {
           auctionCode?: string | null;
           name?: string;
           logoUrl?: string;
           auctionEnabled?: boolean | null;
           scoringEnabled?: boolean | null;
           productMode?: string | null;
-        }>;
-      })
-      .then((data) => {
-        if (!data) return; // non-ok already handled
+        };
+        if (cancelled) return;
 
         // Product module boundary checks
         if (data.auctionEnabled === false && data.scoringEnabled === false) {
@@ -93,7 +106,7 @@ export function TournamentCodeGate({
           return;
         }
 
-        const ac = (data.auctionCode ?? null);
+        const ac = data.auctionCode ?? null;
         setAuctionCode(ac);
         setTournamentName(data.name ?? "");
         setTournamentLogo(
@@ -102,42 +115,79 @@ export function TournamentCodeGate({
 
         // Already verified in this browser tab session?
         if (sessionStorage.getItem(sessionKey(tournamentId)) === "1") {
-          setStatus("unlocked");
-          return;
+          const sessionRes = await establishDisplaySession(tournamentId, ac);
+          if (cancelled) return;
+          if (sessionRes.ok) {
+            setStatus("unlocked");
+            return;
+          }
+          if (sessionRes.status >= 500) {
+            setStatus("error");
+            return;
+          }
+          sessionStorage.removeItem(sessionKey(tournamentId));
         }
 
         if (!ac) {
           // Tournament has no auctionCode — allow through (backward compatible)
-          setStatus("unlocked");
+          const sessionRes = await establishDisplaySession(tournamentId, null);
+          if (cancelled) return;
+          setStatus(sessionRes.ok ? "unlocked" : "error");
           return;
         }
 
         // Auto-unlock from ?code= query param
         const paramCode = getCodeParam(search).toUpperCase();
         if (paramCode && paramCode === ac.toUpperCase()) {
-          sessionStorage.setItem(sessionKey(tournamentId), "1");
-          setStatus("unlocked");
+          const sessionRes = await establishDisplaySession(tournamentId, paramCode);
+          if (cancelled) return;
+          if (sessionRes.ok) {
+            sessionStorage.setItem(sessionKey(tournamentId), "1");
+            setStatus("unlocked");
+          } else {
+            setStatus(sessionRes.status >= 500 ? "error" : "locked");
+          }
           return;
         }
 
         setStatus("locked");
-      })
-      .catch(() => {
-        // Fail-closed: network / parse errors keep the gate locked
-        setStatus("error");
-      });
+      } catch {
+        if (!cancelled) {
+          // Fail-closed: network / parse errors keep the gate locked
+          setStatus("error");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [tournamentId, search, requiredModule]);
 
   useEffect(() => {
-    loadTournament();
+    return loadTournament();
   }, [loadTournament]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!code.trim()) return;
-    if (code.trim().toUpperCase() === (auctionCode ?? "").toUpperCase()) {
-      sessionStorage.setItem(sessionKey(tournamentId), "1");
-      setStatus("unlocked");
+    const trimmed = code.trim();
+    if (!trimmed || verifying) return;
+    if (trimmed.toUpperCase() === (auctionCode ?? "").toUpperCase()) {
+      setVerifying(true);
+      setInputError("");
+      try {
+        const sessionRes = await establishDisplaySession(tournamentId, trimmed);
+        if (sessionRes.ok) {
+          sessionStorage.setItem(sessionKey(tournamentId), "1");
+          setStatus("unlocked");
+        } else {
+          setInputError("Could not unlock display. Please try again.");
+        }
+      } catch {
+        setInputError("Network error while unlocking display. Please try again.");
+      } finally {
+        setVerifying(false);
+      }
     } else {
       setInputError("Incorrect code. Please try again.");
       setCode("");
@@ -341,10 +391,10 @@ export function TournamentCodeGate({
 
           <button
             type="submit"
-            disabled={!code.trim()}
+            disabled={!code.trim() || verifying}
             className="w-full py-4 rounded-2xl bg-yellow-400 text-black font-display font-black text-lg tracking-wide hover:bg-yellow-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Enter
+            {verifying ? "Unlocking..." : "Enter"}
           </button>
         </form>
 

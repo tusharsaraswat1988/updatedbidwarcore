@@ -3,7 +3,12 @@ import { db, tournamentsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { isAuctionEnabled, isTournamentLicensed } from "@workspace/platform-core";
 import { isTournamentOrganizer } from "../middleware/require-organizer";
-import { OWNER_COOKIE_NAME, verifyOwnerSessionJwt } from "./jwt";
+import {
+  DISPLAY_COOKIE_NAME,
+  OWNER_COOKIE_NAME,
+  verifyDisplaySessionJwt,
+  verifyOwnerSessionJwt,
+} from "./jwt";
 
 export interface PublicAuctionVisibilityTournament {
   id?: number;
@@ -105,8 +110,25 @@ export function hasAuthorizedTournamentOwnerSession(
 }
 
 /**
- * Authorized operational callers (tournament organizer, admin, or verified team
- * owner) may continue to view pre-activation practice/rehearsal auction state.
+ * Checks whether the request carries a valid code-verified display session JWT
+ * for the specified tournament (used by venue LED / side screens without
+ * organizer login).
+ */
+export function hasAuthorizedTournamentDisplaySession(
+  req: Request,
+  tournamentId: number,
+): boolean {
+  const token = req.cookies?.[DISPLAY_COOKIE_NAME];
+  if (typeof token !== "string" || token.length === 0) return false;
+  const claims = verifyDisplaySessionJwt(token);
+  if (!claims) return false;
+  return claims.tournaments?.[String(tournamentId)] === true;
+}
+
+/**
+ * Authorized operational callers (tournament organizer, admin, verified team
+ * owner, or code-verified venue display) may continue to view pre-activation
+ * practice/rehearsal auction state.
  */
 export function canViewUnactivatedAuctionState(
   req: Request,
@@ -116,7 +138,10 @@ export function canViewUnactivatedAuctionState(
   if (isTournamentOrganizer(req, tournament.id, tournament.organizerId)) {
     return true;
   }
-  return hasAuthorizedTournamentOwnerSession(req, tournament.id);
+  if (hasAuthorizedTournamentOwnerSession(req, tournament.id)) {
+    return true;
+  }
+  return hasAuthorizedTournamentDisplaySession(req, tournament.id);
 }
 
 /**

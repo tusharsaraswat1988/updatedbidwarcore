@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 
+vi.mock("../lib/runtime-env", () => ({
+  getSessionSecret: () => "test-session-secret-minimum-32-characters-long",
+  getRuntimeConfig: () => ({ isProduction: false, appHosts: [] }),
+}));
+
 vi.mock("../lib/redis", () => ({
   isRedisEnabled: () => false,
   getRedisCommandClient: () => null,
@@ -22,10 +27,12 @@ vi.mock("@workspace/db", () => ({
 import {
   buildPublicGatedAuctionState,
   canViewUnactivatedAuctionState,
+  hasAuthorizedTournamentDisplaySession,
   isTournamentAuctionPubliclyVisible,
   sanitizePreActivationPublicPlayers,
   sanitizePreActivationPublicTeams,
 } from "../lib/public-auction-visibility";
+import { DISPLAY_COOKIE_NAME, signDisplaySessionJwt } from "../lib/jwt";
 import {
   addSseClient,
   removeSseClient,
@@ -312,6 +319,27 @@ describe("P0 — Public Auction Visibility Gate (officialActivatedAt)", () => {
         purseRemaining: 1000000,
         playersCount: 0,
       });
+    });
+
+    it("allows code-verified venue display session for its scoped tournament only", () => {
+      const tournament = { id: 401, organizerId: 77 };
+      const otherTournament = { id: 402, organizerId: 77 };
+      const token = signDisplaySessionJwt({ tournaments: { "401": true } });
+
+      const displayReq = createMockRequest({
+        cookies: { [DISPLAY_COOKIE_NAME]: token },
+      });
+
+      expect(hasAuthorizedTournamentDisplaySession(displayReq, 401)).toBe(true);
+      expect(hasAuthorizedTournamentDisplaySession(displayReq, 402)).toBe(false);
+      expect(canViewUnactivatedAuctionState(displayReq, tournament)).toBe(true);
+      expect(canViewUnactivatedAuctionState(displayReq, otherTournament)).toBe(false);
+
+      const tamperedReq = createMockRequest({
+        cookies: { [DISPLAY_COOKIE_NAME]: "invalid.jwt.token" },
+      });
+      expect(hasAuthorizedTournamentDisplaySession(tamperedReq, 401)).toBe(false);
+      expect(canViewUnactivatedAuctionState(tamperedReq, tournament)).toBe(false);
     });
   });
 });

@@ -11,9 +11,11 @@ const COOKIE_NAME = "bidwar_auth";
 const OAUTH_COOKIE_NAME = "bidwar_oauth";
 const OWNER_COOKIE_NAME = "bidwar_owner";
 const MEMBER_COOKIE_NAME = "bidwar_member";
+const DISPLAY_COOKIE_NAME = "bidwar_display";
 const JWT_EXPIRY = 7 * 24 * 60 * 60; // 7 days in seconds
 const OAUTH_EXPIRY = 30 * 60; // 30 minutes — complete-profile can take a few steps
 const OWNER_SESSION_EXPIRY = JWT_EXPIRY;
+const DISPLAY_SESSION_EXPIRY = JWT_EXPIRY;
 const MEMBER_SESSION_EXPIRY = 30 * 24 * 60 * 60; // 30 days in seconds
 
 export interface AuthClaims {
@@ -72,6 +74,13 @@ export interface OwnerSessionClaims {
   teamId: number;
   /** Multi-team authorization map: key `${tournamentId}:${teamId}` -> sessionId */
   teams?: Record<string, string>;
+}
+
+/** Code-verified display session for venue LED / side screens without organizer login. */
+export interface DisplaySessionClaims {
+  purpose: "display_session";
+  /** Authorized tournament IDs keyed by String(tournamentId) -> true */
+  tournaments: Record<string, true>;
 }
 
 /** Scorer module JWT — Bearer auth for live scoring. */
@@ -377,4 +386,39 @@ export function clearOwnerSessionCookie(res: Response): void {
   clearCookieAllVariants(res, OWNER_COOKIE_NAME);
 }
 
-export { COOKIE_NAME, OAUTH_COOKIE_NAME, OWNER_COOKIE_NAME, MEMBER_COOKIE_NAME, JWT_EXPIRY };
+export function signDisplaySessionJwt(claims: Omit<DisplaySessionClaims, "purpose">): string {
+  const payload: DisplaySessionClaims = {
+    purpose: "display_session",
+    tournaments: { ...claims.tournaments },
+  };
+  return jwt.sign(payload, getSecret(), { expiresIn: DISPLAY_SESSION_EXPIRY });
+}
+
+export function verifyDisplaySessionJwt(token: string): DisplaySessionClaims | null {
+  try {
+    const payload = jwt.verify(token, getSecret()) as DisplaySessionClaims & {
+      exp?: unknown;
+      iat?: unknown;
+      nbf?: unknown;
+    };
+    const clean = stripJwtReservedFields(payload) as DisplaySessionClaims;
+    if (
+      clean.purpose !== "display_session" ||
+      !clean.tournaments ||
+      typeof clean.tournaments !== "object"
+    ) {
+      return null;
+    }
+    return clean;
+  } catch {
+    return null;
+  }
+}
+
+export function setDisplaySessionCookie(res: Response, claims: Omit<DisplaySessionClaims, "purpose">): void {
+  clearCookieAllVariants(res, DISPLAY_COOKIE_NAME);
+  const token = signDisplaySessionJwt(claims);
+  res.cookie(DISPLAY_COOKIE_NAME, token, baseCookieOpts(res, DISPLAY_SESSION_EXPIRY));
+}
+
+export { COOKIE_NAME, OAUTH_COOKIE_NAME, OWNER_COOKIE_NAME, MEMBER_COOKIE_NAME, DISPLAY_COOKIE_NAME, JWT_EXPIRY };
