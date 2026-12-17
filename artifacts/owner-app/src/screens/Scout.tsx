@@ -84,8 +84,8 @@ function TeamRow({
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
             {team.playersBought} bought
-            {(team.futureSlotsRequired ?? team.slotsRequired) > 0
-              ? ` · ${team.futureSlotsRequired ?? team.slotsRequired} more to buy`
+            {team.slotsRequired > 0
+              ? ` · ${team.slotsRequired} more to buy`
               : team.maximumSquadSize
                 ? ` / ${team.maximumSquadSize} max`
                 : ""}
