@@ -22,6 +22,7 @@ import {
 } from "@/components/broadcast";
 import { BroadcastLabLayout } from "@/components/broadcast/broadcast-lab-layout";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
+import { resolveTournamentAudioSettings } from "@/lib/tournament-audio-settings";
 
 /**
  * OBS Lab Overlay — sandbox Browser Source for iterating on overlay design.
@@ -138,6 +139,11 @@ export default function ObsLabOverlay() {
     return `${tournament.auctionDate}T${time}:00`;
   }, [tournament?.auctionDate, tournament?.auctionTime]);
 
+  const audioSettings = useMemo(
+    () => resolveTournamentAudioSettings(tournament as any),
+    [tournament],
+  );
+
   if (!tournamentId) return null;
 
   if (isInvalidModuleState || isAuctionDisabled) {
@@ -168,6 +174,7 @@ export default function ObsLabOverlay() {
       secondsSinceLastActivity={feed.secondsSinceLastActivity}
       isStaleFeed={isStaleFeed}
       features={(tournament as any)?.featuresJson ?? (tournament as any)?.features}
+      audioSettings={audioSettings}
     />
   );
 }

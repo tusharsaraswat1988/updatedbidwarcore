@@ -22,9 +22,11 @@ import { IplStageContent } from "./ipl";
 import type { LedView } from "@/lib/led-view/types";
 import { BootSplash } from "@/components/boot-splash";
 import { resolveReconnectStandby } from "./display-reconnect-standby";
-import type { AudioSettings } from "@/lib/audio-manager";
-import { resolveBroadcastAudioUrls } from "@workspace/api-base/platform-audio";
-import type { PlatformAudioDefaults } from "@workspace/api-base/platform-audio";
+import {
+  buildSoldAudioKey,
+  extractDisplayCountdownAudioState,
+  resolveTournamentAudioSettings,
+} from "@/lib/tournament-audio-settings";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
 import { parseLedHardwareOverride } from "@/lib/led-hardware-config";
 import { LedCalibrationOverlay } from "./LedCalibrationOverlay";
@@ -84,59 +86,28 @@ export function DisplayShell({
 
   const displayMode = useMemo(() => deriveAuctionDisplayMode(state), [state]);
 
-  const audioSettings = useMemo<AudioSettings | null>(() => {
-    if (!tournament) return null;
-    const platform = (tournament as { platformAudioDefaults?: PlatformAudioDefaults }).platformAudioDefaults;
-    const resolved = resolveBroadcastAudioUrls(
-      {
-        countdownSoundUrl:
-          (tournament as { resolvedCountdownSoundUrl?: string | null }).resolvedCountdownSoundUrl
-          ?? tournament.countdownSoundUrl,
-        soldSoundUrl:
-          (tournament as { resolvedSoldSoundUrl?: string | null }).resolvedSoldSoundUrl
-          ?? tournament.soldSoundUrl,
-        breakEndMusicUrl:
-          (tournament as { resolvedBreakEndMusicUrl?: string | null }).resolvedBreakEndMusicUrl
-          ?? tournament.breakEndMusicUrl,
-      },
-      platform ?? {
-        countdownSoundUrl: null,
-        soldSoundUrl: null,
-        breakEndMusicUrl: null,
-      },
-    );
-    return {
-      audioEnabled: tournament.audioEnabled ?? true,
-      masterVolume: tournament.masterVolume ?? 80,
-      countdownSoundEnabled: tournament.countdownSoundEnabled ?? true,
-      countdownSoundUrl: resolved.countdownSoundUrl,
-      countdownSoundVolume: tournament.countdownSoundVolume ?? 70,
-      soldSoundEnabled: tournament.soldSoundEnabled ?? true,
-      soldSoundUrl: resolved.soldSoundUrl,
-      soldSoundVolume: tournament.soldSoundVolume ?? 80,
-      breakEndMusicEnabled: tournament.breakEndMusicEnabled ?? false,
-      breakEndMusicUrl: resolved.breakEndMusicUrl,
-      breakEndMusicVolume: tournament.breakEndMusicVolume ?? 80,
-    };
-  }, [
-    tournament,
-  ]);
+  const audioSettings = useMemo(
+    () => resolveTournamentAudioSettings(tournament as any),
+    [tournament],
+  );
 
-  const soldKey =
-    displayMode.phase === "sold"
-      ? displayMode.outcome?.action ?? `${state?.soldPlayersCount ?? 0}`
-      : "";
-
-  const dc = state?.displayCountdown ?? null;
-  const displayCountdownType = dc?.type;
-  const displayCountdownEndsAt =
-    dc?.type === "break" || dc?.type === "pre-auction" ? (dc?.endsAt ?? null) : null;
-  const displayCountdownMusicMuted = dc?.musicMuted === true;
+  const soldKey = buildSoldAudioKey(displayMode, state, view.derivedState);
+  const {
+    displayCountdownType,
+    displayCountdownEndsAt,
+    displayCountdownMusicMuted,
+  } = extractDisplayCountdownAudioState(state as any);
 
   const isAudioLeader = useDisplayAudioLeader(tournamentId, "main");
+  const audioStatus =
+    view.derivedState === "sold"
+      ? "sold"
+      : view.derivedState === "unsold"
+        ? "unsold"
+        : displayMode.phase;
 
   const { isUnlocked, unlockAudio } = useBroadcastAudio({
-    status: displayMode.phase,
+    status: audioStatus,
     timerEndsAt: state?.timerEndsAt,
     soldKey,
     currentPlayerId: state?.currentPlayer?.id ?? null,

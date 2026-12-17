@@ -22,6 +22,7 @@ import {
 } from "@/components/broadcast";
 import { BroadcastLabLayout } from "@/components/broadcast/broadcast-lab-layout";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
+import { resolveTournamentAudioSettings } from "@/lib/tournament-audio-settings";
 
 /**
  * Broadcast Overlay — polished lower-thirds (Top5 strip, 6-team pages, bid pop).
@@ -164,6 +165,11 @@ export default function ObsV2Overlay() {
     return `${tournament.auctionDate}T${time}:00`;
   }, [tournament?.auctionDate, tournament?.auctionTime]);
 
+  const audioSettings = useMemo(
+    () => resolveTournamentAudioSettings(tournament as any),
+    [tournament],
+  );
+
   if (!tournamentId) return null;
 
   if (isInvalidModuleState || isAuctionDisabled) {
@@ -195,6 +201,7 @@ export default function ObsV2Overlay() {
       secondsSinceLastActivity={feed.secondsSinceLastActivity}
       isStaleFeed={isStaleFeed}
       features={(tournament as any)?.featuresJson ?? (tournament as any)?.features}
+      audioSettings={audioSettings}
     />
   );
 }

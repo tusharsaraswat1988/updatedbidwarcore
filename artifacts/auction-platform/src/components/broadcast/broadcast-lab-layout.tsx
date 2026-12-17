@@ -4,7 +4,18 @@ import type { SponsorLogo } from "@/lib/sponsor-logo";
 import { BROADCAST_OVERLAY_HEIGHT, BROADCAST_OVERLAY_WIDTH } from "@/lib/broadcast-overlay";
 import type { AuctionFeedState } from "@/hooks/use-auction-connection-state";
 import { parsePresentationContext, type SponsorPresentationMode } from "@/lib/presentation-context";
-import { outcomeEventKey, resolveAuctionDisplayOutcome } from "@/lib/auction-display-status";
+import {
+  deriveAuctionDisplayMode,
+  outcomeEventKey,
+  resolveAuctionDisplayOutcome,
+} from "@/lib/auction-display-status";
+import { useBroadcastAudio } from "@/components/display/use-broadcast-audio";
+import { useDisplayAudioLeader } from "@/components/display/use-display-audio-leader";
+import type { AudioSettings } from "@/lib/audio-manager";
+import {
+  buildSoldAudioKey,
+  extractDisplayCountdownAudioState,
+} from "@/lib/tournament-audio-settings";
 import { SponsorMediaLayer } from "@/components/scoring/sponsor-media-layer";
 import { useBroadcastDirector } from "./use-broadcast-director";
 import type { BroadcastOutputTarget, BroadcastSettings } from "./types";
@@ -39,6 +50,7 @@ export type BroadcastLabLayoutProps = {
   isStaleFeed: boolean;
   activeEvent?: ObsV2BroadcastEvent | null;
   features?: unknown;
+  audioSettings?: AudioSettings | null;
 };
 
 /**
@@ -80,6 +92,28 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
 
   // IPL Style event graphic lifecycle — driven exclusively by real auction outcome events.
   const isIplTheme = props.settings.theme === "ipl-style";
+  const displayMode = useMemo(() => deriveAuctionDisplayMode(props.state), [props.state]);
+  const soldKey = buildSoldAudioKey(displayMode, props.state);
+  const {
+    displayCountdownType,
+    displayCountdownEndsAt,
+    displayCountdownMusicMuted,
+  } = extractDisplayCountdownAudioState(props.state as any);
+  const isAudioLeader = useDisplayAudioLeader(props.tournamentId, "obs");
+
+  useBroadcastAudio({
+    status: displayMode.phase,
+    timerEndsAt: props.state?.timerEndsAt,
+    soldKey,
+    currentPlayerId: props.state?.currentPlayer?.id ?? null,
+    settings: props.audioSettings ?? null,
+    displayCountdownType,
+    displayCountdownEndsAt,
+    displayCountdownMusicMuted,
+    auctionStateReady: !!props.state,
+    isAudioLeader,
+  });
+
   const [iplEventState, setIplEventState] = useState<IplEventQueueState>(createIplEventQueueState);
   const hasHydratedOutcomeRef = useRef(false);
   const iplEventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

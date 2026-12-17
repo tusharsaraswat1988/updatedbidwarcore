@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
-export type DisplayAudioRole = "main" | "side";
+export type DisplayAudioRole = "main" | "side" | "obs" | "ribbon";
 
 const HEARTBEAT_MS = 2_000;
 const STALE_MS = 5_500;
-const ROLE_PRIORITY: Record<DisplayAudioRole, number> = { main: 2, side: 1 };
+const ROLE_PRIORITY: Record<DisplayAudioRole, number> = {
+  main: 4,
+  side: 3,
+  obs: 2,
+  ribbon: 1,
+};
 
 /**
  * Ensures only one display tab plays broadcast audio per tournament.
- * Main LED display wins over side displays when both are open.
+ * Main LED display wins over side, OBS, and ribbon displays when open in the same browser.
  */
 export function useDisplayAudioLeader(
   tournamentId: number,
@@ -27,7 +32,7 @@ export function useDisplayAudioLeader(
     if (!tournamentId) return;
 
     if (typeof BroadcastChannel === "undefined") {
-      setIsLeader(role === "main");
+      setIsLeader(role === "main" || role === "obs");
       return;
     }
 

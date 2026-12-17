@@ -192,7 +192,7 @@ export const IplIdleStage = memo(function IplIdleStage({
           <div className="flex flex-col gap-[1cqh] shrink-0">
             <div className="flex items-center justify-between gap-3">
               <span
-                className="px-[0.9cqw] py-[0.38cqh] font-['Space_Grotesk'] text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.12em] shrink-0"
+                className="px-[1.05cqw] py-[0.45cqh] font-['Space_Grotesk'] text-[clamp(1rem,1.25cqw,1.45rem)] font-black uppercase tracking-[0.08em] shrink-0"
                 style={{
                   backgroundColor: "var(--accent)",
                   color: "var(--accent-on)",
@@ -203,45 +203,45 @@ export const IplIdleStage = memo(function IplIdleStage({
               </span>
 
               {metaLine && (
-                <span className="led-caption text-[clamp(0.72rem,0.9cqw,1.05rem)] text-slate-200 truncate">
+                <span className="led-caption text-[clamp(1rem,1.18cqw,1.38rem)] font-bold text-slate-100 truncate">
                   {metaLine}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-[0.9fr_0.8fr_1.5fr] gap-[0.8cqw]">
+            <div className="grid grid-cols-[0.95fr_0.75fr_1.5fr] gap-[0.8cqw]">
               <div
-                className="px-[0.9cqw] py-[0.85cqh] bg-[#060B24]/82 border-t-2"
+                className="px-[0.95cqw] py-[0.85cqh] bg-[#060B24]/88 border-t-2"
                 style={{ borderTopColor: "var(--accent)", clipPath: IPL_CHAMFER_SM_CLIP }}
               >
-                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.25rem,2cqw,2.35rem)] font-extrabold text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
+                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.75rem,2.6cqw,3.1rem)] font-black text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
                   {metrics.poolKpiValue}
                 </div>
-                <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/85 mt-[0.25cqh]">
+                <div className="led-caption text-[clamp(0.95rem,1.08cqw,1.25rem)] font-extrabold text-slate-200 mt-[0.3cqh]">
                   {metrics.poolKpiLabel}
                 </div>
               </div>
 
               <div
-                className="px-[0.9cqw] py-[0.85cqh] bg-[#060B24]/82 border-t-2"
+                className="px-[0.95cqw] py-[0.85cqh] bg-[#060B24]/88 border-t-2"
                 style={{ borderTopColor: "var(--accent)", clipPath: IPL_CHAMFER_SM_CLIP }}
               >
-                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.25rem,2cqw,2.35rem)] font-extrabold text-[#F8FAFC] tabular-nums leading-none">
+                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.75rem,2.6cqw,3.1rem)] font-black text-[#F8FAFC] tabular-nums leading-none">
                   {snapshot?.teamCount ?? teams.length}
                 </div>
-                <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/85 mt-[0.25cqh]">
+                <div className="led-caption text-[clamp(0.95rem,1.08cqw,1.25rem)] font-extrabold text-slate-200 mt-[0.3cqh]">
                   Franchises
                 </div>
               </div>
 
               <div
-                className="px-[0.9cqw] py-[0.85cqh] bg-[#060B24]/82 border-t-2"
+                className="px-[0.95cqw] py-[0.85cqh] bg-[#060B24]/88 border-t-2"
                 style={{ borderTopColor: "var(--accent)", clipPath: IPL_CHAMFER_SM_CLIP }}
               >
-                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.25rem,1.95cqw,2.3rem)] font-extrabold text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
+                <div className="led-value font-['Barlow_Condensed'] text-[clamp(1.75rem,2.5cqw,3rem)] font-black text-[#F8FAFC] tabular-nums whitespace-nowrap leading-none">
                   {metrics.purseKpiValue}
                 </div>
-                <div className="led-caption text-[clamp(0.62rem,0.78cqw,0.9rem)] text-slate-300/85 mt-[0.25cqh]">
+                <div className="led-caption text-[clamp(0.95rem,1.08cqw,1.25rem)] font-extrabold text-slate-200 mt-[0.3cqh]">
                   {metrics.purseKpiLabel}
                 </div>
               </div>
@@ -251,20 +251,20 @@ export const IplIdleStage = memo(function IplIdleStage({
           {/* Broadcast-Quality Franchise Summary Table */}
           <div className="flex-1 min-h-0 flex flex-col gap-[0.55cqh]">
             <div className="flex items-center justify-between">
-              <span className="led-label text-[clamp(0.75rem,0.95cqw,1.1rem)] font-extrabold uppercase tracking-[0.1em] text-slate-200">
+              <span className="led-label text-[clamp(1.05rem,1.25cqw,1.45rem)] font-black uppercase tracking-[0.06em] text-slate-100">
                 Franchise Summary
               </span>
               {totalPages > 1 && (
-                <span className="font-mono text-[clamp(0.68rem,0.84cqw,0.98rem)] font-bold text-[#A3E635]">
+                <span className="font-mono text-[clamp(0.95rem,1.1cqw,1.28rem)] font-black text-[#A3E635]">
                   Page {pageIdx + 1} / {totalPages}
                 </span>
               )}
             </div>
 
-            <div className="flex-1 min-h-0 flex flex-col bg-[#060B24]/84 border border-slate-400/25 rounded-md overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col bg-[#060B24]/88 border border-slate-400/35 rounded-md overflow-hidden">
               {/* Header Row */}
               <div
-                className={`grid ${FRANCHISE_TABLE_GRID_COLS} items-center gap-[0.45cqw] px-[0.85cqw] py-[0.6cqh] bg-[#13256B]/75 border-b border-blue-400/35 font-['Space_Grotesk'] text-[clamp(0.62rem,0.78cqw,0.9rem)] font-extrabold uppercase tracking-[0.08em] text-slate-200 shrink-0`}
+                className={`grid ${FRANCHISE_TABLE_GRID_COLS} items-center gap-[0.45cqw] px-[0.85cqw] py-[0.7cqh] bg-[#13256B]/85 border-b border-blue-400/45 font-['Space_Grotesk'] text-[clamp(0.92rem,1.08cqw,1.25rem)] font-black uppercase tracking-[0.05em] text-slate-100 shrink-0`}
               >
                 <span>Franchise</span>
                 <span className="text-center">Bought</span>
@@ -299,25 +299,25 @@ export const IplIdleStage = memo(function IplIdleStage({
                             {t.short}
                           </div>
                         )}
-                        <span className="led-team text-[clamp(0.82rem,1.08cqw,1.28rem)] font-extrabold text-[#F8FAFC] truncate">
+                        <span className="led-team text-[clamp(1.15rem,1.42cqw,1.7rem)] font-black text-[#F8FAFC] truncate leading-none">
                           {t.name}
                         </span>
                       </div>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-slate-200 text-center tabular-nums">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(1.15rem,1.45cqw,1.72rem)] font-extrabold text-slate-100 text-center tabular-nums leading-none">
                         {boughtText}
                       </span>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-slate-200 text-right tabular-nums whitespace-nowrap">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(1.15rem,1.45cqw,1.72rem)] font-extrabold text-slate-100 text-right tabular-nums whitespace-nowrap leading-none">
                         {formatAuctionAmount(t.purseUsed, auctionUnit)}
                       </span>
 
-                      <span className="font-['Barlow_Condensed'] text-[clamp(0.88rem,1.18cqw,1.38rem)] font-bold text-sky-300 text-right tabular-nums whitespace-nowrap">
+                      <span className="font-['Barlow_Condensed'] text-[clamp(1.15rem,1.45cqw,1.72rem)] font-extrabold text-sky-300 text-right tabular-nums whitespace-nowrap leading-none">
                         {formatAuctionAmount(t.maxBidAllowed, auctionUnit)}
                       </span>
 
                       <span
-                        className="font-['Barlow_Condensed'] text-[clamp(0.95rem,1.28cqw,1.52rem)] font-extrabold text-right tabular-nums whitespace-nowrap"
+                        className="font-['Barlow_Condensed'] text-[clamp(1.25rem,1.6cqw,1.9rem)] font-black text-right tabular-nums whitespace-nowrap leading-none"
                         style={{ color: "var(--accent)" }}
                       >
                         {formatAuctionAmount(t.purse, auctionUnit)}
@@ -339,10 +339,10 @@ export const IplIdleStage = memo(function IplIdleStage({
                 <QRCodeSVG value={fanUrl} size={64} className="h-[5.6cqh] w-[5.6cqh]" />
               </div>
               <div className="min-w-0">
-                <div className="led-team text-[clamp(0.9rem,1.15cqw,1.35rem)] font-extrabold text-[#F8FAFC]">
+                <div className="led-team text-[clamp(1.15rem,1.42cqw,1.68rem)] font-black text-[#F8FAFC] leading-tight">
                   Live Fan &amp; Squad Hub
                 </div>
-                <div className="led-caption text-[clamp(0.65rem,0.82cqw,0.95rem)] text-slate-300 mt-[0.15cqh] truncate">
+                <div className="led-caption text-[clamp(0.95rem,1.08cqw,1.25rem)] font-bold text-slate-200 mt-[0.2cqh] truncate">
                   Scan for Live Bids &amp; Rosters · {fanUrl.replace("https://", "")}
                 </div>
               </div>
@@ -368,11 +368,11 @@ export const IplIdleStage = memo(function IplIdleStage({
                 transition={{ duration: 0.35 }}
                 className="relative z-[1] flex flex-col items-center justify-center gap-[2cqh] w-full"
               >
-                <div className="led-label text-[clamp(0.9rem,1.2cqw,1.4rem)] font-extrabold uppercase tracking-[0.18em] text-[#A3E635]">
+                <div className="led-label text-[clamp(1.25rem,1.55cqw,1.85rem)] font-black uppercase tracking-[0.1em] text-[#A3E635]">
                   {topSponsorBadge(activeSponsor)}
                 </div>
 
-                <div className="flex items-center justify-center w-[76%] h-[30cqh] rounded-xl bg-white p-[2.4cqh] shadow-2xl border-2 border-slate-200/80">
+                <div className="flex items-center justify-center w-[84%] h-[34cqh] rounded-xl bg-white p-[2.2cqh] shadow-2xl border-2 border-slate-200/80">
                   {activeSponsor.logoUrl && !sponsorImgFailed ? (
                     <img
                       src={cldUrl(activeSponsor.logoUrl, "sponsorLogo") || activeSponsor.logoUrl}
@@ -381,19 +381,19 @@ export const IplIdleStage = memo(function IplIdleStage({
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[clamp(2rem,4cqw,4.8rem)] font-extrabold uppercase text-[#0B0A2B]">
+                    <span className="text-[clamp(2.4rem,4.5cqw,5.2rem)] font-black uppercase text-[#0B0A2B]">
                       {activeSponsor.name}
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <div className="led-player text-[clamp(1.6rem,2.6cqw,3.2rem)] font-extrabold text-[#F8FAFC]">
+                  <div className="led-player text-[clamp(2.2rem,3.3cqw,4rem)] font-black text-[#F8FAFC]">
                     {activeSponsor.name}
                   </div>
                   {(activeSponsor.tier === "title" || activeSponsor.tier === "co_sponsor") &&
                   activeSponsor.type ? (
-                    <div className="led-caption text-[clamp(0.8rem,1cqw,1.15rem)] text-slate-300 mt-[0.4cqh]">
+                    <div className="led-caption text-[clamp(1.1rem,1.35cqw,1.55rem)] font-extrabold text-slate-200 mt-[0.45cqh]">
                       {activeSponsor.type}
                     </div>
                   ) : null}

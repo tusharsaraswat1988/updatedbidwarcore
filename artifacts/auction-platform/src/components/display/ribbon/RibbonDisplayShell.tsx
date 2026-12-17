@@ -11,6 +11,14 @@ import { useAuctionSocket } from "@/hooks/use-auction-socket";
 import { useLedView } from "@/lib/led-view/use-led-view";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
 import { readSponsorPresentationMode } from "@/lib/presentation-context";
+import { deriveAuctionDisplayMode } from "@/lib/auction-display-status";
+import {
+  buildSoldAudioKey,
+  extractDisplayCountdownAudioState,
+  resolveTournamentAudioSettings,
+} from "@/lib/tournament-audio-settings";
+import { useBroadcastAudio } from "../use-broadcast-audio";
+import { useDisplayAudioLeader } from "../use-display-audio-leader";
 import {
   DEFAULT_RIBBON_HARDWARE_CONFIG,
   DEFAULT_RIBBON_TIMING_CONFIG,
@@ -290,6 +298,38 @@ export function RibbonDisplayShell({
   const rawEventVersion = (auctionState as { eventVersion?: unknown } | undefined)?.eventVersion;
   const eventVersion = typeof rawEventVersion === "number" ? rawEventVersion : 0;
   const isStateReady = !view.loading && auctionState !== undefined;
+
+  const displayMode = useMemo(() => deriveAuctionDisplayMode(auctionState), [auctionState]);
+  const audioSettings = useMemo(
+    () => resolveTournamentAudioSettings(tournament as any),
+    [tournament],
+  );
+  const soldKey = buildSoldAudioKey(displayMode, auctionState, view.derivedState);
+  const {
+    displayCountdownType,
+    displayCountdownEndsAt,
+    displayCountdownMusicMuted,
+  } = extractDisplayCountdownAudioState(auctionState as any);
+  const isAudioLeader = useDisplayAudioLeader(tournamentId, "ribbon");
+  const audioStatus =
+    view.derivedState === "sold"
+      ? "sold"
+      : view.derivedState === "unsold"
+        ? "unsold"
+        : displayMode.phase;
+
+  useBroadcastAudio({
+    status: audioStatus,
+    timerEndsAt: auctionState?.timerEndsAt,
+    soldKey,
+    currentPlayerId: auctionState?.currentPlayer?.id ?? null,
+    settings: audioSettings,
+    displayCountdownType,
+    displayCountdownEndsAt,
+    displayCountdownMusicMuted,
+    auctionStateReady: isStateReady,
+    isAudioLeader,
+  });
 
   const presentationCtx = (
     auctionState as

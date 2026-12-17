@@ -50,7 +50,7 @@ export const IplTopRail = memo(function IplTopRail({ view }: { view: LedView }) 
 
   return (
     <header
-      className="relative grid h-full min-h-[7.2cqh] max-h-[7.2cqh] grid-cols-[1fr_auto_1fr] items-center gap-[1.5cqw] px-[2.4%] border-b-2 border-[#60A5FA]/55 shadow-[0_6px_20px_rgba(2,1,16,0.55)] z-10 overflow-hidden"
+      className="relative grid h-full min-h-[7.2cqh] max-h-[7.2cqh] grid-cols-[minmax(0,1.45fr)_auto_1fr] items-center gap-[1.5cqw] px-[2.4%] border-b-2 border-[#60A5FA]/55 shadow-[0_6px_20px_rgba(2,1,16,0.55)] z-10 overflow-hidden"
       style={{
         background:
           "linear-gradient(90deg, rgba(16, 28, 86, 0.94) 0%, rgba(8, 13, 44, 0.96) 50%, rgba(16, 28, 86, 0.94) 100%)",
