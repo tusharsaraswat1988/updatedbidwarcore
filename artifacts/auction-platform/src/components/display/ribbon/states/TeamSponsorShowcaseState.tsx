@@ -2,6 +2,7 @@ import { memo } from "react";
 import { cldUrl } from "@/lib/cloudinary";
 import { getSponsorVisualTier, type SponsorVisualTier } from "../ribbon-data-adapter";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { useRibbonAspectRatio } from "../RibbonCanvasViewport";
 import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 import type { RibbonShowcaseKind, RibbonSponsorItem, RibbonTeamItem } from "../types";
@@ -19,13 +20,13 @@ export const TIER_STYLES: Record<
   }
 > = {
   title: {
-    pillBg: "linear-gradient(90deg, #FFE28A 0%, #F5C542 100%)",
+    pillBg: "linear-gradient(90deg, #F8FAFC 0%, #7DD3FC 100%)",
     pillText: "#07091E",
-    glow: "rgba(245,197,66,0.55)",
-    accent: "#F5C542",
-    divider: "linear-gradient(180deg, #FFE28A 0%, #F5C542 100%)",
+    glow: "rgba(56,189,248,0.58)",
+    accent: "#38BDF8",
+    divider: "linear-gradient(180deg, #F8FAFC 0%, #38BDF8 100%)",
     sponsorScale: 62,
-    useGoldText: true,
+    useGoldText: false,
   },
   co: {
     pillBg: "linear-gradient(90deg, #E2E8F0 0%, #7DD3FC 100%)",
@@ -55,13 +56,13 @@ export const TIER_STYLES: Record<
     useGoldText: false,
   },
   gold: {
-    pillBg: "linear-gradient(90deg, #FDE047 0%, #CA8A04 100%)",
+    pillBg: "linear-gradient(90deg, #E0F2FE 0%, #38BDF8 100%)",
     pillText: "#07091E",
-    glow: "rgba(250,204,21,0.44)",
-    accent: "#FACC15",
-    divider: "linear-gradient(180deg, #FDE047 0%, #CA8A04 100%)",
+    glow: "rgba(56,189,248,0.48)",
+    accent: "#38BDF8",
+    divider: "linear-gradient(180deg, #E0F2FE 0%, #2563EB 100%)",
     sponsorScale: 56,
-    useGoldText: true,
+    useGoldText: false,
   },
   silver: {
     pillBg: "linear-gradient(90deg, #E5E7EB 0%, #9CA3AF 100%)",
@@ -113,6 +114,7 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
   sponsor: RibbonSponsorItem | null;
   sponsors?: RibbonSponsorItem[];
 }) {
+  const ratio = useRibbonAspectRatio();
   if (showcaseKind === "sponsor-marquee" && sponsors.length > 0) {
     const durationSec = Math.max(18, sponsors.length * 4.5);
     return (
@@ -203,10 +205,11 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
             className="bw-ribbon-chamfer shrink-0 px-[1.3cqw] py-[10cqh] font-black uppercase tracking-[0.11em] whitespace-nowrap leading-none"
             style={{
               fontFamily: "var(--rb-font-label)",
-              fontSize: fitSingleLineCqH(sponsor.categoryLabel, 22, {
+              fontSize: fitSingleLineCqH(sponsor.categoryLabel, 20, {
                 maxCqH: 18,
                 minCqH: 10,
                 charWidthEm: 0.78,
+                ratio,
               }),
               background: tierStyle.pillBg,
               color: tierStyle.pillText,
@@ -225,10 +228,11 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
 
           <RibbonFitText
             text={sponsor.name}
-            initialFontSize={fitSingleLineCqH(sponsor.name, hasLogo ? 50 : 64, {
+            initialFontSize={fitSingleLineCqH(sponsor.name, hasLogo ? 44 : 58, {
               maxCqH: tierStyle.sponsorScale,
               minCqH: 12,
               charWidthEm: 0.72,
+              ratio,
             })}
             className={
               tierStyle.useGoldText
@@ -290,10 +294,11 @@ export const TeamSponsorShowcaseState = memo(function TeamSponsorShowcaseState({
 
         <RibbonFitText
           text={team.name}
-          initialFontSize={fitSingleLineCqH(team.name, team.logoUrl ? 72 : 76, {
+          initialFontSize={fitSingleLineCqH(team.name, team.logoUrl ? 68 : 74, {
             maxCqH: 68,
             minCqH: 12,
             charWidthEm: 0.72,
+            ratio,
           })}
           className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
         />

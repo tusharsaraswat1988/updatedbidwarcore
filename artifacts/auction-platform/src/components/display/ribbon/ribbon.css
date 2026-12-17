@@ -77,14 +77,14 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 24%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(245, 197, 66, 0.14) 24%,
-    rgba(255, 255, 255, 0.32) 50%,
-    rgba(56, 189, 248, 0.24) 76%,
-    transparent 100%
-  );
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(125, 211, 252, 0.18) 24%,
+      rgba(255, 255, 255, 0.34) 50%,
+      rgba(56, 189, 248, 0.26) 76%,
+      transparent 100%
+    );
   animation: rb-light-sweep 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   pointer-events: none;
   will-change: transform, opacity;
@@ -115,31 +115,31 @@
   background: linear-gradient(
     90deg,
     #38bdf8 0%,
-    #f5c542 20%,
-    #ffffff 35%,
-    #f5c542 50%,
-    #38bdf8 68%,
-    #f97316 84%,
+    #bae6fd 22%,
+    #ffffff 38%,
+    #7dd3fc 54%,
+    #38bdf8 72%,
+    #2563eb 88%,
     #38bdf8 100%
   );
   background-size: 200% 100%;
   animation: rb-rail-shimmer 7s linear infinite;
-  box-shadow: 0 0 14px rgba(245, 197, 66, 0.65);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.72);
 }
 
 .bw-ribbon-rail-bottom {
   background: linear-gradient(
     90deg,
     #2563eb 0%,
-    #38bdf8 22%,
-    #a3e635 42%,
-    #f5c542 64%,
-    #f97316 82%,
+    #38bdf8 24%,
+    #e0f2fe 46%,
+    #ffffff 62%,
+    #38bdf8 82%,
     #2563eb 100%
   );
   background-size: 200% 100%;
   animation: rb-rail-shimmer 7s linear infinite reverse;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.68);
 }
 
 /* State entrance — crisp left-to-right broadcast reveal */
@@ -252,11 +252,11 @@
 @keyframes rb-onstage-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.55)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
     transform: translateZ(0) scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.78)) drop-shadow(0 0 28px rgba(245, 197, 66, 0.45));
+    filter: drop-shadow(0 0 18px rgba(186, 230, 253, 0.85)) drop-shadow(0 0 28px rgba(56, 189, 248, 0.55));
     transform: translateZ(0) scale(1.03);
   }
 }
@@ -264,11 +264,11 @@
 .bw-ribbon-onstage-text {
   background: linear-gradient(
     110deg,
-    #ffe28a 0%,
+    #e0f2fe 0%,
     #ffffff 28%,
     #38bdf8 50%,
     #ffffff 72%,
-    #f5c542 100%
+    #7dd3fc 100%
   );
   background-size: 200% 100%;
   background-clip: text;
@@ -307,17 +307,17 @@
   );
 }
 
-/* Illuminated metallic gold text helper (no box, pure glow) */
+/* Illuminated metallic platinum-cyan text helper (no box, pure glow) */
 .bw-ribbon-text-gold {
-  color: #ffe28a;
-  background: linear-gradient(180deg, #ffffff 0%, #ffe699 54%, #f5b727 100%);
+  color: #f8fafc;
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 58%, #7dd3fc 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 10px rgba(245, 197, 66, 0.45));
+  filter: drop-shadow(0 2px 10px rgba(56, 189, 248, 0.48));
 }
 
-/* Championship metallic gold with subtle animated reflection sweep */
+/* Championship metallic platinum-white with subtle animated reflection sweep */
 @keyframes rb-gold-reflection {
   0% {
     background-position: 0% 50%;
@@ -328,23 +328,23 @@
 }
 
 .bw-ribbon-text-championship-gold {
-  color: #ffe28a;
+  color: #f8fafc;
   background: linear-gradient(
     112deg,
-    #f5b727 0%,
-    #ffe699 22%,
+    #cbd5e1 0%,
+    #f8fafc 22%,
     #ffffff 36%,
-    #ffe28a 50%,
-    #d99b18 72%,
-    #ffe699 88%,
-    #f5b727 100%
+    #bae6fd 52%,
+    #7dd3fc 72%,
+    #e0f2fe 88%,
+    #f8fafc 100%
   );
   background-size: 200% 100%;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 14px rgba(245, 197, 66, 0.55))
-    drop-shadow(0 0 24px rgba(56, 189, 248, 0.25));
+  filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.52))
+    drop-shadow(0 0 24px rgba(255, 255, 255, 0.25));
   animation: rb-gold-reflection 5.5s linear infinite;
   will-change: background-position;
 }
@@ -366,12 +366,12 @@
 
 .bw-ribbon-particles {
   background-image:
-    radial-gradient(circle at 12% 28%, rgba(255, 226, 138, 0.55) 0, transparent 2px),
+    radial-gradient(circle at 12% 28%, rgba(224, 242, 254, 0.55) 0, transparent 2px),
     radial-gradient(circle at 26% 72%, rgba(56, 189, 248, 0.5) 0, transparent 1.8px),
     radial-gradient(circle at 41% 22%, rgba(255, 255, 255, 0.55) 0, transparent 1.5px),
-    radial-gradient(circle at 58% 78%, rgba(245, 197, 66, 0.5) 0, transparent 2px),
+    radial-gradient(circle at 58% 78%, rgba(125, 211, 252, 0.5) 0, transparent 2px),
     radial-gradient(circle at 73% 34%, rgba(56, 189, 248, 0.45) 0, transparent 1.8px),
-    radial-gradient(circle at 89% 66%, rgba(255, 226, 138, 0.55) 0, transparent 2px);
+    radial-gradient(circle at 89% 66%, rgba(224, 242, 254, 0.55) 0, transparent 2px);
   background-size: 48% 100%;
   animation: rb-particle-drift 10s ease-in-out infinite alternate;
   will-change: transform, opacity;
@@ -482,17 +482,64 @@
   will-change: clip-path, transform, opacity;
 }
 
-/* Stage 2 metallic blue/gold background name typography */
+/* Stage 2 metallic blue/white background name typography */
 .bw-ribbon-bg-name-echo {
   background: linear-gradient(
     90deg,
     rgba(56, 189, 248, 0.55) 0%,
-    rgba(245, 197, 66, 0.65) 50%,
+    rgba(224, 242, 254, 0.65) 50%,
     rgba(56, 189, 248, 0.55) 100%
   );
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+/* BidWar 8s Stinger — Beat 1 Logo Reveal & Beat 2 Name Flash */
+@keyframes rb-bidwar-logo-reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.03);
+    filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.85))
+      drop-shadow(0 0 18px rgba(255, 255, 255, 0.55));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.65))
+      drop-shadow(0 0 14px rgba(255, 255, 255, 0.4));
+  }
+}
+
+.bw-ribbon-bidwar-logo-reveal {
+  animation: rb-bidwar-logo-reveal 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+@keyframes rb-bidwar-flash {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.65))
+      drop-shadow(0 0 28px rgba(255, 255, 255, 0.35));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 32px rgba(186, 230, 253, 0.98))
+      drop-shadow(0 0 46px rgba(56, 189, 248, 0.78));
+    transform: scale(1.03);
+  }
+}
+
+.bw-ribbon-bidwar-flash {
+  animation:
+    rb-gold-reflection 3.2s linear infinite,
+    rb-bidwar-flash 1.15s ease-in-out infinite;
+  will-change: background-position, transform, filter;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -510,6 +557,7 @@
   .bw-ribbon-arrow-stream,
   .bw-ribbon-arrow-stream-slow,
   .bw-ribbon-text-championship-gold,
+  .bw-ribbon-bidwar-flash,
   .bw-ribbon-particles {
     animation: none !important;
   }
@@ -518,7 +566,8 @@
   .bw-ribbon-sold-slam,
   .bw-ribbon-price-reveal,
   .bw-ribbon-newplayer-slam,
-  .bw-ribbon-photo-wipe {
+  .bw-ribbon-photo-wipe,
+  .bw-ribbon-bidwar-logo-reveal {
     animation-duration: 180ms !important;
   }
 

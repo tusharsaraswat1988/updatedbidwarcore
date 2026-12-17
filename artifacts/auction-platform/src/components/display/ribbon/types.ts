@@ -9,7 +9,8 @@ export type RibbonDisplayState =
   | "PLAYER_INTRO"
   | "PLAYER_SOLD"
   | "PLAYER_UNSOLD"
-  | "PLAYER_DEFERRED";
+  | "PLAYER_DEFERRED"
+  | "BIDWAR_BRANDING";
 
 export type RibbonShowcaseKind = "team" | "sponsor" | "sponsor-marquee";
 
@@ -26,12 +27,14 @@ export type RibbonThemeId = "ipl-style";
  * Never hardcode an assumed LED vendor pixel resolution.
  */
 export interface RibbonHardwareConfig {
-  /** Optional physical pixel width supplied by LED vendor (null = responsive 13:1). */
+  /** Optional physical pixel width supplied by LED vendor (null = responsive). */
   pixelWidth: number | null;
-  /** Optional physical pixel height supplied by LED vendor (null = responsive 13:1). */
+  /** Optional physical pixel height supplied by LED vendor (null = responsive). */
   pixelHeight: number | null;
-  /** Nominal physical aspect ratio (default 13:1 for ~26ft x 2ft fascia). */
+  /** Nominal physical aspect ratio (default 10:1 for 20ft x 2ft fascia). */
   aspectRatio: number;
+  /** True when aspect ratio or dimensions were explicitly pinned via URL params. */
+  hasExplicitRatio?: boolean;
   /** Horizontal safe margin as a percentage of ribbon width. */
   safePaddingXPercent: number;
   /** Vertical safe margin as a percentage of ribbon height. */
@@ -41,7 +44,8 @@ export interface RibbonHardwareConfig {
 export const DEFAULT_RIBBON_HARDWARE_CONFIG: RibbonHardwareConfig = {
   pixelWidth: null,
   pixelHeight: null,
-  aspectRatio: 13,
+  aspectRatio: 10,
+  hasExplicitRatio: false,
   safePaddingXPercent: 1.8,
   safePaddingYPercent: 4,
 };

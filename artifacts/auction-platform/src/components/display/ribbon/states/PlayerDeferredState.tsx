@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { useRibbonAspectRatio } from "../RibbonCanvasViewport";
 import { RibbonFitText } from "../RibbonFitText";
 import type { RibbonOutcomePayload } from "../types";
 
@@ -13,8 +14,10 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
 }: {
   outcome: RibbonOutcomePayload;
 }) {
+  const ratio = useRibbonAspectRatio();
+
   return (
-    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden">
+    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.5cqw] overflow-hidden">
       {/* Restrained Amber Wipe */}
       <div
         aria-hidden="true"
@@ -28,7 +31,7 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
       {/* 1. Giant Borderless DEFERRED Stamp */}
       <div className="bw-ribbon-enter-ltr relative z-10 flex shrink-0 items-center">
         <div
-          className="bw-ribbon-chamfer flex h-[86cqh] items-center justify-center px-[2.1cqw]"
+          className="bw-ribbon-chamfer flex h-[86cqh] items-center justify-center px-[1.6cqw]"
           style={{
             background: "linear-gradient(135deg, #FBBF24 0%, #D97706 100%)",
             boxShadow: "0 0 28px rgba(245,158,11,0.72)",
@@ -36,7 +39,7 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
         >
           <span
             className="font-black uppercase tracking-[0.06em] text-[#07091E] whitespace-nowrap leading-none"
-            style={{ fontSize: "60cqh" }}
+            style={{ fontSize: "54cqh" }}
           >
             DEFERRED
           </span>
@@ -47,10 +50,11 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
       <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center gap-[1.8cqw] overflow-hidden">
         <RibbonFitText
           text={outcome.playerName}
-          initialFontSize={fitSingleLineCqH(outcome.playerName, 50, {
-            maxCqH: 72,
-            minCqH: 14,
+          initialFontSize={fitSingleLineCqH(outcome.playerName, 40, {
+            maxCqH: 70,
+            minCqH: 12,
             charWidthEm: 0.68,
+            ratio,
           })}
           containerClassName="flex-1"
           className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
@@ -59,10 +63,10 @@ export const PlayerDeferredState = memo(function PlayerDeferredState({
 
       {/* 3. Inline Status */}
       <div
-        className="relative z-10 shrink-0 font-black uppercase tracking-[0.16em] text-[#FDE68A] whitespace-nowrap leading-none"
+        className="relative z-10 shrink-0 font-black uppercase tracking-[0.13em] text-[#FDE68A] whitespace-nowrap leading-none"
         style={{
           fontFamily: "var(--rb-font-label)",
-          fontSize: "20cqh",
+          fontSize: "18cqh",
           textShadow: "0 0 14px rgba(245,158,11,0.55)",
         }}
       >

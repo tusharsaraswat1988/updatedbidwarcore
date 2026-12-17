@@ -21,7 +21,7 @@ interface RibbonFitTextProps {
 export function RibbonFitText({
   text,
   initialFontSize,
-  minPx = 10,
+  minPx = 8,
   className,
   containerClassName,
   style,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useGetAuctionState,
   useGetTournament,
@@ -26,6 +26,9 @@ import {
 import { getRibbonTheme } from "./themes";
 import { useRibbonController } from "./use-ribbon-controller";
 import { RibbonStage } from "./RibbonStage";
+import type { BidwarBrandingPhase } from "./states/BidwarBrandingState";
+
+const BIDWAR_BRANDING_DURATION_MS = 8000;
 
 function parsePositiveInt(raw: string | null): number | null {
   if (!raw) return null;
@@ -34,16 +37,35 @@ function parsePositiveInt(raw: string | null): number | null {
   return n;
 }
 
+function parseSizeParam(raw: string | null): number | null {
+  if (!raw) return null;
+  const match = raw.trim().match(/^(\d+(?:\.\d+)?)\s*[xX×:]\s*(\d+(?:\.\d+)?)$/);
+  if (!match) return null;
+  const w = Number.parseFloat(match[1]);
+  const h = Number.parseFloat(match[2]);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+  const ratio = w / h;
+  return ratio >= 2 && ratio <= 40 ? ratio : null;
+}
+
 function parseHardwareFromSearch(search: string): RibbonHardwareConfig {
   const params = new URLSearchParams(search);
   const pixelWidth = parsePositiveInt(params.get("w") ?? params.get("width"));
   const pixelHeight = parsePositiveInt(params.get("h") ?? params.get("height"));
   const ratioRaw = params.get("ratio");
+  const sizeRatio = parseSizeParam(params.get("size"));
   let aspectRatio = DEFAULT_RIBBON_HARDWARE_CONFIG.aspectRatio;
+  let hasExplicitRatio = Boolean(pixelWidth && pixelHeight);
+
+  if (sizeRatio != null) {
+    aspectRatio = sizeRatio;
+    hasExplicitRatio = true;
+  }
   if (ratioRaw) {
     const parsed = Number.parseFloat(ratioRaw);
     if (Number.isFinite(parsed) && parsed >= 2 && parsed <= 40) {
       aspectRatio = parsed;
+      hasExplicitRatio = true;
     }
   }
   const parseSafe = (key: string, fallback: number, max: number) => {
@@ -57,6 +79,7 @@ function parseHardwareFromSearch(search: string): RibbonHardwareConfig {
     pixelWidth,
     pixelHeight,
     aspectRatio,
+    hasExplicitRatio,
     safePaddingXPercent: parseSafe("safeX", DEFAULT_RIBBON_HARDWARE_CONFIG.safePaddingXPercent, 15),
     safePaddingYPercent: parseSafe("safeY", DEFAULT_RIBBON_HARDWARE_CONFIG.safePaddingYPercent, 25),
   };
@@ -221,9 +244,11 @@ export function RibbonDisplayShell({
     [tournament?.sponsorLogos],
   );
 
-  // Preload tournament, team, sponsor, and active player images for flicker-free LED transitions
+  // Preload tournament, team, sponsor, BidWar brand, and active player images for flicker-free LED transitions
   useEffect(() => {
     preloadRibbonImages([
+      "/assets/branding/bidwar-reverse-logo-official.png",
+      "/assets/branding/bidwar-icon-official.png",
       tournament?.logoUrl,
       view.currentPlayer?.portrait,
       ...teams.map((t) => t.logoUrl),
@@ -235,10 +260,32 @@ export function RibbonDisplayShell({
   const rawEventVersion = (auctionState as { eventVersion?: unknown } | undefined)?.eventVersion;
   const eventVersion = typeof rawEventVersion === "number" ? rawEventVersion : 0;
 
-  const rawSponsorMode = (
-    auctionState as { presentationContext?: { sponsorMode?: unknown } } | undefined
-  )?.presentationContext?.sponsorMode;
+  const presentationCtx = (
+    auctionState as { presentationContext?: { sponsorMode?: unknown; revision?: unknown } } | undefined
+  )?.presentationContext;
+  const rawSponsorMode = presentationCtx?.sponsorMode;
+  const presentationRevision = typeof presentationCtx?.revision === "number" ? presentationCtx.revision : 0;
   const operatorSponsorMode = readSponsorPresentationMode(rawSponsorMode);
+
+  // 8-second BidWar Branding stinger triggered by operator panel (auto-returns to Auto rotation after 8s)
+  const [bidwarStingerKey, setBidwarStingerKey] = useState<string | null>(null);
+  const lastBidwarTriggerRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (operatorSponsorMode !== "bidwar") {
+      setBidwarStingerKey(null);
+      return;
+    }
+    const triggerKey = `bidwar:${presentationRevision}`;
+    if (lastBidwarTriggerRef.current === triggerKey) return;
+    lastBidwarTriggerRef.current = triggerKey;
+    setBidwarStingerKey(triggerKey);
+
+    const timer = window.setTimeout(() => {
+      setBidwarStingerKey((current) => (current === triggerKey ? null : current));
+    }, BIDWAR_BRANDING_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [operatorSponsorMode, presentationRevision]);
   const forcedMode =
     operatorSponsorMode === "team"
       ? ("team" as const)
@@ -290,7 +337,29 @@ export function RibbonDisplayShell({
     return raw === "sponsor" ? ("sponsor" as const) : ("team" as const);
   }, [search]);
 
+  const previewBidwarPhase = useMemo<BidwarBrandingPhase | null>(() => {
+    const raw = new URLSearchParams(search).get("bidwarPhase");
+    if (raw === "logo" || raw === "flash") return raw;
+    return null;
+  }, [search]);
+
   const effectiveSnapshot = useMemo(() => {
+    if (previewStateParam === "BIDWAR_BRANDING") {
+      return {
+        ...snapshot,
+        activeState: "BIDWAR_BRANDING" as const,
+        transitionKey: `preview:BIDWAR_BRANDING:${previewBidwarPhase ?? "auto"}`,
+        isEventActive: false,
+      };
+    }
+    if (bidwarStingerKey && !snapshot.isEventActive) {
+      return {
+        ...snapshot,
+        activeState: "BIDWAR_BRANDING" as const,
+        transitionKey: bidwarStingerKey,
+        isEventActive: false,
+      };
+    }
     if (previewStateParam === "TEAM_SPONSOR_SHOWCASE" && (teams.length > 0 || sponsors.length > 0)) {
       const kind =
         previewShowcaseKind === "sponsor-marquee" && sponsors.length > 0
@@ -317,7 +386,7 @@ export function RibbonDisplayShell({
       };
     }
     return snapshot;
-  }, [previewStateParam, previewTeamIdx, snapshot, teams.length]);
+  }, [bidwarStingerKey, previewBidwarPhase, previewSponsorIdx, previewShowcaseKind, previewStateParam, previewTeamIdx, snapshot, sponsors.length, teams.length]);
 
   const tournamentName = tournament?.name || view.tournament.name || "BIDWAR LIVE AUCTION";
   const tournamentLogoUrl = tournament?.logoUrl ?? view.tournament.logoUrl ?? null;
@@ -334,6 +403,7 @@ export function RibbonDisplayShell({
       snapshot={effectiveSnapshot}
       theme={theme}
       hardware={hardware}
+      bidwarPhase={previewStateParam === "BIDWAR_BRANDING" ? previewBidwarPhase : null}
     />
   );
 }

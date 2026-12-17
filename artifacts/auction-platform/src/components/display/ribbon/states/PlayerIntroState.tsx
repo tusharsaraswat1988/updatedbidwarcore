@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { useRibbonAspectRatio } from "../RibbonCanvasViewport";
 import { RibbonFitText } from "../RibbonFitText";
 import type { RibbonIntroStage, RibbonPlayerPayload } from "../types";
 
@@ -60,19 +61,21 @@ export const PlayerIntroState = memo(function PlayerIntroState({
   player: RibbonPlayerPayload;
   stage?: RibbonIntroStage;
 }) {
+  const ratio = useRibbonAspectRatio();
+
   if (stage === "announcement") {
     return (
       <div
         className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden"
         data-ribbon-intro-stage="announcement"
       >
-        {/* High-energy electric blue + gold entrance wipe */}
+        {/* High-energy electric blue + white entrance wipe */}
         <div
           aria-hidden="true"
           className="bw-ribbon-wipe-flash z-20"
           style={{
             background:
-              "linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.82) 45%, rgba(245,197,66,0.85) 65%, transparent 100%)",
+              "linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.85) 45%, rgba(255,255,255,0.82) 65%, transparent 100%)",
           }}
         />
 
@@ -83,11 +86,11 @@ export const PlayerIntroState = memo(function PlayerIntroState({
         >
           <div className="bw-ribbon-arrow-stream flex items-center gap-[2.4cqw]">
             <RightChevronStream count={8} color="#38BDF8" glow="rgba(56,189,248,0.65)" />
-            <RightChevronStream count={8} color="#F5C542" glow="rgba(245,197,66,0.65)" />
+            <RightChevronStream count={8} color="#BAE6FD" glow="rgba(186,230,253,0.65)" />
           </div>
         </div>
 
-        {/* Left animated gold chevron stream */}
+        {/* Left animated cyan chevron stream */}
         <div className="relative z-10 flex flex-1 min-w-0 items-center justify-end overflow-hidden">
           <div className="bw-ribbon-arrow-stream">
             <RightChevronStream count={5} color="#38BDF8" glow="rgba(56,189,248,0.85)" />
@@ -100,8 +103,8 @@ export const PlayerIntroState = memo(function PlayerIntroState({
             aria-hidden="true"
             className="bw-ribbon-chamfer h-[82cqh] w-[0.8cqw] shrink-0"
             style={{
-              background: "linear-gradient(180deg, #FFE28A 0%, #F5C542 100%)",
-              boxShadow: "0 0 22px rgba(245,197,66,0.9)",
+              background: "linear-gradient(180deg, #E0F2FE 0%, #38BDF8 100%)",
+              boxShadow: "0 0 22px rgba(56,189,248,0.9)",
             }}
           />
           <span
@@ -109,7 +112,7 @@ export const PlayerIntroState = memo(function PlayerIntroState({
             style={{
               fontSize: "68cqh",
               filter:
-                "drop-shadow(0 0 20px rgba(56,189,248,0.65)) drop-shadow(0 3px 14px rgba(245,197,66,0.65))",
+                "drop-shadow(0 0 20px rgba(56,189,248,0.72)) drop-shadow(0 3px 14px rgba(255,255,255,0.45))",
             }}
           >
             NEW PLAYER
@@ -124,10 +127,10 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           />
         </div>
 
-        {/* Right animated gold/blue chevron stream */}
+        {/* Right animated ice-cyan chevron stream */}
         <div className="relative z-10 flex flex-1 min-w-0 items-center justify-start overflow-hidden">
           <div className="bw-ribbon-arrow-stream">
-            <RightChevronStream count={5} color="#F5C542" glow="rgba(245,197,66,0.85)" />
+            <RightChevronStream count={5} color="#BAE6FD" glow="rgba(186,230,253,0.85)" />
           </div>
         </div>
       </div>
@@ -166,7 +169,7 @@ export const PlayerIntroState = memo(function PlayerIntroState({
       >
         <div className="bw-ribbon-arrow-stream-slow flex items-center gap-[3cqw]">
           <RightChevronStream count={7} color="#38BDF8" glow="transparent" />
-          <RightChevronStream count={7} color="#F5C542" glow="transparent" />
+          <RightChevronStream count={7} color="#BAE6FD" glow="transparent" />
         </div>
       </div>
 
@@ -186,22 +189,22 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           aria-hidden="true"
           className="bw-ribbon-chamfer bw-ribbon-onstage-bar h-[82cqh] w-[0.65cqw] shrink-0"
           style={{
-            background: "linear-gradient(180deg, #FFE28A 0%, #38BDF8 55%, #F5C542 100%)",
-            boxShadow: "0 0 18px rgba(245,197,66,0.75)",
+            background: "linear-gradient(180deg, #E0F2FE 0%, #38BDF8 55%, #2563EB 100%)",
+            boxShadow: "0 0 18px rgba(56,189,248,0.8)",
           }}
         />
         <span
           className="bw-ribbon-beacon inline-block h-[16cqh] w-[16cqh] rounded-full shrink-0"
           style={{
-            backgroundColor: "#F5C542",
-            boxShadow: "0 0 14px rgba(245,197,66,0.95), 0 0 24px rgba(56,189,248,0.65)",
+            backgroundColor: "#38BDF8",
+            boxShadow: "0 0 14px rgba(56,189,248,0.95), 0 0 24px rgba(186,230,253,0.7)",
           }}
         />
         <span
-          className="bw-ribbon-onstage-text font-black uppercase tracking-[0.14em] whitespace-nowrap leading-none"
+          className="bw-ribbon-onstage-text font-black uppercase tracking-[0.11em] whitespace-nowrap leading-none"
           style={{
             fontFamily: "var(--rb-font-label)",
-            fontSize: "24cqh",
+            fontSize: "22cqh",
           }}
         >
           NOW ON STAGE
@@ -234,11 +237,12 @@ export const PlayerIntroState = memo(function PlayerIntroState({
           text={player.name}
           initialFontSize={fitSingleLineCqH(
             player.name,
-            player.basePriceLabel ? (player.serialNo != null ? 44 : 50) : 68,
+            player.basePriceLabel ? (player.serialNo != null ? 38 : 46) : 64,
             {
-              maxCqH: 76,
-              minCqH: 14,
+              maxCqH: 74,
+              minCqH: 12,
               charWidthEm: 0.68,
+              ratio,
             },
           )}
           containerClassName="flex-1"
@@ -246,33 +250,32 @@ export const PlayerIntroState = memo(function PlayerIntroState({
         />
       </div>
 
-      {/* 3. Inline Base Price (borderless gold glow) */}
+      {/* 3. Inline Base Price (borderless ice-cyan glow) */}
       {player.basePriceLabel ? (
-        <div className="relative z-10 flex shrink-0 flex-nowrap items-center gap-[0.9cqw] whitespace-nowrap">
+        <div className="relative z-10 flex shrink-0 flex-nowrap items-center gap-[0.8cqw] whitespace-nowrap">
           <div
             aria-hidden="true"
             className="bw-ribbon-chamfer h-[76cqh] w-[0.5cqw]"
-            style={{ background: "linear-gradient(180deg, #FFE28A 0%, #F5C542 100%)" }}
+            style={{ background: "linear-gradient(180deg, #E0F2FE 0%, #38BDF8 100%)" }}
           />
           <span
-            className="font-extrabold uppercase tracking-[0.16em] text-[#FDE68A] leading-none"
+            className="font-extrabold uppercase tracking-[0.14em] text-[#BAE6FD] leading-none"
             style={{ fontFamily: "var(--rb-font-label)", fontSize: "17cqh" }}
           >
             BASE
           </span>
-          <span
-            className="bw-ribbon-text-gold font-black tabular-nums leading-none whitespace-nowrap"
-            style={{
-              fontFamily: "var(--rb-font-num)",
-              fontSize: fitSingleLineCqH(player.basePriceLabel, 18, {
-                maxCqH: 52,
-                minCqH: 20,
-                charWidthEm: 0.62,
-              }),
-            }}
-          >
-            {player.basePriceLabel}
-          </span>
+          <RibbonFitText
+            text={player.basePriceLabel}
+            initialFontSize={fitSingleLineCqH(player.basePriceLabel, 18, {
+              maxCqH: 50,
+              minCqH: 14,
+              charWidthEm: 0.62,
+              ratio,
+            })}
+            containerClassName="max-w-[20cqw]"
+            className="bw-ribbon-text-gold font-black tabular-nums"
+            style={{ fontFamily: "var(--rb-font-num)" }}
+          />
         </div>
       ) : null}
     </div>

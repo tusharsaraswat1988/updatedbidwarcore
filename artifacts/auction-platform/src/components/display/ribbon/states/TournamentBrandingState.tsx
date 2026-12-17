@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { cldUrl } from "@/lib/cloudinary";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { useRibbonAspectRatio } from "../RibbonCanvasViewport";
 import { RibbonFitText } from "../RibbonFitText";
 import { RibbonImage } from "../RibbonImage";
 
@@ -19,6 +20,7 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
   logoUrl: string | null;
   venue?: string | null;
 }) {
+  const ratio = useRibbonAspectRatio();
   const displayName = (tournamentName || "BIDWAR LIVE AUCTION").toUpperCase();
   const initials = displayName
     .split(/\s+/)
@@ -26,10 +28,11 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
     .slice(0, 3)
     .map((w) => w[0])
     .join("");
-  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 76 : 82, {
+  const fontSize = fitSingleLineCqH(displayName, logoUrl ? 62 : 74, {
     maxCqH: 82,
     minCqH: 14,
     charWidthEm: 0.56,
+    ratio,
   });
 
   return (
@@ -52,13 +55,13 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
         </div>
       </div>
 
-      {/* Left Glowing Championship Accent (borderless) */}
+      {/* Left Glowing Electric-Cyan Accent (borderless) */}
       <div
         aria-hidden="true"
         className="bw-ribbon-chamfer relative z-10 h-[86cqh] w-[0.9cqw] shrink-0"
         style={{
-          background: "linear-gradient(180deg, #FFE28A 0%, #F5C542 55%, #F97316 100%)",
-          boxShadow: "0 0 22px rgba(245,197,66,0.85)",
+          background: "linear-gradient(180deg, #E0F2FE 0%, #38BDF8 55%, #2563EB 100%)",
+          boxShadow: "0 0 22px rgba(56,189,248,0.85)",
         }}
       />
 
@@ -72,10 +75,10 @@ export const TournamentBrandingState = memo(function TournamentBrandingState({
             <div
               className="bw-ribbon-chamfer flex h-[86cqh] w-[8.5cqw] shrink-0 items-center justify-center font-black uppercase tracking-wider"
               style={{
-                background: "linear-gradient(135deg, #FFE28A 0%, #F5C542 100%)",
-                color: "#07091E",
+                background: "linear-gradient(135deg, #38BDF8 0%, #2563EB 100%)",
+                color: "#FFFFFF",
                 fontSize: "42cqh",
-                boxShadow: "0 0 24px rgba(245,197,66,0.6)",
+                boxShadow: "0 0 24px rgba(56,189,248,0.65)",
               }}
             >
               {initials || "BW"}

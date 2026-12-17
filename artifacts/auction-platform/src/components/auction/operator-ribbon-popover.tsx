@@ -32,7 +32,8 @@ export function OperatorRibbonPopover({
     sponsorMode === "showcase" ||
     sponsorMode === "parade" ||
     sponsorMode === "team" ||
-    sponsorMode === "tournament";
+    sponsorMode === "tournament" ||
+    sponsorMode === "bidwar";
 
   const triggerLabel =
     sponsorMode === "showcase"
@@ -43,7 +44,9 @@ export function OperatorRibbonPopover({
           ? "Ribbon: Team"
           : sponsorMode === "tournament"
             ? "Ribbon: Tournament"
-            : "Ribbon: Auto";
+            : sponsorMode === "bidwar"
+              ? "Ribbon: BidWar (8s)"
+              : "Ribbon: Auto";
 
   async function applyMode(mode: SponsorPresentationMode | null, successTitle: string) {
     try {
@@ -181,6 +184,25 @@ export function OperatorRibbonPopover({
             Auto
           </Button>
         </div>
+
+        {/* 8-Second BidWar Brand Stinger */}
+        <Button
+          type="button"
+          size="sm"
+          variant={sponsorMode === "bidwar" ? "default" : "outline"}
+          className={`w-full h-8 text-xs font-bold gap-1.5 ${
+            sponsorMode === "bidwar"
+              ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
+              : "border-amber-400/45 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
+          }`}
+          disabled={disabled || setPresentationMut.isPending}
+          onClick={() => {
+            void applyMode("bidwar", "Ribbon: BidWar Branding (8s) live");
+          }}
+        >
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          BidWar Branding (8s Flash)
+        </Button>
 
         <div className="flex items-center justify-between pt-1 border-t border-white/10">
           <a

@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { fitSingleLineCqH } from "../ribbon-fit";
+import { useRibbonAspectRatio } from "../RibbonCanvasViewport";
 import { RibbonFitText } from "../RibbonFitText";
 import type { RibbonOutcomePayload } from "../types";
 
@@ -13,8 +14,10 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
 }: {
   outcome: RibbonOutcomePayload;
 }) {
+  const ratio = useRibbonAspectRatio();
+
   return (
-    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.8cqw] overflow-hidden">
+    <div className="relative flex h-full w-full flex-nowrap items-center justify-between gap-[1.5cqw] overflow-hidden">
       {/* Red Wipe Flash */}
       <div
         aria-hidden="true"
@@ -28,7 +31,7 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
       {/* 1. Giant Borderless UNSOLD Stamp */}
       <div className="bw-ribbon-sold-slam relative z-10 flex shrink-0 items-center">
         <div
-          className="bw-ribbon-chamfer flex h-[86cqh] items-center justify-center px-[2.2cqw]"
+          className="bw-ribbon-chamfer flex h-[86cqh] items-center justify-center px-[1.7cqw]"
           style={{
             background: "linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)",
             boxShadow: "0 0 32px rgba(239,68,68,0.8)",
@@ -37,7 +40,7 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
           <span
             className="font-black uppercase tracking-[0.06em] text-white whitespace-nowrap leading-none"
             style={{
-              fontSize: "64cqh",
+              fontSize: "58cqh",
               textShadow: "0 3px 12px rgba(0,0,0,0.45)",
             }}
           >
@@ -50,10 +53,11 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
       <div className="bw-ribbon-enter-ltr relative z-10 flex flex-1 min-w-0 flex-nowrap items-center gap-[1.8cqw] overflow-hidden">
         <RibbonFitText
           text={outcome.playerName}
-          initialFontSize={fitSingleLineCqH(outcome.playerName, 54, {
-            maxCqH: 74,
-            minCqH: 14,
+          initialFontSize={fitSingleLineCqH(outcome.playerName, 44, {
+            maxCqH: 72,
+            minCqH: 12,
             charWidthEm: 0.68,
+            ratio,
           })}
           containerClassName="flex-1"
           className="bw-ribbon-text-white font-black uppercase tracking-[0.02em]"
@@ -62,10 +66,10 @@ export const PlayerUnsoldState = memo(function PlayerUnsoldState({
 
       {/* 3. Inline LOT PASSED Marker */}
       <div
-        className="relative z-10 shrink-0 font-black uppercase tracking-[0.18em] text-[#FECACA] whitespace-nowrap leading-none"
+        className="relative z-10 shrink-0 font-black uppercase tracking-[0.14em] text-[#FECACA] whitespace-nowrap leading-none"
         style={{
           fontFamily: "var(--rb-font-label)",
-          fontSize: "20cqh",
+          fontSize: "18cqh",
           textShadow: "0 0 14px rgba(239,68,68,0.65)",
         }}
       >

@@ -1,5 +1,20 @@
-import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { RibbonDisplayState, RibbonHardwareConfig, RibbonThemeDefinition } from "./types";
+
+const RibbonRatioContext = createContext<number>(10);
+
+/** Returns the active physical/responsive ribbon aspect ratio (e.g. 10 for 20x2, 13 for 26x2). */
+export function useRibbonAspectRatio(): number {
+  return useContext(RibbonRatioContext);
+}
+
+function readViewportRatio(): number | null {
+  if (typeof window === "undefined") return null;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+  return w / h;
+}
 
 /**
  * Returns full-bleed edge-to-edge background + stadium floodlight glow cones
@@ -16,14 +31,14 @@ function resolveFullBleedBackdrop(activeState?: RibbonDisplayState): {
   switch (activeState) {
     case "PLAYER_SOLD":
       return {
-        bg: "linear-gradient(90deg, #054D2B 0%, #0E7A44 36%, #0C5F3B 62%, #7D5106 100%)",
+        bg: "linear-gradient(90deg, #054D2B 0%, #0E7A44 38%, #065F46 72%, #043D24 100%)",
         glow: [
           "radial-gradient(ellipse 34% 160% at 14% 50%, rgba(34,197,94,0.48) 0%, transparent 72%)",
-          "radial-gradient(ellipse 34% 160% at 52% 50%, rgba(255,215,0,0.28) 0%, transparent 72%)",
-          "radial-gradient(ellipse 34% 160% at 88% 50%, rgba(245,197,66,0.46) 0%, transparent 72%)",
+          "radial-gradient(ellipse 34% 160% at 52% 50%, rgba(255,255,255,0.18) 0%, transparent 72%)",
+          "radial-gradient(ellipse 34% 160% at 88% 50%, rgba(16,185,129,0.44) 0%, transparent 72%)",
         ].join(", "),
-        topRail: "linear-gradient(90deg, #22C55E 0%, #FFE28A 45%, #22C55E 75%, #F5C542 100%)",
-        bottomRail: "linear-gradient(90deg, #F5C542 0%, #22C55E 40%, #FFE28A 75%, #16A34A 100%)",
+        topRail: "linear-gradient(90deg, #22C55E 0%, #DCFCE7 45%, #22C55E 75%, #4ADE80 100%)",
+        bottomRail: "linear-gradient(90deg, #4ADE80 0%, #22C55E 40%, #DCFCE7 75%, #16A34A 100%)",
       };
     case "PLAYER_UNSOLD":
       return {
@@ -53,7 +68,16 @@ function resolveFullBleedBackdrop(activeState?: RibbonDisplayState): {
         glow: [
           "radial-gradient(ellipse 32% 150% at 16% 50%, rgba(56,189,248,0.46) 0%, transparent 72%)",
           "radial-gradient(ellipse 30% 150% at 52% 50%, rgba(37,99,235,0.3) 0%, transparent 72%)",
-          "radial-gradient(ellipse 32% 150% at 86% 50%, rgba(245,197,66,0.28) 0%, transparent 72%)",
+          "radial-gradient(ellipse 32% 150% at 86% 50%, rgba(186,230,253,0.26) 0%, transparent 72%)",
+        ].join(", "),
+      };
+    case "BIDWAR_BRANDING":
+      return {
+        bg: "linear-gradient(90deg, #060D2C 0%, #0D1F5E 32%, #132257 68%, #070E2E 100%)",
+        glow: [
+          "radial-gradient(ellipse 32% 150% at 18% 50%, rgba(56,189,248,0.38) 0%, transparent 72%)",
+          "radial-gradient(ellipse 38% 160% at 50% 50%, rgba(224,242,254,0.22) 0%, transparent 72%)",
+          "radial-gradient(ellipse 32% 150% at 82% 50%, rgba(37,99,235,0.38) 0%, transparent 72%)",
         ].join(", "),
       };
     case "TOURNAMENT_BRANDING":
@@ -62,9 +86,9 @@ function resolveFullBleedBackdrop(activeState?: RibbonDisplayState): {
       return {
         bg: "",
         glow: [
-          "radial-gradient(ellipse 30% 140% at 15% 50%, rgba(56,189,248,0.28) 0%, transparent 72%)",
-          "radial-gradient(ellipse 32% 140% at 50% 50%, rgba(245,197,66,0.22) 0%, transparent 70%)",
-          "radial-gradient(ellipse 30% 140% at 85% 50%, rgba(37,99,235,0.34) 0%, transparent 72%)",
+          "radial-gradient(ellipse 30% 140% at 15% 50%, rgba(56,189,248,0.3) 0%, transparent 72%)",
+          "radial-gradient(ellipse 32% 140% at 50% 50%, rgba(224,242,254,0.18) 0%, transparent 70%)",
+          "radial-gradient(ellipse 30% 140% at 85% 50%, rgba(37,99,235,0.36) 0%, transparent 72%)",
         ].join(", "),
       };
   }
@@ -95,9 +119,32 @@ export function RibbonCanvasViewport({
     hardware.pixelHeight != null &&
     hardware.pixelHeight > 0;
 
+  const [viewportRatio, setViewportRatio] = useState<number | null>(() => readViewportRatio());
+
+  useEffect(() => {
+    if (hasExplicitPixels || hardware.hasExplicitRatio) return;
+    const onResize = () => setViewportRatio(readViewportRatio());
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [hasExplicitPixels, hardware.hasExplicitRatio]);
+
+  // When running inside an actual ultra-wide LED viewport (>= 6:1) without explicit URL overrides,
+  // adapt to the physical screen ratio so the ribbon fills 100% edge-to-edge with zero letterboxing.
+  const responsiveUltraWideRatio =
+    !hasExplicitPixels && !hardware.hasExplicitRatio && viewportRatio != null && viewportRatio >= 6
+      ? Math.min(40, Math.max(2, viewportRatio))
+      : null;
+
   const effectiveRatio = hasExplicitPixels
     ? hardware.pixelWidth! / hardware.pixelHeight!
-    : hardware.aspectRatio;
+    : responsiveUltraWideRatio ?? hardware.aspectRatio;
+
+  const resolutionLabel = hasExplicitPixels
+    ? `${hardware.pixelWidth}x${hardware.pixelHeight}`
+    : Number.isInteger(Number(effectiveRatio.toFixed(1)))
+      ? `responsive-${Math.round(effectiveRatio)}x1`
+      : `responsive-${effectiveRatio.toFixed(1)}x1`;
 
   const themeVars = theme.vars as unknown as CSSProperties;
   const backdrop = resolveFullBleedBackdrop(activeState);
@@ -132,9 +179,7 @@ export function RibbonCanvasViewport({
       data-ribbon-theme={theme.id}
       data-ribbon-state={activeState ?? "TOURNAMENT_BRANDING"}
       data-ribbon-ratio={effectiveRatio.toFixed(2)}
-      data-ribbon-resolution={
-        hasExplicitPixels ? `${hardware.pixelWidth}x${hardware.pixelHeight}` : "responsive-13x1"
-      }
+      data-ribbon-resolution={resolutionLabel}
     >
       <div
         className="relative overflow-hidden shadow-[0_0_90px_rgba(0,0,0,0.65)]"
@@ -178,8 +223,8 @@ export function RibbonCanvasViewport({
           className="bw-ribbon-texture pointer-events-none absolute inset-0"
         />
 
-        {/* Plane 3.5: Subtle Stadium Particles (Tournament Branding V2) */}
-        {activeState === "TOURNAMENT_BRANDING" || !activeState ? (
+        {/* Plane 3.5: Subtle Stadium Particles (Tournament & BidWar Branding) */}
+        {activeState === "TOURNAMENT_BRANDING" || activeState === "BIDWAR_BRANDING" || !activeState ? (
           <div
             aria-hidden="true"
             className="bw-ribbon-particles pointer-events-none absolute inset-0"
@@ -203,9 +248,11 @@ export function RibbonCanvasViewport({
         <div aria-hidden="true" className="bw-ribbon-sweep bw-ribbon-sweep-delayed z-20" />
 
         {/* Single-Line Full-Height Safe-Area Stage */}
-        <div className="relative z-10 h-full w-full" style={safeStyle}>
-          {children}
-        </div>
+        <RibbonRatioContext.Provider value={effectiveRatio}>
+          <div className="relative z-10 h-full w-full" style={safeStyle}>
+            {children}
+          </div>
+        </RibbonRatioContext.Provider>
       </div>
     </div>
   );
