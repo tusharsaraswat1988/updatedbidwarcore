@@ -9,6 +9,18 @@ import {
 const SETTINGS = { minimumSquadSize: 12, maximumSquadSize: 13 };
 
 describe("resolveOwnerSquadRequirement", () => {
+  it("14-player configured limit with 1 retained player → 13 remaining", () => {
+    expect(resolveOwnerSquadRequirement({
+      minimumSquadSize: 14,
+      maximumSquadSize: 14,
+      totalInSquad: 1,
+    })).toEqual({
+      totalInSquad: 1,
+      minDue: 13,
+      maxDue: 13,
+    });
+  });
+
   it("A: 0 players → minDue 12, maxDue 13", () => {
     expect(resolveOwnerSquadRequirement({ ...SETTINGS, totalInSquad: 0 })).toEqual({
       totalInSquad: 0,
