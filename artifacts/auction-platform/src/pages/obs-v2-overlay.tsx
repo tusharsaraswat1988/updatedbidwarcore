@@ -11,6 +11,7 @@ import {
   getListPlayersQueryKey,
 } from "@workspace/api-client-react";
 import { useAuctionSocket } from "@/hooks/use-auction-socket";
+import { useAutoDisplaySession } from "@/hooks/use-auto-display-session";
 import { useAuctionConnectionState } from "@/hooks/use-auction-connection-state";
 import { sseAwareRefetchInterval } from "@/lib/sse-polling";
 import { useAuctionUnit } from "@/hooks/use-auction-unit";
@@ -113,8 +114,15 @@ export default function ObsV2Overlay() {
   const isAuctionDisabled = tournament && tournament.auctionEnabled === false;
   const isInvalidModuleState = tournament && tournament.auctionEnabled === false && tournament.scoringEnabled === false;
 
+  const { sessionKey: displaySessionKey } = useAutoDisplaySession(tournamentId, {
+    auctionCode: tournament?.auctionCode,
+    tournamentLoaded: Boolean(tournament),
+    enabled: !!tournamentId && !isAuctionDisabled,
+  });
+
   const { connectionStatus } = useAuctionSocket(tournamentId, {
     enabled: !!tournamentId && !isAuctionDisabled,
+    sessionKey: displaySessionKey,
   });
 
   const { data: state } = useGetAuctionState(tournamentId, {

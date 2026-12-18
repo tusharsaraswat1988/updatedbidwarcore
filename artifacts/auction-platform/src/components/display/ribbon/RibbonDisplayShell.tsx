@@ -8,6 +8,7 @@ import {
   getListTeamsQueryKey,
 } from "@workspace/api-client-react";
 import { useAuctionSocket } from "@/hooks/use-auction-socket";
+import { useAutoDisplaySession } from "@/hooks/use-auto-display-session";
 import { useLedView } from "@/lib/led-view/use-led-view";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
 import { readSponsorPresentationMode } from "@/lib/presentation-context";
@@ -238,12 +239,21 @@ export function RibbonDisplayShell({
     loadDisplayFonts();
   }, []);
 
-  const { connectionStatus } = useAuctionSocket(tournamentId);
-  const view = useLedView(tournamentId, connectionStatus);
-
   const { data: tournament } = useGetTournament(tournamentId, {
     query: { queryKey: getGetTournamentQueryKey(tournamentId), enabled: !!tournamentId },
   });
+
+  const { sessionKey: displaySessionKey } = useAutoDisplaySession(tournamentId, {
+    auctionCode: tournament?.auctionCode,
+    tournamentLoaded: Boolean(tournament),
+    enabled: !!tournamentId,
+  });
+
+  const { connectionStatus } = useAuctionSocket(tournamentId, {
+    enabled: !!tournamentId,
+    sessionKey: displaySessionKey,
+  });
+  const view = useLedView(tournamentId, connectionStatus);
 
   const { data: auctionState } = useGetAuctionState(tournamentId, {
     query: { queryKey: getGetAuctionStateQueryKey(tournamentId), enabled: !!tournamentId },

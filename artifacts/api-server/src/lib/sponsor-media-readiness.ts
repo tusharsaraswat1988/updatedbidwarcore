@@ -28,6 +28,7 @@ export type SponsorSurfaceReport = {
   reportedAt: number;
   slots: SponsorSurfaceSlotReport[];
   playback: SponsorSurfacePlaybackReport;
+  auctionGated?: boolean;
 };
 
 const reports = new Map<string, SponsorSurfaceReport>();
@@ -45,6 +46,7 @@ export function recordSponsorMediaReadiness(
     reportedAt: report.reportedAt ?? Date.now(),
     slots: report.slots,
     playback: report.playback,
+    ...(typeof report.auctionGated === "boolean" ? { auctionGated: report.auctionGated } : {}),
   };
   reports.set(key(tournamentId, report.surface), stored);
   return stored;

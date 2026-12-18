@@ -188,10 +188,6 @@ export function adaptAuctionToBroadcastFrame(
     return { ...baseFrame, ...payload };
   }
 
-  if (sceneId === "WAITING") {
-    return { ...baseFrame, ...betweenLotsOrWaiting(state, teams, tournamentName, auctionStartsAt, soldPlayers) };
-  }
-
   if (presentation === "TOP5" || sceneId === "TOP5") {
     const entries = directorFrame.top5
       ? directorFrame.top5.players.slice(0, 5).map((p) => {
@@ -317,6 +313,10 @@ export function adaptAuctionToBroadcastFrame(
     };
 
     return { ...baseFrame, ...payload };
+  }
+
+  if (sceneId === "WAITING") {
+    return { ...baseFrame, ...betweenLotsOrWaiting(state, teams, tournamentName, auctionStartsAt, soldPlayers) };
   }
 
   if (sceneId === "AUCTION") {

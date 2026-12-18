@@ -239,10 +239,12 @@ router.post("/tournaments/:tournamentId/scoring/sponsor-media/readiness", async 
     }
   }
 
+  const auctionGated = typeof req.body?.auctionGated === "boolean" ? req.body.auctionGated : undefined;
   const stored = recordSponsorMediaReadiness(decision.tournamentId, {
     surface,
     slots: scopeReadinessToCurrentVersions(parsedSlots, current),
     playback,
+    ...(auctionGated !== undefined ? { auctionGated } : {}),
   });
 
   if (surface === "obs") {
@@ -250,7 +252,8 @@ router.post("/tournaments/:tournamentId/scoring/sponsor-media/readiness", async 
       !previousObs
       || previousObs.playback.status !== stored.playback.status
       || previousObs.playback.slotNumber !== stored.playback.slotNumber
-      || previousObs.playback.cueId !== stored.playback.cueId;
+      || previousObs.playback.cueId !== stored.playback.cueId
+      || Boolean(previousObs.auctionGated) !== Boolean(stored.auctionGated);
     if (updatedSlot || statusChanged) {
       void publishAuctionEvent(decision.tournamentId, {
         type: "sponsor_media_status",

@@ -5239,9 +5239,10 @@ router.post("/tournaments/:tournamentId/auction/presentation-context", async (re
   }
   if (!overlayPatch) {
     const cached = peekAuctionStateCache(tid) ?? await getCachedOrBuildState(tid);
-    const state = Object.assign(cached, { presentationContext: committed.presentation });
+    const state = { ...cached, presentationContext: committed.presentation };
     writeAuctionStateCache(tid, state);
-    res.json(await emitAuctionStateEvent(tid, state, []));
+    const publicVisible = await isTournamentAuctionPubliclyVisibleById(tid);
+    res.json(await emitAuctionStateEvent(tid, state, [], { publicVisible }));
     return;
   }
   res.json(await broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation }));

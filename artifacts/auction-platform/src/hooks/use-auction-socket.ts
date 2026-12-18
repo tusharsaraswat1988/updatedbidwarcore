@@ -26,6 +26,7 @@ export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
 
 export type UseAuctionSocketOptions = {
   enabled?: boolean;
+  sessionKey?: number | string;
 };
 
 export function useAuctionSocket(
@@ -39,6 +40,7 @@ export function useAuctionSocket(
     ? onCheerMessageOrOptions
     : maybeOptions;
   const enabled = options?.enabled ?? true;
+  const sessionKey = options?.sessionKey;
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(enabled ? "reconnecting" : "disconnected");
 
   const onCheerRef = useRef(onCheerMessage);
@@ -261,7 +263,7 @@ export function useAuctionSocket(
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
     };
-  }, [tournamentId, enabled, qc]);
+  }, [tournamentId, enabled, sessionKey, qc]);
 
   return { connectionStatus };
 }

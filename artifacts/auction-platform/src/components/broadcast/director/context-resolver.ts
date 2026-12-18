@@ -140,16 +140,21 @@ export function buildAllTeamOverviewModels(ctx: DirectorContext): TeamOverviewMo
 }
 
 /**
- * Auction-driven scenes (break/waiting/summary) override explicit presentation.
- * Otherwise the operator's chosen presentation context drives the lower-third.
+ * Auction-driven scenes (break/summary) override explicit presentation.
+ * During standby/paused waiting, explicit Top 5 or Team Details presentation
+ * still takes effect so operators can display them pre-auction or between rounds.
  */
 export function resolveCurrentContext(
   sceneId: BroadcastSceneId,
   presentation: PresentationContext,
 ): BroadcastCurrentContext {
   if (sceneId === "BREAK") return "BREAK";
-  if (sceneId === "WAITING") return "WAITING";
   if (sceneId === "SUMMARY") return "SUMMARY";
+  if (sceneId === "WAITING") {
+    if (presentation.context === "top5") return "TOP5";
+    if (presentation.context === "team") return "TEAM";
+    return "WAITING";
+  }
   return presentationContextToBroadcast(presentation.context);
 }
 

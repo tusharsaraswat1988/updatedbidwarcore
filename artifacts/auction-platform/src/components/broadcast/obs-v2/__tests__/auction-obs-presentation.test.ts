@@ -336,7 +336,7 @@ describe("OBS presentation reaches the stream renderer", () => {
 
     const waiting = new BroadcastDirector().tick(
       directorContext({
-        presentationContext: top5,
+        presentationContext: { context: "auction", selectedTeamId: null },
         auctionStatus: "idle",
         currentPlayerId: null,
         playerName: null,
@@ -360,6 +360,30 @@ describe("OBS presentation reaches the stream renderer", () => {
       expect(stillSold.model.player.name).toBe("Ankit Jain");
       expect(stillSold.model.team.name).toBe("Tushar Warriors");
     }
+
+    const preAuctionTop5 = new BroadcastDirector().tick(
+      directorContext({
+        presentationContext: top5,
+        auctionStatus: "idle",
+        currentPlayerId: null,
+        playerName: null,
+      }),
+    );
+    expect(preAuctionTop5.frame.sceneId).toBe("WAITING");
+    expect(preAuctionTop5.frame.currentContext).toBe("TOP5");
+    expect(render(preAuctionTop5.frame).scene).toBe("TOP5");
+
+    const pausedTeam = new BroadcastDirector().tick(
+      directorContext({
+        presentationContext: { context: "team", selectedTeamId: 1 },
+        auctionStatus: "paused",
+        currentPlayerId: null,
+        playerName: null,
+      }),
+    );
+    expect(pausedTeam.frame.sceneId).toBe("WAITING");
+    expect(pausedTeam.frame.currentContext).toBe("TEAM");
+    expect(render(pausedTeam.frame).scene).toBe("TEAM");
 
     const summary = new BroadcastDirector().tick(
       directorContext({
