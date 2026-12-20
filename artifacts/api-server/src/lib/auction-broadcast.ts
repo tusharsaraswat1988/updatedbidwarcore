@@ -15,6 +15,31 @@ export type BidDeltaFields = {
   bidIncrement: number;
 };
 
+export type ManualBidCommittedEntry = {
+  id: number;
+  sequenceNo: number;
+  action: "start" | "bid" | "correction" | "close" | "reopen";
+  amount: number;
+  previousAmount: number | null;
+  reason: string | null;
+  operatorActorId: string | null;
+  operatorActorLabel: string | null;
+  resultingRevision: number;
+  createdAt: string;
+};
+
+export type ManualBidDeltaFields = {
+  playerId: number;
+  roundId: string;
+  currentBid: number;
+  currentBidTeamId: null;
+  manualBiddingStage: "bidding";
+  revision: number;
+  action: "bid" | "correction";
+  lastAction: string;
+  committedEntry: ManualBidCommittedEntry;
+};
+
 export type SoldDeltaFields = {
   playerId: number;
   teamId: number;
@@ -72,6 +97,27 @@ export async function emitBidEvent(
       invalidate: [],
     },
     options,
+  );
+  return envelope.version;
+}
+
+export async function emitManualBidEvent(
+  tournamentId: number,
+  delta: ManualBidDeltaFields,
+  options?: { publicVisible?: boolean; knownRevision?: number },
+): Promise<number> {
+  const envelope = await publishAuctionEvent(
+    tournamentId,
+    {
+      type: "manual_bid",
+      ...delta,
+      serverTimeMs: Date.now(),
+      invalidate: [],
+    },
+    {
+      publicVisible: options?.publicVisible,
+      knownRevision: options?.knownRevision ?? delta.revision,
+    },
   );
   return envelope.version;
 }

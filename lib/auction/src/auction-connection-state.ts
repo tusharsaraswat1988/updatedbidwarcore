@@ -12,6 +12,7 @@ export type AuctionFeedState =
 export const AUCTION_ACTIVITY_EVENT_TYPES = new Set([
   "auction_state",
   "bid",
+  "manual_bid",
   "sold",
   "unsold",
 ]);

@@ -168,6 +168,57 @@ export function resolveStableClientRequestId(
   };
 }
 
+export interface QueuedManualBidIntent {
+  id: string;
+  amount: number;
+  source: "chip" | "step" | "custom";
+  clientRequestId: string;
+}
+
+/**
+ * Resolve the last valid committed previous amount for one-click Step Back.
+ * Never steps back below effectiveBasePrice or to the same current bid.
+ */
+export function extractStepBackTarget(
+  entries: Array<{
+    action: string;
+    sequenceNo: number;
+    amount: number;
+    previousAmount?: number | null;
+  }>,
+  effectiveBasePrice: number,
+  currentBid: number,
+): number | null {
+  if (!entries.length) return null;
+  const sortedDesc = [...entries].sort((a, b) => b.sequenceNo - a.sequenceNo);
+  const latestBid = sortedDesc.find(
+    (e) => e.action === "bid" || e.action === "correction",
+  );
+  if (!latestBid || latestBid.previousAmount == null) return null;
+  const prev = Math.trunc(latestBid.previousAmount);
+  const floor = Math.max(0, Math.trunc(effectiveBasePrice));
+  if (floor > 0 && prev < floor) return null;
+  if (floor === 0 && prev <= 0) return null;
+  if (prev === Math.trunc(currentBid)) return null;
+  return prev;
+}
+
+/** True when a mutation error represents a transport/network drop rather than an HTTP status response. */
+export function isNetworkFailureError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const status = (err as { status?: unknown }).status;
+  if (typeof status === "number" && status > 0) return false;
+  if (err instanceof TypeError) return true;
+  const msg = String((err as { message?: unknown }).message ?? "").toLowerCase();
+  return (
+    msg.includes("network") ||
+    msg.includes("failed to fetch") ||
+    msg.includes("fetch") ||
+    msg.includes("timeout") ||
+    msg.includes("abort")
+  );
+}
+
 export function getManualRoundIdentityKey(state?: AuctionState | null): string | null {
   if (!state?.currentPlayer?.id || !state.manualBiddingStage) return null;
   return `${state.currentPlayer.id}:${state.manualBiddingStage}`;

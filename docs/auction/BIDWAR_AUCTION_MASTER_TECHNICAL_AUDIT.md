@@ -546,7 +546,7 @@ Any AI agent (Antigravity or other) opening this repository to continue work **M
 
 | Phase | Issues | Status | Commit / Notes |
 | :--- | :--- | :--- | :--- |
-| **Phase 1 — P0 Engine Safety** | 01, 11, 06 | `PENDING APPROVAL` | Audit & secondary validation complete. |
+| **Phase 1 — P0 Engine Safety** | 01, 11, 06 | `VERIFIED (READY FOR REVIEW)` | Authoritative `effectiveBasePrice`, `manual_bid` SSE delta + async cache warm, single-tx `POST /manual-bid`, idempotency replay fix, FIFO client queue, one-click `Step Back`, and desktop/mobile dialog layout fixes verified live in `/browser` on Tournament 5 (`1440×900` & `390×844`). |
 | **Phase 2 — P1 Owner App** | 04, 09 | `PENDING APPROVAL` | Audit & secondary validation complete. |
 | **Phase 3 — P1 Display & Broadcast** | 07, 08, 05, 03 | `PENDING APPROVAL` | Issue 03/08/05 require `/browser` runtime check. |
 | **Phase 4 — LED Visual Verification** | 02 | `PENDING APPROVAL` | Requires `/browser` viewport measurements. |

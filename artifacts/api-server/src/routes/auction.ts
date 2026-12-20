@@ -30,8 +30,11 @@ import { logger } from "../lib/logger";
 import {
   emitAuctionStateEvent,
   emitBidEvent,
+  emitManualBidEvent,
   emitSoldEvent,
   type BidDeltaFields,
+  type ManualBidCommittedEntry,
+  type ManualBidDeltaFields,
   type SoldDeltaFields,
 } from "../lib/auction-broadcast";
 import {
@@ -653,9 +656,12 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
   const bidTimerSeconds = tournamentRow.bidTimerSeconds ?? 15;
 
   let currentPlayer = null;
+  let currentPlayerIdNum: number | null = null;
+  let currentPlayerBasePrice = 0;
   let activeTiers = tiers;
   let currentCategoryMaxPlayers: number | null = null;
   let currentCategoryName: string | null = null;
+  let currentCategoryMinBid: number | null = null;
   let teamCategoryPlayerCounts: Record<string, number> | null = null;
 
   if (session.currentPlayerId) {
@@ -665,15 +671,18 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
       .from(playersTable)
       .where(eq(playersTable.id, session.currentPlayerId));
     if (p) {
+      currentPlayerIdNum = p.id;
+      currentPlayerBasePrice = p.basePrice ?? 0;
       const serT0 = Date.now();
       currentPlayer = await serializePlayerWithSpecifications(p, "auction");
       timings.serialization += Date.now() - serT0;
       if (p.categoryId) {
         const [cat] = await db
-          .select({ bidTiers: categoriesTable.bidTiers, bidIncrement: categoriesTable.bidIncrement, maxPlayers: categoriesTable.maxPlayers, name: categoriesTable.name })
+          .select({ bidTiers: categoriesTable.bidTiers, bidIncrement: categoriesTable.bidIncrement, maxPlayers: categoriesTable.maxPlayers, name: categoriesTable.name, minBid: categoriesTable.minBid })
           .from(categoriesTable)
           .where(eq(categoriesTable.id, p.categoryId));
         if (cat) {
+          currentCategoryMinBid = cat.minBid ?? null;
           activeTiers = getCategoryTiers(cat, tiers);
           if (cat.maxPlayers && cat.maxPlayers > 0) {
             currentCategoryMaxPlayers = cat.maxPlayers;
@@ -704,6 +713,42 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
   }
 
   const bidIncrement = computeTieredIncrement(session.currentBid ?? 0, activeTiers);
+
+  let effectiveBasePrice: number | null = null;
+  if (currentPlayer && currentPlayerIdNum != null) {
+    if (session.manualBidRoundId) {
+      const [startEntry] = await db
+        .select({
+          amount: auctionManualBidEntriesTable.amount,
+          action: auctionManualBidEntriesTable.action,
+        })
+        .from(auctionManualBidEntriesTable)
+        .where(
+          and(
+            eq(auctionManualBidEntriesTable.tournamentId, tournamentId),
+            eq(auctionManualBidEntriesTable.playerId, currentPlayerIdNum),
+            eq(auctionManualBidEntriesTable.roundId, session.manualBidRoundId),
+          ),
+        )
+        .orderBy(asc(auctionManualBidEntriesTable.sequenceNo))
+        .limit(1);
+      if (startEntry && startEntry.action === "start") {
+        effectiveBasePrice = startEntry.amount;
+      }
+    }
+    if (effectiveBasePrice == null) {
+      if (session.currentBidTeamId == null && session.currentBid != null && session.currentBid > 0) {
+        effectiveBasePrice = session.currentBid;
+      } else {
+        effectiveBasePrice = resolveOpeningBid({
+          strategy: parseReAuctionStrategy(session.reAuctionStrategyJson),
+          playerBasePrice: currentPlayerBasePrice,
+          categoryMinBid: currentCategoryMinBid,
+          tournamentMinBid: tournamentRow.minBid ?? 0,
+        });
+      }
+    }
+  }
 
   let currentBidTeamName = null;
   let currentBidTeamColor = null;
@@ -975,6 +1020,7 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
     status: session.status,
     revision: session.revision ?? 0,
     currentPlayer,
+    effectiveBasePrice,
     currentBid: session.currentBid,
     currentBidTeamId: session.currentBidTeamId,
     currentBidTeamName,
@@ -1209,6 +1255,58 @@ async function broadcastBidDelta(tournamentId: number, delta: BidDeltaFields) {
   );
   return {
     bidAck: true as const,
+    eventVersion,
+    ...delta,
+  };
+}
+
+function serializeManualBidEntry(e: {
+  id: number;
+  sequenceNo: number;
+  action: string;
+  amount: number;
+  previousAmount: number | null;
+  reason: string | null;
+  operatorActorId: string | null;
+  operatorActorLabel: string | null;
+  resultingRevision: number;
+  createdAt: Date | string;
+}): ManualBidCommittedEntry {
+  return {
+    id: e.id,
+    sequenceNo: e.sequenceNo,
+    action: e.action as ManualBidCommittedEntry["action"],
+    amount: e.amount,
+    previousAmount: e.previousAmount ?? null,
+    reason: e.reason ?? null,
+    operatorActorId: e.operatorActorId ?? null,
+    operatorActorLabel: e.operatorActorLabel ?? null,
+    resultingRevision: e.resultingRevision,
+    createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : String(e.createdAt),
+  };
+}
+
+async function broadcastManualBidDelta(
+  tournamentId: number,
+  delta: ManualBidDeltaFields,
+  publicVisibleOverride?: boolean,
+) {
+  invalidateStateCache(tournamentId);
+  const publicVisible =
+    publicVisibleOverride !== undefined
+      ? publicVisibleOverride
+      : await isTournamentAuctionPubliclyVisibleById(tournamentId);
+  const eventVersion = await emitManualBidEvent(tournamentId, delta, {
+    publicVisible,
+    knownRevision: delta.revision,
+  });
+  // Warm the state cache asynchronously so manual bid HTTP ACKs never block on full DB rebuilds.
+  void getCachedOrBuildState(tournamentId).catch((err) => {
+    logger.warn({ err, tournamentId }, "manual bid cache warm failed after ACK");
+  });
+  return {
+    bidAck: true as const,
+    manualBidAck: true as const,
     eventVersion,
     ...delta,
   };
@@ -2685,15 +2783,20 @@ router.post("/tournaments/:tournamentId/auction/manual-bidding/start", async (re
         ),
       );
     if (existingEntry) {
-      const sameIdentity =
+      const sameParams =
         existingEntry.action === "start" &&
-        existingEntry.playerId === session.currentPlayerId &&
-        existingEntry.roundId === session.manualBidRoundId &&
-        session.manualBiddingStage != null &&
         (existingEntry.previousAmount != null) === Boolean(confirmOverridePreviousLeader);
-      if (sameIdentity) {
+      if (sameParams) {
+        const sameActiveRound =
+          existingEntry.playerId === session.currentPlayerId &&
+          existingEntry.roundId === session.manualBidRoundId &&
+          session.manualBiddingStage != null;
         const state = await getCachedOrBuildState(tid);
-        res.json({ ...state, idempotentReplay: true });
+        res.json({
+          ...state,
+          idempotentReplay: true,
+          ...(sameActiveRound ? {} : { staleRoundAlreadyCommitted: true }),
+        });
         return;
       }
       res.status(409).json({
@@ -2748,12 +2851,15 @@ router.post("/tournaments/:tournamentId/auction/manual-bidding/start", async (re
     return;
   }
 
-  const basePrice = Math.max(0, player.basePrice ?? 0);
-  const openingAmount = hadPreviousLeader
-    ? basePrice
-    : session.currentBid != null && session.currentBid >= basePrice
+  const fallbackOpeningBid = await resolveOpeningBidForPlayer(
+    tid,
+    player,
+    session.reAuctionStrategyJson,
+  );
+  const openingAmount =
+    !hadPreviousLeader && session.currentBid != null && session.currentBid > 0
       ? session.currentBid
-      : basePrice;
+      : fallbackOpeningBid;
   const previousBid = hadPreviousLeader ? (session.currentBid ?? 0) : null;
   const previousTeamId = session.currentBidTeamId ?? null;
   const actor = manualOperatorActor(req, tournament);
@@ -2761,7 +2867,7 @@ router.post("/tournaments/:tournamentId/auction/manual-bidding/start", async (re
 
   class ManualStartAbortError extends Error {
     constructor(
-      public code: "stale_revision" | "idempotency_replay" | "idempotency_conflict" | "auto_timer_active" | "manual_already_active" | "player_not_available",
+      public code: "stale_revision" | "idempotency_replay" | "idempotency_replay_stale_round" | "idempotency_conflict" | "auto_timer_active" | "manual_already_active" | "player_not_available",
     ) {
       super(`Manual start aborted: ${code}`);
     }
@@ -2786,13 +2892,19 @@ router.post("/tournaments/:tournamentId/auction/manual-bidding/start", async (re
             .select()
             .from(auctionSessionsTable)
             .where(eq(auctionSessionsTable.tournamentId, tid));
-          const sameIdentity =
+          const sameParams =
             txExisting.action === "start" &&
+            (txExisting.previousAmount != null) === Boolean(confirmOverridePreviousLeader);
+          if (!sameParams) {
+            throw new ManualStartAbortError("idempotency_conflict");
+          }
+          const sameActiveRound =
             txExisting.playerId === txSess?.currentPlayerId &&
             txExisting.roundId === txSess?.manualBidRoundId &&
-            txSess?.manualBiddingStage != null &&
-            (txExisting.previousAmount != null) === Boolean(confirmOverridePreviousLeader);
-          throw new ManualStartAbortError(sameIdentity ? "idempotency_replay" : "idempotency_conflict");
+            txSess?.manualBiddingStage != null;
+          throw new ManualStartAbortError(
+            sameActiveRound ? "idempotency_replay" : "idempotency_replay_stale_round",
+          );
         }
       }
 
@@ -2868,9 +2980,13 @@ router.post("/tournaments/:tournamentId/auction/manual-bidding/start", async (re
     });
   } catch (err: any) {
     if (err instanceof ManualStartAbortError) {
-      if (err.code === "idempotency_replay") {
+      if (err.code === "idempotency_replay" || err.code === "idempotency_replay_stale_round") {
         const state = await getCachedOrBuildState(tid);
-        res.json({ ...state, idempotentReplay: true });
+        res.json({
+          ...state,
+          idempotentReplay: true,
+          ...(err.code === "idempotency_replay_stale_round" ? { staleRoundAlreadyCommitted: true } : {}),
+        });
         return;
       }
       if (err.code === "idempotency_conflict") {
@@ -2940,9 +3056,13 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
   const tid = parseInt(req.params.tournamentId);
   if (isNaN(tid)) { res.status(400).json({ error: "Invalid ID" }); return; }
   if (rejectIfAuctionCleanupInProgress(tid, res)) return;
-  if (!(await requireTournamentOrganizer(req, res, tid))) return;
 
   const [tournament] = await db.select().from(tournamentsTable).where(eq(tournamentsTable.id, tid));
+  if (!tournament) { res.status(404).json({ error: "Tournament not found" }); return; }
+  if (!isTournamentOrganizer(req, tid, tournament.organizerId)) {
+    res.status(403).json({ error: "Authentication required" });
+    return;
+  }
   if (!requireAuctionModule(res, tournament)) return;
 
   const schema = z.object({
@@ -2965,91 +3085,54 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
     return;
   }
 
-  const session = await getOrCreateSession(tid);
-  if (rejectIfAuctionPaused(session, res)) return;
-
-  // Durable idempotency check across ALL previously processed requests in this tournament
-  const [existingEntry] = await db
-    .select()
-    .from(auctionManualBidEntriesTable)
-    .where(
-      and(
-        eq(auctionManualBidEntriesTable.tournamentId, tid),
-        eq(auctionManualBidEntriesTable.clientRequestId, clientRequestId),
-      ),
-    );
-  if (existingEntry) {
-    const sameIdentity =
-      existingEntry.playerId === session.currentPlayerId &&
-      existingEntry.roundId === session.manualBidRoundId &&
-      existingEntry.action === action &&
-      existingEntry.amount === amount;
-    if (sameIdentity) {
-      const state = await getCachedOrBuildState(tid);
-      res.json({ ...state, idempotentReplay: true });
-      return;
-    }
-    res.status(409).json({
-      error: "clientRequestId already used with different request parameters.",
-      hint: "idempotency_conflict",
-    });
-    return;
-  }
-
-  if (!session.currentPlayerId) {
-    res.status(400).json({ error: "No player currently on stage" });
-    return;
-  }
-  if (session.timerEndsAt && new Date(session.timerEndsAt).getTime() > Date.now()) {
-    res.status(409).json({
-      error: "Automatic bidding timer is active — manual floor bidding is blocked.",
-      hint: "auto_timer_active",
-    });
-    return;
-  }
-  if (session.manualBiddingStage !== "bidding" || !session.manualBidRoundId) {
-    res.status(409).json({
-      error:
-        session.manualBiddingStage === "closed"
-          ? "Manual bidding is closed. Reopen bidding to record or correct bids."
-          : "Start manual bidding before recording floor bids.",
-      hint: session.manualBiddingStage === "closed" ? "manual_bidding_closed" : "manual_bidding_not_started",
-    });
-    return;
-  }
-
-  const playerId = session.currentPlayerId;
-  const roundId = session.manualBidRoundId;
-  const [player] = await db.select().from(playersTable).where(eq(playersTable.id, playerId));
-  if (!player || player.status !== "available") {
-    res.status(409).json({
-      error: "This player is no longer available for bidding.",
-      hint: "player_not_available",
-    });
-    return;
-  }
-
   const actor = manualOperatorActor(req, tournament);
 
   class ManualBidAbortError extends Error {
     constructor(
       public code:
+        | "auction_paused"
+        | "no_player"
+        | "auto_timer_active"
+        | "manual_bidding_closed"
+        | "manual_bidding_not_started"
         | "idempotency_replay"
+        | "idempotency_replay_stale_round"
         | "idempotency_conflict"
         | "stale_revision"
         | "manual_bidding_not_open"
         | "player_not_available"
         | "invalid_amount",
       public detail?: string,
+      public replayEntry?: typeof auctionManualBidEntriesTable.$inferSelect,
+      public replaySession?: typeof auctionSessionsTable.$inferSelect,
     ) {
       super(detail ?? `Manual bid aborted: ${code}`);
     }
   }
 
-  let committedMeta: { previousAmount: number | null; sequenceNo: number; resultingRevision: number };
+  let committedMeta: {
+    playerId: number;
+    playerName: string;
+    roundId: string;
+    previousAmount: number | null;
+    sequenceNo: number;
+    resultingRevision: number;
+    lastAction: string;
+    committedEntry: ManualBidCommittedEntry;
+  };
   try {
     committedMeta = await db.transaction(async (tx) => {
       await lockAuctionMutation(tx, tid);
+
+      const [txSession] = await tx
+        .select()
+        .from(auctionSessionsTable)
+        .where(eq(auctionSessionsTable.tournamentId, tid))
+        .for("update");
+
+      if (txSession && txSession.status === "paused") {
+        throw new ManualBidAbortError("auction_paused");
+      }
 
       const [txExisting] = await tx
         .select()
@@ -3061,39 +3144,47 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
           ),
         );
       if (txExisting) {
-        const [txSess] = await tx
-          .select()
-          .from(auctionSessionsTable)
-          .where(eq(auctionSessionsTable.tournamentId, tid));
-        const sameIdentity =
-          txExisting.playerId === txSess?.currentPlayerId &&
-          txExisting.roundId === txSess?.manualBidRoundId &&
+        const sameParams =
           txExisting.action === action &&
           txExisting.amount === amount;
-        throw new ManualBidAbortError(sameIdentity ? "idempotency_replay" : "idempotency_conflict");
+        if (!sameParams) {
+          throw new ManualBidAbortError("idempotency_conflict");
+        }
+        const sameActiveRound =
+          txExisting.playerId === txSession?.currentPlayerId &&
+          txExisting.roundId === txSession?.manualBidRoundId;
+        throw new ManualBidAbortError(
+          sameActiveRound ? "idempotency_replay" : "idempotency_replay_stale_round",
+          undefined,
+          txExisting,
+          txSession,
+        );
+      }
+
+      if (!txSession?.currentPlayerId) {
+        throw new ManualBidAbortError("no_player");
+      }
+      if (txSession.timerEndsAt && new Date(txSession.timerEndsAt).getTime() > Date.now()) {
+        throw new ManualBidAbortError("auto_timer_active");
+      }
+      if (txSession.manualBiddingStage !== "bidding" || !txSession.manualBidRoundId) {
+        throw new ManualBidAbortError(
+          txSession.manualBiddingStage === "closed"
+            ? "manual_bidding_closed"
+            : "manual_bidding_not_started",
+        );
+      }
+
+      const playerId = txSession.currentPlayerId;
+      const roundId = txSession.manualBidRoundId;
+
+      if ((txSession.revision ?? 0) !== expectedRevision) {
+        throw new ManualBidAbortError("stale_revision");
       }
 
       const [txPlayer] = await tx.select().from(playersTable).where(eq(playersTable.id, playerId));
       if (!txPlayer || txPlayer.status !== "available") {
         throw new ManualBidAbortError("player_not_available");
-      }
-
-      const [txSession] = await tx
-        .select()
-        .from(auctionSessionsTable)
-        .where(eq(auctionSessionsTable.tournamentId, tid))
-        .for("update");
-
-      if (
-        !txSession ||
-        txSession.currentPlayerId !== playerId ||
-        txSession.manualBidRoundId !== roundId ||
-        txSession.manualBiddingStage !== "bidding"
-      ) {
-        throw new ManualBidAbortError("manual_bidding_not_open");
-      }
-      if ((txSession.revision ?? 0) !== expectedRevision) {
-        throw new ManualBidAbortError("stale_revision");
       }
 
       const roundEntries = await tx
@@ -3108,13 +3199,18 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
         )
         .orderBy(asc(auctionManualBidEntriesTable.sequenceNo));
 
+      const startEntry = roundEntries.find((e) => e.action === "start");
+      const effectiveBasePrice =
+        startEntry != null
+          ? startEntry.amount
+          : await resolveOpeningBidForPlayer(tid, txPlayer, txSession.reAuctionStrategyJson);
       const hasRecordedBid = roundEntries.some(
         (e) => e.action === "bid" || e.action === "correction",
       );
       const validation = validateManualFloorBid({
         amount,
         action,
-        basePrice: txPlayer.basePrice,
+        basePrice: effectiveBasePrice,
         currentBid: txSession.currentBid,
         hasRecordedBid,
       });
@@ -3124,6 +3220,10 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
 
       const previousAmount = txSession.currentBid ?? null;
       const nextSeq = (roundEntries[roundEntries.length - 1]?.sequenceNo ?? 0) + 1;
+      const lastActionText =
+        action === "correction"
+          ? `Floor bid corrected to ₹${amount.toLocaleString("en-IN")}`
+          : `Floor bid: ₹${amount.toLocaleString("en-IN")}`;
 
       const updated = await tx
         .update(auctionSessionsTable)
@@ -3131,10 +3231,7 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
           currentBid: amount,
           currentBidTeamId: null,
           revision: sql`COALESCE(revision, 0) + 1`,
-          lastAction:
-            action === "correction"
-              ? `Floor bid corrected to ₹${amount.toLocaleString("en-IN")}`
-              : `Floor bid: ₹${amount.toLocaleString("en-IN")}`,
+          lastAction: lastActionText,
         })
         .where(
           and(
@@ -3152,28 +3249,117 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
       }
 
       const resultingRevision = updated[0].revision ?? expectedRevision + 1;
-      await tx.insert(auctionManualBidEntriesTable).values({
-        tournamentId: tid,
-        playerId,
-        roundId,
-        sequenceNo: nextSeq,
-        clientRequestId,
-        action,
-        amount,
-        previousAmount,
-        reason: reasonResult.reason,
-        operatorActorId: actor.id,
-        operatorActorLabel: actor.label,
-        resultingRevision,
-      });
+      const [insertedEntry] = await tx
+        .insert(auctionManualBidEntriesTable)
+        .values({
+          tournamentId: tid,
+          playerId,
+          roundId,
+          sequenceNo: nextSeq,
+          clientRequestId,
+          action,
+          amount,
+          previousAmount,
+          reason: reasonResult.reason,
+          operatorActorId: actor.id,
+          operatorActorLabel: actor.label,
+          resultingRevision,
+        })
+        .returning();
 
-      return { previousAmount, sequenceNo: nextSeq, resultingRevision };
+      const committedEntry = serializeManualBidEntry(
+        insertedEntry ?? {
+          id: -Date.now(),
+          sequenceNo: nextSeq,
+          action,
+          amount,
+          previousAmount,
+          reason: reasonResult.reason,
+          operatorActorId: actor.id,
+          operatorActorLabel: actor.label,
+          resultingRevision,
+          createdAt: new Date(),
+        },
+      );
+
+      return {
+        playerId,
+        playerName: txPlayer.name,
+        roundId,
+        previousAmount,
+        sequenceNo: nextSeq,
+        resultingRevision,
+        lastAction: lastActionText,
+        committedEntry,
+      };
     });
   } catch (err: any) {
     if (err instanceof ManualBidAbortError) {
-      if (err.code === "idempotency_replay") {
-        const state = await getCachedOrBuildState(tid);
-        res.json({ ...state, idempotentReplay: true });
+      if (err.code === "auction_paused") {
+        res.status(409).json({
+          error: "Auction is paused. Resume the auction to continue.",
+          hint: "auction_paused",
+        });
+        return;
+      }
+      if (err.code === "no_player") {
+        res.status(400).json({ error: "No player currently on stage" });
+        return;
+      }
+      if (err.code === "auto_timer_active") {
+        res.status(409).json({
+          error: "Automatic bidding timer is active — manual floor bidding is blocked.",
+          hint: "auto_timer_active",
+        });
+        return;
+      }
+      if (err.code === "manual_bidding_closed") {
+        res.status(409).json({
+          error: "Manual bidding is closed. Reopen bidding to record or correct bids.",
+          hint: "manual_bidding_closed",
+        });
+        return;
+      }
+      if (err.code === "manual_bidding_not_started") {
+        res.status(409).json({
+          error: "Start manual bidding before recording floor bids.",
+          hint: "manual_bidding_not_started",
+        });
+        return;
+      }
+      if (err.code === "idempotency_replay" || err.code === "idempotency_replay_stale_round") {
+        const eventVersion = await getCurrentEventVersion(tid);
+        const replayEntry = err.replayEntry;
+        const replaySession = err.replaySession;
+        if (err.code === "idempotency_replay" && replayEntry) {
+          res.json({
+            bidAck: true as const,
+            manualBidAck: true as const,
+            idempotentReplay: true,
+            eventVersion,
+            playerId: replayEntry.playerId,
+            roundId: replayEntry.roundId,
+            currentBid: replaySession?.currentBid ?? replayEntry.amount,
+            currentBidTeamId: null,
+            manualBiddingStage:
+              (replaySession?.manualBiddingStage as "bidding" | "closed" | null) ?? "bidding",
+            revision: replaySession?.revision ?? replayEntry.resultingRevision,
+            action: replayEntry.action as "bid" | "correction",
+            lastAction: replaySession?.lastAction ?? "",
+            committedEntry: serializeManualBidEntry(replayEntry),
+          });
+          return;
+        }
+        res.json({
+          idempotentReplay: true,
+          staleRoundAlreadyCommitted: true,
+          eventVersion,
+          playerId: replayEntry?.playerId ?? null,
+          roundId: replayEntry?.roundId ?? null,
+          revision: replaySession?.revision ?? replayEntry?.resultingRevision ?? expectedRevision,
+          action: replayEntry?.action ?? action,
+          ...(replayEntry ? { committedEntry: serializeManualBidEntry(replayEntry) } : {}),
+        });
         return;
       }
       if (err.code === "idempotency_conflict") {
@@ -3215,16 +3401,16 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
     action: action === "correction" ? "auction.manual_bid_corrected" : "auction.manual_bid_recorded",
     summary:
       action === "correction"
-        ? `Manual bid corrected for ${player.name}: ₹${(committedMeta.previousAmount ?? 0).toLocaleString("en-IN")} → ₹${amount.toLocaleString("en-IN")}`
-        : `Manual floor bid for ${player.name}: ₹${amount.toLocaleString("en-IN")}`,
+        ? `Manual bid corrected for ${committedMeta.playerName}: ₹${(committedMeta.previousAmount ?? 0).toLocaleString("en-IN")} → ₹${amount.toLocaleString("en-IN")}`
+        : `Manual floor bid for ${committedMeta.playerName}: ₹${amount.toLocaleString("en-IN")}`,
     severity: action === "correction" ? "warning" : "info",
     reason: reasonResult.reason ?? undefined,
     tournamentId: tid,
-    playerId,
+    playerId: committedMeta.playerId,
     before: { currentBid: committedMeta.previousAmount },
     after: { currentBid: amount },
     metadata: {
-      roundId,
+      roundId: committedMeta.roundId,
       sequenceNo: committedMeta.sequenceNo,
       clientRequestId,
       action,
@@ -3232,7 +3418,23 @@ router.post("/tournaments/:tournamentId/auction/manual-bid", async (req, res) =>
     },
   });
 
-  res.json(await broadcastState(tid));
+  res.json(
+    await broadcastManualBidDelta(
+      tid,
+      {
+        playerId: committedMeta.playerId,
+        roundId: committedMeta.roundId,
+        currentBid: amount,
+        currentBidTeamId: null,
+        manualBiddingStage: "bidding",
+        revision: committedMeta.resultingRevision,
+        action,
+        lastAction: committedMeta.lastAction,
+        committedEntry: committedMeta.committedEntry,
+      },
+      isTournamentAuctionPubliclyVisible(tournament),
+    ),
+  );
 });
 
 // POST close Stage 1 manual bidding (advance to Stage 2) or reopen Stage 1
@@ -3541,18 +3743,7 @@ router.get("/tournaments/:tournamentId/auction/manual-bids", async (req, res) =>
     playerId: session.currentPlayerId,
     currentBid: session.currentBid ?? null,
     hasRecordedBid,
-    entries: entries.map((e) => ({
-      id: e.id,
-      sequenceNo: e.sequenceNo,
-      action: e.action,
-      amount: e.amount,
-      previousAmount: e.previousAmount,
-      reason: e.reason,
-      operatorActorId: e.operatorActorId,
-      operatorActorLabel: e.operatorActorLabel,
-      resultingRevision: e.resultingRevision,
-      createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : String(e.createdAt),
-    })),
+    entries: entries.map(serializeManualBidEntry),
   });
 });
 

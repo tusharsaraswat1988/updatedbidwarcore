@@ -13,6 +13,7 @@ import {
 } from "@workspace/api-base/auction-bid-sync";
 import {
   getGetAuctionStateQueryKey,
+  getGetManualBidHistoryQueryKey,
   getGetTeamPursesQueryKey,
   getGetTournamentInsightsQueryKey,
   getGetTournamentSummaryQueryKey,
@@ -20,6 +21,8 @@ import {
   getListPlayersQueryKey,
   getListTeamsQueryKey,
   type Bid,
+  type ManualBidEntry,
+  type ManualBidHistoryResponse,
   type TeamPurse,
 } from "@workspace/api-client-react";
 import { syncServerClock } from "@/lib/server-clock";
@@ -46,6 +49,12 @@ export type SseAuctionMessage = {
   timerType?: string | null;
   lastAction?: string;
   bidIncrement?: number;
+  // manual_bid delta
+  roundId?: string;
+  revision?: number;
+  manualBiddingStage?: "bidding" | "closed" | null;
+  action?: "bid" | "correction";
+  committedEntry?: ManualBidEntry;
   // sold delta
   playerId?: number;
   teamId?: number;
@@ -221,6 +230,45 @@ function appendBidToCache(
   qc.setQueryData(bidsKey, [entry, ...prev]);
 }
 
+function upsertManualBidEntryInCache(
+  qc: QueryClient,
+  tournamentId: number,
+  payload: {
+    playerId?: number | null;
+    roundId?: string | null;
+    currentBid?: number | null;
+    manualBiddingStage?: "bidding" | "closed" | null;
+    committedEntry?: ManualBidEntry | null;
+  },
+): void {
+  const entry = payload.committedEntry;
+  if (!entry || payload.playerId == null || !payload.roundId) return;
+
+  const historyKey = getGetManualBidHistoryQueryKey(tournamentId);
+  qc.setQueryData<ManualBidHistoryResponse>(historyKey, (prev) => {
+    if (!prev || prev.playerId !== payload.playerId || prev.roundId !== payload.roundId) {
+      return prev;
+    }
+    const existingIdx = prev.entries.findIndex(
+      (e) =>
+        (entry.id > 0 && e.id === entry.id) ||
+        e.sequenceNo === entry.sequenceNo,
+    );
+    const nextEntries =
+      existingIdx >= 0
+        ? prev.entries.map((e, i) => (i === existingIdx ? entry : e))
+        : [...prev.entries, entry].sort((a, b) => a.sequenceNo - b.sequenceNo);
+
+    return {
+      ...prev,
+      manualBiddingStage: payload.manualBiddingStage ?? prev.manualBiddingStage,
+      currentBid: payload.currentBid ?? entry.amount,
+      hasRecordedBid: true,
+      entries: nextEntries,
+    };
+  });
+}
+
 function mergeBidDelta(
   prev: AuctionStateCache | undefined,
   msg: SseAuctionMessage,
@@ -296,10 +344,51 @@ export function applyAuctionSseMessage(
   const cached = getCachedVersion(tournamentId);
   if (cached > 0 && msg.version != null && msg.version > cached + 1) {
     qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+    qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
   }
 
   if (msg.version != null && msg.version > 0) {
     setCachedVersion(tournamentId, msg.version);
+  }
+
+  if (msg.type === "manual_bid") {
+    void qc.cancelQueries({ queryKey: key });
+    const prev = qc.getQueryData<AuctionStateCache>(key);
+    const prevPlayerId = (prev?.currentPlayer as { id?: number } | null | undefined)?.id;
+    if (typeof prevPlayerId === "number" && typeof msg.playerId === "number" && prevPlayerId !== msg.playerId) {
+      qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
+      return;
+    }
+    const nextState = withActivityStamp(
+      stampVersion(
+        {
+          ...(prev ?? {}),
+          currentBid: msg.currentBid !== undefined ? msg.currentBid : prev?.currentBid,
+          currentBidTeamId: null,
+          currentBidTeamName: null,
+          currentBidTeamColor: null,
+          currentBidTeamLogoUrl: null,
+          manualBiddingStage:
+            msg.manualBiddingStage !== undefined
+              ? msg.manualBiddingStage
+              : (prev?.manualBiddingStage ?? "bidding"),
+          revision: typeof msg.revision === "number" ? msg.revision : prev?.revision,
+          lastAction: msg.lastAction ?? prev?.lastAction,
+        },
+        msg.version,
+      ),
+      activityIso,
+    );
+    qc.setQueryData(key, nextState);
+    upsertManualBidEntryInCache(qc, tournamentId, {
+      playerId: msg.playerId,
+      roundId: msg.roundId,
+      currentBid: msg.currentBid,
+      manualBiddingStage: msg.manualBiddingStage,
+      committedEntry: msg.committedEntry,
+    });
+    return;
   }
 
   if (msg.type === "bid") {
@@ -395,6 +484,9 @@ export function applyMutationAuctionState(
   tournamentId: number,
   result: AuctionStateCache,
 ): void {
+  if ((result as { staleRoundAlreadyCommitted?: boolean }).staleRoundAlreadyCommitted) {
+    return;
+  }
   const key = getGetAuctionStateQueryKey(tournamentId);
   syncServerClock(result.serverTimeMs);
   const cachedVersion = getCachedVersion(tournamentId);
@@ -413,7 +505,11 @@ export function applyMutationAuctionState(
 
   if (decision.action === "merge_bid_ack") {
     const prev = qc.getQueryData<AuctionStateCache>(key);
-    if (!shouldApplyBidDelta(prev, result)) {
+    const isManualBidAck = Boolean(
+      (result as { manualBidAck?: boolean; committedEntry?: unknown }).manualBidAck ||
+        (result as { committedEntry?: unknown }).committedEntry,
+    );
+    if (!isManualBidAck && !shouldApplyBidDelta(prev, result)) {
       logBidLifecycle({
         event: "stale_mutation_rejected",
         tournamentId,
@@ -427,9 +523,29 @@ export function applyMutationAuctionState(
       return;
     }
     const version = result.eventVersion;
-    qc.setQueryData(key, mergeBidFields(prev, result, version));
+    const merged = mergeBidFields(prev, result, version);
+    if (isManualBidAck) {
+      merged.currentBidTeamId = null;
+      merged.currentBidTeamName = null;
+      merged.currentBidTeamColor = null;
+      merged.currentBidTeamLogoUrl = null;
+      if (typeof result.revision === "number") {
+        merged.revision = result.revision;
+      }
+    }
+    qc.setQueryData(key, merged);
     if (version != null && version > 0) {
       setCachedVersion(tournamentId, nextMonotonicVersion(cachedVersion, version));
+    }
+    if (isManualBidAck) {
+      upsertManualBidEntryInCache(qc, tournamentId, {
+        playerId: typeof result.playerId === "number" ? result.playerId : undefined,
+        roundId: typeof result.roundId === "string" ? result.roundId : undefined,
+        currentBid: typeof result.currentBid === "number" ? result.currentBid : undefined,
+        manualBiddingStage:
+          (result.manualBiddingStage as "bidding" | "closed" | null | undefined) ?? undefined,
+        committedEntry: (result as { committedEntry?: ManualBidEntry }).committedEntry,
+      });
     }
     logBidLifecycle({
       event: "bid_ack_merged",

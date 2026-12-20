@@ -53,11 +53,15 @@ import {
 import { cldUrl } from "@/lib/cloudinary";
 import { useToast } from "@/hooks/use-toast";
 import {
+  createClientRequestId,
   evaluateManualSellTeamEligibility,
   extractManualBiddingError,
+  extractStepBackTarget,
   getManualRoundRestoreDismissKey,
+  isNetworkFailureError,
   resolveStableClientRequestId,
   type PendingRequestRecord,
+  type QueuedManualBidIntent,
 } from "@/lib/manual-bidding-helpers";
 import {
   AlertTriangle,
@@ -67,7 +71,9 @@ import {
   Edit3,
   Gavel,
   History,
+  RotateCcw,
   Sparkles,
+  Undo2,
   User,
   X,
 } from "lucide-react";
@@ -173,19 +179,45 @@ export function ManualBiddingDialog({
       },
     });
 
-  // Refresh history whenever session revision moves ahead
-  const lastFetchedRevRef = useRef<number>(0);
+  // Refetch history only on dialog open or round/player transition (never on every bid revision)
+  const wasOpenRef = useRef<boolean>(open);
+  const lastHistoryContextRef = useRef<string>("");
   useEffect(() => {
-    if (!tournamentId || (!open && !isRoundActive) || !isRoundActive) return;
-    if (lastFetchedRevRef.current !== currentRevision) {
-      lastFetchedRevRef.current = currentRevision;
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!tournamentId || (!open && !isRoundActive)) return;
+    const contextKey = `${currentPlayer?.id ?? "none"}:${manualStage ?? "none"}`;
+    const contextChanged = contextKey !== lastHistoryContextRef.current;
+    if (justOpened || (isRoundActive && contextChanged)) {
+      lastHistoryContextRef.current = contextKey;
       qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
     }
-  }, [tournamentId, open, isRoundActive, currentRevision, qc]);
+  }, [tournamentId, open, isRoundActive, currentPlayer?.id, manualStage, qc]);
 
   const inFlightRef = useRef(false);
   const pendingReqRef = useRef<PendingRequestRecord | null>(null);
   const autoStartedPlayerIdRef = useRef<number | null>(null);
+  const latestRevisionRef = useRef<number>(currentRevision);
+  useEffect(() => {
+    latestRevisionRef.current = Math.max(latestRevisionRef.current, currentRevision);
+  }, [currentRevision]);
+
+  const queueEpochRef = useRef(0);
+  const pendingQueueRef = useRef<QueuedManualBidIntent[]>([]);
+  const inFlightBidRef = useRef<QueuedManualBidIntent | null>(null);
+  const processingQueueRef = useRef(false);
+  const [pendingQueue, setPendingQueue] = useState<QueuedManualBidIntent[]>([]);
+  const [inFlightBid, setInFlightBid] = useState<QueuedManualBidIntent | null>(null);
+  const [correctionInFlight, setCorrectionInFlight] = useState(false);
+  const [pausedRetryIntent, setPausedRetryIntent] = useState<QueuedManualBidIntent | null>(null);
+
+  // Prevent unmounted dialogs from firing subsequent queued bids
+  useEffect(() => {
+    return () => {
+      queueEpochRef.current += 1;
+      pendingQueueRef.current = [];
+    };
+  }, []);
 
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [confirmOverrideLeader, setConfirmOverrideLeader] = useState(false);
@@ -208,6 +240,15 @@ export function ManualBiddingDialog({
       prevPlayerIdRef.current = pid;
       autoStartedPlayerIdRef.current = null;
       pendingReqRef.current = null;
+      queueEpochRef.current += 1;
+      latestRevisionRef.current = currentRevision;
+      pendingQueueRef.current = [];
+      inFlightBidRef.current = null;
+      processingQueueRef.current = false;
+      setPendingQueue([]);
+      setInFlightBid(null);
+      setCorrectionInFlight(false);
+      setPausedRetryIntent(null);
       setErrorBanner(null);
       setConfirmOverrideLeader(false);
       setCustomBidInput("");
@@ -221,16 +262,33 @@ export function ManualBiddingDialog({
     }
   }, [currentPlayer?.id]);
 
-  const isMutating =
+  useEffect(() => {
+    if (manualStage !== "bidding") {
+      queueEpochRef.current += 1;
+      pendingQueueRef.current = [];
+      inFlightBidRef.current = null;
+      processingQueueRef.current = false;
+      setPendingQueue([]);
+      setInFlightBid(null);
+      setPausedRetryIntent(null);
+    }
+  }, [manualStage]);
+
+  const isNonBidMutating =
     startManualMut.isPending ||
-    placeManualBidMut.isPending ||
     manualSellMut.isPending ||
     deferPlayerMut.isPending ||
-    markUnsoldMut.isPending;
+    markUnsoldMut.isPending ||
+    correctionInFlight;
+
+  const isMutating = isNonBidMutating || placeManualBidMut.isPending;
 
   const basePrice = Math.max(
     0,
-    currentPlayer?.basePrice ?? tournament?.minBid ?? 0,
+    (state as { effectiveBasePrice?: number | null } | null)?.effectiveBasePrice ??
+      currentPlayer?.basePrice ??
+      tournament?.minBid ??
+      0,
   );
   const activeCategory = useMemo(() => {
     if (!currentPlayer?.categoryId || !categories) return null;
@@ -274,17 +332,29 @@ export function ManualBiddingDialog({
     (historyMatchesCurrentPlayer && manualHistory?.roundId) ||
     `player-${currentPlayer?.id ?? "none"}`;
 
+  const hasPendingQueue = inFlightBid != null || pendingQueue.length > 0;
+  const projectedBidAmount =
+    pendingQueue[pendingQueue.length - 1]?.amount ?? inFlightBid?.amount ?? null;
+  const effectiveLadderBid =
+    projectedBidAmount ?? (hasRecordedBid ? serverCurrentBid : 0);
+  const effectiveLadderHasBid = hasRecordedBid || hasPendingQueue;
+
   const ladder = useMemo(
     () =>
       computeLiveManualBidLadder({
         basePrice,
-        currentBid: hasRecordedBid ? serverCurrentBid : 0,
-        hasRecordedBid,
+        currentBid: effectiveLadderBid,
+        hasRecordedBid: effectiveLadderHasBid,
         activeTiers: activeBidTiers,
         fallbackIncrement,
         stepCount: 9,
       }),
-    [basePrice, serverCurrentBid, hasRecordedBid, activeBidTiers, fallbackIncrement],
+    [basePrice, effectiveLadderBid, effectiveLadderHasBid, activeBidTiers, fallbackIncrement],
+  );
+
+  const stepBackTarget = useMemo(
+    () => extractStepBackTarget(historyEntries, basePrice, serverCurrentBid),
+    [historyEntries, basePrice, serverCurrentBid],
   );
 
   const alternativeLadderAmounts = useMemo(
@@ -420,10 +490,86 @@ export function ManualBiddingDialog({
     startManualMut.isPending,
   ]);
 
-  async function handleRecordManualBid(amount: number) {
+  async function drainManualBidQueue() {
+    if (processingQueueRef.current) return;
+    const epoch = queueEpochRef.current;
+    processingQueueRef.current = true;
+    try {
+      while (pendingQueueRef.current.length > 0 && epoch === queueEpochRef.current) {
+        const intent = pendingQueueRef.current.shift()!;
+        setPendingQueue([...pendingQueueRef.current]);
+        inFlightBidRef.current = intent;
+        setInFlightBid(intent);
+        try {
+          const result = await placeManualBidMut.mutateAsync({
+            tournamentId,
+            data: {
+              amount: intent.amount,
+              action: "bid",
+              expectedRevision: latestRevisionRef.current,
+              clientRequestId: intent.clientRequestId,
+            },
+          });
+          if (epoch !== queueEpochRef.current) {
+            return;
+          }
+          const ackRev = (result as { revision?: unknown })?.revision;
+          if (typeof ackRev === "number" && Number.isFinite(ackRev)) {
+            latestRevisionRef.current = Math.max(latestRevisionRef.current, ackRev);
+          }
+          if ((result as { staleRoundAlreadyCommitted?: boolean })?.staleRoundAlreadyCommitted) {
+            pendingQueueRef.current = [];
+            setPendingQueue([]);
+            setPausedRetryIntent(null);
+            qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+            qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
+            break;
+          }
+          pendingReqRef.current = null;
+          setPausedRetryIntent(null);
+          setErrorBanner(null);
+          applyMutationResult(result);
+        } catch (err) {
+          if (epoch !== queueEpochRef.current) {
+            return;
+          }
+          if (isNetworkFailureError(err)) {
+            // Pause queue on network failure: drop unsubmitted tail and preserve failed request's clientRequestId
+            pendingQueueRef.current = [];
+            setPendingQueue([]);
+            setPausedRetryIntent(intent);
+            setErrorBanner(
+              "Connection lost while recording bid. Unsubmitted queued bids were paused — tap Retry to safely resend.",
+            );
+          } else {
+            // 409 stale_revision or server rejection: flush queue and reconcile authoritative state
+            pendingQueueRef.current = [];
+            setPendingQueue([]);
+            setPausedRetryIntent(null);
+            handleMutationFailure(err, "Could not record bid.");
+          }
+          break;
+        } finally {
+          if (epoch === queueEpochRef.current) {
+            inFlightBidRef.current = null;
+            setInFlightBid(null);
+          }
+        }
+      }
+    } finally {
+      if (epoch === queueEpochRef.current) {
+        processingQueueRef.current = false;
+      }
+    }
+  }
+
+  function handleRecordManualBid(
+    amount: number,
+    source: "chip" | "step" | "custom" = "chip",
+  ) {
     if (
+      isNonBidMutating ||
       inFlightRef.current ||
-      isMutating ||
       controlsLocked ||
       isPaused ||
       !currentPlayer ||
@@ -432,11 +578,73 @@ export function ManualBiddingDialog({
       return;
     }
 
+    const tailAmount =
+      pendingQueueRef.current[pendingQueueRef.current.length - 1]?.amount ??
+      inFlightBidRef.current?.amount ??
+      (hasRecordedBid ? serverCurrentBid : 0);
+    const effectiveHasBid =
+      hasRecordedBid ||
+      inFlightBidRef.current != null ||
+      pendingQueueRef.current.length > 0;
+
+    // Deduplicate accidental double-click on identical target amount
+    if (effectiveHasBid && amount === tailAmount) {
+      return;
+    }
+
     const validation = validateManualFloorBid({
       amount,
       action: "bid",
       basePrice,
-      currentBid: hasRecordedBid ? serverCurrentBid : 0,
+      currentBid: tailAmount,
+      hasRecordedBid: effectiveHasBid,
+    });
+    if (!validation.ok) {
+      setErrorBanner(validation.error);
+      return;
+    }
+
+    setPausedRetryIntent(null);
+    setErrorBanner(null);
+    const intent: QueuedManualBidIntent = {
+      id: createClientRequestId(),
+      amount,
+      source,
+      clientRequestId: createClientRequestId(),
+    };
+    pendingQueueRef.current = [...pendingQueueRef.current, intent];
+    setPendingQueue(pendingQueueRef.current);
+    void drainManualBidQueue();
+  }
+
+  function handleRetryPausedBid() {
+    if (!pausedRetryIntent || processingQueueRef.current || inFlightBidRef.current) return;
+    const retryIntent = pausedRetryIntent;
+    setPausedRetryIntent(null);
+    setErrorBanner(null);
+    pendingQueueRef.current = [retryIntent, ...pendingQueueRef.current];
+    setPendingQueue(pendingQueueRef.current);
+    void drainManualBidQueue();
+  }
+
+  async function handleStepBack(targetAmount: number) {
+    if (
+      hasPendingQueue ||
+      inFlightRef.current ||
+      isMutating ||
+      controlsLocked ||
+      isPaused ||
+      !currentPlayer ||
+      manualStage !== "bidding" ||
+      !hasRecordedBid
+    ) {
+      return;
+    }
+    const validation = validateManualFloorBid({
+      amount: targetAmount,
+      action: "correction",
+      basePrice,
+      currentBid: serverCurrentBid,
       hasRecordedBid,
     });
     if (!validation.ok) {
@@ -445,24 +653,43 @@ export function ManualBiddingDialog({
     }
 
     inFlightRef.current = true;
+    setCorrectionInFlight(true);
     const reqId = getStableRequestId(
-      `bid:${roundIdForKey}:${currentRevision}:${amount}`,
+      `stepback:${roundIdForKey}:${latestRevisionRef.current}:${targetAmount}`,
     );
     try {
       const result = await placeManualBidMut.mutateAsync({
         tournamentId,
         data: {
-          amount,
-          action: "bid",
-          expectedRevision: currentRevision,
+          amount: targetAmount,
+          action: "correction",
+          expectedRevision: latestRevisionRef.current,
           clientRequestId: reqId,
+          reason: "Operator step back to previous bid",
         },
       });
-      syncAfterMutation(result);
+      if ((result as { staleRoundAlreadyCommitted?: boolean })?.staleRoundAlreadyCommitted) {
+        pendingReqRef.current = null;
+        qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+        qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
+        return;
+      }
+      const ackRev = (result as { revision?: unknown })?.revision;
+      if (typeof ackRev === "number" && Number.isFinite(ackRev)) {
+        latestRevisionRef.current = Math.max(latestRevisionRef.current, ackRev);
+      }
+      pendingReqRef.current = null;
+      setErrorBanner(null);
+      applyMutationResult(result);
+      toast({
+        title: "Stepped back",
+        description: `Bid corrected to ${formatAmount(targetAmount)}.`,
+      });
     } catch (err) {
-      handleMutationFailure(err, "Could not record bid.");
+      handleMutationFailure(err, "Could not step back bid.");
     } finally {
       inFlightRef.current = false;
+      setCorrectionInFlight(false);
     }
   }
 
@@ -472,23 +699,32 @@ export function ManualBiddingDialog({
       setErrorBanner("Enter a valid whole-number amount.");
       return;
     }
+    const tailAmount =
+      pendingQueueRef.current[pendingQueueRef.current.length - 1]?.amount ??
+      inFlightBidRef.current?.amount ??
+      (hasRecordedBid ? serverCurrentBid : 0);
+    const effectiveHasBid =
+      hasRecordedBid ||
+      inFlightBidRef.current != null ||
+      pendingQueueRef.current.length > 0;
     const validation = validateManualFloorBid({
       amount: parsed,
       action: "bid",
       basePrice,
-      currentBid: hasRecordedBid ? serverCurrentBid : 0,
-      hasRecordedBid,
+      currentBid: tailAmount,
+      hasRecordedBid: effectiveHasBid,
     });
     if (!validation.ok) {
       setErrorBanner(validation.error);
       return;
     }
-    await handleRecordManualBid(parsed);
+    handleRecordManualBid(parsed, "custom");
     setCustomBidInput("");
   }
 
   async function handleSubmitCorrection() {
     if (
+      hasPendingQueue ||
       inFlightRef.current ||
       isMutating ||
       controlsLocked ||
@@ -518,8 +754,9 @@ export function ManualBiddingDialog({
     }
 
     inFlightRef.current = true;
+    setCorrectionInFlight(true);
     const reqId = getStableRequestId(
-      `correction:${roundIdForKey}:${currentRevision}:${parsed}`,
+      `correction:${roundIdForKey}:${latestRevisionRef.current}:${parsed}`,
     );
     try {
       const result = await placeManualBidMut.mutateAsync({
@@ -527,12 +764,24 @@ export function ManualBiddingDialog({
         data: {
           amount: parsed,
           action: "correction",
-          expectedRevision: currentRevision,
+          expectedRevision: latestRevisionRef.current,
           clientRequestId: reqId,
           ...(correctionNote.trim() ? { reason: correctionNote.trim() } : {}),
         },
       });
-      syncAfterMutation(result);
+      if ((result as { staleRoundAlreadyCommitted?: boolean })?.staleRoundAlreadyCommitted) {
+        pendingReqRef.current = null;
+        qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
+        qc.invalidateQueries({ queryKey: getGetManualBidHistoryQueryKey(tournamentId) });
+        return;
+      }
+      const ackRev = (result as { revision?: unknown })?.revision;
+      if (typeof ackRev === "number" && Number.isFinite(ackRev)) {
+        latestRevisionRef.current = Math.max(latestRevisionRef.current, ackRev);
+      }
+      pendingReqRef.current = null;
+      setErrorBanner(null);
+      applyMutationResult(result);
       setCorrectionInput("");
       setCorrectionNote("");
       setCorrectionOpen(false);
@@ -544,6 +793,7 @@ export function ManualBiddingDialog({
       handleMutationFailure(err, "Could not adjust bid.");
     } finally {
       inFlightRef.current = false;
+      setCorrectionInFlight(false);
     }
   }
 
@@ -765,8 +1015,8 @@ export function ManualBiddingDialog({
           amount: customBidParsed,
           action: "bid",
           basePrice,
-          currentBid: hasRecordedBid ? serverCurrentBid : 0,
-          hasRecordedBid,
+          currentBid: effectiveLadderBid,
+          hasRecordedBid: effectiveLadderHasBid,
         })
       : null;
 
@@ -797,6 +1047,7 @@ export function ManualBiddingDialog({
           : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
   const canMarkUnsold =
+    !hasPendingQueue &&
     !isMutating &&
     !controlsLocked &&
     !isPaused &&
@@ -805,6 +1056,7 @@ export function ManualBiddingDialog({
     manualStage !== "closed";
 
   const canSell =
+    !hasPendingQueue &&
     !isMutating &&
     !controlsLocked &&
     !isPaused &&
@@ -818,7 +1070,7 @@ export function ManualBiddingDialog({
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           data-testid="manual-bidding-dialog"
-          className="w-[96vw] max-w-[1220px] max-h-[90vh] rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl overflow-hidden flex flex-col p-0 gap-0 [&>button.absolute]:hidden"
+          className="w-[96vw] max-w-[1220px] max-h-[92vh] rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl overflow-hidden flex flex-col p-0 gap-0 [&>button.absolute]:hidden"
           onInteractOutside={() => {
             minimizeImmediately();
           }}
@@ -922,6 +1174,17 @@ export function ManualBiddingDialog({
                     ? "Auction is paused. Resume to record bids or sell."
                     : "Controls are locked in read-only mode.")}
               </span>
+              {pausedRetryIntent && (
+                <button
+                  type="button"
+                  data-testid="retry-paused-manual-bid-btn"
+                  onClick={handleRetryPausedBid}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-700 shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Retry {formatShort(pausedRetryIntent.amount)}
+                </button>
+              )}
               {errorBanner && (
                 <button
                   type="button"
@@ -935,9 +1198,9 @@ export function ManualBiddingDialog({
           )}
 
           {/* MAIN TWO-COLUMN BODY (Light Blue Zone 1 + Light Green Zone 2) */}
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
             {/* ═══════════════ ZONE 1: BID AMOUNT (Light Slate-Blue) ═══════════════ */}
-            <section className="lg:col-span-5 bg-[#EFF6FF] border-b lg:border-b-0 lg:border-r border-blue-200/80 p-3.5 flex flex-col gap-2.5 min-h-0 relative">
+            <section className="shrink-0 lg:shrink lg:col-span-5 bg-[#EFF6FF] border-b lg:border-b-0 lg:border-r border-blue-200/80 p-3 flex flex-col gap-2 lg:min-h-0 lg:overflow-y-auto relative">
               {!currentPlayer ? (
                 <div className="flex-1 rounded-xl border border-amber-200 bg-amber-50 p-5 flex items-center justify-center text-amber-800 text-sm font-medium">
                   No player loaded on stage.
@@ -988,9 +1251,19 @@ export function ManualBiddingDialog({
                   {/* Current Bid + Next Suggested */}
                   <div className="grid grid-cols-12 gap-2.5 shrink-0">
                     <div className="col-span-6 sm:col-span-7 rounded-xl border border-blue-200 bg-white p-3 flex flex-col justify-between shadow-sm">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
-                        Current Bid
-                      </span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                          Current Bid
+                        </span>
+                        {projectedBidAmount != null && (
+                          <span
+                            data-testid="manual-pending-bid-badge"
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-mono font-bold tabular-nums"
+                          >
+                            Pending {formatShort(projectedBidAmount)} ({pendingQueue.length + (inFlightBid ? 1 : 0)})
+                          </span>
+                        )}
+                      </div>
                       <div
                         data-testid="manual-current-bid-amount"
                         className="text-2xl xl:text-3xl font-black font-mono tabular-nums tracking-tight text-slate-900 leading-tight my-1"
@@ -998,7 +1271,11 @@ export function ManualBiddingDialog({
                         {hasRecordedBid ? formatAmount(serverCurrentBid) : formatAmount(basePrice)}
                       </div>
                       <span className="text-[11px] text-slate-500">
-                        {hasRecordedBid ? "Highest bid recorded" : "No bid recorded yet"}
+                        {projectedBidAmount != null
+                          ? `Confirmed: ${hasRecordedBid ? formatAmount(serverCurrentBid) : formatAmount(basePrice)} · Confirming…`
+                          : hasRecordedBid
+                            ? "Highest bid recorded"
+                            : "No bid recorded yet"}
                       </span>
                     </div>
 
@@ -1017,30 +1294,30 @@ export function ManualBiddingDialog({
                         type="button"
                         data-testid="record-next-suggested-btn"
                         disabled={
-                          isMutating ||
+                          isNonBidMutating ||
                           controlsLocked ||
                           isPaused ||
                           manualStage !== "bidding" ||
                           (historyFetching && !manualHistory)
                         }
-                        onClick={() => handleRecordManualBid(ladder.nextSuggestedBid)}
+                        onClick={() => handleRecordManualBid(ladder.nextSuggestedBid, "step")}
                         className="w-full h-9 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs disabled:opacity-50"
                       >
-                        {placeManualBidMut.isPending ? "Saving…" : `Bid ${formatShort(ladder.nextSuggestedBid)}`}
+                        {`Bid ${formatShort(ladder.nextSuggestedBid)}`}
                       </Button>
                     </div>
                   </div>
 
                   {/* Dynamic Amount Buttons */}
-                  <div className="space-y-2 flex-1 min-h-0 flex flex-col justify-between">
+                  <div className="space-y-2 lg:flex-1 lg:min-h-0 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between mb-1">
                         <span className="text-[11px] font-bold text-blue-900 uppercase tracking-wider">
                           Or Tap Jump Amount
                         </span>
                       </div>
                       <div
-                        className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2"
+                        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
                         data-testid="manual-bid-ladder"
                       >
                         {alternativeLadderAmounts.map((amt) => (
@@ -1050,13 +1327,13 @@ export function ManualBiddingDialog({
                             variant="ghost"
                             data-testid={`ladder-bid-${amt}`}
                             disabled={
-                              isMutating ||
+                              isNonBidMutating ||
                               controlsLocked ||
                               isPaused ||
                               manualStage !== "bidding"
                             }
-                            onClick={() => handleRecordManualBid(amt)}
-                            className="min-h-[46px] h-auto py-2 px-2.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-600 hover:text-white hover:border-blue-600 text-slate-900 font-mono font-black text-xs tabular-nums shadow-xs transition-colors"
+                            onClick={() => handleRecordManualBid(amt, "chip")}
+                            className="min-h-[38px] h-auto py-1.5 px-2 rounded-xl border border-blue-200 bg-white hover:bg-blue-600 hover:text-white hover:border-blue-600 text-slate-900 font-mono font-black text-xs tabular-nums shadow-xs transition-colors"
                           >
                             {formatAmount(amt)}
                           </Button>
@@ -1079,14 +1356,14 @@ export function ManualBiddingDialog({
                           type="number"
                           min={basePrice}
                           disabled={
-                            isMutating ||
+                            isNonBidMutating ||
                             controlsLocked ||
                             isPaused ||
                             manualStage !== "bidding"
                           }
                           placeholder={
                             hasRecordedBid
-                              ? `e.g. ${Math.max(serverCurrentBid + ladder.currentIncrement, 200000)}`
+                              ? `e.g. ${Math.max(effectiveLadderBid + ladder.currentIncrement, 200000)}`
                               : `e.g. ${Math.max(basePrice, 200000)}`
                           }
                           value={customBidInput}
@@ -1103,7 +1380,7 @@ export function ManualBiddingDialog({
                           type="button"
                           data-testid="record-custom-bid-btn"
                           disabled={
-                            isMutating ||
+                            isNonBidMutating ||
                             controlsLocked ||
                             isPaused ||
                             manualStage !== "bidding" ||
@@ -1130,21 +1407,60 @@ export function ManualBiddingDialog({
 
                     {/* Fast Adjust + History */}
                     <div className="space-y-2 pt-2 border-t border-blue-200/80">
-                      <div className="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          data-testid="toggle-correction-btn"
-                          disabled={!hasRecordedBid || isMutating || controlsLocked || isPaused || manualStage !== "bidding"}
-                          onClick={() => {
-                            setHistoryOpen(false);
-                            setCorrectionOpen((prev) => !prev);
-                            setErrorBanner(null);
-                          }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          {correctionOpen ? "Hide adjust" : "Adjust amount"}
-                        </button>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-testid="manual-step-back-btn"
+                            disabled={
+                              !hasRecordedBid ||
+                              stepBackTarget == null ||
+                              hasPendingQueue ||
+                              isMutating ||
+                              controlsLocked ||
+                              isPaused ||
+                              manualStage !== "bidding"
+                            }
+                            onClick={() => {
+                              if (stepBackTarget != null) {
+                                void handleStepBack(stepBackTarget);
+                              }
+                            }}
+                            title={
+                              stepBackTarget != null
+                                ? `Undo / Step back to ${formatAmount(stepBackTarget)}`
+                                : "No previous bid to step back to"
+                            }
+                            className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                          >
+                            <Undo2 className="w-3.5 h-3.5" />
+                            {stepBackTarget != null
+                              ? `Step Back (${formatShort(stepBackTarget)})`
+                              : "Step Back"}
+                          </button>
+
+                          <button
+                            type="button"
+                            data-testid="toggle-correction-btn"
+                            disabled={
+                              !hasRecordedBid ||
+                              hasPendingQueue ||
+                              isMutating ||
+                              controlsLocked ||
+                              isPaused ||
+                              manualStage !== "bidding"
+                            }
+                            onClick={() => {
+                              setHistoryOpen(false);
+                              setCorrectionOpen((prev) => !prev);
+                              setErrorBanner(null);
+                            }}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            {correctionOpen ? "Hide adjust" : "Adjust amount"}
+                          </button>
+                        </div>
 
                         <button
                           type="button"
@@ -1258,7 +1574,7 @@ export function ManualBiddingDialog({
             </section>
 
             {/* ═══════════════ ZONE 2: TEAM SELECTION (Light Neutral-Green) ═══════════════ */}
-            <section className="lg:col-span-7 bg-[#F0FDF4] p-3.5 sm:p-4 flex flex-col min-h-0">
+            <section className="shrink-0 lg:shrink lg:col-span-7 bg-[#F0FDF4] p-3 sm:p-4 flex flex-col lg:min-h-0">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-emerald-200/80 shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-black uppercase tracking-wider text-emerald-950">
@@ -1464,17 +1780,17 @@ export function ManualBiddingDialog({
           </div>
 
           {/* ═══════════════ ZONE 3: FINAL ACTIONS (Fixed White Bar) ═══════════════ */}
-          <footer className="h-16 shrink-0 px-4 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 shrink-0">
+          <footer className="min-h-16 shrink-0 px-2.5 sm:px-4 py-2 border-t border-slate-200 bg-white flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <Button
                 type="button"
                 variant="ghost"
                 data-testid="manual-defer-btn"
-                disabled={isMutating || controlsLocked || isPaused || !currentPlayer}
+                disabled={isMutating || hasPendingQueue || controlsLocked || isPaused || !currentPlayer}
                 onClick={() => void handleDefer()}
-                className="h-10 px-3.5 text-xs font-bold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900"
+                className="h-9 sm:h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 whitespace-nowrap"
               >
-                <Clock className="w-3.5 h-3.5 mr-1.5" />
+                <Clock className="w-3.5 h-3.5 mr-1 sm:mr-1.5" />
                 DEFER
               </Button>
 
@@ -1488,9 +1804,9 @@ export function ManualBiddingDialog({
                         data-testid="manual-unsold-btn"
                         disabled={!canMarkUnsold}
                         onClick={() => void handleUnsold()}
-                        className="h-10 px-3.5 text-xs font-bold rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-45"
+                        className="h-9 sm:h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-45 whitespace-nowrap"
                       >
-                        <Ban className="w-3.5 h-3.5 mr-1.5" />
+                        <Ban className="w-3.5 h-3.5 mr-1 sm:mr-1.5" />
                         UNSOLD
                       </Button>
                     </span>
@@ -1531,13 +1847,13 @@ export function ManualBiddingDialog({
               data-testid="confirm-manual-sold-btn"
               disabled={!canSell}
               onClick={() => void handleConfirmSold(false)}
-              className="h-11 px-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm shrink-0 disabled:bg-slate-200 disabled:text-slate-500 disabled:border disabled:border-slate-300 disabled:opacity-100 disabled:shadow-none"
+              className="h-9 sm:h-11 px-3 sm:px-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm shrink-0 whitespace-nowrap disabled:bg-slate-200 disabled:text-slate-500 disabled:border disabled:border-slate-300 disabled:opacity-100 disabled:shadow-none"
             >
-              <CheckCircle2 className="w-4 h-4 mr-1.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 shrink-0" />
               {manualSellMut.isPending
                 ? "Selling…"
                 : hasRecordedBid
-                  ? `SOLD · ${formatAmount(saleAmount)}`
+                  ? `SOLD · ${formatShort(saleAmount)}`
                   : "SOLD"}
             </Button>
           </footer>

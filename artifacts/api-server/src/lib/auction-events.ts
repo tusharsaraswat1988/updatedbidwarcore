@@ -10,7 +10,7 @@ const EVENTS_KEY = (tid: number) => `auction:events:${tid}`;
 const LAST_ACTIVITY_KEY = (tid: number) => `auction:lastActivity:${tid}`;
 export const PUBSUB_CHANNEL = (tid: number) => `auction:event:${tid}`;
 
-const ACTIVITY_EVENT_TYPES = new Set(["auction_state", "bid", "sold", "unsold"]);
+const ACTIVITY_EVENT_TYPES = new Set(["auction_state", "bid", "manual_bid", "sold", "unsold"]);
 
 /** Outbound auction SSE / pub-sub envelope. */
 export type AuctionEventEnvelope = {
@@ -233,9 +233,9 @@ async function bufferEvent(tournamentId: number, serialized: string): Promise<vo
 export async function publishAuctionEvent(
   tournamentId: number,
   event: Omit<AuctionEventEnvelope, "version" | "tournamentId" | "lastAuctionActivityAt"> & { type: string },
-  options?: { publicVisible?: boolean },
+  options?: { publicVisible?: boolean; knownRevision?: number },
 ): Promise<AuctionEventEnvelope> {
-  const version = await nextEventVersion(tournamentId);
+  const version = await nextEventVersion(tournamentId, options?.knownRevision);
   let lastAuctionActivityAt = await getLastAuctionActivityAt(tournamentId);
   if (isAuctionActivityEventType(event.type)) {
     lastAuctionActivityAt = new Date().toISOString();

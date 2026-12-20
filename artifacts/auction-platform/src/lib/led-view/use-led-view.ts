@@ -658,7 +658,10 @@ export function useLedView(
         ? { playerId: String(outcome.playerId) }
         : null;
 
-    const basePrice = currentPlayer?.basePrice ?? 0;
+    const basePrice =
+      (state as { effectiveBasePrice?: number | null } | null)?.effectiveBasePrice ??
+      currentPlayer?.basePrice ??
+      0;
     const bidBase =
       derivedState === "sold" && lastOutcome?.amount != null && lastOutcome.amount > 0
         ? lastOutcome.amount
