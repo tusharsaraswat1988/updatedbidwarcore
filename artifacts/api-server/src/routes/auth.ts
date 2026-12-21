@@ -2939,13 +2939,18 @@ router.post("/auth/admin/tournaments/:id/set-license-status", async (req, res) =
   }
   if (body.data.status === "completed") {
     const { auctionSessionsTable } = await import("@workspace/db");
-    await db
-      .update(auctionSessionsTable)
-      .set({
-        status: "completed",
-        lastAction: "Auction concluded by admin license change to completed",
-      })
-      .where(eq(auctionSessionsTable.tournamentId, tournamentId));
+    const { bumpAuctionRevisionInTx, lockAuctionMutation } = await import("../lib/auction-mutation-lock");
+    await db.transaction(async (tx) => {
+      await lockAuctionMutation(tx, tournamentId);
+      await tx
+        .update(auctionSessionsTable)
+        .set({
+          status: "completed",
+          lastAction: "Auction concluded by admin license change to completed",
+        })
+        .where(eq(auctionSessionsTable.tournamentId, tournamentId));
+      await bumpAuctionRevisionInTx(tx, tournamentId);
+    });
   }
   res.json({ success: true, demoRemoved: result.demoRemoved });
 });

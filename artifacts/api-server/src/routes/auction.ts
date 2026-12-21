@@ -100,7 +100,11 @@ import {
   rejectIfAuctionCleanupInProgress,
   tryBeginAuctionCleanup,
 } from "../lib/auction-cleanup-lock";
-import { lockAuctionMutation } from "../lib/auction-mutation-lock";
+import {
+  getOrCreateSessionInTx,
+  bumpAuctionRevisionInTx,
+  lockAuctionMutation,
+} from "../lib/auction-mutation-lock";
 import { planPracticeReset } from "../lib/auction-demo-reset-plan";
 import {
   parseReAuctionStrategy,
@@ -143,6 +147,7 @@ import {
 import { buildTeamPurseSnapshot } from "../lib/team-purse-snapshot";
 import { compactAuctionStateForSse } from "../lib/auction-sse-payload";
 import {
+  clearAllAuctionBuildCaches,
   createBuildTimings,
   formatAuctionStateFlamegraph,
   getBuildCacheInvalidationSeq,
@@ -157,6 +162,8 @@ import {
   type CachedTeamRow,
   type CachedTournamentSettings,
 } from "../lib/auction-state-build-cache";
+import { registerAuctionCacheInvalidator } from "../lib/auction-events";
+import { registerRedisReconnectHook } from "../lib/redis";
 import { getActiveBoosterTotalsForTeams } from "../lib/purse-capacity";
 
 const router = Router();
@@ -213,24 +220,18 @@ async function getOrCreateSession(tournamentId: number) {
     .where(eq(tournamentsTable.id, tournamentId));
   assertAuctionModule(tournament);
 
-  let [session] = await db
+  const [existing] = await db
     .select()
     .from(auctionSessionsTable)
     .where(eq(auctionSessionsTable.tournamentId, tournamentId));
-  if (!session) {
-    const timerSeconds = tournament.timerSeconds ?? 30;
-    [session] = await db
-      .insert(auctionSessionsTable)
-      .values({
-        tournamentId,
-        status: "idle",
-        timerSeconds,
-        soldPlayersCount: 0,
-        unsoldPlayersCount: 0,
-      })
-      .returning();
-  }
-  return session;
+  if (existing) return existing;
+
+  // Missing-session creation slow path: serialize via lockAuctionMutation
+  // so concurrent first GETs and player/team mutations cannot race on rev=0.
+  return db.transaction(async (tx) => {
+    await lockAuctionMutation(tx, tournamentId);
+    return getOrCreateSessionInTx(tx, tournamentId, tournament.timerSeconds);
+  });
 }
 
 const AUCTION_PAUSED_ERROR = "Auction is paused. Resume the auction before continuing.";
@@ -581,18 +582,20 @@ async function buildAuctionState(tournamentId: number): Promise<{
 async function buildAuctionStateInner(tournamentId: number, timings: AuctionStateBuildTimings) {
   let t0 = Date.now();
   const session = await getOrCreateSession(tournamentId);
+  const sessionRev = session.revision ?? 0;
   timings.session = Date.now() - t0;
 
   // ── Static cache: tournament settings + bid tiers (immutable during live auction) ──
   let tournamentRow: CachedTournamentSettings;
   let tiers: BidTier[];
 
-  const cachedStatic = getCachedStatic(tournamentId);
+  const cachedStatic = getCachedStatic(tournamentId, sessionRev);
   if (cachedStatic) {
     timings.cacheHits.static = true;
     tournamentRow = cachedStatic.tournament;
     tiers = cachedStatic.tiers;
   } else {
+    const seqBeforeStatic = getBuildCacheInvalidationSeq(tournamentId);
     t0 = Date.now();
     const [row] = await db
       .select({
@@ -649,7 +652,9 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
     });
     timings.settings = Date.now() - t0;
 
-    setCachedStatic(tournamentId, { tournament: tournamentRow, tiers });
+    if (getBuildCacheInvalidationSeq(tournamentId) === seqBeforeStatic) {
+      setCachedStatic(tournamentId, { tournament: tournamentRow, tiers, auctionRev: sessionRev });
+    }
   }
 
   const timerSeconds = tournamentRow.timerSeconds ?? 30;
@@ -761,7 +766,7 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
   let availableCount: number;
   let teamPurses: Awaited<ReturnType<typeof buildTeamPurseSnapshot>>;
 
-  const cachedRoster = getCachedRoster(tournamentId);
+  const cachedRoster = getCachedRoster(tournamentId, sessionRev);
   if (cachedRoster) {
     timings.cacheHits.roster = true;
     teams = cachedRoster.teams;
@@ -770,6 +775,7 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
     availableCount = cachedRoster.counts.availableCount;
     teamPurses = cachedRoster.purses;
   } else {
+    const seqBeforeRoster = getBuildCacheInvalidationSeq(tournamentId);
     t0 = Date.now();
     const teamRows = await db
       .select()
@@ -837,12 +843,15 @@ async function buildAuctionStateInner(tournamentId: number, timings: AuctionStat
       isNonPlayingMember: p.isNonPlayingMember,
     }));
 
-    setCachedRoster(tournamentId, {
-      teams,
-      counts: { soldCount, unsoldCount, availableCount },
-      rosterPlayers: rosterPlayersCached,
-      purses: teamPurses,
-    });
+    if (getBuildCacheInvalidationSeq(tournamentId) === seqBeforeRoster) {
+      setCachedRoster(tournamentId, {
+        teams,
+        counts: { soldCount, unsoldCount, availableCount },
+        rosterPlayers: rosterPlayersCached,
+        purses: teamPurses,
+        auctionRev: sessionRev,
+      });
+    }
   }
 
   if (session.currentBidTeamId) {
@@ -1128,39 +1137,103 @@ function resolveBuildCacheInvalidation(invalidate: string[]): AuctionBuildCacheS
   return null;
 }
 
+const MAX_STATE_BUILD_ATTEMPTS = 3;
+
+export class AuctionStateConsistencyError extends Error {
+  readonly status = 503;
+  readonly code = "state_consistency_retry_exhausted";
+  constructor(tournamentId: number) {
+    super(`Auction state build for tournament ${tournamentId} overlapped concurrent commits across ${MAX_STATE_BUILD_ATTEMPTS} attempts`);
+    this.name = "AuctionStateConsistencyError";
+  }
+}
+
+registerAuctionCacheInvalidator((event) => {
+  const tid = event.tournamentId;
+  if (!Number.isFinite(tid)) return;
+  invalidateStateCache(tid);
+  const rawInv = (event as Record<string, unknown>).invalidate;
+  const inv = Array.isArray(rawInv) ? (rawInv as string[]) : [];
+  const scope = resolveBuildCacheInvalidation(inv);
+  if (scope) {
+    invalidateAuctionBuildCache(tid, scope);
+  } else if (event.type === "sold" || event.type === "unsold" || event.type === "re_auction" || event.type === "auction_state") {
+    invalidateAuctionBuildCache(tid, "roster");
+  }
+});
+
+registerRedisReconnectHook(() => {
+  _stateCache.clear();
+  clearAllAuctionBuildCaches();
+});
+
 async function getCachedOrBuildState(tournamentId: number): Promise<AuctionState> {
-  const invalidationSeq = getBuildCacheInvalidationSeq(tournamentId);
   const cached = _stateCache.get(tournamentId);
+  const invalidationSeq = getBuildCacheInvalidationSeq(tournamentId);
   if (
     cached &&
     cached.invalidationSeq === invalidationSeq &&
     Date.now() - cached.cachedAt < STATE_CACHE_TTL_MS
   ) {
-    _cacheHits++;
-    return { ...cached.data, serverTimeMs: Date.now() };
-  }
-  _cacheMisses++;
-  const t0 = Date.now();
-  const { state: data, timings } = await buildAuctionState(tournamentId);
-  const elapsed = timings.total;
-  const flamegraph = formatAuctionStateFlamegraph(timings);
-
-  if (elapsed > 100) {
-    logger.info(
-      { tournamentId, elapsed, timings, flamegraph, fn: "buildAuctionState" },
-      "auction state build timing",
-    );
-  }
-  if (elapsed > 300) {
-    logger.warn(
-      { tournamentId, elapsed, timings, flamegraph, fn: "buildAuctionState" },
-      "auction state build slow",
-    );
+    const dbRevs = await readLatestDbRevisions(tournamentId);
+    const cachedRevs = extractAuctionAndPresRevisions(cached.data);
+    if (cachedRevs.auctionRev >= dbRevs.auctionRev && cachedRevs.presRev >= dbRevs.presRev) {
+      _cacheHits++;
+      return { ...cached.data, serverTimeMs: Date.now() };
+    }
+    invalidateStateCache(tournamentId);
+    if (cachedRevs.auctionRev < dbRevs.auctionRev) {
+      invalidateAuctionBuildCache(tournamentId, "roster");
+    }
   }
 
-  applyRememberedLedOverlayPatch(tournamentId, data as Record<string, unknown>);
-  _stateCache.set(tournamentId, { data, cachedAt: Date.now(), invalidationSeq });
-  return { ...data, serverTimeMs: Date.now() };
+  for (let attempt = 1; attempt <= MAX_STATE_BUILD_ATTEMPTS; attempt++) {
+    const seqBefore = getBuildCacheInvalidationSeq(tournamentId);
+    const dbRevsBefore = await readLatestDbRevisions(tournamentId);
+    _cacheMisses++;
+    const { state: data, timings } = await buildAuctionState(tournamentId);
+    const dbRevsAfter = await readLatestDbRevisions(tournamentId);
+    const builtRevs = extractAuctionAndPresRevisions(data);
+
+    const consistent =
+      dbRevsBefore.auctionRev === dbRevsAfter.auctionRev &&
+      dbRevsBefore.presRev === dbRevsAfter.presRev &&
+      builtRevs.auctionRev === dbRevsAfter.auctionRev &&
+      builtRevs.presRev === dbRevsAfter.presRev;
+
+    if (!consistent) {
+      logger.warn(
+        { tournamentId, attempt, dbRevsBefore, dbRevsAfter, builtRevs },
+        "Auction state build overlapped concurrent commit — discarding and retrying",
+      );
+      invalidateStateCache(tournamentId);
+      invalidateAuctionBuildCache(tournamentId, "all");
+      continue;
+    }
+
+    const elapsed = timings.total;
+    const flamegraph = formatAuctionStateFlamegraph(timings);
+    if (elapsed > 100) {
+      logger.info(
+        { tournamentId, elapsed, timings, flamegraph, fn: "buildAuctionState" },
+        "auction state build timing",
+      );
+    }
+    if (elapsed > 300) {
+      logger.warn(
+        { tournamentId, elapsed, timings, flamegraph, fn: "buildAuctionState" },
+        "auction state build slow",
+      );
+    }
+
+    applyRememberedLedOverlayPatch(tournamentId, data as Record<string, unknown>);
+    if (getBuildCacheInvalidationSeq(tournamentId) === seqBefore) {
+      _stateCache.set(tournamentId, { data, cachedAt: Date.now(), invalidationSeq: seqBefore });
+    }
+    return { ...data, serverTimeMs: Date.now() };
+  }
+
+  throw new AuctionStateConsistencyError(tournamentId);
 }
 
 function peekAuctionStateCache(tournamentId: number): AuctionState | null {
@@ -1287,7 +1360,10 @@ async function broadcastLedOverlayPatch(
       const cached = peekAuctionStateCache(tournamentId);
       const cachedRevs = cached ? extractAuctionAndPresRevisions(cached) : null;
       const base =
-        cached && cachedRevs && cachedRevs.auctionRev >= dbRevs.auctionRev
+        cached &&
+        cachedRevs &&
+        cachedRevs.auctionRev >= dbRevs.auctionRev &&
+        (Boolean(extra?.presentationContext) || cachedRevs.presRev >= dbRevs.presRev)
           ? cached
           : await (async () => {
               invalidateStateCache(tournamentId);
@@ -1330,6 +1406,28 @@ setInterval(() => {
     _cacheMisses = 0;
   }
 }, 5 * 60 * 1000);
+
+const UPGRADE_REQUIRED_MSG =
+  "A newer version of BidWar is live. Please refresh this page (Ctrl+R) before continuing.";
+
+async function broadcastPostCommitSafely(
+  tournamentId: number,
+  action: string,
+  publishFn: () => Promise<AuctionState>,
+): Promise<AuctionState & { broadcastDegraded?: boolean }> {
+  try {
+    return await publishFn();
+  } catch (err) {
+    logger.error(
+      { err, tournamentId, action },
+      "Post-commit auction broadcast failed; returning committed DB state with broadcastDegraded=true",
+    );
+    invalidateStateCache(tournamentId);
+    invalidateAuctionBuildCache(tournamentId, "all");
+    const committed = await getCachedOrBuildState(tournamentId);
+    return { ...committed, broadcastDegraded: true };
+  }
+}
 
 async function broadcastState(tournamentId: number, invalidate: string[] = []) {
   return serializeAuctionBroadcast(tournamentId, async () => {
@@ -1577,7 +1675,15 @@ router.get("/tournaments/:tournamentId/auction", async (req, res) => {
     res.json(buildPublicGatedAuctionState(tid));
     return;
   }
-  res.json(await getCachedOrBuildState(tid));
+  try {
+    res.json(await getCachedOrBuildState(tid));
+  } catch (err) {
+    if (err instanceof AuctionStateConsistencyError) {
+      res.status(503).json({ error: err.message, code: err.code });
+      return;
+    }
+    throw err;
+  }
 });
 
 // PATCH/POST auction settings (e.g. owner bidding enable/disable)
@@ -1652,18 +1758,26 @@ const handleUpdateAuctionSettings = async (req: import("express").Request, res: 
   }
 
   if (updated) {
-    await db
-      .update(tournamentsTable)
-      .set(tournamentUpdate)
-      .where(eq(tournamentsTable.id, tid));
+    await db.transaction(async (tx) => {
+      await lockAuctionMutation(tx, tid);
+      await tx
+        .update(tournamentsTable)
+        .set(tournamentUpdate)
+        .where(eq(tournamentsTable.id, tid));
+      await bumpAuctionRevisionInTx(tx, tid);
+    });
 
     invalidateAuctionBuildCache(tid, "static");
     invalidateStateCache(tid);
   }
 
-  const state = await getCachedOrBuildState(tid);
-  await emitAuctionStateEvent(tid, state, ["static"]);
-  res.json(state);
+  res.json(
+    await broadcastPostCommitSafely(tid, "settings", async () => {
+      const state = await getCachedOrBuildState(tid);
+      await emitAuctionStateEvent(tid, state, ["static"]);
+      return state;
+    }),
+  );
 };
 
 router.patch("/tournaments/:tournamentId/auction/settings", handleUpdateAuctionSettings);
@@ -1931,14 +2045,27 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
   const schema = z.object({
     playerId: z.number().int().optional(),
     mode: z.enum(["sequential", "random", "manual"]).optional(),
+    expectedRevision: z.number().int().nonnegative().optional(),
   });
   const parsed = schema.safeParse(req.body ?? {});
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
-  const { playerId, mode } = parsed.data;
+  if (parsed.data.expectedRevision === undefined) {
+    res.status(426).json({ error: UPGRADE_REQUIRED_MSG, code: "upgrade_required" });
+    return;
+  }
+
+  const { playerId, mode, expectedRevision } = parsed.data;
   const timerSecs = tournament?.timerSeconds ?? 30;
 
   const session = await getOrCreateSession(tid);
+  if ((session.revision ?? 0) !== expectedRevision) {
+    res.status(409).json({
+      error: "Auction state changed — a new action occurred before your next-player request. Please refresh.",
+      hint: "stale_next_player",
+    });
+    return;
+  }
   if (session.currentPlayerId) {
     res.status(400).json({ error: "Finish the current player (Sold, Unsold, or Defer) before loading the next player" });
     return;
@@ -1949,7 +2076,7 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
   }
   // Capture revision for optimistic concurrency — prevents two simultaneous
   // next-player calls from both committing (last-writer-wins race).
-  const nextPlayerRevision = session.revision ?? 0;
+  const nextPlayerRevision = expectedRevision;
 
   // Parse active category filter
   let activeCatIds: number[] | null = null;
@@ -2085,6 +2212,14 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
   // If a concurrent call won the race (0 rows updated), we skip the log and
   // broadcast the current state — the operator sees whatever the winning call
   // selected, which is correct.
+  if (nextPlayerCommitted.length === 0) {
+    res.status(409).json({
+      error: "Auction state changed — a new action occurred before your next-player request. Please refresh.",
+      hint: "stale_next_player",
+    });
+    return;
+  }
+
   if (nextPlayerCommitted.length > 0) {
     // Every committed player nomination gets the LED reveal, including manual
     // pool picks and sequential draws. The reveal targets the committed player.
@@ -2107,7 +2242,7 @@ router.post("/tournaments/:tournamentId/auction/next-player", async (req, res) =
     });
   }
 
-  res.json(await broadcastState(tid, ["players"]));
+  res.json(await broadcastPostCommitSafely(tid, "next-player", () => broadcastState(tid, ["players"])));
 });
 
 // POST place bid
@@ -2863,7 +2998,11 @@ router.post("/tournaments/:tournamentId/auction/sell", async (req, res) => {
 
   afterPlayerDataChanged(tid, req.log);
   bumpTournamentInsights(tid);
-  res.json(await broadcastSoldDelta(tid, { playerId, teamId, amount: soldAmount }, ["bids", "players"]));
+  res.json(
+    await broadcastPostCommitSafely(tid, "sell", () =>
+      broadcastSoldDelta(tid, { playerId, teamId, amount: soldAmount }, ["bids", "players"]),
+    ),
+  );
 });
 
 function manualOperatorActor(req: import("express").Request, tournament?: { organizerName?: string | null; organizerId?: number | null }) {
@@ -4535,7 +4674,7 @@ router.post("/tournaments/:tournamentId/auction/unsold", async (req, res) => {
 
   afterPlayerDataChanged(tid, req.log);
   bumpTournamentInsights(tid);
-  res.json(await broadcastState(tid, ["players"]));
+  res.json(await broadcastPostCommitSafely(tid, "unsold", () => broadcastState(tid, ["players"])));
 });
 
 // POST re-auction a previously sold/unsold player
@@ -4553,9 +4692,16 @@ router.post("/tournaments/:tournamentId/auction/re-auction", async (req, res) =>
     startFromBase: z.boolean().optional().default(true),
     startingBid: z.number().int().optional(),
     reason: z.string().optional(),
+    expectedRevision: z.number().int().nonnegative().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+
+  if (parsed.data.expectedRevision === undefined) {
+    res.status(426).json({ error: UPGRADE_REQUIRED_MSG, code: "upgrade_required" });
+    return;
+  }
+  const expectedRevision = parsed.data.expectedRevision;
 
   const reasonResult = parseAuditReason(req.body, false);
   if (!reasonResult.ok) { res.status(400).json({ error: reasonResult.error }); return; }
@@ -4599,65 +4745,86 @@ router.post("/tournaments/:tournamentId/auction/re-auction", async (req, res) =>
 
   // Atomic: purse reversal + bid deletion + player reset + session update + mark superseded.
   let returnToLive = liveAuctionSessionWrite(session.obsContextJson);
-  await db.transaction(async (tx) => {
-    await lockAuctionMutation(tx, tid);
-    const [freshSession] = await tx
-      .select({ obsContextJson: auctionSessionsTable.obsContextJson })
-      .from(auctionSessionsTable)
-      .where(eq(auctionSessionsTable.tournamentId, tid))
-      .for("update")
-      .limit(1);
-    returnToLive = liveAuctionSessionWrite(freshSession?.obsContextJson ?? session.obsContextJson);
+  class ReAuctionStaleError extends Error {}
+  try {
+    await db.transaction(async (tx) => {
+      await lockAuctionMutation(tx, tid);
+      const [freshSession] = await tx
+        .select({ obsContextJson: auctionSessionsTable.obsContextJson })
+        .from(auctionSessionsTable)
+        .where(eq(auctionSessionsTable.tournamentId, tid))
+        .for("update")
+        .limit(1);
+      returnToLive = liveAuctionSessionWrite(freshSession?.obsContextJson ?? session.obsContextJson);
 
-    // Mark previous auction player events as superseded
-    await tx
-      .update(auctionPlayerEventsTable)
-      .set({ isSuperseded: true })
-      .where(
-        and(
-          eq(auctionPlayerEventsTable.tournamentId, tid),
-          eq(auctionPlayerEventsTable.playerId, playerId),
-        ),
-      );
+      // Mark previous auction player events as superseded
+      await tx
+        .update(auctionPlayerEventsTable)
+        .set({ isSuperseded: true })
+        .where(
+          and(
+            eq(auctionPlayerEventsTable.tournamentId, tid),
+            eq(auctionPlayerEventsTable.playerId, playerId),
+          ),
+        );
 
-    // If player was sold, reverse purse usage (Phase 6: atomic decrement, clamped at 0)
-    if (player.status === "sold" && player.teamId && player.soldPrice) {
+      // If player was sold, reverse purse usage (Phase 6: atomic decrement, clamped at 0)
+      if (player.status === "sold" && player.teamId && player.soldPrice) {
+        await tx
+          .update(teamsTable)
+          .set({ purseUsed: sql`GREATEST(0, COALESCE(purse_used, 0) - ${player.soldPrice})` })
+          .where(eq(teamsTable.id, player.teamId));
+        await tx
+          .delete(bidsTable)
+          .where(and(eq(bidsTable.playerId, playerId), eq(bidsTable.tournamentId, tid)));
+      }
+
       await tx
-        .update(teamsTable)
-        .set({ purseUsed: sql`GREATEST(0, COALESCE(purse_used, 0) - ${player.soldPrice})` })
-        .where(eq(teamsTable.id, player.teamId));
-      await tx
-        .delete(bidsTable)
-        .where(and(eq(bidsTable.playerId, playerId), eq(bidsTable.tournamentId, tid)));
+        .update(playersTable)
+        .set({ status: "available", teamId: null, soldPrice: null })
+        .where(eq(playersTable.id, playerId));
+
+      const updatedReAuction = await tx
+        .update(auctionSessionsTable)
+        .set({
+          status: "active",
+          currentPlayerId: playerId,
+          currentPlayerStartedAt: new Date(),
+          currentBid: startingBid,
+          currentBidTeamId: null,
+          timerSeconds: timerSecs,
+          timerEndsAt: null,
+          timerType: null,
+          manualBiddingStage: null,
+          manualBidRoundId: null,
+          deferredPlayerIds: nextDeferredIds.length > 0 ? JSON.stringify(nextDeferredIds) : null,
+          randomDrawQueue: null,
+          revision: sql`COALESCE(revision, 0) + 1`,
+          lastAction: `RE-AUCTION: ${player.name}`,
+          lastOutcome: null,
+          ...returnToLive,
+        })
+        .where(
+          and(
+            eq(auctionSessionsTable.tournamentId, tid),
+            sql`COALESCE(${auctionSessionsTable.revision}, 0) = ${expectedRevision}`,
+          ),
+        )
+        .returning({ id: auctionSessionsTable.id });
+      if (updatedReAuction.length === 0) {
+        throw new ReAuctionStaleError();
+      }
+    });
+  } catch (err) {
+    if (err instanceof ReAuctionStaleError) {
+      res.status(409).json({
+        error: "Auction state changed — a new action occurred before your re-auction request. Please refresh.",
+        hint: "stale_reauction",
+      });
+      return;
     }
-
-    await tx
-      .update(playersTable)
-      .set({ status: "available", teamId: null, soldPrice: null })
-      .where(eq(playersTable.id, playerId));
-
-    await tx
-      .update(auctionSessionsTable)
-      .set({
-        status: "active",
-        currentPlayerId: playerId,
-        currentPlayerStartedAt: new Date(),
-        currentBid: startingBid,
-        currentBidTeamId: null,
-        timerSeconds: timerSecs,
-        timerEndsAt: null,
-        timerType: null,
-        manualBiddingStage: null,
-        manualBidRoundId: null,
-        deferredPlayerIds: nextDeferredIds.length > 0 ? JSON.stringify(nextDeferredIds) : null,
-        randomDrawQueue: null,
-        revision: sql`COALESCE(revision, 0) + 1`,
-        lastAction: `RE-AUCTION: ${player.name}`,
-        lastOutcome: null,
-        ...returnToLive,
-      })
-      .where(eq(auctionSessionsTable.tournamentId, tid));
-  });
+    throw err;
+  }
   rememberLedOverlayPatch(tid, returnToLive);
 
   logPlayerAuctionStart({
@@ -4692,7 +4859,7 @@ router.post("/tournaments/:tournamentId/auction/re-auction", async (req, res) =>
   });
 
   afterPlayerDataChanged(tid, req.log);
-  res.json(await broadcastState(tid, ["bids", "purses", "players"]));
+  res.json(await broadcastPostCommitSafely(tid, "re-auction", () => broadcastState(tid, ["bids", "purses", "players"])));
 });
 
 // POST re-auction all unsold — reset all unsold players back to available for another round
@@ -5460,7 +5627,7 @@ router.post("/tournaments/:tournamentId/auction/undo", async (req, res) => {
   }
 
   afterPlayerDataChanged(tid, req.log);
-  res.json(await broadcastState(tid, ["bids", "purses", "players"]));
+  res.json(await broadcastPostCommitSafely(tid, "undo", () => broadcastState(tid, ["bids", "purses", "players"])));
 });
 
 // POST set LED display overlay mode (off | team | player | top5 | banner)
@@ -5493,7 +5660,11 @@ router.post("/tournaments/:tournamentId/auction/display-overlay", async (req, re
     res.status(failure.status).json({ error: failure.error, code: failure.code });
     return;
   }
-  res.json(await broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation }));
+  res.json(
+    await broadcastPostCommitSafely(tid, "display-overlay", () =>
+      broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation }),
+    ),
+  );
 });
 
 // POST set explicit on-air presentation context (OBS / future displays)
@@ -5566,37 +5737,46 @@ router.post("/tournaments/:tournamentId/auction/presentation-context", async (re
     return;
   }
   if (!overlayPatch) {
-    const emitted = await serializeAuctionBroadcast(tid, async () => {
-      const buildWithPresentation = async (): Promise<AuctionState> => {
-        const dbRevs = await readLatestDbRevisions(tid);
-        const cached = peekAuctionStateCache(tid);
-        const cachedRevs = cached ? extractAuctionAndPresRevisions(cached) : null;
-        const base =
-          cached && cachedRevs && cachedRevs.auctionRev >= dbRevs.auctionRev
-            ? cached
-            : await (async () => {
-                invalidateStateCache(tid);
-                return getCachedOrBuildState(tid);
-              })();
-        const nextState = { ...base, presentationContext: committed.presentation } as AuctionState;
-        writeAuctionStateCache(tid, nextState);
-        return nextState;
-      };
-      const initialState = await buildWithPresentation();
-      return emitFreshStateWithRetry(
-        tid,
-        initialState,
-        async () => {
-          invalidateStateCache(tid);
-          return getCachedOrBuildState(tid);
-        },
-        [],
-      );
-    });
+    const emitted = await broadcastPostCommitSafely(tid, "presentation-context", () =>
+      serializeAuctionBroadcast(tid, async () => {
+        const buildWithPresentation = async (): Promise<AuctionState> => {
+          const dbRevs = await readLatestDbRevisions(tid);
+          const cached = peekAuctionStateCache(tid);
+          const cachedRevs = cached ? extractAuctionAndPresRevisions(cached) : null;
+          const base =
+            cached &&
+            cachedRevs &&
+            cachedRevs.auctionRev >= dbRevs.auctionRev &&
+            cachedRevs.presRev >= dbRevs.presRev
+              ? cached
+              : await (async () => {
+                  invalidateStateCache(tid);
+                  return getCachedOrBuildState(tid);
+                })();
+          const nextState = { ...base, presentationContext: committed.presentation } as AuctionState;
+          writeAuctionStateCache(tid, nextState);
+          return nextState;
+        };
+        const initialState = await buildWithPresentation();
+        return emitFreshStateWithRetry(
+          tid,
+          initialState,
+          async () => {
+            invalidateStateCache(tid);
+            return getCachedOrBuildState(tid);
+          },
+          [],
+        );
+      }),
+    );
     res.json(emitted);
     return;
   }
-  res.json(await broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation }));
+  res.json(
+    await broadcastPostCommitSafely(tid, "presentation-context-overlay", () =>
+      broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation }),
+    ),
+  );
 });
 
 // POST set Player View filter (status/category/team) shown on LED display
@@ -6311,6 +6491,14 @@ router.post("/tournaments/:id/auction/mirror", async (req, res) => {
   await emitAuctionStateEvent(tid, fullState, []);
 
   res.json({ ok: true });
+});
+
+router.use((err: unknown, _req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
+  if (err instanceof AuctionStateConsistencyError && !res.headersSent) {
+    res.status(503).json({ error: err.message, code: err.code });
+    return;
+  }
+  next(err);
 });
 
 export default router;

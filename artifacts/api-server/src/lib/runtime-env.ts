@@ -35,6 +35,7 @@ export type RuntimeConfig = {
   corsOrigins: string[];
   serveStatic: boolean;
   redisUrl: string | undefined;
+  requireRedis: boolean;
 };
 
 let cached: RuntimeConfig | null = null;
@@ -316,6 +317,7 @@ function buildCachedConfig(): RuntimeConfig {
     ),
     serveStatic,
     redisUrl: process.env.REDIS_URL?.trim() || undefined,
+    requireRedis: process.env.BIDWAR_REQUIRE_REDIS === "true",
   };
 }
 
@@ -453,6 +455,10 @@ export function assertRuntimeEnv(): RuntimeConfig {
 
   if (isProduction && process.env.BYPASS_OTP === "true") {
     errors.push("BYPASS_OTP must not be true in production");
+  }
+
+  if (process.env.BIDWAR_REQUIRE_REDIS === "true" && !process.env.REDIS_URL?.trim()) {
+    errors.push("REDIS_URL is required when BIDWAR_REQUIRE_REDIS=true");
   }
 
   if (errors.length > 0) {

@@ -39,6 +39,7 @@ import { z } from "zod";
 import { exportLimiter } from "../lib/rate-limiters";
 import { broadcastToTournament } from "../lib/broadcast";
 import { invalidateAuctionBuildCache } from "../lib/auction-state-build-cache";
+import { bumpAuctionRevisionInTx, lockAuctionMutation } from "../lib/auction-mutation-lock";
 import { invalidateIntelCacheForTournament } from "../lib/intelligence-cache";
 import { invalidateTournamentInsightsCache } from "../lib/tournament-insights";
 import { validateExportToken } from "../lib/export-token";
@@ -945,6 +946,10 @@ router.patch("/tournaments/:tournamentId", async (req, res) => {
     d.bidTier2Increment !== undefined ||
     d.bidTier3Increment !== undefined
   ) {
+    await db.transaction(async (tx) => {
+      await lockAuctionMutation(tx, id);
+      await bumpAuctionRevisionInTx(tx, id);
+    });
     invalidateAuctionBuildCache(id, "all");
   }
   // Broadcast settings change after invalidating caches so immediate refetches see fresh state
@@ -1315,6 +1320,8 @@ router.post("/tournaments/:tournamentId/sync", async (req, res) => {
           lastAction: "Auction concluded via local offline sync",
         })
         .where(eq(auctionSessionsTable.tournamentId, id));
+      await lockAuctionMutation(tx, id);
+      await bumpAuctionRevisionInTx(tx, id);
 
       return { ok: true, playersUpdated, teamsUpdated, bidsInserted, boostersSynced };
     });
@@ -1769,6 +1776,10 @@ router.post("/auth/admin/tournaments/:id/verify-and-grant-license", requireAdmin
     return;
   }
 
+  await db.transaction(async (tx) => {
+    await lockAuctionMutation(tx, tid);
+    await bumpAuctionRevisionInTx(tx, tid);
+  });
   invalidateAuctionBuildCache(tid);
 
   res.json({

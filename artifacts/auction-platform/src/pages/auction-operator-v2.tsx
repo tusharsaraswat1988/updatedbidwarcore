@@ -630,7 +630,10 @@ export default function AuctionOperatorV2() {
   async function handleNextPlayer(mode: "sequential" | "random", playerId?: number) {
     if (controlsLocked || state?.currentPlayer || nextPlayer.isPending || isPlayerRevealing) return;
     try {
-      const result = await nextPlayer.mutateAsync({ tournamentId, data: { mode, playerId } });
+      const result = await nextPlayer.mutateAsync({
+        tournamentId,
+        data: { mode, playerId, expectedRevision: state?.revision ?? 0 },
+      });
       setCurrentBidPaused(false);
       applyMutationResult(result);
       const reveal = broadcastPlayerLoadReveal(tournamentId, result as {
@@ -915,6 +918,7 @@ export default function AuctionOperatorV2() {
           startFromBase,
           ...(startingBid != null ? { startingBid } : {}),
           ...(reason?.trim() ? { reason: reason.trim() } : {}),
+          expectedRevision: state?.revision ?? 0,
         },
       });
       setCurrentBidPaused(false);

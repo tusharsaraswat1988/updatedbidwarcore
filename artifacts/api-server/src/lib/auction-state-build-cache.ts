@@ -54,6 +54,7 @@ export type PlayerStatusCounts = {
 interface StaticCacheEntry {
   tournament: CachedTournamentSettings;
   tiers: BidTier[];
+  auctionRev?: number;
   cachedAt: number;
 }
 
@@ -62,6 +63,7 @@ interface RosterCacheEntry {
   counts: PlayerStatusCounts;
   rosterPlayers: CachedRosterPlayer[];
   purses: TeamPurseSnapshot[];
+  auctionRev?: number;
   cachedAt: number;
 }
 
@@ -89,10 +91,13 @@ export function invalidateAuctionBuildCache(
 export const ROSTER_CACHE_TTL_MS = 5000;
 export const STATIC_CACHE_TTL_MS = 15000;
 
-export function getCachedStatic(tournamentId: number): StaticCacheEntry | null {
+export function getCachedStatic(tournamentId: number, expectedAuctionRev?: number): StaticCacheEntry | null {
   const entry = staticCache.get(tournamentId);
   if (!entry) return null;
-  if (Date.now() - entry.cachedAt > STATIC_CACHE_TTL_MS) {
+  if (
+    Date.now() - entry.cachedAt > STATIC_CACHE_TTL_MS ||
+    (expectedAuctionRev !== undefined && entry.auctionRev !== expectedAuctionRev)
+  ) {
     staticCache.delete(tournamentId);
     return null;
   }
@@ -103,14 +108,24 @@ export function setCachedStatic(tournamentId: number, entry: Omit<StaticCacheEnt
   staticCache.set(tournamentId, { ...entry, cachedAt: Date.now() });
 }
 
-export function getCachedRoster(tournamentId: number): RosterCacheEntry | null {
+export function getCachedRoster(tournamentId: number, expectedAuctionRev?: number): RosterCacheEntry | null {
   const entry = rosterCache.get(tournamentId);
   if (!entry) return null;
-  if (Date.now() - entry.cachedAt > ROSTER_CACHE_TTL_MS) {
+  if (
+    Date.now() - entry.cachedAt > ROSTER_CACHE_TTL_MS ||
+    (expectedAuctionRev !== undefined && entry.auctionRev !== expectedAuctionRev)
+  ) {
     rosterCache.delete(tournamentId);
     return null;
   }
   return entry;
+}
+
+export function clearAllAuctionBuildCaches(): void {
+  staticCache.clear();
+  rosterCache.clear();
+  globalInvalidationSeq += 1;
+  invalidationSeqByTournament.clear();
 }
 
 export function setCachedRoster(tournamentId: number, entry: Omit<RosterCacheEntry, "cachedAt">): void {

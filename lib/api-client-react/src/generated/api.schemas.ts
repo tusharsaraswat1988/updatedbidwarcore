@@ -1234,6 +1234,7 @@ export interface ReAuctionInput {
   startingBid?: number;
   /** Optional audit reason for re-auction */
   reason?: string;
+  expectedRevision?: number;
 }
 
 /**
@@ -1309,6 +1310,7 @@ export const NextPlayerInputMode = {
 export interface NextPlayerInput {
   playerId?: number;
   mode?: NextPlayerInputMode;
+  expectedRevision?: number;
 }
 
 export interface WheelItem {
@@ -1707,6 +1709,7 @@ export interface ApplyPurseBoosterRequest {
    */
   reason?: string;
   showOnLed?: boolean;
+  clientRequestId?: string;
 }
 
 export interface PurseBoosterAppliedItem {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   useApplyPurseBooster,
   useGetAuctionState,
@@ -42,6 +42,7 @@ export function PurseBoosterDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [replayingLed, setReplayingLed] = useState(false);
+  const pendingRequestRef = useRef<{ key: string; id: string } | null>(null);
 
   const parsedAmount = parseInt(amount.replace(/\D/g, ""), 10);
   const canSubmit =
@@ -55,6 +56,13 @@ export function PurseBoosterDialog({
     setError(null);
     if (!canSubmit) return;
 
+    const payloadKey = `${target}:${teamId}:${parsedAmount}:${reason.trim()}`;
+    const clientRequestId =
+      pendingRequestRef.current?.key === payloadKey
+        ? pendingRequestRef.current.id
+        : crypto.randomUUID();
+    pendingRequestRef.current = { key: payloadKey, id: clientRequestId };
+
     try {
       await applyBooster.mutateAsync({
         tournamentId,
@@ -64,8 +72,10 @@ export function PurseBoosterDialog({
           amount: parsedAmount,
           ...(reason.trim() ? { reason: reason.trim() } : {}),
           showOnLed: true,
+          clientRequestId,
         },
       });
+      pendingRequestRef.current = null;
 
       await queryClient.invalidateQueries({ queryKey: getGetTeamPursesQueryKey(tournamentId) });
       await queryClient.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });

@@ -7,7 +7,7 @@ import {
   tournamentsTable,
   auctionSessionsTable,
 } from "@workspace/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, like, or } from "drizzle-orm";
 import { z } from "zod";
 import { requireTournamentOrganizer, canAccessPrivateTournamentData } from "../middleware/require-organizer";
 import { requireAuctionModule } from "../middleware/require-module";
@@ -29,7 +29,9 @@ import {
   replayLedPurseBoosterOverlay,
   type LedPurseBoosterTeamLine,
 } from "@workspace/api-base";
-import { broadcastState, getOrCreateSession } from "./auction";
+import { broadcastState } from "./auction";
+import { bumpAuctionRevisionInTx, getOrCreateSessionInTx, lockAuctionMutation } from "../lib/auction-mutation-lock";
+import { logger } from "../lib/logger";
 import { invalidateTournamentInsightsCache } from "../lib/tournament-insights";
 
 const router = Router();
@@ -160,6 +162,7 @@ router.post("/tournaments/:tournamentId/purse-boosters", async (req, res) => {
     amount: z.number().int().positive("Amount must be greater than zero"),
     reason: z.string().optional(),
     showOnLed: z.boolean().optional().default(true),
+    clientRequestId: z.string().uuid().optional(),
   });
 
   const parsed = schema.safeParse(req.body);
@@ -168,7 +171,15 @@ router.post("/tournaments/:tournamentId/purse-boosters", async (req, res) => {
     return;
   }
 
-  const { target, amount, showOnLed } = parsed.data;
+  if (!parsed.data.clientRequestId) {
+    res.status(426).json({
+      error: "A newer version of BidWar is live. Please refresh this page (Ctrl+R) before continuing.",
+      code: "upgrade_required",
+    });
+    return;
+  }
+
+  const { target, amount, showOnLed, clientRequestId } = parsed.data;
 
   const reasonResult = resolveAuditReasonWithDefault(
     req.body,
@@ -220,103 +231,224 @@ router.post("/tournaments/:tournamentId/purse-boosters", async (req, res) => {
     appliedAt: string;
   } | null = null;
 
-  let ledOverlayJson: string | null = null;
   const batchId = randomUUID();
+  type AppliedBooster = {
+    boosterId: number;
+    teamId: number;
+    teamName: string;
+    amount: number;
+    previousCapacity: number;
+    newCapacity: number;
+  };
 
-  for (const team of targetTeams) {
-    const boosterTotal = await getActiveBoosterTotal(tid, team.id);
-    const previousCapacity = computeEffectiveCapacity(team.purse, boosterTotal);
-    const newCapacity = previousCapacity + amount;
-    const beforeSnap = capacitySnapshot(team.purse, boosterTotal, team.purseUsed);
-    const afterSnap = capacitySnapshot(team.purse, boosterTotal + amount, team.purseUsed);
-
-    const [inserted] = await db
-      .insert(purseBoostersTable)
-      .values({
-        localUuid: randomUUID(),
-        tournamentId: tid,
-        teamId: team.id,
-        amount,
-        reason: auditReason,
-        status: "active",
-        createdByType: actor.type,
-        createdById: actor.id,
-        createdByLabel: actor.label,
-        previousCapacity,
-        newCapacity,
-        origin: "cloud",
-        syncState: "synced",
-      })
-      .returning();
-
-    auditLog(req, {
-      category: "finance",
-      action: "finance.purse_booster_added",
-      summary: `Purse booster +₹${amount.toLocaleString("en-IN")} applied to ${team.name}`,
-      severity: "critical",
-      reason: auditReason,
-      tournamentId: tid,
-      teamId: team.id,
-      resource: { type: "purse_booster", id: inserted.id },
-      before: beforeSnap,
-      after: afterSnap,
-      metadata: { amount, target, localUuid: inserted.localUuid },
-      alertKey: "purse_booster",
-    });
-
-    applied.push({
-      boosterId: inserted.id,
-      teamId: team.id,
-      teamName: team.name,
-      amount,
-      previousCapacity,
-      newCapacity,
-    });
-
-    lastNotification = {
-      id: inserted.id,
-      teamId: team.id,
-      teamName: team.name,
-      amount,
-      previousCapacity,
-      newCapacity,
-      appliedAt: inserted.createdAt.toISOString(),
-    };
+  class BoosterIdempotencyError extends Error {
+    constructor(readonly code: "idempotency_payload_mismatch" | "idempotency_incomplete_or_conflict") {
+      super("clientRequestId already used with conflicting or incomplete parameters");
+    }
   }
 
-  if (showOnLed && applied.length > 0) {
-    const teamById = new Map(targetTeams.map((team) => [team.id, team]));
-    const overlayTeams: LedPurseBoosterTeamLine[] = applied.map((entry) => {
-      const team = teamById.get(entry.teamId);
-      return {
-        teamId: entry.teamId,
-        teamName: entry.teamName,
-        shortCode: team?.shortCode || entry.teamName.slice(0, 3).toUpperCase(),
-        color: team?.color ?? "#3B82F6",
-        logoUrl: team?.logoUrl ?? null,
-        previousCapacity: entry.previousCapacity,
-        boosterAmount: entry.amount,
-        newCapacity: entry.newCapacity,
-      };
+  let txResult: { applied: AppliedBooster[]; replayed: boolean };
+  try {
+    txResult = await db.transaction(async (tx) => {
+      await lockAuctionMutation(tx, tid);
+
+      const existing = await tx
+        .select()
+        .from(purseBoostersTable)
+        .where(
+          or(
+            eq(purseBoostersTable.localUuid, clientRequestId),
+            like(purseBoostersTable.localUuid, `${clientRequestId}:%`),
+          ),
+        );
+
+      if (existing.length > 0) {
+        if (existing.some((row) => row.tournamentId !== tid)) {
+          throw new BoosterIdempotencyError("idempotency_payload_mismatch");
+        }
+        const teamById = new Map(targetTeams.map((t) => [t.id, t]));
+        if (target === "single") {
+          const only = existing[0]!;
+          if (
+            existing.length !== 1 ||
+            only.localUuid !== clientRequestId ||
+            only.teamId !== targetTeams[0]!.id ||
+            only.amount !== amount
+          ) {
+            throw new BoosterIdempotencyError("idempotency_payload_mismatch");
+          }
+          return {
+            replayed: true,
+            applied: [
+              {
+                boosterId: only.id,
+                teamId: only.teamId,
+                teamName: teamById.get(only.teamId)?.name ?? "Team",
+                amount: only.amount,
+                previousCapacity: only.previousCapacity,
+                newCapacity: only.newCapacity,
+              },
+            ],
+          };
+        }
+
+        // target === "all": require complete, exact match for every expected team
+        const expectedByUuid = new Map(targetTeams.map((t) => [`${clientRequestId}:${t.id}`, t]));
+        const allMatch =
+          existing.length === targetTeams.length &&
+          existing.every(
+            (row) => expectedByUuid.has(row.localUuid) && row.amount === amount,
+          );
+        if (!allMatch) {
+          throw new BoosterIdempotencyError("idempotency_incomplete_or_conflict");
+        }
+        return {
+          replayed: true,
+          applied: existing.map((row) => ({
+            boosterId: row.id,
+            teamId: row.teamId,
+            teamName: teamById.get(row.teamId)?.name ?? "Team",
+            amount: row.amount,
+            previousCapacity: row.previousCapacity,
+            newCapacity: row.newCapacity,
+          })),
+        };
+      }
+
+      const appliedTx: AppliedBooster[] = [];
+      let lastNotificationTx: {
+        id: number;
+        teamId: number;
+        teamName: string;
+        amount: number;
+        previousCapacity: number;
+        newCapacity: number;
+        appliedAt: string;
+      } | null = null;
+
+      for (const team of targetTeams) {
+        const boosterTotal = await getActiveBoosterTotal(tid, team.id);
+        const previousCapacity = computeEffectiveCapacity(team.purse, boosterTotal);
+        const newCapacity = previousCapacity + amount;
+        const beforeSnap = capacitySnapshot(team.purse, boosterTotal, team.purseUsed);
+        const afterSnap = capacitySnapshot(team.purse, boosterTotal + amount, team.purseUsed);
+        const rowLocalUuid = target === "single" ? clientRequestId : `${clientRequestId}:${team.id}`;
+
+        const [inserted] = await tx
+          .insert(purseBoostersTable)
+          .values({
+            localUuid: rowLocalUuid,
+            tournamentId: tid,
+            teamId: team.id,
+            amount,
+            reason: auditReason,
+            status: "active",
+            createdByType: actor.type,
+            createdById: actor.id,
+            createdByLabel: actor.label,
+            previousCapacity,
+            newCapacity,
+            origin: "cloud",
+            syncState: "synced",
+          })
+          .returning();
+
+        auditLog(req, {
+          category: "finance",
+          action: "finance.purse_booster_added",
+          summary: `Purse booster +₹${amount.toLocaleString("en-IN")} applied to ${team.name}`,
+          severity: "critical",
+          reason: auditReason,
+          tournamentId: tid,
+          teamId: team.id,
+          resource: { type: "purse_booster", id: inserted.id },
+          before: beforeSnap,
+          after: afterSnap,
+          metadata: { amount, target, localUuid: inserted.localUuid },
+          alertKey: "purse_booster",
+        });
+
+        appliedTx.push({
+          boosterId: inserted.id,
+          teamId: team.id,
+          teamName: team.name,
+          amount,
+          previousCapacity,
+          newCapacity,
+        });
+
+        lastNotificationTx = {
+          id: inserted.id,
+          teamId: team.id,
+          teamName: team.name,
+          amount,
+          previousCapacity,
+          newCapacity,
+          appliedAt: inserted.createdAt.toISOString(),
+        };
+      }
+
+      let ledOverlayJsonTx: string | null = null;
+      if (showOnLed && appliedTx.length > 0) {
+        const teamById = new Map(targetTeams.map((team) => [team.id, team]));
+        const overlayTeams: LedPurseBoosterTeamLine[] = appliedTx.map((entry) => {
+          const team = teamById.get(entry.teamId);
+          return {
+            teamId: entry.teamId,
+            teamName: entry.teamName,
+            shortCode: team?.shortCode || entry.teamName.slice(0, 3).toUpperCase(),
+            color: team?.color ?? "#3B82F6",
+            logoUrl: team?.logoUrl ?? null,
+            previousCapacity: entry.previousCapacity,
+            boosterAmount: entry.amount,
+            newCapacity: entry.newCapacity,
+          };
+        });
+        ledOverlayJsonTx = JSON.stringify(
+          createLedPurseBoosterOverlay(target, amount, overlayTeams, { batchId }),
+        );
+      }
+
+      await getOrCreateSessionInTx(tx, tid);
+      await tx
+        .update(auctionSessionsTable)
+        .set({
+          lastPurseBoosterJson: lastNotificationTx ? JSON.stringify(lastNotificationTx) : null,
+          lastLedToastJson: ledOverlayJsonTx,
+        })
+        .where(eq(auctionSessionsTable.tournamentId, tid));
+      await bumpAuctionRevisionInTx(tx, tid);
+
+      return { applied: appliedTx, replayed: false };
     });
-    ledOverlayJson = JSON.stringify(
-      createLedPurseBoosterOverlay(target, amount, overlayTeams, { batchId }),
-    );
+  } catch (err) {
+    if (err instanceof BoosterIdempotencyError) {
+      res.status(409).json({
+        error: "clientRequestId already used with conflicting or incomplete parameters.",
+        code: err.code,
+      });
+      return;
+    }
+    throw err;
   }
 
-  await getOrCreateSession(tid);
-  await db
-    .update(auctionSessionsTable)
-    .set({
-      lastPurseBoosterJson: lastNotification ? JSON.stringify(lastNotification) : null,
-      lastLedToastJson: ledOverlayJson,
-    })
-    .where(eq(auctionSessionsTable.tournamentId, tid));
-
-  await broadcastState(tid, ["purses"]);
+  let broadcastDegraded = false;
+  if (!txResult.replayed) {
+    try {
+      await broadcastState(tid, ["purses"]);
+    } catch (err) {
+      broadcastDegraded = true;
+      logger.error({ err, tournamentId: tid }, "Post-commit purse-booster broadcast failed");
+    }
+  }
   invalidateTournamentInsightsCache(tid);
 
-  res.status(201).json({ applied, totalTeamsAffected: applied.length });
+  res.status(201).json({
+    applied: txResult.applied,
+    totalTeamsAffected: txResult.applied.length,
+    ...(txResult.replayed ? { idempotentReplay: true } : {}),
+    ...(broadcastDegraded ? { broadcastDegraded: true } : {}),
+  });
 });
 
 router.post("/tournaments/:tournamentId/purse-boosters/replay-led", async (req, res) => {
@@ -343,12 +475,20 @@ router.post("/tournaments/:tournamentId/purse-boosters/replay-led", async (req, 
   }
 
   const replayed = replayLedPurseBoosterOverlay(existing);
-  await db
-    .update(auctionSessionsTable)
-    .set({ lastLedToastJson: JSON.stringify(replayed) })
-    .where(eq(auctionSessionsTable.tournamentId, tid));
+  await db.transaction(async (tx) => {
+    await lockAuctionMutation(tx, tid);
+    await tx
+      .update(auctionSessionsTable)
+      .set({ lastLedToastJson: JSON.stringify(replayed) })
+      .where(eq(auctionSessionsTable.tournamentId, tid));
+    await bumpAuctionRevisionInTx(tx, tid);
+  });
 
-  await broadcastState(tid);
+  try {
+    await broadcastState(tid);
+  } catch (err) {
+    logger.error({ err, tournamentId: tid }, "Post-commit replay-led broadcast failed");
+  }
   res.json({ ok: true, replayKey: replayed.replayKey, expiresAt: replayed.expiresAt });
 });
 
@@ -406,18 +546,28 @@ router.post("/tournaments/:tournamentId/purse-boosters/:boosterId/cancel", async
   const actor = resolveActor(req, tid)!;
   const now = new Date();
 
-  const [updated] = await db
-    .update(purseBoostersTable)
-    .set({
-      status: "cancelled",
-      cancelledByType: actor.type,
-      cancelledById: actor.id,
-      cancelledByLabel: actor.label,
-      cancelledAt: now,
-      cancelReason: cancelReasonResult.reason,
-    })
-    .where(eq(purseBoostersTable.id, boosterId))
-    .returning();
+  const updated = await db.transaction(async (tx) => {
+    await lockAuctionMutation(tx, tid);
+    const [cancelled] = await tx
+      .update(purseBoostersTable)
+      .set({
+        status: "cancelled",
+        cancelledByType: actor.type,
+        cancelledById: actor.id,
+        cancelledByLabel: actor.label,
+        cancelledAt: now,
+        cancelReason: cancelReasonResult.reason,
+      })
+      .where(and(eq(purseBoostersTable.id, boosterId), eq(purseBoostersTable.status, "active")))
+      .returning();
+    if (!cancelled) return null;
+    await bumpAuctionRevisionInTx(tx, tid);
+    return cancelled;
+  });
+  if (!updated) {
+    res.status(400).json({ error: "Booster is already cancelled" });
+    return;
+  }
 
   auditLog(req, {
     category: "finance",
@@ -434,7 +584,11 @@ router.post("/tournaments/:tournamentId/purse-boosters/:boosterId/cancel", async
     alertKey: "purse_booster",
   });
 
-  await broadcastState(tid, ["purses"]);
+  try {
+    await broadcastState(tid, ["purses"]);
+  } catch (err) {
+    logger.error({ err, tournamentId: tid }, "Post-commit cancel purse-booster broadcast failed");
+  }
 
   res.json(boosterToOrganizerJson(updated));
 });

@@ -127,6 +127,7 @@ import {
 import { scheduleGoogleSheetSync } from "../lib/google-sheets-sync-queue.js";
 import { isAuctionEnabled } from "@workspace/platform-core";
 import { broadcastState, invalidateAuctionBuildCache, invalidateStateCache } from "./auction";
+import { bumpAuctionRevisionInTx, lockAuctionMutation } from "../lib/auction-mutation-lock";
 import {
   getPlayerAuctionPerformanceHistory,
   getPlayerAuctionPerformanceSummary,
@@ -149,6 +150,10 @@ async function afterPlayerDataChanged(
       t = found;
     }
     if (t && isAuctionEnabled(t)) {
+      await db.transaction(async (tx) => {
+        await lockAuctionMutation(tx, tournamentId);
+        await bumpAuctionRevisionInTx(tx, tournamentId);
+      });
       invalidateAuctionBuildCache(tournamentId, "all");
       invalidateStateCache(tournamentId);
       void broadcastState(tournamentId, ["players", "purses"]).catch((err) => {

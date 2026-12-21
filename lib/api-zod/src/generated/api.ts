@@ -4307,6 +4307,7 @@ export const NextPlayerParams = zod.object({
 export const NextPlayerBody = zod.object({
   playerId: zod.number().optional(),
   mode: zod.enum(["sequential", "random", "manual"]).optional(),
+  expectedRevision: zod.number().int().nonnegative().optional(),
 });
 
 export const nextPlayerResponsePresentationContextContextDefault = `auction`;
@@ -7474,6 +7475,7 @@ export const ReAuctionPlayerBody = zod.object({
     .string()
     .optional()
     .describe("Optional audit reason for re-auction"),
+  expectedRevision: zod.number().int().nonnegative().optional(),
 });
 
 export const reAuctionPlayerResponsePresentationContextContextDefault = `auction`;
@@ -13194,6 +13196,7 @@ export const ApplyPurseBoosterBody = zod.object({
     .optional()
     .describe("Optional; auto-generated in audit log when omitted"),
   showOnLed: zod.boolean().default(applyPurseBoosterBodyShowOnLedDefault),
+  clientRequestId: zod.string().uuid().optional(),
 });
 
 /**

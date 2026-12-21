@@ -9,6 +9,16 @@ let redisUnavailable = false;
 let warnedFallback = false;
 let healthCheckTimer: ReturnType<typeof setTimeout> | null = null;
 let shutdownRequested = false;
+const reconnectHooks = new Set<() => void>();
+
+/** Register a callback invoked when the Redis subscriber reconnects and resubscribes. */
+export function registerRedisReconnectHook(fn: () => void): void {
+  reconnectHooks.add(fn);
+}
+
+function areBothClientsReady(): boolean {
+  return commandClient?.status === "ready" && subscriberClient?.status === "ready";
+}
 
 /** Bounded exponential reconnect backoff with jitter. */
 const REDIS_CONNECT_TIMEOUT_MS = 5_000;
@@ -42,7 +52,10 @@ function createClient(label: string): Redis {
     });
 
     client.on("ready", () => {
-      redisUnavailable = false;
+      if (areBothClientsReady()) {
+        redisUnavailable = false;
+        warnedFallback = false;
+      }
       logger.info({ label }, "Redis command client ready");
     });
 
@@ -61,15 +74,24 @@ function createClient(label: string): Redis {
     });
 
     client.on("ready", () => {
-      redisUnavailable = false;
+      if (areBothClientsReady()) {
+        redisUnavailable = false;
+        warnedFallback = false;
+      }
       logger.info({ label }, "Redis subscriber client ready");
     });
 
     client.on("reconnect", () => {
       logger.info({ label: "redis", client: "subscriber" }, "Redis subscriber client reconnected — attempting pattern resubscription");
-      attemptSubscriberResubscription(client).catch(() => {
-        // Transient failure — will be retried on next health check cycle
-      });
+      attemptSubscriberResubscription(client)
+        .then(() => {
+          for (const hook of reconnectHooks) {
+            try { hook(); } catch {}
+          }
+        })
+        .catch(() => {
+          // Transient failure — will be retried on next health check cycle
+        });
     });
   }
 
@@ -227,11 +249,15 @@ export function getRedisSubscriberClient(): Redis | null {
 /** Flag to prevent double-starting the health check. */
 let healthCheckStarted = false;
 
-/** Connect subscriber on startup; safe to call when Redis is disabled. */
+/** Connect subscriber on startup; safe to call when Redis is disabled unless BIDWAR_REQUIRE_REDIS=true. */
 export async function initRedisClients(): Promise<void> {
   if (initAttempted) return;
   initAttempted = true;
+  const requireRedis = process.env.BIDWAR_REQUIRE_REDIS === "true";
   if (!isRedisEnabled()) {
+    if (requireRedis) {
+      throw new Error("REDIS_URL is required when BIDWAR_REQUIRE_REDIS=true");
+    }
     logger.info("Redis not configured — using in-memory fallbacks for locks and SSE");
     return;
   }
@@ -247,6 +273,10 @@ export async function initRedisClients(): Promise<void> {
   } catch (err) {
     redisUnavailable = true;
     warnedFallback = true;
+    if (requireRedis) {
+      logger.error({ err }, "Redis startup check failed while BIDWAR_REQUIRE_REDIS=true — aborting startup");
+      throw err;
+    }
     logger.warn({ err }, "Redis startup check failed — falling back to in-memory locks and SSE on this instance");
   }
 }

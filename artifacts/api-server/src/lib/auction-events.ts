@@ -463,11 +463,11 @@ export async function publishAuctionEventGuarded(
         "Redis unavailable for multi-instance watermark guard; falling back to local watermark (single-node only)",
       );
     }
-  } else if (isRedisEnabled()) {
+  } else {
     if (process.env.BIDWAR_REQUIRE_REDIS === "true") {
       throw new Error("Redis is required for multi-instance auction publication");
     }
-    if (process.env.NODE_ENV === "production") {
+    if (isRedisEnabled() && process.env.NODE_ENV === "production") {
       logger.error(
         { tournamentId },
         "Redis configured in production but client unavailable; falling back to local watermark (single-node only)",
@@ -555,6 +555,13 @@ export async function getEventsAfter(
   return events;
 }
 
+const cacheInvalidators = new Set<(event: AuctionEventEnvelope) => void>();
+
+/** Register a callback to invalidate process-local auction caches on remote Pub/Sub events. */
+export function registerAuctionCacheInvalidator(fn: (event: AuctionEventEnvelope) => void): void {
+  cacheInvalidators.add(fn);
+}
+
 /** Subscribe to cross-instance auction events and fan out to local SSE clients. */
 export async function startAuctionEventSubscriber(): Promise<void> {
   if (!isRedisEnabled()) return;
@@ -573,6 +580,13 @@ export async function startAuctionEventSubscriber(): Promise<void> {
     if (typeof channel !== "string" || !channel.startsWith("auction:event:")) return;
     try {
       const event = JSON.parse(message) as AuctionEventEnvelope;
+      for (const invalidator of cacheInvalidators) {
+        try {
+          invalidator(event);
+        } catch (invErr) {
+          logger.warn({ err: invErr, tournamentId: event.tournamentId }, "Auction cache invalidator failed");
+        }
+      }
       writeSseToLocalClients(event.tournamentId, event.version, event);
     } catch (err) {
       logger.warn({ err }, "Failed to process pub/sub auction event");

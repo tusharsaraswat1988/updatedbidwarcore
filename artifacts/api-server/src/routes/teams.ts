@@ -44,6 +44,7 @@ import {
 } from "../lib/cloudinary-image-fields";
 
 import { broadcastState, invalidateAuctionBuildCache, invalidateStateCache } from "./auction";
+import { bumpAuctionRevisionInTx, lockAuctionMutation } from "../lib/auction-mutation-lock";
 import { isAuctionEnabled } from "@workspace/platform-core";
 import { requireAuctionModule } from "../middleware/require-module";
 
@@ -70,6 +71,10 @@ async function afterTeamDataChanged(
       t = found;
     }
     if (t && isAuctionEnabled(t)) {
+      await db.transaction(async (tx) => {
+        await lockAuctionMutation(tx, tournamentId);
+        await bumpAuctionRevisionInTx(tx, tournamentId);
+      });
       invalidateAuctionBuildCache(tournamentId, "all");
       invalidateStateCache(tournamentId);
       void broadcastState(tournamentId, ["purses"]).catch((err) => {
