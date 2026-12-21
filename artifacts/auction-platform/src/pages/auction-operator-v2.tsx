@@ -2289,12 +2289,17 @@ export default function AuctionOperatorV2() {
           try {
             const res = await setDisplayOverlay.mutateAsync({
               tournamentId,
-              data: { mode },
+              data: { mode, expectedRevision: presentationContext.revision ?? 0 },
             });
             applyMutationResult(res);
             toast({ title: `LED: ${mode.toUpperCase()}` });
           } catch (err) {
-            toast({ title: "Failed to update LED", variant: "destructive" });
+            invalidateFallback();
+            toast({
+              title: "Failed to update LED",
+              description: err instanceof Error ? err.message : "The broadcast changed on another screen. Try again.",
+              variant: "destructive",
+            });
           }
         }}
         displayPlayerFilter={state?.displayPlayerFilter}
@@ -2312,13 +2317,18 @@ export default function AuctionOperatorV2() {
             if (state?.displayOverlay !== "player") {
               const overlayRes = await setDisplayOverlay.mutateAsync({
                 tournamentId,
-                data: { mode: "player" },
+                data: { mode: "player", expectedRevision: presentationContext.revision ?? 0 },
               });
               applyMutationResult(overlayRes);
             }
             toast({ title: `LED Filter: ${filter.status.toUpperCase()}` });
           } catch (err) {
-            toast({ title: "Failed to update LED filter", variant: "destructive" });
+            invalidateFallback();
+            toast({
+              title: "Failed to update LED filter",
+              description: err instanceof Error ? err.message : "Try again.",
+              variant: "destructive",
+            });
           }
         }}
         teams={teams?.map((t) => ({ id: t.id, name: t.name, color: t.color, shortCode: t.shortCode }))}

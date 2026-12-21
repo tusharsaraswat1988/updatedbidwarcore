@@ -748,7 +748,7 @@ export default function AuctionOperator() {
         tournamentId,
         data: {
           mode,
-          ...(mode === "off" ? { expectedRevision: presentationContext.revision ?? 0 } : {}),
+          expectedRevision: presentationContext.revision ?? 0,
         },
       });
       if (epoch !== ledOverlayEpochRef.current) return;
@@ -776,7 +776,7 @@ export default function AuctionOperator() {
     if (!playerLedActive) {
       const overlayResult = await setDisplayOverlay.mutateAsync({
         tournamentId,
-        data: { mode: "player" },
+        data: { mode: "player", expectedRevision: presentationContext.revision ?? 0 },
       });
       applyMutationResult(overlayResult);
     }

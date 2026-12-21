@@ -109,6 +109,80 @@ function stampVersion(state: AuctionStateCache, version: number | undefined): Au
   return { ...state, eventVersion: version };
 }
 
+function readRevisionNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+function readPresentationRevision(pc: unknown): number | null {
+  if (!pc || typeof pc !== "object") return null;
+  return readRevisionNumber((pc as { revision?: unknown }).revision);
+}
+
+/**
+ * Independently merge auction-state slice (`state.revision`) and presentation slice
+ * (`presentationContext.revision`) so an older snapshot on either axis never
+ * regresses newer committed state even if its SSE eventVersion is higher.
+ */
+function mergeDualRevisionSnapshot(
+  prev: AuctionStateCache | undefined,
+  incoming: AuctionStateCache,
+  version?: number,
+): { merged: AuctionStateCache; hadStaleSlice: boolean } {
+  const prevAuctionRev = readRevisionNumber(prev?.revision);
+  const incomingAuctionRev = readRevisionNumber(incoming.revision);
+  const staleAuctionSlice =
+    prevAuctionRev !== null &&
+    incomingAuctionRev !== null &&
+    incomingAuctionRev < prevAuctionRev;
+
+  const prevPresRev = readPresentationRevision(prev?.presentationContext);
+  const incomingPresRev = readPresentationRevision(incoming.presentationContext);
+  const stalePresSlice =
+    prevPresRev !== null &&
+    ((incomingPresRev !== null && incomingPresRev < prevPresRev) ||
+      (incomingPresRev === null && prevPresRev > 0));
+
+  let base: AuctionStateCache;
+  if (staleAuctionSlice && prev) {
+    base = { ...prev };
+    if (!stalePresSlice) {
+      if (incoming.presentationContext !== undefined) {
+        base.presentationContext = incoming.presentationContext;
+      }
+      if ("displayOverlay" in incoming) {
+        base.displayOverlay = incoming.displayOverlay;
+      }
+      if ("teamPurseViewActive" in incoming) {
+        base.teamPurseViewActive = incoming.teamPurseViewActive;
+      }
+    }
+  } else {
+    base = { ...incoming };
+    if (stalePresSlice && prev) {
+      base.presentationContext = prev.presentationContext;
+      if ("displayOverlay" in prev) {
+        base.displayOverlay = prev.displayOverlay;
+      }
+      if ("teamPurseViewActive" in prev) {
+        base.teamPurseViewActive = prev.teamPurseViewActive;
+      }
+    }
+  }
+
+  const nextVersion = nextMonotonicVersion(
+    readRevisionNumber(prev?.eventVersion) ?? 0,
+    version,
+  );
+  const merged =
+    nextVersion > 0
+      ? stampVersion(base, nextVersion)
+      : version != null
+        ? stampVersion(base, version)
+        : base;
+
+  return { merged, hadStaleSlice: staleAuctionSlice || stalePresSlice };
+}
+
 function touchAuctionActivity(
   tournamentId: number,
   msg: SseAuctionMessage,
@@ -281,9 +355,15 @@ function mergeSoldDelta(
   msg: SseAuctionMessage,
 ): AuctionStateCache {
   const base = prev ?? {};
+  const prevRev = readRevisionNumber(base.revision);
+  const incomingRev = readRevisionNumber(msg.revision);
+  if (prevRev !== null && incomingRev !== null && incomingRev < prevRev) {
+    return base;
+  }
   return stampVersion(
     {
       ...base,
+      revision: incomingRev !== null ? incomingRev : base.revision,
       outcome: msg.lastOutcome ?? base.outcome,
       lastAction: msg.lastAction ?? base.lastAction,
       teamPurses: msg.teamPurses ?? base.teamPurses,
@@ -313,26 +393,32 @@ export function applyAuctionSseMessage(
   syncServerClock(msg.serverTimeMs ?? msg.state?.serverTimeMs);
   const activityIso = touchAuctionActivity(tournamentId, msg);
 
-  // Authoritative full state snapshots always apply and advance/reset the version cursor
+  // Full state snapshots gate auction & presentation revisions independently and never regress eventVersion.
   if (msg.type === "auction_state" && msg.state) {
     void qc.cancelQueries({ queryKey: key });
+    const prev = qc.getQueryData<AuctionStateCache>(key);
     if (msg.version != null && msg.version > 0) {
-      resetCachedVersion(tournamentId, msg.version);
+      setCachedVersion(tournamentId, msg.version);
     }
-    const teamPurses = msg.state.teamPurses;
     const activityAt =
       activityIso ??
       (typeof msg.state.lastAuctionActivityAt === "string" ? msg.state.lastAuctionActivityAt : null) ??
       (typeof msg.lastAuctionActivityAt === "string" ? msg.lastAuctionActivityAt : null);
-    qc.setQueryData(
-      key,
-      stampVersion({ ...msg.state, lastAuctionActivityAt: activityAt ?? null }, msg.version),
-    );
+    const incomingWithActivity: AuctionStateCache = {
+      ...msg.state,
+      lastAuctionActivityAt: activityAt ?? null,
+    };
+    const { merged, hadStaleSlice } = mergeDualRevisionSnapshot(prev, incomingWithActivity, msg.version);
+    qc.setQueryData(key, merged);
+    const teamPurses = merged.teamPurses;
     syncTeamPurses(qc, tournamentId, teamPurses);
-    if ((msg.invalidate ?? []).includes("bids")) {
+    if (!hadStaleSlice && (msg.invalidate ?? []).includes("bids")) {
       qc.setQueryData(getListBidsQueryKey(tournamentId), []);
     }
     applyInvalidations(qc, tournamentId, msg.invalidate ?? [], teamPurses);
+    if (hadStaleSlice) {
+      void qc.invalidateQueries({ queryKey: key });
+    }
     bumpInsightsQueries(qc, tournamentId);
     return;
   }
@@ -414,12 +500,18 @@ export function applyAuctionSseMessage(
   if (msg.type === "unsold") {
     void qc.cancelQueries({ queryKey: key });
     const prev = qc.getQueryData<AuctionStateCache>(key);
+    const prevRev = readRevisionNumber(prev?.revision);
+    const incomingRev = readRevisionNumber(msg.revision);
+    if (prevRev !== null && incomingRev !== null && incomingRev < prevRev) {
+      return;
+    }
     qc.setQueryData(
       key,
       withActivityStamp(
         stampVersion(
           {
             ...(prev ?? {}),
+            revision: incomingRev !== null ? incomingRev : prev?.revision,
             outcome: msg.lastOutcome ?? prev?.outcome,
             lastAction: msg.lastAction ?? prev?.lastAction,
             soldPlayersCount: msg.soldPlayersCount ?? prev?.soldPlayersCount,
@@ -558,11 +650,15 @@ export function applyMutationAuctionState(
     return;
   }
 
+  const prev = qc.getQueryData<AuctionStateCache>(key);
   const version = result.eventVersion;
-  const stamped = version != null ? stampVersion(result, version) : result;
-  qc.setQueryData(key, stamped);
+  const { merged, hadStaleSlice } = mergeDualRevisionSnapshot(prev, result, version);
+  qc.setQueryData(key, merged);
   if (version != null && version > 0) {
     setCachedVersion(tournamentId, nextMonotonicVersion(cachedVersion, version));
+  }
+  if (hadStaleSlice) {
+    void qc.invalidateQueries({ queryKey: key });
   }
   logBidLifecycle({
     event: "full_state_replaced",
@@ -570,7 +666,7 @@ export function applyMutationAuctionState(
     eventVersion: version,
     cachedVersion: getCachedVersion(tournamentId),
   });
-  syncTeamPurses(qc, tournamentId, result.teamPurses);
+  syncTeamPurses(qc, tournamentId, merged.teamPurses);
 }
 
 /** Reset tracked version on reconnect recovery (full snapshot follows). */

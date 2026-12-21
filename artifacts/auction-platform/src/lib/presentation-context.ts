@@ -13,6 +13,29 @@ export type BroadcastCurrentContext =
 /** Explicit OBS V2 / Ribbon presentation mode. Normal/default state is "ticker". */
 export type SponsorPresentationMode = "ticker" | "showcase" | "parade" | "team" | "tournament";
 
+/** Selectable Main LED / OBS banner source without deleting saved custom banner URL. */
+export type BannerVariant = "default" | "custom";
+
+/** Persistent 4-screen global takeover payload stored in `obsContextJson`. */
+export type GlobalBrandingPayload =
+  | {
+      kind: "sponsor";
+      sponsorId?: string | null;
+      sponsorIndex?: number | null;
+      name: string;
+      logoUrl: string;
+      tier?: string | null;
+      heading?: string | null;
+      details?: string | null;
+      seq: number;
+    }
+  | {
+      kind: "bidwar";
+      heading?: string | null;
+      info?: string | null;
+      seq: number;
+    };
+
 /** Two-line prize plate. Present only while it is on the auction lower third. */
 export type PrizePlate = {
   line1: string;
@@ -29,6 +52,12 @@ export type PresentationContext = {
   sponsorMode?: SponsorPresentationMode | null;
   /** Isolated monotonic sequence for transient 8s Ribbon BIDWAR Branding stinger. */
   ribbonBrandSeq?: number;
+  /** Selectable banner variant ("default" BidWar branding vs "custom" uploaded banner). */
+  bannerVariant?: BannerVariant | null;
+  /** Active persistent 4-screen global sponsor / BidWar branding takeover. */
+  globalBranding?: GlobalBrandingPayload | null;
+  /** Monotonic sequence across all globalBranding triggers and explicit clears. */
+  globalBrandingSeq?: number;
 };
 
 export function readSponsorPresentationMode(value: unknown): SponsorPresentationMode | null {
@@ -50,6 +79,62 @@ function readPrizePlate(value: unknown): PrizePlate | null {
   const line2 = typeof raw.line2 === "string" ? raw.line2.trim() : "";
   if (!line1 || line1.length > 100 || !line2 || line2.length > 180) return null;
   return { line1, line2 };
+}
+
+export function readBannerVariant(value: unknown): BannerVariant | null {
+  if (value === "default" || value === "custom") return value;
+  return null;
+}
+
+function readOptionalTrimmed(value: unknown, maxLen: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+export function readGlobalBranding(value: unknown): GlobalBrandingPayload | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const seq =
+    typeof raw.seq === "number" && Number.isInteger(raw.seq) && raw.seq > 0
+      ? raw.seq
+      : 1;
+  if (raw.kind === "sponsor") {
+    const name = readOptionalTrimmed(raw.name, 120) ?? "";
+    const logoUrl = readOptionalTrimmed(raw.logoUrl, 2000) ?? "";
+    if (!name && !logoUrl) return null;
+    const sponsorId = readOptionalTrimmed(raw.sponsorId, 120);
+    const sponsorIndex =
+      typeof raw.sponsorIndex === "number" && Number.isInteger(raw.sponsorIndex) && raw.sponsorIndex >= 0
+        ? raw.sponsorIndex
+        : null;
+    const tier = readOptionalTrimmed(raw.tier, 80);
+    const heading = readOptionalTrimmed(raw.heading, 140);
+    const details = readOptionalTrimmed(raw.details, 280);
+    return {
+      kind: "sponsor",
+      ...(sponsorId ? { sponsorId } : {}),
+      ...(sponsorIndex !== null ? { sponsorIndex } : {}),
+      name,
+      logoUrl,
+      ...(tier ? { tier } : {}),
+      ...(heading ? { heading } : {}),
+      ...(details ? { details } : {}),
+      seq,
+    };
+  }
+  if (raw.kind === "bidwar") {
+    const heading = readOptionalTrimmed(raw.heading, 140);
+    const info = readOptionalTrimmed(raw.info, 280);
+    return {
+      kind: "bidwar",
+      ...(heading ? { heading } : {}),
+      ...(info ? { info } : {}),
+      seq,
+    };
+  }
+  return null;
 }
 
 export const DEFAULT_PRESENTATION_CONTEXT: PresentationContext = {
@@ -81,6 +166,14 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
     typeof value.ribbonBrandSeq === "number" && Number.isInteger(value.ribbonBrandSeq) && value.ribbonBrandSeq > 0
       ? value.ribbonBrandSeq
       : undefined;
+  const bannerVariant = readBannerVariant(value.bannerVariant);
+  const globalBranding = readGlobalBranding(value.globalBranding);
+  const globalBrandingSeq =
+    typeof value.globalBrandingSeq === "number" &&
+    Number.isInteger(value.globalBrandingSeq) &&
+    value.globalBrandingSeq > 0
+      ? value.globalBrandingSeq
+      : undefined;
   if (typeof value.context === "string" && PRESENTATION_KINDS.has(value.context as PresentationContextKind)) {
     return {
       context: value.context as PresentationContextKind,
@@ -89,6 +182,9 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
       ...(prize ? { prize } : {}),
       ...(sponsorMode ? { sponsorMode } : {}),
       ...(ribbonBrandSeq ? { ribbonBrandSeq } : {}),
+      ...(bannerVariant ? { bannerVariant } : {}),
+      ...(globalBranding ? { globalBranding } : {}),
+      ...(globalBrandingSeq ? { globalBrandingSeq } : {}),
     };
   }
 
@@ -103,6 +199,9 @@ export function parsePresentationContext(raw: unknown): PresentationContext {
     revision,
     ...(sponsorMode ? { sponsorMode } : {}),
     ...(ribbonBrandSeq ? { ribbonBrandSeq } : {}),
+    ...(bannerVariant ? { bannerVariant } : {}),
+    ...(globalBranding ? { globalBranding } : {}),
+    ...(globalBrandingSeq ? { globalBrandingSeq } : {}),
   };
 }
 

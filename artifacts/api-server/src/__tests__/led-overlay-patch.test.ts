@@ -243,10 +243,42 @@ describe("next player route returns both screens to MAIN", () => {
       expect(handler).toContain("rememberLedOverlayPatch(tid, returnToLive)");
     }
   });
+  it("preserves globalBranding and bannerVariant when returning to live auction", () => {
+    const current: PresentationContextState = {
+      context: "team",
+      selectedTeamId: 4,
+      revision: 7,
+      bannerVariant: "custom",
+      globalBranding: {
+        kind: "sponsor",
+        name: "Acme Corp",
+        logoUrl: "https://example.com/acme.png",
+        heading: "Title Partner",
+        seq: 3,
+      },
+      globalBrandingSeq: 3,
+    };
+    const live = liveAuctionSessionWrite(JSON.stringify(current));
+    expect(live.displayOverlay).toBeNull();
+    expect(JSON.parse(live.obsContextJson)).toEqual({
+      context: "auction",
+      selectedTeamId: 4,
+      revision: 8,
+      bannerVariant: "custom",
+      globalBranding: {
+        kind: "sponsor",
+        name: "Acme Corp",
+        logoUrl: "https://example.com/acme.png",
+        heading: "Title Partner",
+        seq: 3,
+      },
+      globalBrandingSeq: 3,
+    });
+  });
 });
 
 describe("display-overlay MAIN VIEW route wiring", () => {
-  it("persists and broadcasts presentationContext when LED returns to MAIN VIEW", async () => {
+  it("persists and broadcasts presentationContext atomically via CAS for all overlay modes", async () => {
     const { readFile } = await import("node:fs/promises");
     const src = await readFile(new URL("../routes/auction.ts", import.meta.url), "utf8");
     const overlayHandlerStart = src.indexOf(
@@ -259,10 +291,13 @@ describe("display-overlay MAIN VIEW route wiring", () => {
     expect(overlayHandlerEnd).toBeGreaterThan(overlayHandlerStart);
     const handler = src.slice(overlayHandlerStart, overlayHandlerEnd);
     expect(handler).toContain('body.data.mode === "off"');
-    expect(handler).toContain("presentationContextAfterLedOverlay");
-    expect(handler).toContain("obsContextJson: JSON.stringify(next)");
-    expect(handler).toContain("presentationContext: next");
-    expect(handler).toContain("broadcastLedOverlayPatch(tid, overlayPatch, presentationExtra)");
+    expect(handler).toContain("commitPresentationContext");
+    expect(handler).toContain("expectedRevision: body.data.expectedRevision");
+    expect(handler).toContain("preserveContextAndSelection: true");
+    expect(handler).toContain("bannerVariant: body.data.bannerVariant");
+    expect(handler).toContain(
+      "broadcastLedOverlayPatch(tid, overlayPatch, { presentationContext: committed.presentation })",
+    );
   });
 });
 

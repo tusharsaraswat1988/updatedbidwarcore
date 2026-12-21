@@ -23,9 +23,13 @@ import type * as schema from "@workspace/db/schema";
 import {
   parsePersistedPresentationContext,
   presentationRecord,
+  readGlobalBranding,
+  type BannerVariant,
+  type GlobalBrandingPayload,
   type LedOverlaySessionPatch,
   type PresentationContextState,
 } from "./led-overlay-patch";
+import { lockAuctionMutation } from "./auction-mutation-lock";
 
 type PresentationDatabase = NodePgDatabase<typeof schema>;
 
@@ -36,6 +40,8 @@ export type PresentationWriteInput = {
   selectedTeamId?: number | null;
   /** When true, keep the stored team id and ignore selectedTeamId. Used by LED MAIN. */
   preserveSelectedTeamId?: boolean;
+  /** When true, keep stored OBS context & selectedTeamId untouched. Used by non-off LED overlays. */
+  preserveContextAndSelection?: boolean;
   /** Omit when the write must not touch the LED overlay. */
   overlayPatch?: LedOverlaySessionPatch;
   /**
@@ -50,6 +56,10 @@ export type PresentationWriteInput = {
   sponsorMode?: PresentationContextState["sponsorMode"];
   /** When true, increments the isolated transient Ribbon BIDWAR Branding trigger sequence without altering sponsorMode. */
   triggerRibbonBrand?: boolean;
+  /** Selectable Main LED / OBS banner variant. Undefined preserves current value. */
+  bannerVariant?: BannerVariant | null;
+  /** Persistent 4-screen global branding takeover. Null clears it; undefined preserves current value. */
+  globalBranding?: Omit<GlobalBrandingPayload, "seq"> | GlobalBrandingPayload | null;
 };
 
 export type PresentationWriteFailure = "stale_presentation" | "presentation_revision_required";
@@ -91,39 +101,70 @@ export async function commitPresentationContext(
     return { ok: false, code: "presentation_revision_required" };
   }
   const expectedRevision = input.expectedRevision;
-  const [session] = await database
-    .select({ obsContextJson: auctionSessionsTable.obsContextJson })
-    .from(auctionSessionsTable)
-    .where(eq(auctionSessionsTable.tournamentId, input.tournamentId))
-    .limit(1);
-  const current = parsePersistedPresentationContext(session?.obsContextJson);
-  const next: PresentationContextState = presentationRecord({
-    context: input.context ?? current.context,
-    selectedTeamId: input.preserveSelectedTeamId
-      ? current.selectedTeamId
-      : input.selectedTeamId !== undefined
-        ? input.selectedTeamId
-        : current.selectedTeamId,
-    revision: expectedRevision + 1,
-    prize: input.prize !== undefined ? input.prize : (current.prize ?? null),
-    sponsorMode: input.sponsorMode !== undefined ? input.sponsorMode : (current.sponsorMode ?? null),
-    ribbonBrandSeq: input.triggerRibbonBrand
-      ? (current.ribbonBrandSeq ?? 0) + 1
-      : current.ribbonBrandSeq,
-  });
-  const updated = await database
-    .update(auctionSessionsTable)
-    .set({
-      obsContextJson: JSON.stringify(next),
-      ...(input.overlayPatch ?? {}),
-    })
-    .where(
-      and(
-        eq(auctionSessionsTable.tournamentId, input.tournamentId),
-        presentationRevisionCondition(expectedRevision),
-      ),
-    )
-    .returning({ id: auctionSessionsTable.id });
-  if (updated.length === 0) return { ok: false, code: "stale_presentation" };
-  return { ok: true, presentation: next };
+
+  const execute = async (tx: PresentationDatabase): Promise<PresentationWriteResult> => {
+    await lockAuctionMutation(tx, input.tournamentId);
+
+    const [session] = await tx
+      .select({ obsContextJson: auctionSessionsTable.obsContextJson })
+      .from(auctionSessionsTable)
+      .where(eq(auctionSessionsTable.tournamentId, input.tournamentId))
+      .for("update")
+      .limit(1);
+    const current = parsePersistedPresentationContext(session?.obsContextJson);
+
+    let nextGlobalBranding: GlobalBrandingPayload | null = current.globalBranding ?? null;
+    let nextGlobalBrandingSeq = current.globalBrandingSeq;
+    if (input.globalBranding === null) {
+      nextGlobalBranding = null;
+      nextGlobalBrandingSeq = (current.globalBrandingSeq ?? 0) + 1;
+    } else if (input.globalBranding !== undefined) {
+      const nextSeq = (current.globalBrandingSeq ?? 0) + 1;
+      const parsed = readGlobalBranding({ ...input.globalBranding, seq: nextSeq });
+      if (parsed) {
+        nextGlobalBranding = parsed;
+        nextGlobalBrandingSeq = nextSeq;
+      }
+    }
+
+    const next: PresentationContextState = presentationRecord({
+      context: input.preserveContextAndSelection ? current.context : (input.context ?? current.context),
+      selectedTeamId:
+        input.preserveContextAndSelection || input.preserveSelectedTeamId
+          ? current.selectedTeamId
+          : input.selectedTeamId !== undefined
+            ? input.selectedTeamId
+            : current.selectedTeamId,
+      revision: expectedRevision + 1,
+      prize: input.prize !== undefined ? input.prize : (current.prize ?? null),
+      sponsorMode: input.sponsorMode !== undefined ? input.sponsorMode : (current.sponsorMode ?? null),
+      ribbonBrandSeq: input.triggerRibbonBrand
+        ? (current.ribbonBrandSeq ?? 0) + 1
+        : current.ribbonBrandSeq,
+      bannerVariant:
+        input.bannerVariant !== undefined ? input.bannerVariant : (current.bannerVariant ?? null),
+      globalBranding: nextGlobalBranding,
+      globalBrandingSeq: nextGlobalBrandingSeq,
+    });
+    const updated = await tx
+      .update(auctionSessionsTable)
+      .set({
+        obsContextJson: JSON.stringify(next),
+        ...(input.overlayPatch ?? {}),
+      })
+      .where(
+        and(
+          eq(auctionSessionsTable.tournamentId, input.tournamentId),
+          presentationRevisionCondition(expectedRevision),
+        ),
+      )
+      .returning({ id: auctionSessionsTable.id });
+    if (updated.length === 0) return { ok: false, code: "stale_presentation" };
+    return { ok: true, presentation: next };
+  };
+
+  if (typeof (database as { transaction?: unknown }).transaction === "function") {
+    return database.transaction(async (tx) => execute(tx as unknown as PresentationDatabase));
+  }
+  return execute(database);
 }

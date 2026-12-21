@@ -122,10 +122,11 @@ async function main() {
     }
     pass("auction/start");
 
+    const expectedRevision = startRes.json?.presentationContext?.revision ?? 0;
     const overlayRes = await fetchJson(`${base}/api/tournaments/${tid}/auction/display-overlay`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "team" }),
+      body: JSON.stringify({ mode: "team", expectedRevision }),
     });
     if (!overlayRes.res.ok || overlayRes.res.headers.get("content-type")?.includes("text/html")) {
       fail(`display-overlay: ${overlayRes.res.status} ${overlayRes.text.slice(0, 120)}`);

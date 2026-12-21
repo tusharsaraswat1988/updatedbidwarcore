@@ -58,6 +58,9 @@ async function stored(tournamentId: number) {
     context: string;
     selectedTeamId: number | null;
     revision: number;
+    bannerVariant?: "default" | "custom";
+    globalBranding?: Record<string, unknown>;
+    globalBrandingSeq?: number;
   } : null;
 }
 
@@ -166,5 +169,69 @@ describe("presentation context compare-and-set", () => {
     expect(b.ok).toBe(true);
     expect(await stored(TOURNAMENT_A)).toMatchObject({ context: "top5", revision: 1 });
     expect(await stored(TOURNAMENT_B)).toMatchObject({ context: "team", selectedTeamId: 17, revision: 1 });
+  });
+
+  it("supports bannerVariant & globalBranding CAS writes and preserves unrelated fields on clear", async () => {
+    await resetRow(TOURNAMENT_A, null);
+    const setBanner = await commitPresentationContext(database, {
+      tournamentId: TOURNAMENT_A,
+      expectedRevision: 0,
+      preserveContextAndSelection: true,
+      bannerVariant: "custom",
+      overlayPatch: ledOverlaySessionPatch("banner"),
+    });
+    expect(setBanner.ok).toBe(true);
+    expect(await stored(TOURNAMENT_A)).toMatchObject({
+      context: "auction",
+      bannerVariant: "custom",
+      revision: 1,
+    });
+
+    const triggerSponsor = await commitPresentationContext(database, {
+      tournamentId: TOURNAMENT_A,
+      expectedRevision: 1,
+      globalBranding: {
+        kind: "sponsor",
+        name: "Apex Motors",
+        logoUrl: "https://example.com/apex.png",
+        heading: "Powered By",
+        details: "Drive Beyond",
+      },
+    });
+    expect(triggerSponsor.ok).toBe(true);
+    expect(await stored(TOURNAMENT_A)).toMatchObject({
+      bannerVariant: "custom",
+      globalBranding: { kind: "sponsor", name: "Apex Motors", seq: 1 },
+      globalBrandingSeq: 1,
+      revision: 2,
+    });
+
+    // Concurrent clear vs replace from revision 2: strictly one commits
+    const [cleared, replaced] = await Promise.all([
+      commitPresentationContext(database, {
+        tournamentId: TOURNAMENT_A,
+        expectedRevision: 2,
+        globalBranding: null,
+      }),
+      commitPresentationContext(database, {
+        tournamentId: TOURNAMENT_A,
+        expectedRevision: 2,
+        globalBranding: {
+          kind: "bidwar",
+          heading: "BIDWAR LIVE",
+          info: "Official Auction Engine",
+        },
+      }),
+    ]);
+    const winners = [cleared, replaced].filter((r) => r.ok);
+    const losers = [cleared, replaced].filter((r) => !r.ok);
+    expect(winners).toHaveLength(1);
+    expect(losers).toHaveLength(1);
+    expect(losers[0]).toEqual({ ok: false, code: "stale_presentation" });
+
+    const saved = await stored(TOURNAMENT_A);
+    expect(saved?.revision).toBe(3);
+    expect(saved?.bannerVariant).toBe("custom");
+    expect(saved?.globalBrandingSeq).toBe(2);
   });
 });

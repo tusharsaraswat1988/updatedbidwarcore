@@ -73,6 +73,12 @@ export interface SponsorLogo {
   priorityType?: SponsorPriorityType | string;
   /** Cloudinary public_id — stored on upload for safe cleanup on replace/remove. */
   publicId?: string;
+  /** Optional stable identifier for selecting/targeting this sponsor across displays. */
+  id?: string;
+  /** Optional default spotlight heading shown during global sponsor takeover. */
+  heading?: string;
+  /** Optional default spotlight details/tagline shown during global sponsor takeover. */
+  details?: string;
   /** Optional external URL (website, Facebook/Instagram page, etc.) for Fan Page links. */
   websiteUrl?: string;
 }
@@ -220,6 +226,9 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
       : undefined;
 
   const websiteUrl = sanitizeSponsorWebsiteUrl(e.websiteUrl);
+  const id = typeof e.id === "string" ? e.id.trim() : "";
+  const heading = typeof e.heading === "string" ? e.heading.trim() : "";
+  const details = typeof e.details === "string" ? e.details.trim() : "";
 
   return {
     url,
@@ -230,6 +239,9 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
     isLiveStreamingPartner,
     sponsorPriority,
     priorityType,
+    ...(id ? { id } : {}),
+    ...(heading ? { heading } : {}),
+    ...(details ? { details } : {}),
     ...(websiteUrl ? { websiteUrl } : {}),
   };
 }

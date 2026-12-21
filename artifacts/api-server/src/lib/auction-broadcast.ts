@@ -1,6 +1,6 @@
 import type { BuiltAuctionState } from "./auction-sse-payload";
 import { compactAuctionStateForSse } from "./auction-sse-payload";
-import { publishAuctionEvent } from "./auction-events";
+import { publishAuctionEvent, publishAuctionEventGuarded } from "./auction-events";
 
 export type BidDeltaFields = {
   playerId: number;
@@ -41,6 +41,7 @@ export type ManualBidDeltaFields = {
 };
 
 export type SoldDeltaFields = {
+  revision?: number;
   playerId: number;
   teamId: number;
   amount: number;
@@ -58,6 +59,59 @@ export type SoldDeltaFields = {
   lastSoldPlayer: BuiltAuctionState["lastSoldPlayer"];
 };
 
+function extractStateRevisions(state: BuiltAuctionState): {
+  auctionRev: number;
+  presRev: number;
+} {
+  const auctionRev = typeof state.revision === "number" ? state.revision : -1;
+  const pc = state.presentationContext as { revision?: unknown } | null | undefined;
+  const presRev = pc && typeof pc.revision === "number" ? pc.revision : -1;
+  return { auctionRev, presRev };
+}
+
+export type GuardedEmitResult<T> =
+  | { emitted: true; state: T }
+  | { emitted: false; reason: "auction_rev" | "pres_rev" };
+
+export async function emitAuctionStateEventGuarded<T extends BuiltAuctionState = BuiltAuctionState>(
+  tournamentId: number,
+  state: BuiltAuctionState,
+  invalidate: string[] = [],
+  options?: { publicVisible?: boolean },
+): Promise<GuardedEmitResult<T>> {
+  const sseInvalidate = state.teamPurses?.length
+    ? invalidate.filter((key) => key !== "purses")
+    : invalidate;
+
+  const { auctionRev, presRev } = extractStateRevisions(state);
+  const serverTimeMs = Date.now();
+  const res = await publishAuctionEventGuarded(
+    tournamentId,
+    {
+      type: "auction_state",
+      state: { ...compactAuctionStateForSse(state), serverTimeMs },
+      serverTimeMs,
+      invalidate: sseInvalidate,
+    },
+    {
+      publicVisible: options?.publicVisible,
+      publicationKind: "snapshot",
+      incomingAuctionRev: auctionRev,
+      incomingPresRev: presRev,
+      knownRevision: auctionRev >= 0 ? auctionRev : undefined,
+    },
+  );
+
+  if (!res.published) {
+    return { emitted: false, reason: res.reason };
+  }
+
+  return {
+    emitted: true,
+    state: { ...state, serverTimeMs, eventVersion: res.envelope.version } as unknown as T,
+  };
+}
+
 export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltAuctionState>(
   tournamentId: number,
   state: BuiltAuctionState,
@@ -68,6 +122,7 @@ export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltA
     ? invalidate.filter((key) => key !== "purses")
     : invalidate;
 
+  const { auctionRev, presRev } = extractStateRevisions(state);
   const serverTimeMs = Date.now();
   const envelope = await publishAuctionEvent(
     tournamentId,
@@ -77,7 +132,13 @@ export async function emitAuctionStateEvent<T extends BuiltAuctionState = BuiltA
       serverTimeMs,
       invalidate: sseInvalidate,
     },
-    options,
+    {
+      publicVisible: options?.publicVisible,
+      publicationKind: "snapshot",
+      incomingAuctionRev: auctionRev,
+      incomingPresRev: presRev,
+      knownRevision: auctionRev >= 0 ? auctionRev : undefined,
+    },
   );
 
   return { ...state, serverTimeMs, eventVersion: envelope.version } as unknown as T;
@@ -96,7 +157,10 @@ export async function emitBidEvent(
       serverTimeMs: Date.now(),
       invalidate: [],
     },
-    options,
+    {
+      publicVisible: options?.publicVisible,
+      publicationKind: "delta",
+    },
   );
   return envelope.version;
 }
@@ -106,6 +170,7 @@ export async function emitManualBidEvent(
   delta: ManualBidDeltaFields,
   options?: { publicVisible?: boolean; knownRevision?: number },
 ): Promise<number> {
+  const knownRev = options?.knownRevision ?? delta.revision;
   const envelope = await publishAuctionEvent(
     tournamentId,
     {
@@ -116,7 +181,9 @@ export async function emitManualBidEvent(
     },
     {
       publicVisible: options?.publicVisible,
-      knownRevision: options?.knownRevision ?? delta.revision,
+      publicationKind: "delta",
+      incomingAuctionRev: knownRev,
+      knownRevision: knownRev,
     },
   );
   return envelope.version;
@@ -140,7 +207,12 @@ export async function emitSoldEvent(
       serverTimeMs: Date.now(),
       invalidate: sseInvalidate,
     },
-    options,
+    {
+      publicVisible: options?.publicVisible,
+      publicationKind: "delta",
+      incomingAuctionRev: typeof delta.revision === "number" ? delta.revision : -1,
+      knownRevision: typeof delta.revision === "number" ? delta.revision : undefined,
+    },
   );
 }
 
@@ -158,6 +230,11 @@ export async function emitUnsoldEvent(
       serverTimeMs: Date.now(),
       invalidate,
     },
-    options,
+    {
+      publicVisible: options?.publicVisible,
+      publicationKind: "delta",
+      incomingAuctionRev: typeof delta.revision === "number" ? delta.revision : -1,
+      knownRevision: typeof delta.revision === "number" ? delta.revision : undefined,
+    },
   );
 }

@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import type { AuctionState } from "@workspace/api-client-react";
 import { customFetch } from "../../../../lib/api-client-react/src/custom-fetch";
 import type {
+  BannerVariant,
+  GlobalBrandingPayload,
   PresentationContextKind,
   PrizePlate,
   SponsorPresentationMode,
@@ -17,6 +19,10 @@ export type SetPresentationContextBody = {
   sponsorMode?: SponsorPresentationMode | null;
   /** When true, fires the isolated 8s Ribbon BIDWAR Branding stinger without changing sponsorMode. */
   triggerRibbonBrand?: boolean;
+  /** Selectable banner variant ("default" vs "custom"). Omit to leave untouched. */
+  bannerVariant?: BannerVariant | null;
+  /** Persistent 4-screen global branding takeover. Null clears; omit to leave untouched. */
+  globalBranding?: Omit<GlobalBrandingPayload, "seq"> | GlobalBrandingPayload | null;
 };
 
 export async function setPresentationContext(
