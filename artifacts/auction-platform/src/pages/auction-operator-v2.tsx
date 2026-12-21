@@ -52,6 +52,8 @@ import {
   presentationContextLabel,
   type PresentationContextKind,
 } from "@/lib/presentation-context";
+import { GlobalBrandingControls } from "@/components/auction/global-branding-controls";
+import { parseSponsorLogos } from "@/lib/sponsor-logo";
 import { sseAwareRefetchInterval } from "@/lib/sse-polling";
 import { useTimerExpired } from "@/hooks/use-timer-expired";
 import { resolveSquadMetrics } from "@/lib/led-view/squad-metrics";
@@ -1265,7 +1267,17 @@ export default function AuctionOperatorV2() {
             </span>
           </button>
 
-          <div className="hidden md:inline-flex">
+          <div className="hidden md:inline-flex items-center gap-1.5">
+            <GlobalBrandingControls
+              tournamentId={tournamentId}
+              revision={presentationContext.revision ?? 0}
+              globalBranding={presentationContext.globalBranding ?? null}
+              sponsorLogos={parseSponsorLogos(tournament?.sponsorLogos)}
+              disabled={controlsLocked}
+              layout="popover"
+              onApplied={applyMutationResult}
+              onConflictRefresh={invalidateFallback}
+            />
             <OperatorRibbonPopover
               tournamentId={tournamentId}
               revision={presentationContext.revision ?? 0}
@@ -2289,14 +2301,25 @@ export default function AuctionOperatorV2() {
         tournamentId={tournamentId}
         operatorReadOnly={operatorReadOnly}
         ledOverlay={state?.displayOverlay ?? null}
-        onSelectLedOverlay={async (mode) => {
+        hasCustomBanner={Boolean(tournament?.mainBannerUrl)}
+        sponsorLogos={parseSponsorLogos(tournament?.sponsorLogos)}
+        onConflictRefresh={invalidateFallback}
+        onSelectLedOverlay={async (mode, bannerVariant) => {
           try {
             const res = await setDisplayOverlay.mutateAsync({
               tournamentId,
-              data: { mode, expectedRevision: presentationContext.revision ?? 0 },
+              data: {
+                mode,
+                expectedRevision: presentationContext.revision ?? 0,
+                ...(bannerVariant ? { bannerVariant } : {}),
+              },
             });
             applyMutationResult(res);
-            toast({ title: `LED: ${mode.toUpperCase()}` });
+            toast({
+              title: bannerVariant
+                ? `BANNER: ${bannerVariant.toUpperCase()}`
+                : `LED: ${mode.toUpperCase()}`,
+            });
           } catch (err) {
             invalidateFallback();
             toast({

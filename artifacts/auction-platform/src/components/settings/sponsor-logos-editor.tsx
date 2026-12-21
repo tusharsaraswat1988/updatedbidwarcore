@@ -1075,6 +1075,84 @@ export function SponsorLogosEditor({
                     </div>
                   );
                 })()}
+
+                {/* Optional Global Spotlight Defaults (Heading & Details) */}
+                <div className="mt-2 pt-2 border-t border-border/20 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor={`sponsor-heading-${i}`}
+                      className="text-[11px] font-medium text-muted-foreground block"
+                    >
+                      Spotlight Heading <span className="text-muted-foreground/60">(optional)</span>
+                    </label>
+                    <Input
+                      id={`sponsor-heading-${i}`}
+                      type="text"
+                      maxLength={140}
+                      className="h-8 text-xs"
+                      placeholder="e.g. Official Title Partner"
+                      aria-label={`Spotlight heading for ${logo.name || `sponsor ${i + 1}`}`}
+                      value={logo.heading ?? ""}
+                      onChange={e => {
+                        const next = [...logos];
+                        const existingId = next[i].id || `sp_${Date.now().toString(36)}_${i}`;
+                        next[i] = { ...next[i], id: existingId, heading: e.target.value };
+                        onChange(next);
+                      }}
+                      onBlur={() => {
+                        const trimmed = (logo.heading ?? "").trim();
+                        if (!trimmed && logo.heading !== undefined) {
+                          const next = [...logos];
+                          const updated = { ...next[i] };
+                          delete updated.heading;
+                          next[i] = updated;
+                          onChange(next);
+                        } else if (trimmed && trimmed !== logo.heading) {
+                          const next = [...logos];
+                          next[i] = { ...next[i], heading: trimmed };
+                          onChange(next);
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor={`sponsor-details-${i}`}
+                      className="text-[11px] font-medium text-muted-foreground block"
+                    >
+                      Spotlight Details <span className="text-muted-foreground/60">(optional)</span>
+                    </label>
+                    <Input
+                      id={`sponsor-details-${i}`}
+                      type="text"
+                      maxLength={280}
+                      className="h-8 text-xs"
+                      placeholder="e.g. Powering tonight's auction"
+                      aria-label={`Spotlight details for ${logo.name || `sponsor ${i + 1}`}`}
+                      value={logo.details ?? ""}
+                      onChange={e => {
+                        const next = [...logos];
+                        const existingId = next[i].id || `sp_${Date.now().toString(36)}_${i}`;
+                        next[i] = { ...next[i], id: existingId, details: e.target.value };
+                        onChange(next);
+                      }}
+                      onBlur={() => {
+                        const trimmed = (logo.details ?? "").trim();
+                        if (!trimmed && logo.details !== undefined) {
+                          const next = [...logos];
+                          const updated = { ...next[i] };
+                          delete updated.details;
+                          next[i] = updated;
+                          onChange(next);
+                        } else if (trimmed && trimmed !== logo.details) {
+                          const next = [...logos];
+                          next[i] = { ...next[i], details: trimmed };
+                          onChange(next);
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             );
           })}

@@ -55,17 +55,17 @@ describe("Stage Ribbon LED — BIDWAR Branding (8s) Stinger & Trigger Audit", ()
     expect(shellSrc).toContain("ribbonBrandBaselineCapturedRef");
     expect(shellSrc).toContain("lastSeenRibbonBrandSeqRef");
     expect(shellSrc).toContain("clearBidwarTimer");
-    expect(shellSrc).toContain("snapshot.isEventActive || modeChanged");
+    expect(shellSrc).toContain("modeChanged || Boolean(globalBranding)");
     expect(shellSrc).toContain("current === triggerKey ? null : current");
     expect(shellSrc).toContain("isStateReady = !view.loading && auctionState !== undefined");
-    expect(shellSrc).toContain("manualTriggerKey");
+    expect(shellSrc).toContain("if (snapshot.isEventActive)");
   });
 
-  it("preempts active transient events on operator manual triggers and gates baseline until ready", () => {
+  it("preserves active outcomes during operator triggers and gates baseline until ready", () => {
     const controllerSrc = readSrc("components/display/ribbon/use-ribbon-controller.ts");
-    expect(controllerSrc).toContain("clearRibbonActiveEvent");
+    expect(controllerSrc).not.toContain("clearRibbonActiveEvent");
     expect(controllerSrc).toContain("if (view.loading || !ready) return;");
-    expect(controllerSrc).toContain("manualTriggerKey");
+    expect(controllerSrc).toContain("pinnedTeamIndex");
   });
 
   it("renders all 3 beats with transparent Admin Brand Logo and IPL_RIBBON_THEME colors", () => {

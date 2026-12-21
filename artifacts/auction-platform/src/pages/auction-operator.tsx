@@ -46,11 +46,14 @@ import { useMutationSync } from "@/hooks/use-mutation-sync";
 import { useOperatorSessionLock } from "@/hooks/use-operator-session-lock";
 import { AuctionObsBroadcastTools } from "@/components/auction/auction-obs-broadcast-tools";
 import { OperatorRibbonPopover } from "@/components/auction/operator-ribbon-popover";
+import { GlobalBrandingControls } from "@/components/auction/global-branding-controls";
+import { parseSponsorLogos } from "@/lib/sponsor-logo";
 import { parsePrizePlatePresets } from "@workspace/platform-core";
 import { useSetPresentationContext } from "@/hooks/use-presentation-context";
 import {
   parsePresentationContext,
   presentationContextLabel,
+  type BannerVariant,
   type PresentationContextKind,
 } from "@/lib/presentation-context";
 import { sseAwareRefetchInterval } from "@/lib/sse-polling";
@@ -713,7 +716,10 @@ export default function AuctionOperator() {
     }
   }
 
-  async function handleLedOverlay(mode: "off" | "team" | "player" | "top5" | "banner") {
+  async function handleLedOverlay(
+    mode: "off" | "team" | "player" | "top5" | "banner",
+    bannerVariant?: BannerVariant,
+  ) {
     if (operatorReadOnly) return;
     const epoch = ++ledOverlayEpochRef.current;
     const overlay = mode === "off" ? null : mode;
@@ -731,16 +737,20 @@ export default function AuctionOperator() {
             ...(mode === "off"
               ? {
                   presentationContext: {
+                    ...currentPresentation,
                     context: "auction" as const,
                     selectedTeamId: currentPresentation.selectedTeamId,
                     revision: (currentPresentation.revision ?? 0) + 1,
-                    ...(currentPresentation.prize ? { prize: currentPresentation.prize } : {}),
-                    ...(currentPresentation.sponsorMode
-                      ? { sponsorMode: currentPresentation.sponsorMode }
-                      : {}),
                   },
                 }
-              : {}),
+              : bannerVariant
+                ? {
+                    presentationContext: {
+                      ...currentPresentation,
+                      bannerVariant,
+                    },
+                  }
+                : {}),
       };
     });
     try {
@@ -749,6 +759,7 @@ export default function AuctionOperator() {
         data: {
           mode,
           expectedRevision: presentationContext.revision ?? 0,
+          ...(bannerVariant ? { bannerVariant } : {}),
         },
       });
       if (epoch !== ledOverlayEpochRef.current) return;
@@ -2731,6 +2742,52 @@ export default function AuctionOperator() {
                   </div>
                 );
               }
+              if (mode === "banner") {
+                const effectiveVariant: BannerVariant =
+                  presentationContext.bannerVariant ?? (tournament?.mainBannerUrl ? "custom" : "default");
+                return (
+                  <div key="banner" className="inline-flex items-center gap-0.5">
+                    <button
+                      title={active ? "Showing Banner on LED & OBS — click to return to live" : "Show Banner on LED & OBS"}
+                      onClick={() => { void handleLedOverlay(active ? "off" : "banner", effectiveVariant); }}
+                      disabled={operatorReadOnly}
+                      className={`flex items-center gap-1 h-7 px-2.5 rounded text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                        active ? `${bg} shadow-md ring-1 ring-white/20` : "text-white/35 hover:text-white hover:bg-white/8"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" /> {label}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={operatorReadOnly}
+                      title="Use Default BidWar Banner (without deleting custom banner)"
+                      data-banner-variant-btn="default"
+                      onClick={() => { void handleLedOverlay("banner", "default"); }}
+                      className={`h-7 px-1.5 rounded text-[10px] font-bold border transition-colors disabled:opacity-40 ${
+                        effectiveVariant === "default"
+                          ? "bg-amber-400 text-slate-950 border-amber-300"
+                          : "border-white/15 bg-white/5 text-white/60 hover:text-white"
+                      }`}
+                    >
+                      Def
+                    </button>
+                    <button
+                      type="button"
+                      disabled={operatorReadOnly || !tournament?.mainBannerUrl}
+                      title={tournament?.mainBannerUrl ? "Use Custom Uploaded Banner" : "No custom banner uploaded in Settings"}
+                      data-banner-variant-btn="custom"
+                      onClick={() => { void handleLedOverlay("banner", "custom"); }}
+                      className={`h-7 px-1.5 rounded text-[10px] font-bold border transition-colors disabled:opacity-40 ${
+                        effectiveVariant === "custom"
+                          ? "bg-emerald-400 text-slate-950 border-emerald-300"
+                          : "border-white/15 bg-white/5 text-white/60 hover:text-white"
+                      }`}
+                    >
+                      Cust
+                    </button>
+                  </div>
+                );
+              }
               return (
                 <button key={mode}
                   title={active ? `Showing ${label} on LED — click to return to live` : `Show ${label} on LED screen`}
@@ -2785,6 +2842,17 @@ export default function AuctionOperator() {
               {presentationContextLabel(presentationContext.context)}
             </span>
           </div>
+
+          <GlobalBrandingControls
+            tournamentId={tournamentId}
+            revision={presentationContext.revision ?? 0}
+            globalBranding={presentationContext.globalBranding ?? null}
+            sponsorLogos={parseSponsorLogos(tournament?.sponsorLogos)}
+            disabled={operatorReadOnly}
+            layout="popover"
+            onApplied={applyMutationResult}
+            onConflictRefresh={invalidateFallback}
+          />
 
           <OperatorRibbonPopover
             tournamentId={tournamentId}
@@ -3214,6 +3282,54 @@ export default function AuctionOperator() {
                       </button>
                     );
                   })}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {(() => {
+                    const effectiveVariant: BannerVariant =
+                      presentationContext.bannerVariant ?? (tournament?.mainBannerUrl ? "custom" : "default");
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          disabled={operatorReadOnly}
+                          data-banner-variant-btn="default"
+                          onClick={() => { void handleLedOverlay("banner", "default"); }}
+                          className={`h-8 rounded-lg border text-[11px] font-bold transition-colors disabled:opacity-40 ${
+                            effectiveVariant === "default"
+                              ? "bg-amber-400 text-slate-950 border-amber-300"
+                              : "border-white/10 bg-white/[0.03] text-white/65"
+                          }`}
+                        >
+                          Default BidWar Banner
+                        </button>
+                        <button
+                          type="button"
+                          disabled={operatorReadOnly || !tournament?.mainBannerUrl}
+                          data-banner-variant-btn="custom"
+                          onClick={() => { void handleLedOverlay("banner", "custom"); }}
+                          className={`h-8 rounded-lg border text-[11px] font-bold transition-colors disabled:opacity-40 ${
+                            effectiveVariant === "custom"
+                              ? "bg-emerald-400 text-slate-950 border-emerald-300"
+                              : "border-white/10 bg-white/[0.03] text-white/65"
+                          }`}
+                        >
+                          Custom Banner
+                        </button>
+                      </>
+                    );
+                  })()}
+                </div>
+                <div className="mt-2.5">
+                  <GlobalBrandingControls
+                    tournamentId={tournamentId}
+                    revision={presentationContext.revision ?? 0}
+                    globalBranding={presentationContext.globalBranding ?? null}
+                    sponsorLogos={parseSponsorLogos(tournament?.sponsorLogos)}
+                    disabled={operatorReadOnly}
+                    layout="panel"
+                    onApplied={applyMutationResult}
+                    onConflictRefresh={invalidateFallback}
+                  />
                 </div>
                 {playerLedActive && (
                   <div className="mt-2.5 rounded-xl border border-blue-500/35 bg-blue-500/[0.06] p-3 space-y-3">

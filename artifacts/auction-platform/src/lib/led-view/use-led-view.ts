@@ -56,6 +56,7 @@ import { useRoleSpecMap } from "@/hooks/use-role-spec-groups";
 import { resolvePlayerPortraitGender } from "./player-gender";
 import { resolveAuctionUnit } from "@/hooks/use-auction-unit";
 import { resolveSquadMetrics } from "./squad-metrics";
+import { parsePresentationContext } from "@/lib/presentation-context";
 
 function mapPlayerStatus(
   status: Player["status"],
@@ -223,6 +224,8 @@ const EMPTY_VIEW: LedView = {
   roleLabel: "",
   sponsors: [],
   branding: null,
+  globalBranding: null,
+  bannerVariant: null,
   lastOutcome: null,
   toast: null,
   purseBooster: null,
@@ -611,22 +614,16 @@ export function useLedView(
       playerBids.map((b) => String(b.teamId)),
     ).size;
 
+    const presentationContext = parsePresentationContext(
+      (state as { presentationContext?: unknown } | undefined)?.presentationContext,
+    );
+    const globalBranding = presentationContext.globalBranding ?? null;
+    const bannerVariant = presentationContext.bannerVariant ?? null;
+
     const overlayState = derivedStateFromOverlayKey(overlayKey, teamPurseViewActive);
 
     let derivedState: DerivedState = "idle";
-    if (overlayState === "banner" && (isBreakFlag || breakCountdown > 0 || breakMeta.endsAt)) {
-      derivedState = breakMeta.type === "pre-auction" ? "preAuction" : "break";
-    } else if (overlayState) derivedState = overlayState;
-    else if (fortuneWheelActive) derivedState = "fortuneWheel";
-    else if (isBreakFlag) derivedState = "break";
-    else if (
-      state?.status === "paused" ||
-      overlayKey === "pause" ||
-      overlayKey === "paused" ||
-      overlayKey === "pause_bidding"
-    )
-      derivedState = "paused";
-    else if (
+    if (
       !outcomeExpired &&
       outcome?.type === "sold" &&
       currentPlayer &&
@@ -636,6 +633,19 @@ export function useLedView(
     else if (!outcomeExpired && currentPlayer?.status === "sold") derivedState = "sold";
     else if (!outcomeExpired && (currentPlayer?.status === "unsold" || outcome?.type === "unsold"))
       derivedState = "unsold";
+    else if (fortuneWheelActive) derivedState = "fortuneWheel";
+    else if (globalBranding) derivedState = "globalBranding";
+    else if (isBreakFlag) derivedState = "break";
+    else if (overlayState === "banner" && (breakCountdown > 0 || breakMeta.endsAt)) {
+      derivedState = breakMeta.type === "pre-auction" ? "preAuction" : "break";
+    } else if (overlayState) derivedState = overlayState;
+    else if (
+      state?.status === "paused" ||
+      overlayKey === "pause" ||
+      overlayKey === "paused" ||
+      overlayKey === "pause_bidding"
+    )
+      derivedState = "paused";
     else if (awaitingNext) derivedState = "awaitingNext";
     else if (isBidding) derivedState = "bidding";
 
@@ -798,6 +808,7 @@ export function useLedView(
       enabled: !!tournament.mainBannerEnabled,
       url: tournament.mainBannerUrl ?? null,
       fit: tournament.mainBannerFit === "cover" ? "cover" : "contain",
+      variant: bannerVariant,
     };
 
     const purseBoosterOverlay = stateExt?.ledPurseBoosterOverlay ?? null;
@@ -842,6 +853,9 @@ export function useLedView(
       sponsors,
       branding,
       banner,
+      globalBranding,
+      bannerVariant,
+      presentationContext,
       lastOutcome,
       toast: null,
       purseBooster: null,

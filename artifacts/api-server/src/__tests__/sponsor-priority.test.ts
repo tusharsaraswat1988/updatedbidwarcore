@@ -67,6 +67,33 @@ describe("parseSponsorLogos", () => {
       sponsorPriority: 0,
     });
   });
+
+  it("preserves id, heading, details, publicId, and websiteUrl through normalization", () => {
+    const logos = parseSponsorLogos(
+      JSON.stringify([
+        {
+          url: "https://cdn.example.com/logo.png",
+          publicId: "bidwar/sponsors/abc123",
+          id: "sp_01",
+          name: "Acme Corp",
+          heading: "Official Title Partner",
+          details: "Powering tonight's auction",
+          websiteUrl: "acme.com",
+          isTitleSponsor: true,
+        },
+      ]),
+    );
+    expect(logos[0]).toMatchObject({
+      url: "https://cdn.example.com/logo.png",
+      publicId: "bidwar/sponsors/abc123",
+      id: "sp_01",
+      name: "Acme Corp",
+      heading: "Official Title Partner",
+      details: "Powering tonight's auction",
+      websiteUrl: "https://acme.com/",
+      isTitleSponsor: true,
+    });
+  });
 });
 
 describe("live streaming partner", () => {

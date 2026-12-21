@@ -30,6 +30,7 @@ export function LedStageContent({ view, tournamentId }: { view: LedView; tournam
     view.derivedState === "playerWise" ||
     view.derivedState === "topSold" ||
     view.derivedState === "banner" ||
+    view.derivedState === "globalBranding" ||
     view.derivedState === "teamPurse" ||
     view.derivedState === "fortuneWheel" ||
     view.derivedState === "break" ||

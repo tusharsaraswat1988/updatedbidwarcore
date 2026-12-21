@@ -4,7 +4,6 @@ import type { LedView } from "@/lib/led-view/types";
 import {
   advanceRibbonIdleRotation,
   applyRibbonEvent,
-  clearRibbonActiveEvent,
   completeRibbonEvent,
   createInitialRibbonEngineState,
   getEventDurationMs,
@@ -32,15 +31,14 @@ interface UseRibbonControllerParams {
   previewEvent?: RibbonEvent | null;
   /** Optional operator override from presentationContext.sponsorMode. */
   forcedMode?: "team" | "sponsor" | "sponsor-showcase" | "tournament" | null;
+  /** Optional pinned team ID from presentationContext.selectedTeamId when forcedMode === "team". */
+  selectedTeamId?: number | null;
   /**
    * True once both tournament metadata and auctionState have loaded.
    * Prevents premature baseline capture before historical lastOutcome arrives.
    */
   ready?: boolean;
-  /**
-   * Monotonic/composite key of explicit operator ribbon triggers (forcedMode + ribbonBrandSeq).
-   * When this changes after baseline, any active transient event (e.g. PLAYER_SOLD) is preempted immediately.
-   */
+  /** Deprecated: kept for call-site compatibility; no longer clears active outcomes. */
   manualTriggerKey?: string | null;
 }
 
@@ -61,20 +59,18 @@ export function useRibbonController({
   eventVersion = 0,
   previewEvent = null,
   forcedMode = null,
+  selectedTeamId = null,
   ready = true,
-  manualTriggerKey = null,
 }: UseRibbonControllerParams): RibbonControllerSnapshot {
   const [engine, setEngine] = useState<RibbonEngineState>(() =>
     createInitialRibbonEngineState(),
   );
   const [introStage, setIntroStage] = useState<RibbonIntroStage>("announcement");
 
-  // Track initial load / baseline so refresh or reconnect never replays old outcomes.
+  // Track initial load / baseline so refresh never replays old outcomes.
   const baselineCapturedRef = useRef(false);
   const lastSeenPlayerIdRef = useRef<string | null>(null);
   const lastSeenOutcomeKeyRef = useRef<string | null>(null);
-  const lastSeenManualTriggerKeyRef = useRef<string | null>(manualTriggerKey);
-  const prevConnectionRef = useRef(view.connectionStatus);
   const eventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,20 +107,14 @@ export function useRibbonController({
   const currentPlayerId = view.currentPlayer?.id ?? null;
 
   useEffect(() => {
-    const wasDisconnected =
-      prevConnectionRef.current === "disconnected" ||
-      prevConnectionRef.current === "reconnecting";
-    const isNowConnected = view.connectionStatus === "connected";
-    prevConnectionRef.current = view.connectionStatus;
-
     // Wait until initial data (both tournament and auctionState) is ready before locking baseline
     if (view.loading || !ready) return;
 
-    if (!baselineCapturedRef.current || (wasDisconnected && isNowConnected)) {
+    // Only capture initial baseline once on mount; SSE reconnect must not swallow missed outcomes/intros.
+    if (!baselineCapturedRef.current) {
       baselineCapturedRef.current = true;
       lastSeenPlayerIdRef.current = currentPlayerId;
       lastSeenOutcomeKeyRef.current = outcomeKey;
-      lastSeenManualTriggerKeyRef.current = manualTriggerKey;
       return;
     }
 
@@ -235,19 +225,7 @@ export function useRibbonController({
     eventVersion,
     teams,
     ready,
-    manualTriggerKey,
   ]);
-
-  // Explicit operator triggers (Tournament, Team, Sponsor Showcase/Parade, Auto, BIDWAR Branding)
-  // immediately preempt any active transient event (e.g. PLAYER_SOLD / PLAYER_INTRO).
-  useEffect(() => {
-    if (view.loading || !ready || !baselineCapturedRef.current) return;
-    if (manualTriggerKey === lastSeenManualTriggerKeyRef.current) return;
-    lastSeenManualTriggerKeyRef.current = manualTriggerKey;
-    clearEventTimer();
-    clearStageTimer();
-    setEngine((prev) => clearRibbonActiveEvent(prev));
-  }, [view.loading, ready, manualTriggerKey]);
 
   // Support explicit preview event injection (used by QA / ?previewState=...)
   useEffect(() => {
@@ -294,6 +272,11 @@ export function useRibbonController({
     };
   }, [engine.activeEvent, timing, previewEvent]);
 
+  const pinnedTeamIndex = useMemo(() => {
+    if (forcedMode !== "team" || selectedTeamId == null || teams.length === 0) return -1;
+    return teams.findIndex((t) => String(t.id) === String(selectedTeamId));
+  }, [forcedMode, selectedTeamId, teams]);
+
   // Manage normal idle rotation (Tournament Branding ↔ every registered Team + Sponsor)
   useEffect(() => {
     clearIdleTimer();
@@ -319,7 +302,12 @@ export function useRibbonController({
             ...prev,
             activeState: "TEAM_SPONSOR_SHOWCASE",
             showcaseKind: "team",
-            teamIndex: teams.length > 0 ? (prev.teamIndex + 1) % teams.length : 0,
+            teamIndex:
+              pinnedTeamIndex >= 0
+                ? pinnedTeamIndex
+                : teams.length > 0
+                  ? (prev.teamIndex + 1) % teams.length
+                  : 0,
             transitionSeq: prev.transitionSeq + 1,
           };
         }
@@ -345,6 +333,7 @@ export function useRibbonController({
     sponsors.length,
     timing,
     forcedMode,
+    pinnedTeamIndex,
   ]);
 
   // Cleanup on unmount
@@ -378,12 +367,19 @@ export function useRibbonController({
           ? "team"
           : "sponsor";
 
+  const resolvedTeamIndex =
+    pinnedTeamIndex >= 0
+      ? pinnedTeamIndex
+      : teams.length > 0
+        ? engine.teamIndex % teams.length
+        : 0;
+
   return {
     activeState: effectiveActiveState,
     showcaseKind: effectiveShowcaseKind,
     introStage,
-    transitionKey: `${effectiveActiveState}:${effectiveShowcaseKind}:${engine.transitionSeq}`,
-    teamIndex: teams.length > 0 ? engine.teamIndex % teams.length : 0,
+    transitionKey: `${effectiveActiveState}:${effectiveShowcaseKind}:${resolvedTeamIndex}:${engine.transitionSeq}`,
+    teamIndex: resolvedTeamIndex,
     sponsorIndex: sponsors.length > 0 ? engine.sponsorIndex % sponsors.length : 0,
     activeEvent: engine.activeEvent,
     isEventActive: engine.activeEvent != null,

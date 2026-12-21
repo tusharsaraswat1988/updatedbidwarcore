@@ -11,7 +11,7 @@ import { useAuctionSocket } from "@/hooks/use-auction-socket";
 import { useAutoDisplaySession } from "@/hooks/use-auto-display-session";
 import { useLedView } from "@/lib/led-view/use-led-view";
 import { loadDisplayFonts } from "@/lib/load-display-fonts";
-import { readSponsorPresentationMode } from "@/lib/presentation-context";
+import { parsePresentationContext } from "@/lib/presentation-context";
 import { deriveAuctionDisplayMode } from "@/lib/auction-display-status";
 import {
   buildSoldAudioKey,
@@ -341,17 +341,17 @@ export function RibbonDisplayShell({
     isAudioLeader,
   });
 
-  const presentationCtx = (
-    auctionState as
-      | { presentationContext?: { sponsorMode?: unknown; revision?: unknown; ribbonBrandSeq?: unknown } }
-      | undefined
-  )?.presentationContext;
-  const rawSponsorMode = presentationCtx?.sponsorMode;
-  const ribbonBrandSeq =
-    typeof presentationCtx?.ribbonBrandSeq === "number" && Number.isInteger(presentationCtx.ribbonBrandSeq)
-      ? presentationCtx.ribbonBrandSeq
-      : 0;
-  const operatorSponsorMode = readSponsorPresentationMode(rawSponsorMode);
+  const parsedPresentation = useMemo(
+    () =>
+      parsePresentationContext(
+        (auctionState as { presentationContext?: unknown } | undefined)?.presentationContext,
+      ),
+    [auctionState],
+  );
+  const ribbonBrandSeq = parsedPresentation.ribbonBrandSeq ?? 0;
+  const operatorSponsorMode = parsedPresentation.sponsorMode ?? null;
+  const selectedTeamId = parsedPresentation.selectedTeamId ?? null;
+  const globalBranding = parsedPresentation.globalBranding ?? null;
   const forcedMode =
     operatorSponsorMode === "team"
       ? ("team" as const)
@@ -414,8 +414,6 @@ export function RibbonDisplayShell({
     [search, teams, view.currentPlayer?.name, view.currentPlayer?.portrait, view.state.players],
   );
 
-  const manualTriggerKey = `${forcedMode ?? "auto"}:${ribbonBrandSeq}`;
-
   const snapshot = useRibbonController({
     view,
     teams,
@@ -424,20 +422,21 @@ export function RibbonDisplayShell({
     eventVersion,
     previewEvent,
     forcedMode,
+    selectedTeamId,
     ready: isStateReady,
-    manualTriggerKey,
   });
 
-  // Authoritative player events (SOLD/UNSOLD/DEFERRED/INTRO) or newer operator mode changes
-  // immediately cancel any active BIDWAR stinger so it never resumes mid-beat afterward.
+  // Newer operator forcedMode changes or persistent globalBranding immediately cancel any active 8s stinger.
+  // Authoritative player outcomes/intros do NOT destroy the stinger if it was triggered concurrently;
+  // effectiveSnapshot simply prioritizes snapshot.isEventActive above the stinger.
   useEffect(() => {
     const modeChanged = lastForcedModeRef.current !== forcedMode;
     lastForcedModeRef.current = forcedMode;
-    if ((snapshot.isEventActive || modeChanged) && bidwarStingerKey) {
+    if ((modeChanged || Boolean(globalBranding)) && bidwarStingerKey) {
       clearBidwarTimer();
       setBidwarStingerKey(null);
     }
-  }, [snapshot.isEventActive, forcedMode, bidwarStingerKey]);
+  }, [forcedMode, globalBranding, bidwarStingerKey]);
 
   // Allow forcing TEAM_SPONSOR_SHOWCASE preview for QA/browser verification
   const previewStateParam = useMemo(
@@ -474,7 +473,19 @@ export function RibbonDisplayShell({
         isEventActive: false,
       };
     }
-    if (bidwarStingerKey && !snapshot.isEventActive) {
+    if (snapshot.isEventActive) {
+      return snapshot;
+    }
+    if (globalBranding) {
+      return {
+        ...snapshot,
+        activeState: "GLOBAL_BRANDING" as const,
+        globalBranding,
+        transitionKey: `global:${globalBranding.kind}:${globalBranding.seq}`,
+        isEventActive: false,
+      };
+    }
+    if (bidwarStingerKey) {
       return {
         ...snapshot,
         activeState: "BIDWAR_BRANDING" as const,
@@ -508,7 +519,7 @@ export function RibbonDisplayShell({
       };
     }
     return snapshot;
-  }, [bidwarStingerKey, previewBidwarPhase, previewSponsorIdx, previewShowcaseKind, previewStateParam, previewTeamIdx, snapshot, sponsors.length, teams.length]);
+  }, [bidwarStingerKey, globalBranding, previewBidwarPhase, previewSponsorIdx, previewShowcaseKind, previewStateParam, previewTeamIdx, snapshot, sponsors.length, teams.length]);
 
   const tournamentName = tournament?.name || view.tournament.name || "BIDWAR LIVE AUCTION";
   const tournamentLogoUrl = tournament?.logoUrl ?? view.tournament.logoUrl ?? null;

@@ -34,6 +34,7 @@ import {
 import { normalizeAuctionUnit, formatAuctionAmount } from "@workspace/api-base/auction-unit";
 import { cldUrl } from "@/lib/cloudinary";
 import { useStageTheme } from "./StageThemeProvider";
+import { DefaultBidwarBanner, GlobalBrandingTakeover } from "../GlobalBrandingTakeover";
 import { PlayerDirectoryOverlay } from "./player-directory-overlay";
 
 function LedPoweredByFooter({ text }: { text?: string }) {
@@ -550,21 +551,40 @@ export const EffectsLayer = memo(function EffectsLayer({
 
 
 
+  // ---------- GLOBAL BRANDING ----------
+  if (derivedState === "globalBranding" && view.globalBranding) {
+    return (
+      <div className="absolute inset-0 z-30 bg-black overflow-hidden">
+        <GlobalBrandingTakeover
+          globalBranding={view.globalBranding}
+          tournamentName={tournament.name}
+          tournamentLogoUrl={tournament.logoUrl}
+          variant="stage"
+        />
+        <BoosterOverlaySlot overlay={purseBoosterOverlay} unit={auctionUnit} />
+      </div>
+    );
+  }
+
   // ---------- BANNER VIEW ----------
   if (derivedState === "banner") {
-    if (!banner.url) {
+    const useDefaultBanner = banner.variant === "default" || !banner.url;
+    if (useDefaultBanner) {
       return (
-        <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[6.6cqh_1fr_minmax(4.5cqh,8%)] ${LED_STAGE_FONT_CLASS}`}>
-          <TopStrip view={view} />
+        <div className={`absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[6.6cqh_1fr_auto] ${LED_STAGE_FONT_CLASS}`}>
+          <LedOverlayTopBar
+            tournamentName={tournament.name}
+            tournamentLogoUrl={tournament.logoUrl}
+            isTrial={tournament.isTrial}
+            barClassName="bg-black/70 backdrop-blur-sm"
+          />
           <div className="relative min-h-0 h-full w-full">
-            <SponsorSpotlight
+            <DefaultBidwarBanner
               tournamentName={tournament.name}
               tournamentLogoUrl={tournament.logoUrl}
-              sponsors={view.sponsors ?? []}
-              snapshot={buildAuctionSpotlightSnapshot(view)}
             />
           </div>
-          <ChyronStrip view={view} />
+          <LedPoweredByFooter />
           <BoosterOverlaySlot overlay={purseBoosterOverlay} unit={auctionUnit} />
         </div>
       );
@@ -582,24 +602,12 @@ export const EffectsLayer = memo(function EffectsLayer({
 
         {/* Banner image */}
         <div className="relative min-h-0 grid place-items-center bg-black">
-          {banner.url ? (
-            <img
-              src={banner.url}
-              alt="Banner"
-              className="w-full h-full"
-              style={{ objectFit: banner.fit }}
-            />
-          ) : (
-            <div className="text-center flex flex-col items-center gap-4">
-              <LedTopBrandMark />
-              <p
-                className={`${LED_HEADLINE_CLASS} text-white/90`}
-                style={{ fontSize: "2.4cqw" }}
-              >
-                {tournament.name}
-              </p>
-            </div>
-          )}
+          <img
+            src={banner.url!}
+            alt="Banner"
+            className="w-full h-full"
+            style={{ objectFit: banner.fit }}
+          />
         </div>
 
         {/* Powered by — ticker hidden while banner is shown */}

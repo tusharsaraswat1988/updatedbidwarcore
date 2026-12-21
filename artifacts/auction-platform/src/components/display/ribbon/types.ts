@@ -1,7 +1,8 @@
 import type { SponsorPriorityType } from "@/lib/sponsor-logo";
+import type { GlobalBrandingPayload } from "@/lib/presentation-context";
 
 /**
- * Six primary Stage Ribbon LED display states.
+ * Primary Stage Ribbon LED display states.
  */
 export type RibbonDisplayState =
   | "TOURNAMENT_BRANDING"
@@ -10,7 +11,8 @@ export type RibbonDisplayState =
   | "PLAYER_SOLD"
   | "PLAYER_UNSOLD"
   | "PLAYER_DEFERRED"
-  | "BIDWAR_BRANDING";
+  | "BIDWAR_BRANDING"
+  | "GLOBAL_BRANDING";
 
 export type RibbonShowcaseKind = "team" | "sponsor" | "sponsor-marquee";
 
@@ -170,6 +172,8 @@ export interface RibbonControllerSnapshot {
   activeEvent: RibbonEvent | null;
   /** Whether an event is currently overriding idle rotation. */
   isEventActive: boolean;
+  /** Active persistent 4-screen global branding payload when active. */
+  globalBranding?: GlobalBrandingPayload | null;
 }
 
 /**

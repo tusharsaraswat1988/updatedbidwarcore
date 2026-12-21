@@ -210,6 +210,8 @@ export default function ObsV2Overlay() {
       isStaleFeed={isStaleFeed}
       features={(tournament as any)?.featuresJson ?? (tournament as any)?.features}
       audioSettings={audioSettings}
+      bannerUrl={(tournament as { mainBannerUrl?: string | null } | undefined)?.mainBannerUrl ?? null}
+      bannerFit={(tournament as { mainBannerFit?: string | null } | undefined)?.mainBannerFit ?? null}
     />
   );
 }

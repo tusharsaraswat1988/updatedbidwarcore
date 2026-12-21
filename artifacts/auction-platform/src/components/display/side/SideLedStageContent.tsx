@@ -15,6 +15,7 @@ import { SideEffectsLayer } from "./SideEffectsLayer";
 import { SideBreakBadge, sidePanelShowsStatusBadge } from "./SideBreakBadge";
 import { IplSidePlayerStage } from "./ipl/IplSidePlayerStage";
 import { IplSideSponsorStage } from "./ipl/IplSideSponsorStage";
+import { GlobalBrandingTakeover } from "../GlobalBrandingTakeover";
 
 export type SideLedPanelMode = "sponsors" | "player";
 
@@ -93,6 +94,22 @@ export function SideLedStageContent({
   panel: SideLedPanelMode;
   tournamentId: number;
 }) {
+  if (view.derivedState === "globalBranding" && view.globalBranding) {
+    return (
+      <DisplayCanvas>
+        <SideStageFrame variant={panel === "player" ? "viewport" : "canvas"}>
+          <GlobalBrandingTakeover
+            globalBranding={view.globalBranding}
+            tournamentName={view.tournament.name}
+            tournamentLogoUrl={view.tournament.logoUrl}
+            variant="side"
+          />
+          <DeveloperCanvasTools />
+        </SideStageFrame>
+      </DisplayCanvas>
+    );
+  }
+
   if (panel === "player") {
     return <SidePlayerLedStage view={view} />;
   }

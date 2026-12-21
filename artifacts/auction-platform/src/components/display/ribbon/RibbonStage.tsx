@@ -9,6 +9,7 @@ import { PlayerSoldState } from "./states/PlayerSoldState";
 import { PlayerUnsoldState } from "./states/PlayerUnsoldState";
 import { PlayerDeferredState } from "./states/PlayerDeferredState";
 import { BidwarBrandingState, type BidwarBrandingPhase } from "./states/BidwarBrandingState";
+import { GlobalBrandingRibbonState } from "./states/GlobalBrandingRibbonState";
 import "./ribbon.css";
 
 interface RibbonStageProps {
@@ -126,6 +127,17 @@ export function RibbonStage({
         break;
       case "BIDWAR_BRANDING":
         return <BidwarBrandingState key={transitionKey} forcedPhase={bidwarPhase} />;
+      case "GLOBAL_BRANDING":
+        if (snapshot.globalBranding) {
+          return (
+            <GlobalBrandingRibbonState
+              key={transitionKey}
+              globalBranding={snapshot.globalBranding}
+              tournamentName={tournamentName}
+            />
+          );
+        }
+        break;
       case "TOURNAMENT_BRANDING":
       default:
         break;

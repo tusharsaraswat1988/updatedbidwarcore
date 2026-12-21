@@ -226,6 +226,7 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
       : undefined;
 
   const websiteUrl = sanitizeSponsorWebsiteUrl(e.websiteUrl);
+  const publicId = typeof e.publicId === "string" ? e.publicId.trim() : "";
   const id = typeof e.id === "string" ? e.id.trim() : "";
   const heading = typeof e.heading === "string" ? e.heading.trim() : "";
   const details = typeof e.details === "string" ? e.details.trim() : "";
@@ -239,6 +240,7 @@ export function normalizeSponsorEntry(entry: unknown): SponsorLogo | null {
     isLiveStreamingPartner,
     sponsorPriority,
     priorityType,
+    ...(publicId ? { publicId } : {}),
     ...(id ? { id } : {}),
     ...(heading ? { heading } : {}),
     ...(details ? { details } : {}),

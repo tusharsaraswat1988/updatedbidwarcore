@@ -1,4 +1,9 @@
 import type { DisplayPlayerFilter as ApiDisplayPlayerFilter } from "@workspace/api-client-react";
+import type {
+  BannerVariant,
+  GlobalBrandingPayload,
+  PresentationContext,
+} from "@/lib/presentation-context";
 import type { PlayerGender } from "./player-gender";
 
 export type { PlayerGender } from "./player-gender";
@@ -80,7 +85,8 @@ export type DerivedState =
   | "teamWise"
   | "playerWise"
   | "topSold"
-  | "banner";
+  | "banner"
+  | "globalBranding";
 
 export type LedSquadPlayer = {
   id: string;
@@ -203,6 +209,7 @@ export type LiveBannerDTO = {
   enabled: boolean;
   url: string | null;
   fit: "contain" | "cover";
+  variant?: BannerVariant | null;
 };
 
 export type LedView = {
@@ -246,6 +253,9 @@ export type LedView = {
   sponsors: LiveSponsorDTO[];
   branding: LiveBrandingDTO | null;
   banner: LiveBannerDTO;
+  globalBranding?: GlobalBrandingPayload | null;
+  bannerVariant?: BannerVariant | null;
+  presentationContext?: PresentationContext;
   lastOutcome: LiveLastOutcome | null;
   toast: LiveToast | null;
   purseBooster: LivePurseBooster | null;

@@ -73,7 +73,13 @@ export function applyBreakTimingToDerivedState(
     if (breakCountdown > 0 && breakMeta.type === "pre-auction") return "preAuction";
     if (breakCountdown > 0 || breakMeta.isBreakFlag) return "break";
   }
-  if (OPERATOR_LED_OVERLAY_STATES.has(derivedState) || derivedState === "fortuneWheel") {
+  if (
+    OPERATOR_LED_OVERLAY_STATES.has(derivedState) ||
+    derivedState === "fortuneWheel" ||
+    derivedState === "globalBranding" ||
+    derivedState === "sold" ||
+    derivedState === "unsold"
+  ) {
     return derivedState;
   }
   if (breakCountdown > 0 && breakMeta.type === "pre-auction") return "preAuction";

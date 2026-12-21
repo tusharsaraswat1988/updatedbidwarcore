@@ -51,6 +51,8 @@ export type BroadcastLabLayoutProps = {
   activeEvent?: ObsV2BroadcastEvent | null;
   features?: unknown;
   audioSettings?: AudioSettings | null;
+  bannerUrl?: string | null;
+  bannerFit?: string | null;
 };
 
 /**
@@ -89,6 +91,9 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
   );
   const prizePlate = parsedPresentation.prize ?? null;
   const sponsorMode: SponsorPresentationMode = parsedPresentation.sponsorMode ?? "ticker";
+  const globalBranding = parsedPresentation.globalBranding ?? null;
+  const bannerVariant = parsedPresentation.bannerVariant ?? null;
+  const bannerActive = props.state?.displayOverlay === "banner";
 
   // IPL Style event graphic lifecycle — driven exclusively by real auction outcome events.
   const isIplTheme = props.settings.theme === "ipl-style";
@@ -247,6 +252,11 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
         obsTheme={props.settings.theme}
         sponsorMode={sponsorMode}
         iplEvent={isIplTheme ? iplEventState.active : null}
+        globalBranding={globalBranding}
+        bannerActive={bannerActive}
+        bannerVariant={bannerVariant}
+        bannerUrl={props.bannerUrl ?? null}
+        bannerFit={props.bannerFit ?? null}
       />
       {props.tournamentId > 0 ? (
         <SponsorMediaLayer tournamentId={props.tournamentId} surface="obs" cover="absolute" />

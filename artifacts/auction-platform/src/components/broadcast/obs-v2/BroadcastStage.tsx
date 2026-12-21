@@ -40,7 +40,16 @@ import {
 } from "./footer/Footer";
 import { splitBroadcastSponsors } from "./branding";
 import { LiveStreamingPartnerBug } from "@/components/broadcast/obs/live-streaming-partner-bug";
-import type { SponsorPresentationMode } from "@/lib/presentation-context";
+import type {
+  BannerVariant,
+  GlobalBrandingPayload,
+  SponsorPresentationMode,
+} from "@/lib/presentation-context";
+import { cldUrl } from "@/lib/cloudinary";
+import {
+  DefaultBidwarBanner,
+  GlobalBrandingTakeover,
+} from "@/components/display/GlobalBrandingTakeover";
 import type { IplAuctionEventPayload } from "./ipl-event-queue";
 import { IplEventGraphic } from "./overlay/IplEventGraphic";
 import { IplSponsorPresentationOverlay } from "./overlay/IplSponsorPresentation";
@@ -61,6 +70,16 @@ export interface BroadcastStageProps {
   sponsorMode?: SponsorPresentationMode;
   /** Real-event-driven IPL auction outcome graphic (SOLD / UNSOLD / DEFERRED). */
   iplEvent?: IplAuctionEventPayload | null;
+  /** Persistent 4-screen global sponsor / BidWar branding takeover. */
+  globalBranding?: GlobalBrandingPayload | null;
+  /** True when operator has activated the full-canvas banner takeover. */
+  bannerActive?: boolean;
+  /** Selected banner variant ("default" BidWar vs "custom" uploaded asset). */
+  bannerVariant?: BannerVariant | null;
+  /** Custom uploaded tournament banner URL. */
+  bannerUrl?: string | null;
+  /** Custom banner object-fit ("cover" | "contain"). */
+  bannerFit?: string | null;
 }
 
 /**
@@ -79,6 +98,11 @@ export function BroadcastStage({
   obsTheme,
   sponsorMode = "ticker",
   iplEvent = null,
+  globalBranding = null,
+  bannerActive = false,
+  bannerVariant = null,
+  bannerUrl = null,
+  bannerFit = null,
 }: BroadcastStageProps = {}) {
   if (frame) {
     return (
@@ -92,6 +116,11 @@ export function BroadcastStage({
           obsTheme={obsTheme}
           sponsorMode={sponsorMode}
           iplEvent={iplEvent}
+          globalBranding={globalBranding}
+          bannerActive={bannerActive}
+          bannerVariant={bannerVariant}
+          bannerUrl={bannerUrl}
+          bannerFit={bannerFit}
         />
       </BroadcastFrameProvider>
     );
@@ -106,6 +135,11 @@ export function BroadcastStage({
       obsTheme={obsTheme}
       sponsorMode={sponsorMode}
       iplEvent={iplEvent}
+      globalBranding={globalBranding}
+      bannerActive={bannerActive}
+      bannerVariant={bannerVariant}
+      bannerUrl={bannerUrl}
+      bannerFit={bannerFit}
     />
   );
 }
@@ -119,6 +153,11 @@ function BroadcastStageInner({
   obsTheme = "premium-dark",
   sponsorMode = "ticker",
   iplEvent = null,
+  globalBranding = null,
+  bannerActive = false,
+  bannerVariant = null,
+  bannerUrl = null,
+  bannerFit = null,
 }: {
   activeEvent?: ObsV2BroadcastEvent | null;
   className?: string;
@@ -128,6 +167,11 @@ function BroadcastStageInner({
   obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
   sponsorMode?: SponsorPresentationMode;
   iplEvent?: IplAuctionEventPayload | null;
+  globalBranding?: GlobalBrandingPayload | null;
+  bannerActive?: boolean;
+  bannerVariant?: BannerVariant | null;
+  bannerUrl?: string | null;
+  bannerFit?: string | null;
 }) {
   const frame = useBroadcastDirector();
   const auction = frame.scene !== "CRICKET";
@@ -141,6 +185,12 @@ function BroadcastStageInner({
   const showIplSponsorPresentation =
     isIpl && auction && (sponsorZones.expandedShowcase || sponsorZones.expandedParade);
   const showIplEvent = isIpl && auction && !showPrize && Boolean(iplEvent);
+  const isOutcomeActive =
+    auction && !showPrize && (frame.scene === "SOLD" || frame.scene === "UNSOLD" || showIplEvent);
+  const showObsGlobalBranding = auction && !isOutcomeActive && Boolean(globalBranding);
+  const showObsBanner =
+    auction && !isOutcomeActive && !showObsGlobalBranding && Boolean(bannerActive);
+  const useDefaultObsBanner = bannerVariant === "default" || !bannerUrl;
   const hideTickerForSponsorMode = isIpl ? !sponsorZones.footerTicker : false;
   const showFloatingRightSponsor = isIpl ? sponsorZones.floatingRightCard : true;
   const showLeftLiveSponsor = isIpl && auction && sponsorZones.leftLiveSponsorCard;
@@ -267,6 +317,56 @@ function BroadcastStageInner({
             right={<FooterRight frame={frame} />}
           />
         ))}
+
+      {showObsGlobalBranding && globalBranding ? (
+        <div
+          data-obs-takeover="global-branding"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "1920px",
+            height: "1080px",
+            zIndex: 45,
+          }}
+        >
+          <GlobalBrandingTakeover
+            globalBranding={globalBranding}
+            tournamentName={frame.branding.tournamentName}
+            tournamentLogoUrl={frame.branding.tournamentLogoUrl}
+            variant="obs"
+          />
+        </div>
+      ) : null}
+
+      {showObsBanner ? (
+        <div
+          data-obs-takeover="banner"
+          data-banner-variant={useDefaultObsBanner ? "default" : "custom"}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "1920px",
+            height: "1080px",
+            zIndex: 40,
+            backgroundColor: "#000",
+          }}
+        >
+          {useDefaultObsBanner ? (
+            <DefaultBidwarBanner
+              tournamentName={frame.branding.tournamentName}
+              tournamentLogoUrl={frame.branding.tournamentLogoUrl}
+            />
+          ) : (
+            <img
+              src={cldUrl(bannerUrl!, "banner")}
+              alt="Tournament Banner"
+              className="w-full h-full"
+              style={{ objectFit: bannerFit === "contain" ? "contain" : "cover" }}
+              draggable={false}
+            />
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

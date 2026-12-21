@@ -5,6 +5,7 @@ import { cldUrl } from "@/lib/cloudinary";
 import { hasUsablePortrait } from "@/lib/led-view/player-gender";
 import { FortuneWheelOverlay } from "../fortune-wheel-overlay";
 import { PurseBoosterLedOverlay } from "../purse-booster-led-overlay";
+import { DefaultBidwarBanner, GlobalBrandingTakeover } from "../GlobalBrandingTakeover";
 import { buildAuctionSpotlightSnapshot } from "../v1/SponsorSpotlight";
 import { IplTopRail } from "./IplTopRail";
 import { IplSponsorChyron } from "./IplSponsorChyron";
@@ -44,6 +45,7 @@ export const IplEffectsLayer = memo(function IplEffectsLayer({ view }: { view: L
     displayPlayerFilter,
     wheel,
     purseBoosterOverlay,
+    globalBranding,
   } = view;
 
   const auctionUnit = normalizeAuctionUnit(tournament.auctionUnit);
@@ -427,6 +429,21 @@ export const IplEffectsLayer = memo(function IplEffectsLayer({ view }: { view: L
     );
   }
 
+  // 5b. GLOBAL BRANDING (persistent 4-screen Sponsor / BidWar takeover)
+  if (derivedState === "globalBranding" && globalBranding) {
+    return (
+      <div className="absolute inset-0 z-30 bg-black overflow-hidden">
+        <GlobalBrandingTakeover
+          globalBranding={globalBranding}
+          tournamentName={tournament.name}
+          tournamentLogoUrl={tournament.logoUrl}
+          variant="stage"
+        />
+        {boosterSlot}
+      </div>
+    );
+  }
+
   // 6. TEAM PURSE / TEAM-WISE FULL-STAGE (Dedicated Auction Summary Table over Broadcast Texture C)
   if (derivedState === "teamPurse" || derivedState === "teamWise") {
     return (
@@ -457,20 +474,19 @@ export const IplEffectsLayer = memo(function IplEffectsLayer({ view }: { view: L
     );
   }
 
-  // 10. BANNER (full-bleed sponsor media, or IplIdleStage fallback if !banner.url)
+  // 10. BANNER (Default BidWar branding vs Custom uploaded banner)
   if (derivedState === "banner") {
-    if (!banner.url) {
+    const useDefaultBanner = banner.variant === "default" || !banner.url;
+    if (useDefaultBanner) {
       return (
-        <div className="absolute inset-0 z-30 grid grid-rows-[6.2cqh_1fr_minmax(46px,5.4cqh)]">
+        <div className="absolute inset-0 z-30 bg-black overflow-hidden grid grid-rows-[6.2cqh_1fr]">
           <IplTopRail view={view} />
-          <IplIdleStage
-            tournamentName={tournament.name}
-            tournamentLogoUrl={tournament.logoUrl}
-            sponsors={sponsors ?? []}
-            teams={state.teams}
-            snapshot={buildAuctionSpotlightSnapshot(view, tournament.id)}
-          />
-          <IplSponsorChyron view={view} />
+          <div className="relative min-h-0 h-full w-full">
+            <DefaultBidwarBanner
+              tournamentName={tournament.name}
+              tournamentLogoUrl={tournament.logoUrl}
+            />
+          </div>
           {boosterSlot}
         </div>
       );
@@ -481,7 +497,7 @@ export const IplEffectsLayer = memo(function IplEffectsLayer({ view }: { view: L
         <IplTopRail view={view} />
         <div className="relative min-h-0 h-full w-full">
           <img
-            src={banner.url}
+            src={banner.url!}
             alt="Tournament Banner"
             className={`h-full w-full ${banner.fit === "contain" ? "object-contain" : "object-cover"}`}
           />

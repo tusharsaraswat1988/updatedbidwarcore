@@ -3,6 +3,8 @@ import {
   applyBreakTimingToDerivedState,
   derivedStateFromOverlayKey,
 } from "../derive-led-overlay-state";
+import { deriveSideLedState } from "../derive-side-led-state";
+import type { LedView } from "../types";
 
 describe("derivedStateFromOverlayKey", () => {
   it("maps top5 to topSold", () => {
@@ -50,5 +52,31 @@ describe("applyBreakTimingToDerivedState", () => {
     expect(
       applyBreakTimingToDerivedState("banner", 0, { type: "break", isBreakFlag: true }),
     ).toBe("break");
+  });
+
+  it("keeps globalBranding, sold, unsold, and fortuneWheel above break", () => {
+    for (const highPriority of ["globalBranding", "sold", "unsold", "fortuneWheel"] as const) {
+      expect(
+        applyBreakTimingToDerivedState(highPriority, 90, { type: "break", isBreakFlag: true }),
+      ).toBe(highPriority);
+    }
+  });
+});
+
+describe("deriveSideLedState", () => {
+  it("preserves globalBranding on Side LED while stripping operator overlays", () => {
+    const baseView = {
+      derivedState: "globalBranding",
+      wheel: { active: false, spinning: false, items: [], winner: null },
+      breakInfo: { active: true, endsAt: null, secondsLeft: 30, type: "break", message: null },
+      auctionStatus: "active",
+      pausedSeconds: null,
+      lastOutcome: null,
+      currentPlayer: null,
+      state: { isBidding: false },
+    } as unknown as LedView;
+
+    expect(deriveSideLedState(baseView)).toBe("globalBranding");
+    expect(deriveSideLedState({ ...baseView, derivedState: "banner" })).toBe("break");
   });
 });

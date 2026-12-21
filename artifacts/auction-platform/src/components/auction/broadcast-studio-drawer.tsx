@@ -29,11 +29,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuctionObsBroadcastTools } from "./auction-obs-broadcast-tools";
+import { GlobalBrandingControls } from "./global-branding-controls";
 import type {
+  BannerVariant,
+  GlobalBrandingPayload,
   PresentationContextKind,
   PrizePlate,
   SponsorPresentationMode,
 } from "@/lib/presentation-context";
+import type { SponsorLogo } from "@/lib/sponsor-logo";
 import type { PrizePlatePreset } from "@workspace/platform-core";
 import type { AuctionState } from "@workspace/api-client-react";
 
@@ -46,7 +50,12 @@ export type BroadcastStudioDrawerProps = {
   onTabChange?: (tab: "led" | "obs" | "intermission") => void;
   // LED State
   ledOverlay: string | null;
-  onSelectLedOverlay: (mode: "off" | "team" | "player" | "top5" | "banner") => void;
+  onSelectLedOverlay: (
+    mode: "off" | "team" | "player" | "top5" | "banner",
+    bannerVariant?: BannerVariant,
+  ) => void;
+  hasCustomBanner?: boolean;
+  sponsorLogos?: SponsorLogo[];
   // Player Filter State for LED Broadcast
   displayPlayerFilter?: {
     status?: string;
@@ -72,11 +81,15 @@ export type BroadcastStudioDrawerProps = {
     context?: PresentationContextKind;
     prize?: PrizePlate | null;
     sponsorMode?: SponsorPresentationMode | null;
+    bannerVariant?: BannerVariant | null;
+    globalBranding?: GlobalBrandingPayload | null;
+    globalBrandingSeq?: number;
     revision?: number;
   };
   prizePlates?: PrizePlatePreset[];
   onSelectObsPresentation: (context: PresentationContextKind) => void;
   onAppliedPresentationState: (state: AuctionState) => void;
+  onConflictRefresh?: () => void;
   // Intermission Tools
   onOpenBreakTimer: () => void;
   breakTimerActive?: boolean;
@@ -106,6 +119,8 @@ export function BroadcastStudioDrawer({
   onTabChange,
   ledOverlay,
   onSelectLedOverlay,
+  hasCustomBanner = false,
+  sponsorLogos = [],
   displayPlayerFilter,
   onSelectPlayerFilter,
   teams,
@@ -115,6 +130,7 @@ export function BroadcastStudioDrawer({
   prizePlates,
   onSelectObsPresentation,
   onAppliedPresentationState,
+  onConflictRefresh,
   onOpenBreakTimer,
   breakTimerActive = false,
   breakTimerMusicMuted = false,
@@ -423,6 +439,90 @@ export function BroadcastStudioDrawer({
                     );
                   }
 
+                  if (btn.mode === "banner") {
+                    const effectiveVariant: BannerVariant =
+                      presentationContext.bannerVariant ?? (hasCustomBanner ? "custom" : "default");
+                    return (
+                      <div
+                        key={btn.mode}
+                        className={`rounded-xl border transition-all ${
+                          isSelected
+                            ? "bg-emerald-500/20 border-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.25)] ring-1 ring-emerald-500/50"
+                            : "bg-white/[0.03] border-white/10 text-white/80 hover:bg-white/8 hover:text-white"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          disabled={operatorReadOnly}
+                          onClick={() => onSelectLedOverlay("banner", effectiveVariant)}
+                          className="w-full flex items-center justify-between p-2.5 text-left"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                isSelected
+                                  ? "bg-emerald-500 text-slate-950 font-bold"
+                                  : "bg-white/10 text-white/60"
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs sm:text-sm font-bold leading-tight flex items-center gap-1.5">
+                                <span className="truncate">{btn.label}</span>
+                                {isSelected && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                                )}
+                              </p>
+                              <p className="text-[11px] text-white/50 mt-0.5 truncate">{btn.desc}</p>
+                            </div>
+                          </div>
+                          {isSelected ? (
+                            <span className="text-[10px] font-black uppercase text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/40 tracking-wider shrink-0">
+                              ON AIR
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-white/40 bg-white/5 px-2 py-0.5 rounded border border-white/10 shrink-0">
+                              Push
+                            </span>
+                          )}
+                        </button>
+                        <div className="px-2.5 pb-2.5 pt-1.5 border-t border-white/10 flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-white/50 shrink-0">
+                            Source:
+                          </span>
+                          <button
+                            type="button"
+                            disabled={operatorReadOnly}
+                            data-banner-variant-btn="default"
+                            onClick={() => onSelectLedOverlay("banner", "default")}
+                            className={`flex-1 h-7 rounded-md text-[11px] font-bold border transition-colors ${
+                              effectiveVariant === "default"
+                                ? "bg-amber-400 text-slate-950 border-amber-300"
+                                : "bg-white/5 text-white/75 border-white/15 hover:bg-white/10"
+                            }`}
+                          >
+                            Default BidWar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={operatorReadOnly || !hasCustomBanner}
+                            data-banner-variant-btn="custom"
+                            title={hasCustomBanner ? "Show uploaded custom banner" : "Upload a custom banner in Settings"}
+                            onClick={() => onSelectLedOverlay("banner", "custom")}
+                            className={`flex-1 h-7 rounded-md text-[11px] font-bold border transition-colors disabled:opacity-40 ${
+                              effectiveVariant === "custom"
+                                ? "bg-emerald-400 text-slate-950 border-emerald-300"
+                                : "bg-white/5 text-white/75 border-white/15 hover:bg-white/10"
+                            }`}
+                          >
+                            Custom Upload
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <button
                       key={btn.mode}
@@ -468,6 +568,17 @@ export function BroadcastStudioDrawer({
                   );
                 })}
               </div>
+
+              <GlobalBrandingControls
+                tournamentId={tournamentId}
+                revision={presentationContext.revision ?? 0}
+                globalBranding={presentationContext.globalBranding ?? null}
+                sponsorLogos={sponsorLogos}
+                disabled={operatorReadOnly}
+                layout="panel"
+                onApplied={onAppliedPresentationState}
+                onConflictRefresh={onConflictRefresh}
+              />
             </div>
           )}
 
@@ -541,6 +652,17 @@ export function BroadcastStudioDrawer({
                   );
                 })}
               </div>
+
+              <GlobalBrandingControls
+                tournamentId={tournamentId}
+                revision={presentationContext.revision ?? 0}
+                globalBranding={presentationContext.globalBranding ?? null}
+                sponsorLogos={sponsorLogos}
+                disabled={operatorReadOnly}
+                layout="panel"
+                onApplied={onAppliedPresentationState}
+                onConflictRefresh={onConflictRefresh}
+              />
 
               {/* Live Ceremony & Prize Plate Section */}
               <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
