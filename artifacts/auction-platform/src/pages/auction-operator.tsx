@@ -3458,8 +3458,8 @@ export default function AuctionOperator() {
                                 ) : null}
                               </p>
                             </div>
-                            <div title={`Reserved: ${formatAmount(reserved)}`}>
-                              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/35">Reserve</p>
+                            <div title={`Reserved After Next Purchase: ${formatAmount(reserved)}`}>
+                              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/35">Reserve After Next</p>
                               <p className={`mt-0.5 font-mono font-bold tabular-nums leading-none text-amber-100/90 ${isDense ? "text-sm" : "text-base"}`}>
                                 {reserveFigure.value}
                                 {reserveFigure.unit ? (

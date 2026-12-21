@@ -1250,7 +1250,7 @@ function TeamPurseFooter({
       },
       {
         key: "reserve",
-        label: "Reserve",
+        label: tier === "mobile" ? "Reserve" : "Current Reserve",
         value: fmtOrDash(reserve),
         accent: bidwarNum(reserve != null && reserve > 0),
       },
@@ -2565,6 +2565,35 @@ function LiveBidHeader({
 
   const actionBlock = (
     <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0 shrink-0">
+      <HeaderActionButton
+        onClick={onViewSquad}
+        title={navBlocked ? "Locked during live online bidding" : "Open My Squad"}
+        label="Squad"
+        blocked={navBlocked}
+        compact={actionCompact}
+      >
+        <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-300" />
+      </HeaderActionButton>
+      <HeaderActionButton
+        onClick={onViewScout}
+        title={navBlocked ? "Locked during live online bidding" : "Open Rival Scout"}
+        label="Scout"
+        blocked={navBlocked}
+        compact={actionCompact}
+      >
+        <Radar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300" />
+      </HeaderActionButton>
+      {onViewWarRoom && (
+        <HeaderActionButton
+          onClick={onViewWarRoom}
+          title={navBlocked ? "Locked during live online bidding" : "Open Strategy Desk"}
+          label="Desk"
+          blocked={navBlocked}
+          compact={actionCompact}
+        >
+          <Target className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
+        </HeaderActionButton>
+      )}
       <HeaderActionButton onClick={onSync} title="Sync auction data" label="Sync" compact={actionCompact}>
         <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${syncing ? "animate-spin" : ""}`} />
       </HeaderActionButton>
@@ -2662,7 +2691,11 @@ export function LiveBid({
   const isLeading = !isManualFloorMode && Number.isFinite(currentBidTeamId) && currentBidTeamId === teamId;
   const isActive  = state?.status === "active";
   const hasPlayer = !!state?.currentPlayer;
-  const navBlocked = isPlayerOnAuctionStage(state);
+  const ownerBiddingEnabled =
+    state?.ownerBiddingEnabled ?? (tournament as { ownerBiddingEnabled?: boolean } | null | undefined)?.ownerBiddingEnabled ?? true;
+  const navBlocked = isPlayerOnAuctionStage(
+    state ? { ...state, ownerBiddingEnabled } : state,
+  );
 
   const hasAuctionCommenced =
     hasPlayer ||
@@ -2722,9 +2755,6 @@ export function LiveBid({
     licenseStatus: state?.licenseStatus,
     trialTeamIds: state?.trialTeamIds,
   });
-
-  const ownerBiddingEnabled =
-    state?.ownerBiddingEnabled ?? (tournament as any)?.ownerBiddingEnabled ?? true;
 
   const canBid =
     isActive && hasPlayer && timerActive && !isLeading && !isOnBreak &&

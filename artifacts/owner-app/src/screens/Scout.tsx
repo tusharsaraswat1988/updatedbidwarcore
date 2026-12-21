@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Users, UserX, ChevronDown, ChevronRight, Zap, Radar, X, Target, Star } from "lucide-react";
 import { useGetTeamScout, getGetTeamScoutQueryKey } from "@workspace/api-client-react";
 import { resolveOwnerSquadProgressSummary } from "@workspace/api-base";
-import { formatShortIndianRupee } from "@/lib/format";
+import { formatShortIndianRupee, resolveAuctionUnit, type AuctionUnit } from "@/lib/format";
 import { TeamLogo } from "@/components/TeamLogo";
 import { useBranding } from "@/hooks/useBranding";
 import { resolveHeaderBrandLogoUrl } from "@/lib/brand-assets";
@@ -13,6 +13,7 @@ interface Props {
   tournamentId: number;
   teamId: number;
   teamColor: string;
+  auctionUnit?: string | null;
   onBack: () => void;
   auctionStarted: boolean;
   onViewWarRoom?: () => void;
@@ -24,6 +25,7 @@ function TeamRow({
   team,
   isOwn,
   teamColor,
+  unit,
 }: {
   team: {
     id: number;
@@ -45,6 +47,7 @@ function TeamRow({
   };
   isOwn: boolean;
   teamColor: string;
+  unit: AuctionUnit;
 }) {
   const [expanded, setExpanded] = useState(false);
   const color = isOwn ? teamColor : (team.color || "#6b7280");
@@ -112,7 +115,7 @@ function TeamRow({
 
         <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
           <p className="font-display font-bold text-sm text-emerald-400 tabular-nums">
-            {formatShortIndianRupee(team.maxBidCapacity)}
+            {formatShortIndianRupee(team.maxBidCapacity, unit)}
           </p>
           <p className="text-[10px] text-slate-400 uppercase tracking-wide">max bid</p>
         </div>
@@ -137,11 +140,10 @@ function TeamRow({
           >
             {/* Purse breakdown */}
             <div className="px-4 py-3 border-t border-slate-400/15 bg-[#0B1220]/70">
-              <div className="grid grid-cols-3 gap-2 mb-3">
+              <div className="grid grid-cols-2 gap-2 mb-2">
                 {[
-                  { label: "Total", value: formatShortIndianRupee(team.purse) },
-                  { label: "Spent", value: formatShortIndianRupee(purseUsed) },
-                  { label: "Reserved", value: formatShortIndianRupee(team.futureReservePurse ?? team.reservePurse) },
+                  { label: "Total", value: formatShortIndianRupee(team.purse, unit) },
+                  { label: "Spent", value: formatShortIndianRupee(purseUsed, unit) },
                 ].map(({ label, value }) => (
                   <div key={label} className="text-center rounded-xl bg-[#17233B] border border-slate-400/10 py-2">
                     <p className="font-display font-bold text-sm text-slate-100 tabular-nums">{value}</p>
@@ -149,12 +151,26 @@ function TeamRow({
                   </div>
                 ))}
               </div>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <div className="text-center rounded-xl bg-[#17233B] border border-slate-400/10 py-2 px-1.5">
+                  <p className="font-display font-bold text-sm text-amber-200 tabular-nums">
+                    {formatShortIndianRupee(team.reservePurse, unit)}
+                  </p>
+                  <p className="text-[9px] text-slate-400 uppercase tracking-wide">Current Reserve</p>
+                </div>
+                <div className="text-center rounded-xl bg-[#17233B] border border-slate-400/10 py-2 px-1.5">
+                  <p className="font-display font-bold text-sm text-amber-300 tabular-nums">
+                    {formatShortIndianRupee(team.futureReservePurse ?? team.reservePurse, unit)}
+                  </p>
+                  <p className="text-[9px] text-slate-400 uppercase tracking-wide">Reserved After Next Purchase</p>
+                </div>
+              </div>
 
               {/* Max bid capacity */}
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3 bg-[#17233B] border border-cyan-500/25">
                 <Zap className="w-4 h-4 flex-shrink-0 text-cyan-400" />
                 <p className="text-xs font-semibold text-cyan-300">
-                  Max bid capacity: {formatShortIndianRupee(team.maxBidCapacity)}
+                  Max bid capacity: {formatShortIndianRupee(team.maxBidCapacity, unit)}
                 </p>
               </div>
 
@@ -173,7 +189,7 @@ function TeamRow({
                       )}
                       {p.soldPrice != null && (
                         <span className="text-[11px] font-semibold text-[#a8a0c4] flex-shrink-0">
-                          {formatShortIndianRupee(p.soldPrice)}
+                          {formatShortIndianRupee(p.soldPrice, unit)}
                         </span>
                       )}
                     </div>
@@ -188,8 +204,9 @@ function TeamRow({
   );
 }
 
-export function Scout({ tournamentId, teamId, teamColor, onBack, auctionStarted, onViewWarRoom }: Props) {
+export function Scout({ tournamentId, teamId, teamColor, auctionUnit, onBack, auctionStarted, onViewWarRoom }: Props) {
   const [tab, setTab] = useState<Tab>("teams");
+  const unit = resolveAuctionUnit(auctionUnit);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -370,6 +387,7 @@ export function Scout({ tournamentId, teamId, teamColor, onBack, auctionStarted,
                 team={team}
                 isOwn={team.id === teamId}
                 teamColor={teamColor}
+                unit={unit}
               />
             ))}
           </div>
@@ -417,7 +435,7 @@ export function Scout({ tournamentId, teamId, teamColor, onBack, auctionStarted,
                           {pl.role && <p className="text-[11px] text-slate-400 mt-0.5">{pl.role}</p>}
                         </div>
                         <p className="text-sm font-mono font-bold text-emerald-400 flex-shrink-0">
-                          {formatShortIndianRupee(pl.basePrice)}
+                          {formatShortIndianRupee(pl.basePrice, unit)}
                         </p>
                         <button
                           type="button"

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
-import { formatShortIndianRupee } from "@/lib/format";
+import { formatShortIndianRupee, resolveAuctionUnit } from "@/lib/format";
 import { useBranding } from "@/hooks/useBranding";
 import { HEADER_BRAND_LOGO_FALLBACK } from "@/lib/brand-assets";
 
@@ -9,12 +9,14 @@ interface Props {
   teamColor: string;
   tournamentName?: string;
   auctionDate?: string | null;
+  auctionUnit?: string | null;
   playersBought?: number;
   purseSpent?: number;
 }
 
-export function Completed({ teamName, teamColor, tournamentName, auctionDate, playersBought, purseSpent }: Props) {
+export function Completed({ teamName, teamColor, tournamentName, auctionDate, auctionUnit, playersBought, purseSpent }: Props) {
   const { brandName, logos, poweredByText, miniBrandText } = useBranding();
+  const unit = resolveAuctionUnit(auctionUnit);
 
   const date = auctionDate
     ? new Date(auctionDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
@@ -84,7 +86,7 @@ export function Completed({ teamName, teamColor, tournamentName, auctionDate, pl
                 style={{ backgroundColor: `${teamColor}12`, border: `1px solid ${teamColor}30` }}
               >
                 <p className="font-display font-black text-3xl" style={{ color: teamColor }}>
-                  {formatShortIndianRupee(purseSpent)}
+                  {formatShortIndianRupee(purseSpent, unit)}
                 </p>
                 <p className="text-sm text-[#a8a0c4] mt-2 uppercase tracking-wider">Total Spent</p>
               </div>

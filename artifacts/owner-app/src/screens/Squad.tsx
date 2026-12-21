@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useListPlayers, getListPlayersQueryKey } from "@workspace/api-client-react";
 import { resolveRetainedSpend } from "@workspace/api-base";
 import { ChevronLeft, User, ShieldUser, X } from "lucide-react";
-import { formatIndianRupee, formatShortIndianRupee } from "@/lib/format";
+import { formatIndianRupee, formatShortIndianRupee, resolveAuctionUnit } from "@/lib/format";
 import { useBranding } from "@/hooks/useBranding";
 import { resolveHeaderBrandLogoUrl } from "@/lib/brand-assets";
 import { TeamLogo } from "@/components/TeamLogo";
@@ -55,11 +55,13 @@ interface Props {
   teamId: number;
   team: Team;
   teamPurse: TeamPurse | null;
+  auctionUnit?: string | null;
   onBack: () => void;
 }
 
-export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) {
+export function Squad({ tournamentId, teamId, team, teamPurse, auctionUnit, onBack }: Props) {
   const teamColor = team.color || "#F59E0B";
+  const unit = resolveAuctionUnit(auctionUnit);
   const { poweredByText, brandName, logos, iconVersion } = useBranding();
   const brandLogoSrc = resolveHeaderBrandLogoUrl(logos, iconVersion);
 
@@ -78,7 +80,8 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
   const capacity = teamPurse?.effectiveCapacity ?? team.purse;
   const boosterTotal = teamPurse?.boosterTotal ?? 0;
   const originalPurse = teamPurse?.originalPurse ?? team.purse;
-  const reserve = teamPurse?.futureReservePurse ?? teamPurse?.reservePurse ?? 0;
+  const currentReserve = teamPurse?.reservePurse ?? 0;
+  const futureReserve = teamPurse?.futureReservePurse ?? currentReserve;
   const maxAllowedBid = teamPurse?.maxAllowedBid ?? Math.max(0, capacity - purseUsed);
   const count     = myPlayers.length;
 
@@ -148,8 +151,8 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
       <div className="grid grid-cols-3 border-b border-slate-400/15 bg-[#111A2E]/90 flex-shrink-0">
         {[
           { label: "Players", value: String(count), colorClass: "text-slate-50" },
-          { label: "Spent", value: formatShortIndianRupee(purseUsed), colorClass: "text-emerald-400" },
-          { label: "Max Bid", value: formatShortIndianRupee(maxAllowedBid), colorClass: "text-cyan-300" },
+          { label: "Spent", value: formatShortIndianRupee(purseUsed, unit), colorClass: "text-emerald-400" },
+          { label: "Max Bid", value: formatShortIndianRupee(maxAllowedBid, unit), colorClass: "text-cyan-300" },
         ].map(({ label, value, colorClass }) => (
           <div key={label} className="text-center py-3.5 border-r border-slate-400/15 last:border-r-0">
             <p className={`font-display font-bold text-2xl sm:text-3xl leading-none tabular-nums ${colorClass}`}>
@@ -164,21 +167,28 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
         <div className="rounded-xl border border-slate-400/15 bg-[#111A2E]/95 p-3 grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Original</p>
-            <p className="text-sm font-mono font-semibold mt-0.5 text-slate-200">{formatShortIndianRupee(originalPurse)}</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-slate-200">{formatShortIndianRupee(originalPurse, unit)}</p>
           </div>
           <div>
             <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Boosters</p>
-            <p className="text-sm font-mono font-semibold mt-0.5 text-amber-400">+{formatShortIndianRupee(boosterTotal)}</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-amber-400">+{formatShortIndianRupee(boosterTotal, unit)}</p>
           </div>
           <div>
             <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Total Purse</p>
-            <p className="text-sm font-mono font-semibold mt-0.5 text-cyan-300">{formatShortIndianRupee(capacity)}</p>
+            <p className="text-sm font-mono font-semibold mt-0.5 text-cyan-300">{formatShortIndianRupee(capacity, unit)}</p>
           </div>
         </div>
-        {reserve > 0 && (
-          <p className="text-[11px] text-slate-400 mt-2 text-center">
-            {formatShortIndianRupee(reserve)} reserved after next purchase · {formatShortIndianRupee(maxAllowedBid)} max bid
-          </p>
+        {(currentReserve > 0 || futureReserve > 0) && (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg border border-slate-400/10 bg-[#111A2E]/80 px-2.5 py-1.5">
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider font-semibold">Current Reserve</p>
+              <p className="text-xs font-mono font-semibold text-amber-200 mt-0.5">{formatShortIndianRupee(currentReserve, unit)}</p>
+            </div>
+            <div className="rounded-lg border border-slate-400/10 bg-[#111A2E]/80 px-2.5 py-1.5">
+              <p className="text-[9px] text-slate-400 uppercase tracking-wider font-semibold">Reserved After Next Purchase</p>
+              <p className="text-xs font-mono font-semibold text-amber-300 mt-0.5">{formatShortIndianRupee(futureReserve, unit)}</p>
+            </div>
+          </div>
         )}
       </div>
 
@@ -238,7 +248,7 @@ export function Squad({ tournamentId, teamId, team, teamPurse, onBack }: Props) 
                 {playerAcquisitionAmount(player) > 0 && (
                   <div className="text-right flex-shrink-0">
                     <p className="text-base font-mono font-bold text-emerald-400">
-                      {formatIndianRupee(playerAcquisitionAmount(player))}
+                      {formatIndianRupee(playerAcquisitionAmount(player), unit)}
                     </p>
                   </div>
                 )}

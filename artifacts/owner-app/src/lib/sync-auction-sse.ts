@@ -14,6 +14,8 @@ import {
 import {
   getGetAuctionStateQueryKey,
   getGetTeamPursesQueryKey,
+  getGetTeamQueryKey,
+  getGetTeamScoutQueryKey,
   getListBidsQueryKey,
   getListPlayersQueryKey,
   type TeamPurse,
@@ -40,7 +42,12 @@ export type SseAuctionMessage = {
   timerEndsAt?: string | null;
   timerType?: string | null;
   lastAction?: string;
+  currentBidIncrement?: number;
   bidIncrement?: number;
+  roundId?: string;
+  revision?: number;
+  manualBiddingStage?: "bidding" | "closed" | null;
+  action?: "bid" | "correction";
   playerId?: number;
   teamId?: number;
   amount?: number;
@@ -104,6 +111,15 @@ function withActivityStamp(
   return { ...state, lastAuctionActivityAt: activityIso };
 }
 
+function invalidateTeamQueriesForTournament(qc: QueryClient, tournamentId: number): void {
+  const samplePrefix = getGetTeamQueryKey(tournamentId, 0);
+  const teamPathPrefix = samplePrefix[0]?.replace(/\/0$/, "/") ?? `/api/tournaments/${tournamentId}/teams/`;
+  qc.invalidateQueries({
+    predicate: (query) =>
+      typeof query.queryKey[0] === "string" && query.queryKey[0].startsWith(teamPathPrefix),
+  });
+}
+
 function applyInvalidations(
   qc: QueryClient,
   tournamentId: number,
@@ -118,6 +134,10 @@ function applyInvalidations(
   }
   if (invalidate.includes("players")) {
     qc.invalidateQueries({ queryKey: getListPlayersQueryKey(tournamentId) });
+  }
+  if (invalidate.includes("purses") || invalidate.includes("players") || invalidate.includes("teams")) {
+    qc.invalidateQueries({ queryKey: getGetTeamScoutQueryKey(tournamentId) });
+    invalidateTeamQueriesForTournament(qc, tournamentId);
   }
 }
 
@@ -197,7 +217,11 @@ export function applyAuctionSseMessage(
     if (msg.version != null && msg.version > 0) {
       resetCachedVersion(tournamentId, msg.version);
     }
+    const prevState = qc.getQueryData<AuctionStateCache>(key);
     const teamPurses = msg.state.teamPurses;
+    const pursesChanged =
+      Boolean(teamPurses?.length) &&
+      JSON.stringify(prevState?.teamPurses ?? null) !== JSON.stringify(teamPurses ?? null);
     const activityAt =
       activityIso ??
       (typeof msg.state.lastAuctionActivityAt === "string" ? msg.state.lastAuctionActivityAt : null) ??
@@ -208,6 +232,10 @@ export function applyAuctionSseMessage(
     );
     syncTeamPurses(qc, tournamentId, teamPurses);
     applyInvalidations(qc, tournamentId, msg.invalidate ?? [], teamPurses);
+    if (pursesChanged && !msg.invalidate?.includes("purses") && !msg.invalidate?.includes("players")) {
+      qc.invalidateQueries({ queryKey: getGetTeamScoutQueryKey(tournamentId) });
+      invalidateTeamQueriesForTournament(qc, tournamentId);
+    }
     return;
   }
 
@@ -216,18 +244,59 @@ export function applyAuctionSseMessage(
 
   // Gap detection: if delta version jumps ahead, we missed intermediate events -> pull fresh snapshot
   const cached = getCachedVersion(tournamentId);
-  if (cached > 0 && msg.version != null && msg.version > cached + 1) {
-    qc.invalidateQueries({ queryKey: getGetAuctionStateQueryKey(tournamentId) });
-  }
+  const hasSequenceGap = cached > 0 && msg.version != null && msg.version > cached + 1;
 
   if (msg.version != null && msg.version > 0) {
     setCachedVersion(tournamentId, msg.version);
   }
 
+  if (msg.type === "manual_bid") {
+    void qc.cancelQueries({ queryKey: key });
+    const prev = qc.getQueryData<AuctionStateCache>(key);
+    const prevPlayerId = (prev?.currentPlayer as { id?: number } | null | undefined)?.id;
+    if (typeof prevPlayerId === "number" && typeof msg.playerId === "number" && prevPlayerId !== msg.playerId) {
+      qc.invalidateQueries({ queryKey: key });
+      return;
+    }
+    qc.setQueryData(
+      key,
+      withActivityStamp(
+        stampVersion(
+          {
+            ...(prev ?? {}),
+            currentBid: msg.currentBid !== undefined ? msg.currentBid : prev?.currentBid,
+            currentBidTeamId: null,
+            currentBidTeamName: null,
+            currentBidTeamColor: null,
+            currentBidTeamLogoUrl: null,
+            manualBiddingStage:
+              msg.manualBiddingStage !== undefined
+                ? msg.manualBiddingStage
+                : (prev?.manualBiddingStage ?? "bidding"),
+            revision: typeof msg.revision === "number" ? msg.revision : prev?.revision,
+            lastAction: msg.lastAction ?? prev?.lastAction,
+          },
+          msg.version,
+        ),
+        activityIso,
+      ),
+    );
+    if (hasSequenceGap) {
+      qc.invalidateQueries({ queryKey: key });
+    }
+    return;
+  }
+
   if (msg.type === "bid") {
     const prev = qc.getQueryData<AuctionStateCache>(key);
-    if (!shouldApplyBidDelta(prev, msg)) return;
+    if (!shouldApplyBidDelta(prev, msg)) {
+      if (hasSequenceGap) qc.invalidateQueries({ queryKey: key });
+      return;
+    }
     qc.setQueryData(key, withActivityStamp(mergeBidDelta(prev, msg), activityIso));
+    if (hasSequenceGap) {
+      qc.invalidateQueries({ queryKey: key });
+    }
     return;
   }
 
@@ -237,6 +306,11 @@ export function applyAuctionSseMessage(
     qc.setQueryData(key, merged);
     syncTeamPurses(qc, tournamentId, msg.teamPurses);
     applyInvalidations(qc, tournamentId, msg.invalidate ?? [], msg.teamPurses);
+    qc.invalidateQueries({ queryKey: getGetTeamScoutQueryKey(tournamentId) });
+    invalidateTeamQueriesForTournament(qc, tournamentId);
+    if (hasSequenceGap) {
+      qc.invalidateQueries({ queryKey: key });
+    }
     return;
   }
 
@@ -266,6 +340,9 @@ export function applyAuctionSseMessage(
       ),
     );
     applyInvalidations(qc, tournamentId, msg.invalidate ?? []);
+    if (hasSequenceGap) {
+      qc.invalidateQueries({ queryKey: key });
+    }
   }
 }
 

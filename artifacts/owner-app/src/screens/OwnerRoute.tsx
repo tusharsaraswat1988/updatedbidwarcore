@@ -183,11 +183,17 @@ export function OwnerRoute() {
     if (done && screen === "live") setScreen("completed");
   }, [state, screen]);
 
-  // Auto-return from scout/squad/warroom to live when a player goes on stage
+  const effectiveOwnerBiddingEnabled =
+    state?.ownerBiddingEnabled ?? (tournament as { ownerBiddingEnabled?: boolean } | null | undefined)?.ownerBiddingEnabled;
+  const navLockState = state
+    ? { ...state, ownerBiddingEnabled: effectiveOwnerBiddingEnabled }
+    : state;
+
+  // Auto-return from scout/squad/warroom to live when an online owner-eligible player goes on stage
   const [scoutAutoReturn, setScoutAutoReturn] = useState(false);
   useEffect(() => {
     if (screen !== "scout" && screen !== "squad" && screen !== "warroom") return;
-    if (!isPlayerOnAuctionStage(state)) return;
+    if (!isPlayerOnAuctionStage(navLockState)) return;
 
     if (screen === "scout" || screen === "warroom") {
       setScoutAutoReturn(true);
@@ -201,14 +207,20 @@ export function OwnerRoute() {
     setScreen("live");
     return;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.status, (state?.currentPlayer as { id?: number } | null | undefined)?.id, screen]);
+  }, [
+    state?.status,
+    (state?.currentPlayer as { id?: number } | null | undefined)?.id,
+    state?.manualBiddingStage,
+    effectiveOwnerBiddingEnabled,
+    screen,
+  ]);
 
   const [navToast, setNavToast] = useState<string | null>(null);
   const dismissNavToast = useCallback(() => setNavToast(null), []);
   const [warRoomReturnScreen, setWarRoomReturnScreen] = useState<"live" | "warmup" | "scout">("live");
 
   function handleViewWarRoom(from?: "live" | "warmup" | "scout") {
-    if (isPlayerOnAuctionStage(state)) {
+    if (isPlayerOnAuctionStage(navLockState)) {
       setNavToast(AUCTION_STAGE_NAV_MESSAGE);
       return;
     }
@@ -217,7 +229,7 @@ export function OwnerRoute() {
   }
 
   function handleViewScout() {
-    if (isPlayerOnAuctionStage(state)) {
+    if (isPlayerOnAuctionStage(navLockState)) {
       setNavToast(AUCTION_STAGE_NAV_MESSAGE);
       return;
     }
@@ -225,7 +237,7 @@ export function OwnerRoute() {
   }
 
   function handleViewSquad() {
-    if (isPlayerOnAuctionStage(state)) {
+    if (isPlayerOnAuctionStage(navLockState)) {
       setNavToast(AUCTION_STAGE_NAV_MESSAGE);
       return;
     }
@@ -437,6 +449,7 @@ export function OwnerRoute() {
         teamColor={teamColor}
         tournamentName={tournament?.name}
         auctionDate={tournament?.auctionDate}
+        auctionUnit={tournament?.auctionUnit}
         playersBought={teamPurse?.playersBought}
         purseSpent={teamPurse?.purseUsed}
       />
@@ -506,6 +519,7 @@ export function OwnerRoute() {
                   teamId={teamId}
                   team={team}
                   teamPurse={teamPurse ?? null}
+                  auctionUnit={tournament?.auctionUnit}
                   onBack={() => setScreen("live")}
                 />
               ) : screen === "scout" ? (
@@ -513,6 +527,7 @@ export function OwnerRoute() {
                   tournamentId={tournamentId}
                   teamId={teamId}
                   teamColor={teamColor}
+                  auctionUnit={tournament?.auctionUnit}
                   onBack={() => setScreen("live")}
                   auctionStarted={scoutAutoReturn}
                   onViewWarRoom={() => handleViewWarRoom("scout")}

@@ -69,6 +69,7 @@ export function useAuctionSocket(tournamentId: number): { connectionStatus: Conn
           if (
             msg.type === "auction_state" ||
             msg.type === "bid" ||
+            msg.type === "manual_bid" ||
             msg.type === "sold" ||
             msg.type === "unsold"
           ) {
