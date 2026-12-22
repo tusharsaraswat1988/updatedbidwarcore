@@ -80,6 +80,7 @@ export type SseAuctionMessage = {
 };
 
 const versionByTournament = new Map<number, number>();
+const latestSnapshotByTournament = new Map<number, AuctionStateCache>();
 
 export function getCachedVersion(tournamentId: number): number {
   return versionByTournament.get(tournamentId) ?? 0;
@@ -91,6 +92,43 @@ export function resetCachedVersion(tournamentId: number, version: number): void 
 
 export function resetCachedVersionsForTests(): void {
   versionByTournament.clear();
+  latestSnapshotByTournament.clear();
+}
+
+export function recordLatestAuctionSnapshot(
+  tournamentId: number,
+  snapshot: AuctionStateCache | undefined,
+): void {
+  if (!snapshot || typeof snapshot !== "object") return;
+  const prev = latestSnapshotByTournament.get(tournamentId);
+  if (!prev) {
+    latestSnapshotByTournament.set(tournamentId, snapshot);
+    return;
+  }
+  const { merged } = mergeDualRevisionSnapshot(prev, snapshot);
+  latestSnapshotByTournament.set(tournamentId, merged);
+}
+
+/**
+ * Prevents a stale in-flight HTTP GET /auction response from overwriting a
+ * newer SSE auction or presentation revision already committed to the cache.
+ */
+export function guardHttpAuctionStateSnapshot(
+  qc: QueryClient,
+  tournamentId: number,
+  incoming: AuctionStateCache | undefined,
+): void {
+  if (!incoming || typeof incoming !== "object") return;
+  const prev = latestSnapshotByTournament.get(tournamentId);
+  if (!prev) {
+    latestSnapshotByTournament.set(tournamentId, incoming);
+    return;
+  }
+  const { merged, hadStaleSlice } = mergeDualRevisionSnapshot(prev, incoming);
+  latestSnapshotByTournament.set(tournamentId, merged);
+  if (hadStaleSlice) {
+    qc.setQueryData(getGetAuctionStateQueryKey(tournamentId), merged);
+  }
 }
 
 function setCachedVersion(tournamentId: number, version: number): void {
@@ -409,6 +447,7 @@ export function applyAuctionSseMessage(
       lastAuctionActivityAt: activityAt ?? null,
     };
     const { merged, hadStaleSlice } = mergeDualRevisionSnapshot(prev, incomingWithActivity, msg.version);
+    latestSnapshotByTournament.set(tournamentId, merged);
     qc.setQueryData(key, merged);
     const teamPurses = merged.teamPurses;
     syncTeamPurses(qc, tournamentId, teamPurses);
@@ -653,6 +692,7 @@ export function applyMutationAuctionState(
   const prev = qc.getQueryData<AuctionStateCache>(key);
   const version = result.eventVersion;
   const { merged, hadStaleSlice } = mergeDualRevisionSnapshot(prev, result, version);
+  latestSnapshotByTournament.set(tournamentId, merged);
   qc.setQueryData(key, merged);
   if (version != null && version > 0) {
     setCachedVersion(tournamentId, nextMonotonicVersion(cachedVersion, version));

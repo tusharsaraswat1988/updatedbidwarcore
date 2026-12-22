@@ -8,6 +8,8 @@ import {
 } from "@workspace/api-client-react";
 import {
   applyAuctionSseMessage,
+  guardHttpAuctionStateSnapshot,
+  recordLatestAuctionSnapshot,
   resetAuctionEventVersion,
   type SseAuctionMessage,
 } from "@/lib/sync-auction-sse";
@@ -232,9 +234,14 @@ export function useAuctionSocket(
     const unsubscribeCache = qc.getQueryCache().subscribe((event) => {
       if (event.type !== "updated" || event.action.type !== "success") return;
       if (JSON.stringify(event.query.queryKey) !== JSON.stringify(auctionStateKey)) return;
+      const incoming = event.query.state.data as Record<string, unknown> | undefined;
+      if ((event.action as { manual?: boolean }).manual) {
+        recordLatestAuctionSnapshot(tournamentId, incoming);
+      } else {
+        guardHttpAuctionStateSnapshot(qc, tournamentId, incoming);
+      }
       const isGated = Boolean(
-        (event.query.state.data as { publicVisibilityGated?: boolean } | undefined)
-          ?.publicVisibilityGated,
+        (incoming as { publicVisibilityGated?: boolean } | undefined)?.publicVisibilityGated,
       );
       if (wasPublicGated && !isGated) {
         wasPublicGated = false;

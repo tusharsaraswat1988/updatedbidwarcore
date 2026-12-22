@@ -37,7 +37,7 @@ export function GlobalBrandingRibbonState({
         data-ribbon-global-branding="sponsor"
         data-global-branding-seq={globalBranding.seq}
       >
-        <div className="flex items-center gap-4 min-w-0 flex-1">
+        <div className="flex items-center gap-4 min-w-0 flex-1 h-full">
           {logoUrl ? (
             <div className="h-[78%] aspect-[16/10] rounded-lg bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-lg">
               <RibbonImage
@@ -80,7 +80,7 @@ export function GlobalBrandingRibbonState({
       data-ribbon-global-branding="bidwar"
       data-global-branding-seq={globalBranding.seq}
     >
-      <div className="flex items-center gap-4 min-w-0 flex-1">
+      <div className="flex items-center gap-4 min-w-0 flex-1 h-full">
         <div className="h-[76%] flex items-center justify-center shrink-0">
           <RibbonImage
             src={bidwarLogo}

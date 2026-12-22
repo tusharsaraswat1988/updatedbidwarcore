@@ -229,6 +229,9 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
     props.settings.theme,
   ]);
 
+  const isDirectorOutcomeActive =
+    directorFrame.sceneId === "SOLD" || directorFrame.sceneId === "UNSOLD";
+
   return (
     <div
       data-broadcast-overlay-v2-root
@@ -252,6 +255,7 @@ export const BroadcastLabLayout = memo(function BroadcastLabLayout(props: Broadc
         obsTheme={props.settings.theme}
         sponsorMode={sponsorMode}
         iplEvent={isIplTheme ? iplEventState.active : null}
+        outcomeActive={isDirectorOutcomeActive}
         globalBranding={globalBranding}
         bannerActive={bannerActive}
         bannerVariant={bannerVariant}

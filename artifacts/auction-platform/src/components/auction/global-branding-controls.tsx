@@ -48,6 +48,9 @@ export function GlobalBrandingControls({
   const [bidwarInfo, setBidwarInfo] = useState("");
 
   const activeSponsor = orderedSponsors[selectedIdx] ?? orderedSponsors[0] ?? null;
+  const activeSponsorKey = activeSponsor
+    ? `${selectedIdx}:${activeSponsor.id ?? ""}:${activeSponsor.url ?? ""}:${activeSponsor.name ?? ""}:${activeSponsor.heading ?? ""}:${activeSponsor.details ?? ""}`
+    : "none";
 
   useEffect(() => {
     if (!activeSponsor) {
@@ -57,7 +60,8 @@ export function GlobalBrandingControls({
     }
     setSponsorHeading(activeSponsor.heading ?? "");
     setSponsorDetails(activeSponsor.details ?? "");
-  }, [selectedIdx, activeSponsor]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when selected sponsor identity/defaults change, not on parent array re-creation
+  }, [activeSponsorKey]);
 
   async function pushGlobalSponsor() {
     if (!activeSponsor) {

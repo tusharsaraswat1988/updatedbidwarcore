@@ -70,6 +70,8 @@ export interface BroadcastStageProps {
   sponsorMode?: SponsorPresentationMode;
   /** Real-event-driven IPL auction outcome graphic (SOLD / UNSOLD / DEFERRED). */
   iplEvent?: IplAuctionEventPayload | null;
+  /** True only while the director's ephemeral SOLD/UNSOLD outcome hold is active. */
+  outcomeActive?: boolean;
   /** Persistent 4-screen global sponsor / BidWar branding takeover. */
   globalBranding?: GlobalBrandingPayload | null;
   /** True when operator has activated the full-canvas banner takeover. */
@@ -98,6 +100,7 @@ export function BroadcastStage({
   obsTheme,
   sponsorMode = "ticker",
   iplEvent = null,
+  outcomeActive,
   globalBranding = null,
   bannerActive = false,
   bannerVariant = null,
@@ -116,6 +119,7 @@ export function BroadcastStage({
           obsTheme={obsTheme}
           sponsorMode={sponsorMode}
           iplEvent={iplEvent}
+          outcomeActive={outcomeActive}
           globalBranding={globalBranding}
           bannerActive={bannerActive}
           bannerVariant={bannerVariant}
@@ -135,6 +139,7 @@ export function BroadcastStage({
       obsTheme={obsTheme}
       sponsorMode={sponsorMode}
       iplEvent={iplEvent}
+      outcomeActive={outcomeActive}
       globalBranding={globalBranding}
       bannerActive={bannerActive}
       bannerVariant={bannerVariant}
@@ -153,6 +158,7 @@ function BroadcastStageInner({
   obsTheme = "premium-dark",
   sponsorMode = "ticker",
   iplEvent = null,
+  outcomeActive,
   globalBranding = null,
   bannerActive = false,
   bannerVariant = null,
@@ -167,6 +173,7 @@ function BroadcastStageInner({
   obsTheme?: "premium-dark" | "gold" | "crimson" | "ipl-style";
   sponsorMode?: SponsorPresentationMode;
   iplEvent?: IplAuctionEventPayload | null;
+  outcomeActive?: boolean;
   globalBranding?: GlobalBrandingPayload | null;
   bannerActive?: boolean;
   bannerVariant?: BannerVariant | null;
@@ -185,8 +192,10 @@ function BroadcastStageInner({
   const showIplSponsorPresentation =
     isIpl && auction && (sponsorZones.expandedShowcase || sponsorZones.expandedParade);
   const showIplEvent = isIpl && auction && !showPrize && Boolean(iplEvent);
+  const isDirectorOutcomeActive =
+    outcomeActive ?? (frame.scene === "SOLD" || frame.scene === "UNSOLD");
   const isOutcomeActive =
-    auction && !showPrize && (frame.scene === "SOLD" || frame.scene === "UNSOLD" || showIplEvent);
+    auction && !showPrize && (isDirectorOutcomeActive || showIplEvent);
   const showObsGlobalBranding = auction && !isOutcomeActive && Boolean(globalBranding);
   const showObsBanner =
     auction && !isOutcomeActive && !showObsGlobalBranding && Boolean(bannerActive);
